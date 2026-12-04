@@ -83,12 +83,58 @@ class SiteTests(unittest.TestCase):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('href="/mcholev"', home)
         self.assertIn("WEB · ASTRO · VERCEL", home)
-        self.assertIn("All apps: 7 apps", home)
+        self.assertIn("All apps: 8 apps", home)
         self.assertIn("<h2>Commercial Helicopter Pilot</h2>", home)
         self.assertIn('srcset="img/mcholev-cover.avif 1x"', home)
         self.assertIn('loading="eager"', home[home.index('href="/mcholev"'):])
         self.assertNotIn("Mihail", home)
         self.assertNotIn("Cholev", home)
+        self.assertNotIn("Mi-17", page)
+        self.assertNotIn("Mi-17", home)
+        self.assertIn("Sunset Robinson R44 cover with the mil-spec HUD.", page)
+        self.assertIn('id="desktop"', page)
+        self.assertIn('id="mobile"', page)
+        self.assertIn('class="gallery g4 nat"', page)
+        self.assertNotIn('class="gallery g4 nat"', build.page(next(a for a in apps if a["slug"] == "omaraptor"), apps))
+        self.assertIn('href="/sky"', page)
+        for group in app["shotGroups"]:
+            self.assertIn(group["title"], page)
+            for shot in group["shots"]:
+                self.assertTrue((ROOT / "site" / build.full_src(shot)).is_file())
+                self.assertTrue((ROOT / "site/img" / (shot["id"] + ".webp")).is_file())
+                self.assertTrue((ROOT / "site/img" / (shot["id"] + ".avif")).is_file())
+
+    def test_sky_is_its_own_app_after_mcholev(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        self.assertEqual([a["slug"] for a in apps][-2:], ["mcholev", "sky"])
+        app = next(a for a in apps if a["slug"] == "sky")
+        self.assertEqual(app["status"], "web app")
+        self.assertEqual(app["name"], "Sky")
+        self.assertEqual(app["tag"], "WEB")
+        self.assertEqual(app["mark"], "rotor")
+        self.assertEqual(app["open"][1], "https://mcholev.com/sky")
+        self.assertEqual(app["board"], "index")
+        page = build.page(app, apps)
+        self.assertIn('href="https://mcholev.com/sky"', page)
+        self.assertIn("<h1>Sky</h1>", page)
+        self.assertIn('class="gallery stack"', page)
+        self.assertIn('class="gallery g4 nat"', page)
+        self.assertIn("KNOB · KLAX", page)
+        self.assertNotIn("fullscreen", page)
+        self.assertNotIn("TRAFFIC OFFLINE", page)
+        self.assertNotIn("Mihail", page)
+        self.assertNotIn("Cholev", page)
+        for group in app["shotGroups"]:
+            for shot in group["shots"]:
+                self.assertTrue((ROOT / "site/img" / (shot["id"] + ".webp")).is_file())
+                self.assertTrue((ROOT / "site/img" / (shot["id"] + ".avif")).is_file())
+        home = (ROOT / "site/index.html").read_text()
+        self.assertLess(home.index('href="/mcholev"'), home.index('href="/sky"'))
+        self.assertIn("<h2>Sky</h2>", home)
+        for slug in ("omaraptor", "kar-page", "oma-year", "jade-rain-matrix", "launcher", "omakardash"):
+            text = build.page(next(a for a in apps if a["slug"] == slug), apps)
+            self.assertNotIn("/sky", text)
+            self.assertNotIn("shotGroups", text)
 
     def test_legacy_reel_is_unchanged(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]

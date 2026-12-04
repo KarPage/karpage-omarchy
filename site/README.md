@@ -1,6 +1,6 @@
 # Kar Page Apps
 
-Static site for [apps.karpage.com](https://apps.karpage.com). A front page with every app, plus one page per app (`/omaraptor`, `/oma-year`, `/kar-page`, `/launcher`, `/jade-rain-matrix`, `/omakardash`, `/mcholev`). No framework, no tracking, no external fonts or CDNs. Every page works without JavaScript; `site.js` only adds the copy buttons, the stat filters and old-link redirects.
+Static site for [apps.karpage.com](https://apps.karpage.com). A front page with every app, plus one page per app (`/omaraptor`, `/oma-year`, `/kar-page`, `/launcher`, `/jade-rain-matrix`, `/omakardash`, `/mcholev`, `/sky`). No framework, no tracking, no external fonts or CDNs. Every page works without JavaScript; `site.js` only adds the copy buttons, the stat filters and old-link redirects.
 
 ## Build
 
@@ -33,7 +33,9 @@ Each app is one object in `apps`. Only add an app you have a real source for. Sc
 | `listing`, `review` | Marketplace listing URL, or the marketplace submission URL while in review. |
 | `facts` | Written by `measure.py`. Only measured values are shown; missing values are left out. |
 | `loop` | Actual-screen `webm`, `mp4`, `poster`, `w`, `h`, `label`, `cap`; poster-only with reduced motion or no JavaScript. |
-| `shots` | `{id, alt, w, h, x2, avif, format, cap}`. Loads `img/<id>.webp`, falls back to `img/<id>.png`; `x2` adds `-2x`, `avif` adds `.avif`. Use `format: "webp"` for WebP-only originals without PNG duplication. Empty list shows a placeholder. |
+| `shots` | `{id, alt, w, h, x2, avif, format, cap}`. Loads `img/<id>.webp`, falls back to `img/<id>.png`; `x2` adds `-2x`, `avif` adds `.avif`. Use `format: "webp"` for WebP-only originals without PNG duplication. Empty list shows a placeholder. The first shot is the hero. |
+| `shotGroups` | Optional. Each `{id, title, layout, shots}` is its own numbered section. Omit it and the flat gallery is unchanged. `layout` `phones` is the four-across phone grid at the shot's own ratio; `stack` is one full-width column; the default is the two-column gallery. |
+| `board`, `peers` | `board: "index"` keeps an app on the home board and its own page, and out of other pages' MORE APPS lists. A page names it in `peers` to link it there. |
 | `chips`, `related`, `soon`, `frame`, `fine` | Supported sites, a related app, coming-soon text, `phone` frame, small print. |
 
 ## Rules
