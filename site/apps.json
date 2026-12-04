@@ -761,41 +761,374 @@
    "features": [
     [
      "MIL-SPEC HUD",
-     "A mil-spec HUD pilot site."
+     "Sunset Robinson R44 cover with the mil-spec HUD."
     ],
     [
      "LOGBOOK GAUGES",
-     "Logbook gauges."
+     "Total time, PIC, cross-country, dual given, Mi-24 and types."
     ],
     [
      "ROTOR BLUEPRINTS",
-     "Rotor top-view blueprints."
+     "Top-view R44 blueprint with callouts."
     ],
     [
      "SLING LOAD",
-     "A sling-load mini game."
+     "Sling-load mini game, ready and in play."
     ],
     [
      "PILOT CARD",
-     "A scannable Pilot Card."
+     "Scannable decorative pilot card."
+    ],
+    [
+     "LA SKY",
+     "Live sky map built into the site, with helicopter tracking."
     ]
    ],
    "open": [
     "OPEN MCHOLEV.COM",
     "https://mcholev.com"
    ],
+   "peers": [
+    "sky"
+   ],
    "links": [],
    "fine": [
-    "The shot is the public mcholev.com cover, captured in a browser at 1440×900. The photograph credit is printed on that page."
+    "Screenshots of the public mcholev.com site, captured in a browser. Desktop frames are 1440×900 and phone frames are 780×1688. The photograph credit is printed on that site."
    ],
    "shots": [
     {
      "id": "mcholev-cover",
-     "alt": "Site cover: a Mil Mi-17-1V on the flight line above a dark HUD, with commercial helicopter and CFI tags and logbook gauges for total time, PIC, cross-country, dual given, Bell 206 and types.",
+     "alt": "Site cover: a Robinson R44 parked at sunset on the ramp, over a mil-spec HUD with commercial helicopter and CFI tags.",
      "w": 1440,
      "h": 900,
      "avif": true,
-     "cap": "COVER · MCHOLEV.COM"
+     "cap": "COVER · SUNSET R44"
+    }
+   ],
+   "shotGroups": [
+    {
+     "id": "desktop",
+     "title": "DESKTOP",
+     "shots": [
+      {
+       "id": "mcholev-logbook",
+       "alt": "Desktop logbook gauges for total time, PIC, cross-country, dual given, Mi-24 and types.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "LOGBOOK GAUGES"
+      },
+      {
+       "id": "mcholev-blueprint",
+       "alt": "Desktop top-view Robinson R44 rotor blueprint with callouts.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "ROTOR BLUEPRINT · R44"
+      },
+      {
+       "id": "mcholev-sling",
+       "alt": "Desktop sling-load mini game in play with a Robinson R44.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "SLING LOAD · IN PLAY"
+      },
+      {
+       "id": "mcholev-pilot-card",
+       "alt": "Desktop scannable decorative pilot card.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "PILOT CARD"
+      },
+      {
+       "id": "mcholev-lasky",
+       "alt": "Desktop live sky map with a helicopter selected.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "LA SKY · HELICOPTER SELECTED"
+      }
+     ]
+    },
+    {
+     "id": "mobile",
+     "title": "MOBILE",
+     "layout": "phones",
+     "shots": [
+      {
+       "id": "mcholev-m-cover",
+       "alt": "Phone cover: a Robinson R44 at sunset with the mil-spec HUD.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · COVER"
+      },
+      {
+       "id": "mcholev-m-logbook",
+       "alt": "Phone logbook gauges for total time, PIC, cross-country, dual given, Mi-24 and types.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · LOGBOOK GAUGES"
+      },
+      {
+       "id": "mcholev-m-blueprint",
+       "alt": "Phone top-view Robinson R44 rotor blueprint with callouts.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · ROTOR BLUEPRINT"
+      },
+      {
+       "id": "mcholev-m-pilot",
+       "alt": "Phone scannable decorative pilot card.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · PILOT CARD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "sky",
+   "name": "Sky",
+   "mark": "rotor",
+   "status": "web app",
+   "board": "index",
+   "short": "A live sky map for Southern California rotorcraft: radar, flight mode, drawing tools, helicopter tracking, and a weather station knob.",
+   "tag": "WEB",
+   "tagline": "A live sky map for Southern California rotorcraft",
+   "lede": "A live sky map for Southern California rotorcraft: radar, flight mode, drawing tools, helicopter tracking, and a weather station knob.",
+   "seo": {
+    "title": "Sky",
+    "description": "A live sky map for Southern California rotorcraft: radar, flight mode, drawing tools, helicopter tracking, and a weather station knob.",
+    "keywords": "Sky, live sky map, rotorcraft, Southern California, radar, mcholev.com"
+   },
+   "features": [
+    [
+     "LIVE MAP",
+     "Southern California rotorcraft on a dark tactical map."
+    ],
+    [
+     "RADAR",
+     "PPI scope with range rings and a sweep."
+    ],
+    [
+     "FLIGHT MODE",
+     "Flight strip with local, Zulu and rotor clocks, KLAX wind and traffic."
+    ],
+    [
+     "DRAWING TOOLS",
+     "Pen, line ruler and range circles, with a drawing log."
+    ],
+    [
+     "HELICOPTER TRACKING",
+     "Select a helicopter and follow its trail."
+    ],
+    [
+     "WEATHER STATION",
+     "Knob presets for KLAX, KSNA, KSAN and MMTJ, with METAR on the bottom bar."
+    ],
+    [
+     "MOBILE",
+     "Map-first phone dock with WX, radio and runway tabs."
+    ]
+   ],
+   "open": [
+    "OPEN MCHOLEV.COM/SKY",
+    "https://mcholev.com/sky"
+   ],
+   "links": [],
+   "fine": [
+    "Screenshots of the public sky map at mcholev.com/sky, captured in a browser. Desktop frames are 1440×900, weather-knob strips are 1440×210, and phone frames are 780×1688.",
+    "Map tiles in the shots are © OpenStreetMap contributors."
+   ],
+   "shots": [
+    {
+     "id": "sky-map",
+     "alt": "Live sky map of Southern California rotorcraft on a dark tactical map.",
+     "w": 1440,
+     "h": 900,
+     "avif": true,
+     "cap": "LIVE SKY MAP"
+    }
+   ],
+   "shotGroups": [
+    {
+     "id": "desktop",
+     "title": "DESKTOP",
+     "shots": [
+      {
+       "id": "sky-radar",
+       "alt": "Radar PPI scope with range rings and a sweep over the sky map.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "RADAR · PPI SCOPE"
+      },
+      {
+       "id": "sky-weather",
+       "alt": "Weather overlay with wind on the sky map.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "WEATHER · WIND"
+      },
+      {
+       "id": "sky-flight",
+       "alt": "Flight mode strip with local, Zulu and rotor clocks, KLAX wind and traffic.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "FLIGHT MODE"
+      },
+      {
+       "id": "sky-drawing",
+       "alt": "Drawing tools on the sky map: pen, line ruler and range circles.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "DRAWING TOOLS"
+      },
+      {
+       "id": "sky-trail",
+       "alt": "A selected helicopter and its trail on the sky map.",
+       "w": 1440,
+       "h": 900,
+       "avif": true,
+       "cap": "HELICOPTER TRAIL"
+      }
+     ]
+    },
+    {
+     "id": "weather",
+     "title": "WEATHER KNOB",
+     "layout": "stack",
+     "shots": [
+      {
+       "id": "sky-knob-klax",
+       "alt": "Weather station bottom bar with the knob on the KLAX preset.",
+       "w": 1440,
+       "h": 210,
+       "avif": true,
+       "cap": "KNOB · KLAX"
+      },
+      {
+       "id": "sky-knob-ksna",
+       "alt": "Weather station bottom bar with the knob on the KSNA preset.",
+       "w": 1440,
+       "h": 210,
+       "avif": true,
+       "cap": "KNOB · KSNA"
+      },
+      {
+       "id": "sky-knob-ksan",
+       "alt": "Weather station bottom bar with the knob on the KSAN preset.",
+       "w": 1440,
+       "h": 210,
+       "avif": true,
+       "cap": "KNOB · KSAN"
+      },
+      {
+       "id": "sky-knob-mmtj",
+       "alt": "Weather station bottom bar with the knob on the MMTJ preset.",
+       "w": 1440,
+       "h": 210,
+       "avif": true,
+       "cap": "KNOB · MMTJ"
+      }
+     ]
+    },
+    {
+     "id": "mobile",
+     "title": "MOBILE",
+     "layout": "phones",
+     "shots": [
+      {
+       "id": "sky-m-map",
+       "alt": "Phone sky map with the map-first dock.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · MAP"
+      },
+      {
+       "id": "sky-m-knob-klax",
+       "alt": "Phone weather sheet with the knob on KLAX.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · KNOB KLAX"
+      },
+      {
+       "id": "sky-m-knob-ksna",
+       "alt": "Phone weather sheet with the knob on KSNA.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · KNOB KSNA"
+      },
+      {
+       "id": "sky-m-knob-ksan",
+       "alt": "Phone weather sheet with the knob on KSAN.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · KNOB KSAN"
+      },
+      {
+       "id": "sky-m-knob-mmtj",
+       "alt": "Phone weather sheet with the knob on MMTJ.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · KNOB MMTJ"
+      },
+      {
+       "id": "sky-m-radio",
+       "alt": "Phone sky map with the radio tab open.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · RADIO"
+      },
+      {
+       "id": "sky-m-rwy",
+       "alt": "Phone sky map with the runway tab open.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · RWY"
+      },
+      {
+       "id": "sky-m-flight",
+       "alt": "Phone sky map in flight mode.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · FLIGHT MODE"
+      },
+      {
+       "id": "sky-m-drawing",
+       "alt": "Phone drawing tools: ruler, pen and a range circle.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · DRAWING TOOLS"
+      },
+      {
+       "id": "sky-m-heli",
+       "alt": "Phone sky map with a helicopter trail.",
+       "w": 780,
+       "h": 1688,
+       "avif": true,
+       "cap": "MOBILE · HELICOPTER"
+      }
+     ]
     }
    ]
   }

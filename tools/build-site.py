@@ -536,7 +536,23 @@ def page(app, apps):
         section("install", "INSTALL", '<div class="igrid">%s</div>%s<p class="note">%s</p>%s' % (cards, desk, note, btn))
         nav.append(("install", "INSTALL"))
     rest = [] if media_top(app) else shots[1:]
-    if rest:
+    # shotGroups is optional. Absent, the flat gallery below is unchanged.
+    # layout "phones" is the g4 phone grid at the shot's own ratio; "stack" is one full-width column.
+    groups = app.get("shotGroups") or []
+    if groups:
+        for g in groups:
+            layout = g.get("layout") or ""
+            if layout == "phones":
+                cls = "gallery g4 nat"
+            elif layout == "stack":
+                cls = "gallery stack"
+            else:
+                cls = "gallery"
+            figs = "".join('<figure class="frame"><a href="%s">%s</a><figcaption>%s</figcaption></figure>'
+                           % (e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in g["shots"])
+            section(g["id"], g["title"], '<div class="%s">%s</div>' % (cls, figs))
+            nav.append((g["id"], g["title"]))
+    elif rest:
         figs = "".join('<figure class="frame"><a href="%s">%s</a><figcaption>%s</figcaption></figure>'
                        % (e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in rest)
         section("gallery", "GALLERY", '<div class="gallery%s">%s</div>' % (" g3" if len(rest) == 3 else "", figs))
@@ -562,8 +578,17 @@ def page(app, apps):
         section("credits", "CREDITS · NOTES", '<div class="fine">%s%s</div>' % (credit, "".join("<p>%s</p>" % e(f) for f in app.get("fine", []))))
         nav.append(("credits", "CREDITS"))
 
+    # board "index" keeps a new app on the home board and its own page only.
+    # A page lists it in MORE APPS when `peers` names it, so the other app pages stay as they are.
+    def in_more(other):
+        if other is app:
+            return False
+        if other.get("board") == "index":
+            return other["slug"] in (app.get("peers") or [])
+        return True
+
     others = "".join('<li><a href="/%s">%s<span>%s</span></a></li>' % (e(a["slug"]), mark(a), e(a["name"]))
-                     for a in apps if a is not app)
+                     for a in apps if in_more(a))
     seo = app["seo"]
     if app.get("embed"):
         hero = ('<section class="hero hero-live">\n<div class="title-row">%s<h1>%s</h1>%s</div>\n<p class="live-sub">%s</p>\n<p class="live-desc">%s</p>\n%s\n</section>'
