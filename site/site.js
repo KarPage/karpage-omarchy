@@ -900,7 +900,8 @@
       var DAY = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
       var MON = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
       var ov = document.createElement("div");
-      ov.className = "ck";
+      /* World clock only: DSEG7 digits and DSEG14 letters. Key map (.kx) and Kar Page card (.kpc) stay mono. */
+      ov.className = "ck ck-world";
       ov.hidden = true;
       ov.setAttribute("role", "dialog");
       ov.setAttribute("aria-modal", "true");
@@ -920,7 +921,7 @@
       var cells = "";
       for (var c = 0; c < 42; c++) cells += '<span class="ck-d" role="gridcell" id="ckd' + c + '"></span>';
       ov.innerHTML = '<div class="ck-box"><div class="ck-top"><span class="ck-l"><svg class="kpm-l" viewBox="0 0 2500 4172" width="16.8" height="28" aria-hidden="true" focusable="false"><use href="#kpm"/></svg><span class="ck-lt">WORLD CLOCK</span></span><div class="ck-cs"><span class="ck-csl" role="tablist" tabindex="0" aria-label="Cities. Left and Right switch city.">' + ["LOCAL", "NYC", "LDN", "SOF", "DXB", "TYO", "SYD"].map(function (c, i) { return '<button type="button" tabindex="-1" class="ck-cb" data-c="' + i + '">' + c + "</button>"; }).join("") + '</span></div><button class="ck-x" type="button" aria-label="Close">\u2715</button></div>' +
-        '<div class="ck-face" tabindex="0" role="button" aria-label="Clock. Space or Enter shows the next world city."><p class="ck-time"><span class="ck-hm"></span><span class="ck-s"></span></p><p class="ck-date"></p><p class="ck-off"><span class="o1"></span><span class="o2"></span><span class="o3"></span><span class="o4"></span></p>' +
+        '<div class="ck-face" tabindex="0" role="button" aria-label="Clock. Space or Enter shows the next world city."><p class="ck-time"><span class="ck-hm" data-g="88:88"></span><span class="ck-s" data-g=":88"></span></p><p class="ck-date"></p><p class="ck-off"><span class="o1"></span><span class="o2"></span><span class="o3"></span><span class="o4"></span></p>' +
         '<span class="ck-hint">' + KCAP([[["SPACE"], "city"]], "ck-hi") + '</span></div>' +
         '<div class="ck-mh"><button class="ck-nav ck-prev" type="button" aria-label="Previous month">\u2190</button><span class="ck-yl">YEAR PLANNER</span><b class="ck-m" aria-live="polite"></b><span class="ck-dl2"></span><button class="ck-nav ck-next" type="button" aria-label="Next month">\u2192</button></div>' +
         '<div class="ck-wd" aria-hidden="true"><span>su</span><span>mo</span><span>tu</span><span>we</span><span>th</span><span>fr</span><span>sa</span></div>' +
@@ -992,7 +993,7 @@
         var off = Math.round((Date.UTC(y, mo, d, h, mi, se) - Math.floor(t.getTime() / 1000) * 1000) / 6e4);
         return { y: y, mo: mo, d: d, h: h, mi: mi, se: se, off: off, wd: new Date(Date.UTC(y, mo, d)).getUTCDay() };
       };
-      var fmtOff = function (m) { var a = Math.abs(m), h = Math.floor(a / 60), r = a % 60; return (m < 0 ? "\u2212" : "+") + h + (r ? ":" + two(r) : ""); };
+      var fmtOff = function (m) { var a = Math.abs(m), h = Math.floor(a / 60), r = a % 60; return (m < 0 ? "-" : "+") + h + (r ? ":" + two(r) : ""); };
       var faceNow = function (t) {
         if (!CITIES[city]) return { y: t.getFullYear(), mo: t.getMonth(), d: t.getDate(), h: t.getHours(), mi: t.getMinutes(), se: t.getSeconds(), wd: t.getDay(), off: -t.getTimezoneOffset() };
         return zoneNow(CITIES[city][1], t);
@@ -1005,7 +1006,7 @@
         o[1].textContent = "UTC" + (z.off ? fmtOff(z.off) : "");
         if (c) {
           var diff = z.off + t.getTimezoneOffset(), dh = diff / 60;
-          o[2].textContent = diff === 0 ? "SAME" : (diff > 0 ? "+" : "\u2212") + (Math.abs(dh) % 1 ? Math.abs(dh).toFixed(1) : Math.abs(dh)) + "H VS LOCAL";
+          o[2].textContent = diff === 0 ? "SAME" : (diff > 0 ? "+" : "-") + (Math.abs(dh) % 1 ? Math.abs(dh).toFixed(1) : Math.abs(dh)) + "H VS LOCAL";
         } else o[2].textContent = lz || "YOUR ZONE";
         o[3].textContent = (dayT ? "\u2600 DAY" : "\u263e NIGHT");
         o[3].className = "o4 " + (dayT ? "d" : "n");
@@ -1111,6 +1112,8 @@
         var now = new Date(), y = sel.getFullYear(), m = sel.getMonth();
         var first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
         oM.textContent = wide() ? String(y) : MON[m].toUpperCase() + " " + y;
+        if (wide()) oM.setAttribute("data-g", "8888");
+        else oM.removeAttribute("data-g");
         var tdy0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), ny = new Date(now.getFullYear() + 1, 0, 1), dl = Math.ceil((ny - new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) / 864e5);
         var onYb = document.activeElement === oYb && wide();
         if (onYb) {

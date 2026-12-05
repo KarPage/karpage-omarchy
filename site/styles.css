@@ -3,11 +3,20 @@
   src: url(fonts/ShareTechMono-Regular.woff2) format("woff2");
   font-display: swap;
 }
-/* Seven-segment digits (DSEG7 Classic, SIL OFL, subset to 0-9 : - . space, 0.8 KB). Instrument numerals only. */
+/* Seven-segment digits (DSEG7 Classic, SIL OFL, subset to 0-9 : - . space, 836 B). Instrument numerals only. */
 @font-face {
   font-family: "DSEG7";
   src: url(fonts/DSEG7Classic-Digits.woff2) format("woff2");
   font-display: swap;
+}
+/* Fourteen-segment letters (DSEG14 Classic, SIL OFL, subset to A-Z space % + /, 3200 B).
+   Colon, hyphen and period stay on DSEG7 so times and offsets match the board chips.
+   Loaded only for the world clock (.ck-world); the key map and Kar Page card stay mono. */
+@font-face {
+  font-family: "DSEG14";
+  src: url(fonts/DSEG14Classic-World.woff2) format("woff2");
+  font-display: swap;
+  unicode-range: U+0020, U+0025, U+002B, U+002F, U+0041-005A;
 }
 
 :root {
@@ -1426,6 +1435,72 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .ktip.keys kbd.hit { color: var(--ink); }
 .ktip.keys[data-kcur] kbd, .ktip.keys:focus kbd { color: var(--jade-hi); }
 .keys kbd[data-key="Shift"] { cursor: pointer; }
+
+/* World clock readouts (.ck-world only). Digits resolve to DSEG7; letters to DSEG14.
+   Key legend, close, month arrows, flip sentences and the other .ck dialogs stay Share Tech Mono.
+   Ghost segments (unlit 8s) sit behind the big time, the seconds and the desktop year. */
+.ck-world { --seg: "DSEG14", "DSEG7", var(--mono); font-synthesis: none; }
+.ck-world .ck-lt,
+.ck-world .ck-cb,
+.ck-world .ck-date,
+.ck-world .ck-off,
+.ck-world .ck-yl,
+.ck-world .ck-m,
+.ck-world .ck-dl2,
+.ck-world .ck-wd,
+.ck-world .ck-mb,
+.ck-world .yb-r b,
+.ck-world .ck-foot,
+.ck-world .ck-pct,
+.ck-world .ck-c dt,
+.ck-world .ck-c dd > span,
+.ck-world .ck-c small {
+  font-family: var(--seg);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+}
+.ck-world .ck-hm,
+.ck-world .ck-s,
+.ck-world .ck-time .cc,
+.ck-world .yb-h span,
+.ck-world .yb-d,
+.ck-world .ck-d,
+.ck-world .ck-ep {
+  font-family: "DSEG7", var(--mono);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+}
+/* Segment letters are 0.8em wide. On the phone row, drop the tracking and one pixel
+   so YEAR PLANNER and the month stay on one line inside the existing grid. */
+@media (max-width: 759px) {
+  .ck-world .ck-yl { letter-spacing: 0; font-size: 10px; white-space: nowrap; }
+  .ck-world .ck-m { letter-spacing: 0; font-size: 11px; white-space: nowrap; }
+}
+@media (max-width: 480px) {
+  .ck-world .ck-date { letter-spacing: 0; white-space: nowrap; }
+}
+.ck-world .yb-r b,
+.ck-world .ck-c small { text-transform: uppercase; }
+.ck-world .ck-c small { letter-spacing: 0; }
+.ck-world .ck-why { font-family: var(--mono); text-transform: none; }
+.ck-world .ck-hm,
+.ck-world .ck-s,
+.ck-world .ck-m { position: relative; isolation: isolate; }
+.ck-world .ck-hm[data-g]::before,
+.ck-world .ck-s[data-g]::before,
+.ck-world .ck-m[data-g]::before {
+  content: attr(data-g);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  color: rgba(63, 224, 164, 0.13);
+  text-shadow: none;
+  pointer-events: none;
+  font-weight: 400;
+}
 @media (hover: none), (pointer: coarse) { .home-w .ktip.keys .t-kb { display: none; } html.kb .home-w .ktip.keys .t-kb { display: inline-flex; } }
 /* Home subtitle: a quiet typed line, height reserved so nothing moves. */
 .hsub { height: 20px; margin: 6px 0 0; overflow: hidden; white-space: nowrap; color: #8fb3a2; font: 13px/20px var(--mono); letter-spacing: 0.02em; }

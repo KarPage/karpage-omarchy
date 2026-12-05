@@ -173,6 +173,51 @@ class SiteTests(unittest.TestCase):
         for m in re.finditer(r"([^{}]*\.(?:pv|cseg)\b[^{}]*)\{([^}]*)\}", css):
             self.assertNotIn("animation", m.group(2))
 
+    def test_world_clock_segment_readouts(self):
+        """The world-clock popup uses self-hosted DSEG7 digits and DSEG14 letters. Other .ck dialogs stay mono."""
+        site = ROOT / "site"
+        digits = site / "fonts" / "DSEG7Classic-Digits.woff2"
+        letters = site / "fonts" / "DSEG14Classic-World.woff2"
+        self.assertEqual(digits.read_bytes()[:4], b"wOF2")
+        self.assertEqual(digits.stat().st_size, 836)
+        self.assertEqual(letters.read_bytes()[:4], b"wOF2")
+        # 3200 B file, a little headroom for a subsetter difference. Full DSEG14 Classic woff2 is 5804 B.
+        self.assertLess(letters.stat().st_size, 4096)
+        self.assertGreater(letters.stat().st_size, 512)
+        self.assertIn("SIL OPEN FONT LICENSE", (site / "fonts" / "DSEG-OFL.txt").read_text().upper())
+        css = (site / "styles.css").read_text()
+        html = (site / "index.html").read_text()
+        js = (site / "site.js").read_text()
+        self.assertIn('font-family: "DSEG14"', css)
+        self.assertIn("fonts/DSEG14Classic-World.woff2", css)
+        self.assertIn("fonts/DSEG14Classic-World.woff2", html)
+        self.assertIn('unicode-range: U+0020, U+0025, U+002B, U+002F, U+0041-005A', css)
+        self.assertNotIn("fonts.googleapis", css + html + js)
+        self.assertIn('ov.className = "ck ck-world"', js)
+        self.assertIn('kv.className = "ck kpc"', js)
+        self.assertIn('ov.className = "ck kx"', js)
+        self.assertIn('data-g="88:88"', js)
+        self.assertIn('.ck-world .ck-hm[data-g]::before', css)
+        self.assertIn('.ck-world .ck-why { font-family: var(--mono)', css)
+        # DSEG14 is only named from @font-face and from rules that require .ck-world.
+        body = re.sub(r"@font-face\s*\{[^}]*\}", "", css)
+        for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body):
+            if "DSEG14" not in decl and "DSEG14" not in sel:
+                continue
+            self.assertIn(".ck-world", sel)
+            self.assertNotIn(".keys", sel)
+            self.assertNotIn("kbd", sel)
+        for sel in (".kx-h", ".kpc-h", ".ck .keys.ck-kc"):
+            block = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
+            self.assertIsNotNone(block, sel)
+            self.assertNotIn("DSEG", block.group(1))
+        # No new motion on the world-clock segment rules.
+        for sel, decl in re.findall(r"([^{}]*\.ck-world[^{}]*)\{([^{}]*)\}", css):
+            self.assertNotIn("animation", decl)
+        # Hero chips are untouched: still the four ghosted DSEG7 pads, not the world-clock face.
+        self.assertEqual(len(re.findall(r'<span class="pv" data-g="88"', html)), 4)
+        self.assertNotIn("ck-world", html)
+
     def test_card_to_chip_power_path(self):
         """Each card's power path runs through the stat chips named by its real data-tags (J1 all, J2 open, J3 marketplace, J4 soon)."""
         site = ROOT / "site"
