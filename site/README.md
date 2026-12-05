@@ -8,10 +8,11 @@ App detail pages and the sitemap are generated. The circuit-board `index.html` i
 
 ```sh
 python3 tools/measure.py     # optional: re-measure sizes, commits, licenses, releases into apps.json
-python3 tools/build-site.py  # writes site/index.html, site/<slug>.html, site/sitemap.xml
+python3 tools/build-site.py  # writes site/<slug>.html and site/sitemap.xml; leaves the hand-made index.html
+tools/minify-board.sh        # optional: rebuild site/board.js from site/board.src.js (needs Node/npx)
 ```
 
-Both use only the Python standard library. `measure.py` makes a depth-1 clone of each app's `repo` and reads the public GitHub API without signing in.
+`measure.py` and `build-site.py` use only the Python standard library. `measure.py` makes a depth-1 clone of each app's `repo` and reads the public GitHub API without signing in. The home-page motherboard is written in `board.src.js` and shipped as the minified `board.js` that `index.html` loads. Vercel deploys the committed `board.js`; it does not run the minify script.
 
 ## apps.json
 

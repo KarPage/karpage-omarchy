@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Static contracts for the Jade Rain entry and existing media compatibility."""
+import gzip
 import importlib.util
 import json
+import re
 from pathlib import Path
 import unittest
 
@@ -142,6 +144,36 @@ class SiteTests(unittest.TestCase):
         page = build.page(app, apps)
         self.assertIn('class="reel"', page)
         self.assertNotIn('data-rain-loop', page)
+
+    def test_home_motherboard_is_home_only(self):
+        home = (ROOT / "site/index.html").read_text()
+        self.assertIn('<script src="board.js" defer></script>', home)
+        self.assertNotIn("board.src.js", home)
+        src = (ROOT / "site/board.src.js").read_text()
+        js = (ROOT / "site/board.js").read_text()
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertLess(len(js.encode()), len(src.encode()))
+        for body in (src, js):
+            self.assertIn("aria-hidden", body)
+            self.assertIn("pointer-events", body)
+            self.assertNotIn("innerHTML", body)
+            self.assertNotIn("eval(", body)
+            self.assertNotIn("createElement(", body)
+            self.assertNotIn("http://", body.replace("http://www.w3.org/2000/svg", ""))
+            self.assertFalse(re.search(r"\beval\b", body))
+        self.assertIn("pointer-events: none", css)
+        self.assertIn("body.home::before", css)
+        # Shipped board.js is minified from board.src.js (terser -c -m).
+        self.assertLess(len(js.encode()), 24 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 11 * 1024)
+        for page in (ROOT / "site").glob("*.html"):
+            if page.name == "index.html":
+                continue
+            self.assertNotIn("board.js", page.read_text())
+        # Subpages keep the faint tiled board; home replaces it.
+        self.assertIn("url(img/pcb.svg)", css)
+        self.assertIn("svg.mb", css)
+
 
 if __name__ == "__main__":
     unittest.main()

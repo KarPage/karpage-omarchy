@@ -630,6 +630,20 @@ def main():
         home.write_text(nodrag(index(apps)))
     for a in apps:
         (ROOT / (a["slug"] + ".html")).write_text(nodrag(page(a, apps)))
+    # Live motherboard is home-only. Edit site/board.src.js, then tools/minify-board.sh
+    # to refresh the shipped site/board.js. Generated pages stay on site.js.
+    src, js = ROOT / "board.src.js", ROOT / "board.js"
+    if not src.is_file() or not js.is_file():
+        raise SystemExit("site/board.src.js or site/board.js missing")
+    if js.stat().st_size >= src.stat().st_size:
+        raise SystemExit("site/board.js must be the minified build of board.src.js (run tools/minify-board.sh)")
+    if 'src="board.js"' not in home.read_text():
+        raise SystemExit("index.html must load board.js")
+    if "board.src.js" in home.read_text():
+        raise SystemExit("index.html must load the minified board.js, not board.src.js")
+    for html in ROOT.glob("*.html"):
+        if html.name != "index.html" and "board.js" in html.read_text():
+            raise SystemExit("board.js must stay off " + html.name)
     urls = [BASE + "/"] + [BASE + "/" + a["slug"] for a in apps]
     (ROOT / "site.webmanifest").write_text(json.dumps(MANIFEST, indent=2) + "\n")
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s\n</urlset>\n'

@@ -1109,7 +1109,138 @@ html.lb-on { overflow: hidden; padding-right: var(--sbw, 0px); }
    One 2.8 KB tiled SVG, fixed behind everything, so the live traces on the home board sit on top of it. ---------- */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url(img/pcb-die.svg) 720px 0 / 360px 360px no-repeat, url(img/pcb-die.svg) 360px 720px / 360px 360px no-repeat, url(img/pcb.svg) 0 0 / 360px 360px; opacity: 0.075; }
 @media (max-width: 760px) { body::before { background-size: 288px 288px; opacity: 0.065; } }
-@media (forced-colors: active), (prefers-contrast: more) { body::before { display: none; } }
+@media (forced-colors: active), (prefers-contrast: more) { body::before, svg.mb { display: none; } }
+
+/* ---------- Home motherboard (preview). Supersedes the tiled body::before on the home page only.
+   The SVG is drawn by board.js and scrolls with the page, under the cards and under svg.tr. ---------- */
+body.home { position: relative; }
+body.home::before { display: none; }
+svg.mb {
+  --mx: -400px;
+  --my: -400px;
+  --cu: rgba(0, 168, 107, 0.62);
+  --bus: rgba(0, 168, 107, 0.74);
+  --dim: rgba(0, 168, 107, 0.2);
+  --topo: rgba(0, 168, 107, 0.1);
+  --lo: rgba(0, 168, 107, 0.11);
+  --pin: rgba(0, 168, 107, 0.55);
+  --via: rgba(0, 168, 107, 0.6);
+  --ic: rgba(0, 168, 107, 0.58);
+  --die: rgba(0, 168, 107, 0.3);
+  --mh: rgba(0, 168, 107, 0.5);
+  --ht: rgba(0, 168, 107, 0.4);
+  --silk: rgba(159, 184, 171, 0.7);
+  --pad: rgba(0, 0, 0, 0.55);
+  --pad-s: rgba(0, 168, 107, 0.6);
+  --smd: rgba(0, 168, 107, 0.78);
+  --on: var(--jade-hi);
+  --on-s: #e7fff6;
+  --base: #070b0e;
+  --gr: 1;
+  --fld: rgba(128, 156, 176, 0.18);
+  --fldp: rgba(128, 156, 176, 0.3);
+  --fan: rgba(138, 172, 188, 0.3);
+  --leg: rgba(0, 168, 107, 0.5);
+  --chip: rgba(63, 224, 164, 0.5);
+  --chipd: rgba(0, 168, 107, 0.2);
+  --sub: rgba(128, 156, 176, 0.26);
+  --ring: rgba(128, 170, 186, 0.42);
+  --rpad: rgba(0, 168, 107, 0.6);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+.home-w { z-index: 1; }
+svg.mb path { fill: none; stroke-linecap: square; stroke-linejoin: miter; }
+.mb-cu, .mb-seg, .mb-spur, .mb-dim, .mb-topo, .mb-lo, .mb-tick, .mb-pin, .mb-via, .mb-die, .mb-mhole, .mb-hatch, .mb-flow, .mb-dash {
+  fill: none;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+.mb-cu { stroke: var(--bus); stroke-width: 1; }
+.mb-seg, .mb-spur { stroke: var(--cu); stroke-width: 1; }
+.mb-dim { stroke: var(--dim); stroke-width: 1; }
+.mb-topo { stroke: var(--topo); stroke-width: 1; }
+.mb-lo { stroke: var(--lo); stroke-width: 1; }
+.mb-tick, .mb-pin { stroke: var(--pin); stroke-width: 1; }
+.mb-pin.on, .mb-spur.on { stroke: var(--on); }
+.mb-pad, .mb-via, .mb-ic, .mb-die, .mb-mhole, .mb-hatch, .mb-hole, .mb-smd { shape-rendering: crispEdges; }
+.mb-pad { fill: var(--pad); stroke: var(--pad-s); stroke-width: 1; }
+.mb-pad.on { fill: var(--on); stroke: var(--on-s); }
+.mb-via { fill: none; stroke: var(--via); stroke-width: 1; }
+.mb-hole, svg.mb path.mb-hole { fill: #000; stroke: none; }
+.mb-mhole { fill: none; stroke: var(--mh); stroke-width: 1; }
+.mb-ic, svg.mb path.mb-ic { fill: rgba(0, 8, 5, 0.35); stroke: var(--ic); stroke-width: 1; }
+.mb-die { fill: none; stroke: var(--die); stroke-width: 1; }
+.mb-hatch { fill: none; stroke: var(--ht); stroke-width: 1; }
+.mb-smd, svg.mb path.mb-smd { fill: var(--smd); stroke: none; }
+.mb-silk { fill: var(--silk); font: 9px/1 var(--mono); letter-spacing: 0.16em; }
+.mb-dot { fill: rgba(0, 168, 107, 0.34); }
+.mb-amber { fill: #b8862a; stroke: #e0b15a; stroke-width: 1; }
+.mb-flow { stroke: #f4fffb; stroke-width: 1.5; stroke-dasharray: 12 150; opacity: 0; }
+svg.mb.run .mb-flow { opacity: 1; animation: mb-flow 1.05s linear infinite; }
+.mb-dash { stroke: #f7fffc; stroke-width: 1.5; }
+@keyframes mb-flow { to { stroke-dashoffset: -162; } }
+.mb-pad, .mb-pin, .mb-spur { transition: fill 220ms linear, stroke 220ms linear; }
+svg.mb-hot {
+  --cu: #e7fff6;
+  --bus: #e7fff6;
+  --dim: #e7fff6;
+  --topo: #e7fff6;
+  --lo: #e7fff6;
+  --pin: #e7fff6;
+  --via: #e7fff6;
+  --ic: #e7fff6;
+  --die: #e7fff6;
+  --mh: #e7fff6;
+  --ht: #e7fff6;
+  --silk: #f3fffb;
+  --pad: var(--jade-hi);
+  --pad-s: #f7fffc;
+  --smd: #e7fff6;
+  --on: #e7fff6;
+  --on-s: #f7fffc;
+  --base: transparent;
+  --gr: 0;
+  --fld: rgba(170, 255, 222, 0.42);
+  --fldp: rgba(170, 255, 222, 0.6);
+  --fan: rgba(200, 255, 232, 0.8);
+  --leg: #e7fff6;
+  --chip: #e7fff6;
+  --chipd: rgba(200, 255, 232, 0.5);
+  --sub: rgba(200, 255, 232, 0.6);
+  --ring: #e7fff6;
+  --rpad: #e7fff6;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0%, transparent 72%);
+}
+svg.mb.run .mb-hot .mb-flow, .mb-hot .mb-dash { opacity: 0; animation: none; }
+/* v2: the page is the board. Base + grain + faint grey-blue trace field; jade only where current flows. */
+.mb-base { fill: var(--base); }
+.mb-grain { opacity: var(--gr); }
+.mb-gn { fill: #aac4d0; opacity: 0.07; }
+.mb-fld, .mb-fan, .mb-leg, .mb-chip, .mb-chipd, .mb-sub, .mb-ring, .mb-lit { fill: none; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
+.mb-fld { stroke: var(--fld); }
+.mb-fldp, svg.mb path.mb-fldp { fill: var(--fldp); stroke: none; }
+.mb-fan { stroke: var(--fan); }
+.mb-leg { stroke: var(--leg); }
+.mb-chip { stroke: var(--chip); }
+.mb-chipd { stroke: var(--chipd); }
+.mb-sub { stroke: var(--sub); shape-rendering: crispEdges; }
+.mb-ring { stroke: var(--ring); }
+.mb-rpad, svg.mb path.mb-rpad, .mb-v4, svg.mb path.mb-v4 { fill: var(--rpad); stroke: none; }
+.mb-lit { stroke-width: 1.2; opacity: 0; transition: opacity 220ms linear; }
+.mb-lit.on { opacity: 0.75; }
+.mb-lit.near { opacity: 1; }
+@media (max-width: 760px) { .mb-silk { font-size: 8px; letter-spacing: 0.1em; } }
+@media (prefers-reduced-motion: reduce) {
+  svg.mb, svg.mb * { transition: none !important; animation: none !important; }
+}
 
 /* ---------- Home: circuit-trace board, calm. Only the title glows; a bus lights only when picked. ---------- */
 .home-w { position: relative; }
