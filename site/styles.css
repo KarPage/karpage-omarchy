@@ -1156,7 +1156,7 @@ svg.mb {
 }
 .home-w { z-index: 1; }
 svg.mb path { fill: none; stroke-linecap: square; stroke-linejoin: miter; }
-.mb-cu, .mb-seg, .mb-spur, .mb-dim, .mb-topo, .mb-lo, .mb-tick, .mb-pin, .mb-via, .mb-die, .mb-mhole, .mb-hatch, .mb-flow, .mb-dash {
+.mb-cu, .mb-seg, .mb-spur, .mb-dim, .mb-topo, .mb-lo, .mb-tick, .mb-pin, .mb-via, .mb-die, .mb-mhole, .mb-hatch, .mb-dash {
   fill: none;
   stroke-linecap: square;
   stroke-linejoin: miter;
@@ -1180,46 +1180,12 @@ svg.mb path { fill: none; stroke-linecap: square; stroke-linejoin: miter; }
 .mb-smd, svg.mb path.mb-smd { fill: var(--smd); stroke: none; }
 .mb-silk { fill: var(--silk); font: 9px/1 var(--mono); letter-spacing: 0.16em; }
 .mb-dot { fill: rgba(0, 168, 107, 0.34); }
-.mb-amber { fill: #b8862a; stroke: #e0b15a; stroke-width: 1; }
-.mb-flow { stroke: #f4fffb; stroke-width: 1.5; stroke-dasharray: 12 150; opacity: 0; }
-svg.mb.run .mb-flow { opacity: 1; animation: mb-flow 1.05s linear infinite; }
-.mb-dash { stroke: #f7fffc; stroke-width: 1.5; }
-@keyframes mb-flow { to { stroke-dashoffset: -162; } }
-.mb-pad, .mb-pin, .mb-spur { transition: fill 220ms linear, stroke 220ms linear; }
-svg.mb-hot {
-  --cu: #e7fff6;
-  --bus: #e7fff6;
-  --dim: #e7fff6;
-  --topo: #e7fff6;
-  --lo: #e7fff6;
-  --pin: #e7fff6;
-  --via: #e7fff6;
-  --ic: #e7fff6;
-  --die: #e7fff6;
-  --mh: #e7fff6;
-  --ht: #e7fff6;
-  --silk: #f3fffb;
-  --pad: var(--jade-hi);
-  --pad-s: #f7fffc;
-  --smd: #e7fff6;
-  --on: #e7fff6;
-  --on-s: #f7fffc;
-  --base: transparent;
-  --gr: 0;
-  --fld: rgba(170, 255, 222, 0.42);
-  --fldp: rgba(170, 255, 222, 0.6);
-  --fan: rgba(200, 255, 232, 0.8);
-  --leg: #e7fff6;
-  --chip: #e7fff6;
-  --chipd: rgba(200, 255, 232, 0.5);
-  --sub: rgba(200, 255, 232, 0.6);
-  --ring: #e7fff6;
-  --rpad: #e7fff6;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0%, transparent 72%);
-  mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0%, transparent 72%);
-}
-svg.mb.run .mb-hot .mb-flow, .mb-hot .mb-dash { opacity: 0; animation: none; }
+.mb-amber { fill: #b8862a; stroke: #e0b15a; stroke-width: 1; animation: mb-pulse 4.8s ease-in-out infinite; }
+@keyframes mb-pulse { 50% { opacity: 0.42; } }
+svg.mb.pause .mb-amber { animation: none; }
+.mb-dash { stroke: rgba(199, 255, 233, 0.65); stroke-width: 1.2; }
+.mb-pad, .mb-pin, .mb-spur { transition: fill 120ms linear, stroke 120ms linear; }
+.mb-hotc { position: absolute; left: 0; top: 0; z-index: 0; width: 300px; height: 300px; pointer-events: none; display: none; }
 /* v2: the page is the board. Base + grain + faint grey-blue trace field; jade only where current flows. */
 .mb-base { fill: var(--base); }
 .mb-grain { opacity: var(--gr); }
@@ -1234,7 +1200,7 @@ svg.mb.run .mb-hot .mb-flow, .mb-hot .mb-dash { opacity: 0; animation: none; }
 .mb-sub { stroke: var(--sub); shape-rendering: crispEdges; }
 .mb-ring { stroke: var(--ring); }
 .mb-rpad, svg.mb path.mb-rpad, .mb-v4, svg.mb path.mb-v4 { fill: var(--rpad); stroke: none; }
-.mb-lit { stroke-width: 1.2; opacity: 0; transition: opacity 220ms linear; }
+.mb-lit { stroke-width: 1.2; opacity: 0; transition: opacity 140ms linear; }
 .mb-lit.on { opacity: 0.75; }
 .mb-lit.near { opacity: 1; }
 @media (max-width: 760px) { .mb-silk { font-size: 8px; letter-spacing: 0.1em; } }
@@ -1309,10 +1275,9 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 /* Cards are chips: four pins on top, one per bus. Calm at rest, no glow. */
 .home-w #grid { gap: 22px; }
 .home-w #grid > li { position: relative; }
-.home-w .tile { border-color: var(--line-dim); transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s; }
-.home-w .tile:hover, .home-w .tile:focus-visible { border-color: var(--line); box-shadow: none; }
-.home-w .tile-shot { transition: filter 0.25s; }
-.home-w .tile-bar, .home-w .tile-body { transition: opacity 0.25s; }
+.home-w .tile { border-color: var(--line-dim); transition: border-color 0.12s; }
+.home-w .tile:hover, .home-w .tile:focus-visible { border-color: var(--line); box-shadow: none; transform: none; }
+.home-w .tile-shot, .home-w .tile-bar, .home-w .tile-body { transition: opacity 0.12s; }
 .pins { position: absolute; left: 0; right: 0; top: -7px; height: 6px; pointer-events: none; }
 .pins i { position: absolute; top: 0; width: 8px; height: 6px; border: 1px solid rgba(159, 184, 171, 0.22); border-bottom: 0; }
 .pins i.w { border-color: rgba(159, 184, 171, 0.4); }

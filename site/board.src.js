@@ -1,5 +1,5 @@
 /* Home motherboard. One SVG under the page and under the filter traces.
-   Parts come from a short recipe; the pointer light reuses the art with <use>. */
+   Parts come from a short recipe; the pointer light is a cached board snapshot. */
 (function () {
   "use strict";
   var body = document.body;
@@ -10,10 +10,11 @@
   if (matchMedia("(forced-colors: active), (prefers-contrast: more)").matches) return;
 
   var NS = "http://www.w3.org/2000/svg", seen = new WeakMap();
-  var svg, art, live, hot, byLi, io, sig = "", wait = 0, hideT = 0;
-  var raf = 0, cx = -900, cy = -900, ptr = 0;
+  var svg, art, live, byLi, io, sig = "", wait = 0;
+  var raf = 0, cx = -900, cy = -900, ptr = 0, lastT = 0, lx = -1, ly = -1;
+  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0;
   var track = !reduce.matches && !coarse.matches;
-  var B, Q, F, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus;
+  var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus;
   var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
 
   function E(tag, a, cls, dad) {
@@ -48,8 +49,8 @@
     art = E("g", { id: "mba" }, "mb-art", svg);
     live = E("g", 0, "mb-live", svg);
     if (track) {
-      hot = E("svg", { x: 0, y: 0 }, "mb-hot", svg);
-      E("use", { href: "#mba" }, 0, hot);
+      hotCan = document.getElementById("mbh");
+      if (hotCan) hotCtx = hotCan.getContext("2d");
     }
     io = new IntersectionObserver(seenIO, { threshold: 0.4 });
     var grid = document.getElementById("grid");
@@ -60,10 +61,10 @@
       grid.addEventListener("focusout", hover);
       addEventListener("pointermove", onPtr, { passive: true });
     }
-    if (!reduce.matches) addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", queue);
     addEventListener("load", queue);
-    document.addEventListener("visibilitychange", function () { if (document.hidden) quiet(); });
+    document.addEventListener("visibilitychange", rest);
+    new IntersectionObserver(function (L) { onView = L[0].isIntersecting; rest(); }).observe(svg);
     if (window.ResizeObserver && grid) new ResizeObserver(queue).observe(grid);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
     layout();
@@ -93,48 +94,83 @@
   function paint(rec, why) {
     var on = rec.view || rec.hot;
     for (var i = 0; i < rec.nodes.length; i++) rec.nodes[i].classList.toggle("on", !!on);
-    if (reduce.matches || document.hidden || !why) return;
-    if (!phoneM.matches || why === "view") dash(rec.d);
-    if (rec.fl) zap({ list: rec.fl }, phoneM.matches ? 1 : 2);
+    if (reduce.matches || document.hidden || why !== "hot" || phoneM.matches) return;
+    dash(rec.d);
   }
   function dash(d) {
-    if (!d) return;
+    if (!d || dashing || reduce.matches || document.hidden) return;
     var n = E("path", { d: d }, "mb-dash", live), len = n.getTotalLength();
     if (len < 8) { n.remove(); return; }
-    n.style.strokeDasharray = "16 " + len;
-    n.animate([{ strokeDashoffset: 16 }, { strokeDashoffset: -len }], {
-      duration: Math.max(220, Math.min(480, len * 0.9)), easing: "linear"
-    }).onfinish = function () { n.remove(); };
+    dashing = 1;
+    n.style.strokeDasharray = "12 " + len;
+    n.animate([{ strokeDashoffset: 12 }, { strokeDashoffset: -len }], {
+      duration: Math.max(160, Math.min(280, len * 0.6)), easing: "ease-out"
+    }).onfinish = function () { n.remove(); dashing = 0; };
   }
   function onPtr(e) {
-    if (phoneM.matches) return;
+    if (phoneM.matches || document.hidden || !onView) return;
     cx = e.clientX; cy = e.clientY; ptr = 1;
     if (!raf) raf = requestAnimationFrame(spot);
   }
-  function onScroll() {
-    if (document.hidden) return;
-    svg.classList.add("run");
-    clearTimeout(hideT);
-    hideT = setTimeout(function () { svg.classList.remove("run"); }, 460);
-    if (ptr && !raf) raf = requestAnimationFrame(spot);
-  }
-  function spot() {
+  function spot(t) {
     raf = 0;
-    if (!document.hidden && ptr) {
-      svg.style.setProperty("--mx", (cx + scrollX) + "px");
-      svg.style.setProperty("--my", (cy + scrollY) + "px");
-      if (fanRecs) nearest(cx + scrollX, cy + scrollY);
+    if (document.hidden || !onView || !ptr) return;
+    if (t - lastT < 32) { raf = requestAnimationFrame(spot); return; }
+    lastT = t;
+    var px = cx + scrollX, py = cy + scrollY;
+    if (px === lx && py === ly) return;
+    lx = px; ly = py;
+    if (cache && hotCtx && hotCan) {
+      hotCan.style.left = ((px - 150) | 0) + "px";
+      hotCan.style.top = ((py - 150) | 0) + "px";
+      hotCan.style.display = "block";
+      hotCtx.globalCompositeOperation = "copy";
+      hotCtx.drawImage(cache, px - 150, py - 150, 300, 300, 0, 0, 300, 300);
+      hotCtx.globalCompositeOperation = "destination-in";
+      var g = hotCtx.createRadialGradient(150, 150, 0, 150, 150, 150);
+      g.addColorStop(0, "#fff");
+      g.addColorStop(0.72, "#fff");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      hotCtx.fillStyle = g;
+      hotCtx.fillRect(0, 0, 300, 300);
     }
+    if (fanRecs) nearest(px, py);
   }
   function quiet() {
-    clearTimeout(hideT);
     if (raf) cancelAnimationFrame(raf);
-    raf = 0;
+    raf = 0; ptr = 0; lx = ly = -1;
+    if (hotCan) hotCan.style.display = "none";
     if (!svg) return;
-    svg.classList.remove("run");
     var nodes = svg.querySelectorAll(".mb-dash");
     for (var i = 0; i < nodes.length; i++) nodes[i].remove();
+    dashing = 0;
   }
+  function rest() {
+    if (svg) svg.classList.toggle("pause", document.hidden || !onView);
+    if (document.hidden || !onView) quiet();
+  }
+  function bake() {
+    cache = 0;
+    if (!track || !hotCtx || reduce.matches) return;
+    var n = ++bakeN, cl = svg.cloneNode(true), rm = cl.querySelectorAll(".mb-live, .mb-grain"), i, url, img;
+    for (i = 0; i < rm.length; i++) rm[i].remove();
+    E("style", 0, 0, cl).textContent = "svg{background:none}path,rect{fill:none;stroke:#e7fff6;stroke-width:1}.mb-base{fill:transparent;stroke:none}.mb-pad{fill:#3fe0a4;stroke:#fff}.mb-smd,.mb-rpad,.mb-v4,.mb-fldp{fill:#e7fff6;stroke:none}.mb-hole{fill:#000;stroke:none}.mb-silk{fill:#fff;stroke:none}.mb-lit{opacity:1}";
+    cl.setAttribute("viewBox", "0 0 " + W + " " + H);
+    url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: "image/svg+xml" }));
+    img = new Image();
+    img.onload = function () {
+      if (n !== bakeN) { URL.revokeObjectURL(url); return; }
+      try {
+        var c = new OffscreenCanvas(W, H), x = c.getContext("2d");
+        x.drawImage(img, 0, 0);
+        cache = c;
+        if (hotCan) hotCan.dataset.ready = "1";
+      } catch (e) {}
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+
   function queue() { clearTimeout(wait); wait = setTimeout(layout, 80); }
 
   function layout() {
@@ -178,10 +214,7 @@
     emit();
     poured = 0;
     attach();
-    if (hot) {
-      hot.setAttribute("width", W);
-      hot.setAttribute("height", H);
-    }
+    bake();
     for (i = 0; i < tiles.length; i++) io.observe(tiles[i]);
   }
   function blockers(rs) {
@@ -198,7 +231,7 @@
   }
 
   function bag() {
-    B = {}; Q = []; F = ""; Lanes = []; gN = nU = nQ = tp = 0; amb = 0; ref.n = {};
+    B = {}; Q = []; Lanes = []; gN = nU = nQ = tp = 0; amb = 0; ref.n = {};
     var n = phone ? 2 : 4, w = document.querySelector(".home-w"), b = w ? box(w) : { x: 0, w: W }, pad = phone ? 16 : 32, i;
     xL = 8 + (n - 1) * 4; xR = W - xL;
     nBus = phone ? 4 : 6; busL = phone ? 14 : 28; busR = W - busL - (nBus - 1) * 3;
@@ -255,7 +288,6 @@
       n.textContent = s[0];
     }
     if (amb) E("rect", { x: amb[0], y: amb[1], width: 5, height: 5 }, "mb-amber");
-    if (F) E("path", { d: F }, "mb-flow", live);
   }
 
   function fit(k, aw, ah) {
@@ -396,7 +428,6 @@
       else if (ch && len > 48) seg = "M" + x + " " + (y + o) + "H" + (x + (len >> 1) - ch) + "l" + ch + " " + ch + "H" + (x + len);
       else seg = "M" + x + " " + (y + o) + "H" + (x + len);
       d += seg;
-      if (!(i & 1)) F += seg;
     }
     A("cu", d);
     if (!vert) Lanes.push(y - 1, (n - 1) * 3 + (ch || 0) + 5);
@@ -452,7 +483,6 @@
         dim += "M" + x + " 30V" + mid + "l8 8V" + (H - 28) + "M" + (W - x) + " 30V" + mid + "l-8 8V" + (H - 28);
       } else {
         seg += "M" + x + " 30V" + (H - 28) + "M" + (W - x) + " 30V" + (H - 28);
-        if (i === n - 1) F += "M" + x + " 30V" + (H - 28) + "M" + (W - x) + " 30V" + (H - 28);
       }
     }
     if (dim) A("dim", dim);
@@ -491,7 +521,7 @@
       var bottom = row.y + row.h, limit = i + 1 < rows.length ? rows[i + 1].y : footY;
       if (limit - bottom < 12) continue;
       row.wire = (bottom + 7) | 0;
-      if (!phone && limit - row.wire > 10) { d = "M" + xL + " " + row.wire + "H" + xR; A("seg", d); F += d; }
+      if (!phone && limit - row.wire > 10) { d = "M" + xL + " " + row.wire + "H" + xR; A("seg", d); }
       if (phone) arrive(xR, row.wire, -1); else { arrive(xL, row.wire, 1); arrive(xR, row.wire, -1); }
       seam(row);
     }
@@ -503,7 +533,6 @@
       else if (dir > 0) seg = "M" + (busL + i * 3) + " " + (y + i * 3) + "H" + (rail + 8) + "L" + rail + " " + y;
       else seg = "M" + (busR - i * 3) + " " + (y + i * 3) + "H" + (rail - 8) + "L" + rail + " " + y;
       d += seg;
-      if (!i) F += seg;
     }
     A("cu", d);
     via(rail, y);
@@ -749,7 +778,6 @@
       list.push(d);
     }
     u("fan", all);
-    F += list[(n / 2) | 0] + list[0];
     var lit = E("path", { d: all, stroke: "url(#mbg" + (f.id < 0 ? "t" : f.id) + ")" }, "mb-lit", live);
     var key = f.id < 0 ? "t" : f.id, fr = fanRecs[key] || (fanRecs[key] = { r: r, lit: [], list: [], li: f.id < 0 ? null : tiles[f.id] });
     fr.lit.push(lit);
@@ -878,11 +906,6 @@
     near = best;
     if (!near) return;
     near.lit.forEach(function (n) { n.classList.add("near"); });
-    if (!reduce.matches) zap(near, 3);
-  }
-  function zap(f, n) {
-    if (!f || !f.list.length || document.hidden) return;
-    for (var i = 0; i < n; i++) dash(f.list[(rnd() * f.list.length) | 0]);
   }
 
   function attach() {
