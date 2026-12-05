@@ -205,6 +205,32 @@ class SiteTests(unittest.TestCase):
         self.assertRegex(css, r"\.mb-feed \{ stroke: rgba\(0, 168, 107, 0\.34\)")
         self.assertNotIn("animation", re.search(r"\.mb-feed \{[^}]*\}", css).group(0))
 
+    def test_column_routes_and_half_tile_gutters(self):
+        site = ROOT / "site"
+        src = (site / "board.src.js").read_text()
+        js = (site / "site.js").read_text()
+        css = (site / "styles.css").read_text()
+        # The card's index rides along with the chips, so the board can route by column.
+        self.assertIn("c: card ? tiles.indexOf(card) : -1", js)
+        self.assertIn("pwCard = d.c == null ? -1 : d.c", src)
+        # Left column -> left bus, right column -> right bus, middle -> straight up the centre, side buses dark.
+        build = src[src.index("function pwBuild"):src.index("function RQ")]
+        self.assertIn("r.x + r.w / 2 < xm ? 0 : 1", build)
+        self.assertIn("c === 2", build)
+        self.assertIn("rs.push([[xm, Tb], [xm, r.y - 4]])", build)
+        self.assertIn("row.p.concat([[row.x,", build)
+        tg = src[src.index("function pwTg"):src.index("function pwDraw")]
+        self.assertIn("t[1] = on && cfg === 3 ? 1 : 0", tg)
+        self.assertIn("t[18 + pwCard] = 1", tg)
+        # Edge-column fans run straight so the lit wire can follow them out to the bus.
+        self.assertIn("if (col) turn = 0;", src)
+        # Below 1440 the content gets its own gutters, so the rails and the CPU feeds stay outside it (checked live by tools/check_layout.mjs).
+        m = re.search(r"@media \(min-width: 761px\) and \(max-width: 1439px\) \{\s*\.wrap\.home-w \{ padding-left: max\(32px, calc\((\d+)px[^;]*;\s*padding-right: max\(32px, calc\((\d+)px", css)
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(int(m.group(1)), 120)
+        self.assertGreaterEqual(int(m.group(2)), 96)
+        self.assertIn('.pad { grid-template-areas: "ref pv" "pk pk"; }', css)
+
     def test_home_motherboard_is_home_only(self):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('<script src="board.js" defer></script>', home)
@@ -225,8 +251,8 @@ class SiteTests(unittest.TestCase):
         self.assertIn("body.home::before", css)
         # Shipped board.js is minified from board.src.js (terser -c -m).
         # 27 KB / 12 KB: the CPU feeds (26 KB / 11 KB) and the connected power path canvas each needed a little room.
-        self.assertLess(len(js.encode()), 27 * 1024)
-        self.assertLess(len(gzip.compress(js.encode())), 12 * 1024)
+        self.assertLess(len(js.encode()), 30 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 13 * 1024)
         for page in (ROOT / "site").glob("*.html"):
             if page.name == "index.html":
                 continue

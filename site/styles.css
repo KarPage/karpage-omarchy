@@ -1309,6 +1309,16 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .home-w main { padding-bottom: 24px; }
 
 @media (hover: none), (pointer: coarse) { .home-w .ktip .t-kb { display: none; } .home-w .ktip .t-touch { display: inline; } html.kb .home-w .ktip .t-kb { display: inline; } html.kb .home-w .ktip .t-touch { display: none; } }
+/* Below 1440 the board's side buses and the CPU feeds need a gutter of their own, so the rails stay outside the content. */
+@media (min-width: 761px) and (max-width: 1439px) {
+  .wrap.home-w { padding-left: max(32px, calc(120px - max(0px, (100vw - 1240px) / 2))); padding-right: max(32px, calc(96px - max(0px, (100vw - 1240px) / 2))); }
+}
+/* Half-tile widths: the digits sit beside the J tag and the chip name gets the full row beneath, so no label truncates. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .pad { grid-template-areas: "ref pv" "pk pk"; }
+  .pad .pv { font-size: 26px; padding: 5px 7px; }
+  .pad .pv::before { right: 7px; top: 5px; }
+}
 @media (max-width: 760px) {
   .home-w .mast { padding-top: 18px; }
   .home-w .mhead h1 { margin-top: 40px; }
