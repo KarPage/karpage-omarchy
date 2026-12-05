@@ -12,7 +12,7 @@
   var NS = "http://www.w3.org/2000/svg", seen = new WeakMap();
   var svg, art, live, byLi, io, sig = "", wait = 0;
   var raf = 0, cx = -900, cy = -900, ptr = 0, lastT = 0, lx = -1, ly = -1;
-  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCtx, pwRaf = 0, pwLast = 0, pwY = 0, pwDpr = 1, pwAct = [], pwA = [0, 0, 0, 0, 0, 0], pwB, pwK, pwF, pwBz, pwAt = 0;
+  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCans, pwRaf = 0, pwLast = 0, pwDpr = 1, pwAct = [], pwCard = -1, pwA = [], pwG, pwR, pwF, pwBz, pwAt = 0, FP, SB, FN, PC;
   var track = !reduce.matches && !coarse.matches;
   var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus;
   var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
@@ -53,7 +53,8 @@
       if (hotCan) hotCtx = hotCan.getContext("2d");
     }
     pwCan = document.getElementById("mbp");
-    pwAct = window.__kpPath || [];
+    if (pwCan && !pwCans) for (pwCans = [pwCan]; pwCans.length < 4;) { pwCans.push(pwCan.cloneNode()); pwCans[pwCans.length - 1].removeAttribute("id"); pwCan.parentNode.insertBefore(pwCans[pwCans.length - 1], pwCan.nextSibling); }
+    pwAct = (window.__kpPath || {}).p || []; pwCard = window.__kpPath ? window.__kpPath.c : -1;
     io = new IntersectionObserver(seenIO, { threshold: 0.4 });
     var grid = document.getElementById("grid");
     if (track && grid) {
@@ -706,6 +707,7 @@
       for (k = 0; k < pts.length; k++) d += (k ? "L" : "M") + pts[k][0] + " " + pts[k][1];
       all += d;
       rc("rpad", f.e - 1, o - 1, 3, 3);
+      FP[s][r] = { p: pts, x: xj };
       if (q) {
         /* On down the side bus, then along the rail band toward the middle (same lines as the drawn bundle). */
         yy = q.y + 3 * Math.min(r, q.n - 1) + (s ? q.ch : 0);
@@ -741,7 +743,8 @@
 
   function under() {
     U = {};
-    PG = { t: [], s: [], c: "" };
+    PG = { t: [], c: "" };
+    FP = [[], []]; SB = []; FN = [];
     obstacles();
     var defs = E("defs", 0, 0, ug), i, t;
     if (T) chip(T, defs);
@@ -803,7 +806,7 @@
           rc("rpad", x - 1, yb - 1, 3, 3);
         }
         A("feed", ds);
-        PG.s[i] = ds;
+        SB[i] = { t: yt, x: ds.match(/M\d+/g).map(function (m) { return +m.slice(1); }) };
       }
     }
   }
@@ -823,7 +826,8 @@
       if (!free(bx, by, (n - 1) * 4 + 4, vlen)) turn = 0;
       else { ob.push({ x: bx - 2, y: by - 2, w: (n - 1) * 4 + 8, h: vlen + 6 }); endY = turn > 0 ? by + vlen - 4 : by + 4; }
     }
-    var list = [], all = "", i, o, t, dg, P = 9, q = 4, pts, k, m = 8, d;
+    var list = [], all = "", i, o, t, dg, P = 9, q = 4, pts, k, m = 8, d, col = f.id >= 0 && hz && !phone && (side === 0 || r.x + r.w >= tR - 40), fp = [];
+    if (col) turn = 0;
     for (i = 0; i < n; i++) {
       o = (i - (n - 1) / 2) * P; t = (i - (n - 1) / 2) * q; dg = Math.abs(o - t);
       pts = [];
@@ -840,6 +844,7 @@
       d = "";
       for (k = 0; k < pts.length; k++) d += (k ? "L" : "M") + (pts[k][0] | 0) + " " + (pts[k][1] | 0);
       all += d;
+      if (col) fp.push(pts);
       var end = pts[pts.length - 1];
       if (i % 2 === 0) rc("fldp", end[0] - 1, end[1] - 1, 3, 3);
       pts.reverse();
@@ -848,6 +853,7 @@
       list.push(d);
     }
     u("fan", all);
+    if (col) FN[f.id] = { s: side, n: n, p: fp };
     var lit = E("path", { d: all, stroke: "url(#mbg" + (f.id < 0 ? "t" : f.id) + ")" }, "mb-lit", live);
     var key = f.id < 0 ? "t" : f.id, fr = fanRecs[key] || (fanRecs[key] = { r: r, lit: [], list: [], li: f.id < 0 ? null : tiles[f.id] });
     fr.lit.push(lit);
@@ -978,77 +984,142 @@
     near.lit.forEach(function (n) { n.classList.add("near"); });
   }
 
-  /* The connected power path. The CPU, its feeds, the side buses, the rail band and the chosen stat chips
-     are drawn on one small canvas laid over the board (only its own strip repaints), so the big SVG never
-     animates. kp:path (from site.js) names the stat chips that power the current card. */
+  /* The connected power path. Every lit wire is a route from a CPU pin to its target, so the dashes run on
+     unbroken. Cards in the left/right column are fed up their own side bus, the middle column straight up the
+     centre; the stat chips tap the rail from the same side. A few small canvases (top circuit plus strips down
+     the left, centre and right) are laid over the board, so the big SVG never animates. */
+  function pwBox(P, bb) {
+    for (var i = 0; i < P.length; i++) { bb[0] = Math.min(bb[0], P[i][0]); bb[1] = Math.min(bb[1], P[i][1]); bb[2] = Math.max(bb[2], P[i][0]); bb[3] = Math.max(bb[3], P[i][1]); }
+  }
+  function pwAdd(i, rs, bb) {
+    var d = "", k, j;
+    for (j = 0; j < rs.length; j++) { pwBox(rs[j], bb); for (k = 0; k < rs[j].length; k++) d += (k ? "L" : "M") + (rs[j][k][0] | 0) + " " + (rs[j][k][1] | 0); }
+    if (d) pwG[i] = { p: new Path2D(d), b: bb };
+  }
   function pwBuild() {
-    var i, y0, y1, pb = document.querySelector(".pads"), s;
-    if (!pwCan || !PG || !T) return;
-    for (i = 0; i < 4; i++) PG.s[i] = PG.s[i] ? new Path2D(PG.s[i]) : 0;
-    PG.t = PG.t.length ? new Path2D(PG.t.join("")) : 0;
-    PG.c = new Path2D(PG.c);
-    y0 = Math.max(0, T.y - 20) | 0;
-    y1 = (PG.s[0] && pb ? box(pb).y + 6 : T.y + T.h + 20) | 0;
-    pwY = y0;
-    pwDpr = Math.min(2, devicePixelRatio || 1);
-    pwCan.width = (W * pwDpr) | 0; pwCan.height = ((y1 - y0) * pwDpr) | 0;
-    s = pwCan.style; s.top = y0 + "px"; s.width = W + "px"; s.height = (y1 - y0) + "px";
-    pwCtx = pwCan.getContext("2d");
-    pwB = window.OffscreenCanvas ? new OffscreenCanvas(pwCan.width, pwCan.height) : 0;
-    pwK = ""; pwLast = 0;
+    var i, j, m, c, cfg, s, x, y, yt, P, rs, bb, q = RQ(), pb = document.querySelector(".pads"), y1, mx = 1e9, xr = 0, r, f, row, ln, L, xa = busL + ((busR - busL) >> 1), xm = W / 2, yl, yr, ch, Tb, n, mm;
+    if (!pwCans || !PG || !T) return;
+    pwG = []; PC = [];
+    Tb = T.y + T.h + 4;
+    pwG[0] = { p: new Path2D(PG.c), b: [T.x - 10, T.y - 10, T.x + T.w + 10, T.y + T.h + 10] };
+    if (q) {
+      ch = q.ch; n = q.n - 1; yl = q.y + 3 * n; yr = yl + ch;
+      pwG[1] = PG.t.length ? { p: new Path2D(PG.t.join("")), b: [0, T.y, W, yr + 2] } : 0;
+      for (c = 0; c < 4; c++) for (i = 0; i < 4; i++) {
+        if (!SB[i]) continue;
+        rs = []; bb = [1e9, 1e9, 0, 0];
+        for (m = 0; m < 3; m++) {
+          x = SB[i].x[m]; yt = SB[i].t;
+          s = c < 2 ? c : c === 3 ? (x < xa ? 0 : 1) : 2;
+          if (s < 2) { if (!FP[s][n]) continue; P = FP[s][n].p.concat([[FP[s][n].x, s ? yr : yl]]); }
+          else P = [[xm, Tb], [xm, yr]];
+          if (s === 0) { if (x <= xa - ch) P.push([x, yl]); else P.push([xa - ch, yl], [xa, yr], [x, yr]); }
+          else if (x >= xa) P.push([x, yr]); else P.push([xa, yr], [xa - ch, yl], [x, yl]);
+          P.push([x, yt]);
+          rs.push(P);
+        }
+        pwAdd(2 + c * 4 + i, rs, bb);
+      }
+    }
+    for (i = 0; i < rects.length; i++) {
+      r = rects[i]; mx = Math.min(mx, r.x); xr = Math.max(xr, r.x + r.w);
+      c = Math.abs(r.x + r.w / 2 - xm) < r.w * 0.35 ? 2 : r.x + r.w / 2 < xm ? 0 : 1;
+      PC[i] = c; rs = []; bb = [1e9, 1e9, 0, 0];
+      if (c === 2) {
+        if (r.y < rects[0].y + 10) rs.push([[xm, Tb], [xm, r.y - 4]]);
+        else {
+          /* Lower rows: round the cards above through the gutter on their right, back to the middle. */
+          mm = mm || r;
+          x = r.x + r.w + (rects.length > 1 ? (rects[1].x - rects[0].x - rects[0].w) / 2 : 8);
+          rs.push([[xm, Tb], [xm, rects[0].y - 12], [x, rects[0].y - 12], [x, r.y - 9], [xm, r.y - 9], [xm, r.y - 4]]);
+        }
+      }
+      else if ((f = FN[i]) && f.s === c && FP[c].length > 5) {
+        for (j = 0; j < f.n; j++) {
+          row = FP[c][(j * 6 / f.n) | 0]; ln = f.p[j];
+          rs.push(row.p.concat([[row.x, ln[ln.length - 1][1]]], ln.slice().reverse()));
+        }
+      }
+      pwAdd(18 + i, rs, bb);
+    }
+    y1 = (pb ? box(pb).y + 6 : T.y + T.h + 20) | 0;
+    L = Math.max(0, T.y - 20) | 0;
+    pwDpr = Math.min(2, devicePixelRatio || 1, Math.max(1, 3000 / W));
+    pwR = [[0, L, W, y1 - L], [0, y1, mx + 6, H - y1], mm ? [mm.x - 4, y1, mm.w + 40, H - y1] : [xm - 12, y1, 24, H - y1], [xr - 6, y1, W - xr + 6, H - y1]];
+    for (i = 0; i < 4; i++) {
+      r = pwR[i]; c = pwCans[i];
+      if (i && !rects.length) r[2] = 0;
+      c.width = Math.max(0, (r[2] * pwDpr) | 0); c.height = Math.max(0, (r[3] * pwDpr) | 0);
+      s = c.style; s.left = r[0] + "px"; s.top = r[1] + "px"; s.width = r[2] + "px"; s.height = r[3] + "px";
+      pwR[i] = { x: r[0], y: r[1], w: r[2], h: r[3], c: c.getContext("2d"), on: 0 };
+    }
+    for (i = 0; i < pwG.length; i++) {
+      if (!pwG[i]) continue;
+      bb = pwG[i].b; pwG[i].m = 0;
+      for (c = 0; c < 4; c++) { r = pwR[c]; if (r.w && bb[0] < r.x + r.w + 4 && bb[2] > r.x - 4 && bb[1] < r.y + r.h + 4 && bb[3] > r.y - 4) pwG[i].m |= 1 << c; }
+    }
+    pwLast = 0;
     pwGo();
   }
+  function RQ() { return RB && FD[0] && FD[1] && FP[0].length > 5 && FP[1].length > 5 && FD[0].ys + 20 < RB.y ? RB : 0; }
   function pwGo() { if (!pwRaf) pwRaf = requestAnimationFrame(pwDraw); }
-  function pwPath(i) { return i ? (i > 1 ? PG.s[i - 2] : PG.c) : PG.t; }
+  function pwTg() {
+    var t = [], i, on = pwAct.length ? 1 : 0, cfg = pwCard >= 0 && PC && PC[pwCard] >= 0 ? PC[pwCard] : 3;
+    t[0] = on; t[1] = on && cfg === 3 ? 1 : 0;
+    for (i = 0; i < pwAct.length; i++) t[2 + cfg * 4 + pwAct[i]] = 1;
+    if (on && pwCard >= 0) t[18 + pwCard] = 1;
+    return t;
+  }
   function pwDraw(now) {
     pwRaf = 0;
-    var x = pwCtx, b, i, a, w, k, busy = 0, on = pwAct.length ? 1 : 0, dt = now - pwLast, ch;
+    var x, R, g, i, c, a, w, busy = 0, chg = 0, has, on = pwAct.length ? 1 : 0, dt = now - pwLast, tg;
     var live = on && !reduce.matches && !phone && !document.hidden && onView, flow = live && now - pwAt > 400;
-    if (!x || !PG || !PG.c) return;
+    if (!pwG || !pwR) return;
     if (dt < 40) { if (live || pwBz) pwGo(); return; }
-    pwLast = now;
-    for (i = 0; i < 6; i++) {
-      w = i < 2 ? on : pwAct.indexOf(i - 2) >= 0 ? 1 : 0;
-      a = pwA[i];
+    pwLast = now; tg = pwTg();
+    for (i = 0; i < pwG.length; i++) {
+      w = tg[i] || 0; a = pwA[i] || 0;
+      if (!pwG[i] && !a) continue;
       a = reduce.matches || Math.abs(w - a) < 0.02 ? w : a + (w - a) * Math.min(1, dt / 110);
       if (a !== w) busy = 1;
+      if (a !== (pwA[i] || 0)) chg = 1;
       pwA[i] = a;
     }
-    /* The glowing lit lines are painted into a cached bitmap only while they fade or change; frames in between just blit it. */
-    k = pwA.join();
-    b = pwB ? pwB.getContext("2d") : x;
-    ch = k !== pwK || !pwB;
-    if (ch) {
-      pwK = k;
-      b.setTransform(pwDpr, 0, 0, pwDpr, 0, -pwY * pwDpr);
-      b.clearRect(0, pwY, W, pwCan.height);
-      b.lineWidth = 1.7; b.lineJoin = "miter"; b.strokeStyle = "#3fe0a4"; b.shadowColor = "rgba(63,224,164,.6)";
-      for (i = 0; i < 6; i++) {
-        if (pwA[i] < 0.02 || !pwPath(i)) continue;
-        b.globalAlpha = pwA[i]; b.shadowBlur = i === 1 ? 14 : 5;
-        if (i === 1) { b.fillStyle = "rgba(63,224,164,.05)"; b.fill(PG.c); }
-        b.stroke(pwPath(i));
-      }
-      b.globalAlpha = 1; b.shadowBlur = 0;
-    }
-    if (!flow && !ch && !pwF) { if (live) pwGo(); return; }
+    if (!flow && !chg && !pwF) { if (live) pwGo(); return; }
     pwF = flow;
-    if (pwB) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pwCan.width, pwCan.height); x.drawImage(pwB, 0, 0); }
-    if (flow) {
-      /* Energy moves outward from the CPU, down the buses and into the chips (dashes run along each path). */
-      x.setTransform(pwDpr, 0, 0, pwDpr, 0, -pwY * pwDpr);
-      x.lineWidth = 1.7; x.strokeStyle = "#d8fff0"; x.setLineDash([7, 21]); x.lineDashOffset = -now * 0.034;
-      for (i = 0; i < 6; i++) {
-        if (i === 1 || pwA[i] < 0.02 || !pwPath(i)) continue;
-        x.globalAlpha = pwA[i] * 0.85;
-        x.stroke(pwPath(i));
+    for (c = 0; c < 4; c++) {
+      R = pwR[c]; x = R.c; has = 0;
+      for (i = 0; i < pwG.length; i++) if (pwG[i] && pwA[i] >= 0.02 && (pwG[i].m >> c & 1)) { has = 1; break; }
+      if (!R.w || (!has && !R.on)) continue;
+      x.setTransform(pwDpr, 0, 0, pwDpr, -R.x * pwDpr, -R.y * pwDpr);
+      x.clearRect(R.x, R.y, R.w, R.h);
+      R.on = has;
+      if (!has) continue;
+      x.lineJoin = "miter";
+      for (i = 0; i < pwG.length; i++) {
+        g = pwG[i];
+        if (!g || pwA[i] < 0.02 || !(g.m >> c & 1)) continue;
+        x.strokeStyle = "#3fe0a4";
+        x.globalAlpha = pwA[i] * 0.16; x.lineWidth = i ? 5 : 9; x.stroke(g.p);
+        x.globalAlpha = pwA[i]; x.lineWidth = 1.7; x.stroke(g.p);
+        if (!i) { x.globalAlpha = pwA[0] * 0.05; x.fillStyle = "#3fe0a4"; x.fill(g.p); }
       }
-      x.setLineDash([]); x.globalAlpha = 1;
+      if (flow) {
+        /* Energy moves outward from the CPU, down the buses and into the chips and cards. */
+        x.lineWidth = 1.7; x.strokeStyle = "#d8fff0"; x.setLineDash([7, 21]); x.lineDashOffset = -now * 0.034;
+        for (i = 1; i < pwG.length; i++) {
+          g = pwG[i];
+          if (!g || pwA[i] < 0.02 || !(g.m >> c & 1)) continue;
+          x.globalAlpha = pwA[i] * 0.85; x.stroke(g.p);
+        }
+        x.setLineDash([]);
+      }
+      x.globalAlpha = 1;
     }
     pwBz = busy;
     if (live || busy) pwGo();
   }
-  document.addEventListener("kp:path", function (e) { pwAct = e.detail || []; pwAt = performance.now(); pwLast = 0; pwGo(); });
+  document.addEventListener("kp:path", function (e) { var d = e.detail || {}; pwAct = d.p || []; pwCard = d.c == null ? -1 : d.c; pwAt = performance.now(); pwLast = 0; pwGo(); });
 
   function attach() {
     var i, rec, fr, prev, m = document.querySelector(".mhead");

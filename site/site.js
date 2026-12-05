@@ -334,9 +334,10 @@
       else if (pad) ix.push(boxes.indexOf(pad));
       else if (sel) ix.push(F.indexOf(sel));
       boxes.forEach(function (b, k) { b.classList.toggle("pw", ix.indexOf(k) >= 0); });
-      if (String(ix) !== String(window.__kpPath || [])) {
-        window.__kpPath = ix;
-        document.dispatchEvent(new CustomEvent("kp:path", { detail: ix }));
+      var pp = { p: ix, c: card ? tiles.indexOf(card) : -1 }, wp = window.__kpPath || { p: [], c: -1 };
+      if (String(ix) !== String(wp.p) || pp.c !== wp.c) {
+        window.__kpPath = pp;
+        document.dispatchEvent(new CustomEvent("kp:path", { detail: pp }));
       }
     }
     document.addEventListener("kp:cur", function (ev) {
