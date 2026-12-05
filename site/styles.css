@@ -1135,6 +1135,17 @@ svg.mb {
   --smd: rgba(0, 168, 107, 0.78);
   --on: var(--jade-hi);
   --on-s: #e7fff6;
+  --base: #070b0e;
+  --gr: 1;
+  --fld: rgba(128, 156, 176, 0.18);
+  --fldp: rgba(128, 156, 176, 0.3);
+  --fan: rgba(138, 172, 188, 0.3);
+  --leg: rgba(0, 168, 107, 0.5);
+  --chip: rgba(63, 224, 164, 0.5);
+  --chipd: rgba(0, 168, 107, 0.2);
+  --sub: rgba(128, 156, 176, 0.26);
+  --ring: rgba(128, 170, 186, 0.42);
+  --rpad: rgba(0, 168, 107, 0.6);
   position: absolute;
   left: 0;
   top: 0;
@@ -1193,11 +1204,39 @@ svg.mb-hot {
   --smd: #e7fff6;
   --on: #e7fff6;
   --on-s: #f7fffc;
+  --base: transparent;
+  --gr: 0;
+  --fld: rgba(170, 255, 222, 0.42);
+  --fldp: rgba(170, 255, 222, 0.6);
+  --fan: rgba(200, 255, 232, 0.8);
+  --leg: #e7fff6;
+  --chip: #e7fff6;
+  --chipd: rgba(200, 255, 232, 0.5);
+  --sub: rgba(200, 255, 232, 0.6);
+  --ring: #e7fff6;
+  --rpad: #e7fff6;
   pointer-events: none;
   -webkit-mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0%, transparent 72%);
   mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0%, transparent 72%);
 }
 svg.mb.run .mb-hot .mb-flow, .mb-hot .mb-dash { opacity: 0; animation: none; }
+/* v2: the page is the board. Base + grain + faint grey-blue trace field; jade only where current flows. */
+.mb-base { fill: var(--base); }
+.mb-grain { opacity: var(--gr); }
+.mb-gn { fill: #aac4d0; opacity: 0.07; }
+.mb-fld, .mb-fan, .mb-leg, .mb-chip, .mb-chipd, .mb-sub, .mb-ring, .mb-lit { fill: none; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
+.mb-fld { stroke: var(--fld); }
+.mb-fldp, svg.mb path.mb-fldp { fill: var(--fldp); stroke: none; }
+.mb-fan { stroke: var(--fan); }
+.mb-leg { stroke: var(--leg); }
+.mb-chip { stroke: var(--chip); }
+.mb-chipd { stroke: var(--chipd); }
+.mb-sub { stroke: var(--sub); shape-rendering: crispEdges; }
+.mb-ring { stroke: var(--ring); }
+.mb-rpad, svg.mb path.mb-rpad, .mb-v4, svg.mb path.mb-v4 { fill: var(--rpad); stroke: none; }
+.mb-lit { stroke-width: 1.2; opacity: 0; transition: opacity 220ms linear; }
+.mb-lit.on { opacity: 0.75; }
+.mb-lit.near { opacity: 1; }
 @media (max-width: 760px) { .mb-silk { font-size: 8px; letter-spacing: 0.1em; } }
 @media (prefers-reduced-motion: reduce) {
   svg.mb, svg.mb * { transition: none !important; animation: none !important; }

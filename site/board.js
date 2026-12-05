@@ -43,6 +43,8 @@
     var defs = E("defs", 0, 0, svg);
     var pat = E("pattern", { id: "mbd", width: 18, height: 18, patternUnits: "userSpaceOnUse" }, 0, defs);
     E("rect", { width: 1, height: 1 }, "mb-dot", pat);
+    var gp = E("pattern", { id: "mbn", width: 96, height: 96, patternUnits: "userSpaceOnUse" }, 0, defs), gr = seed(7), gi;
+    for (gi = 0; gi < 80; gi++) E("rect", { x: (gr() * 96) | 0, y: (gr() * 96) | 0, width: 1, height: 1, "fill-opacity": (0.25 + gr() * 0.75).toFixed(2) }, "mb-gn", gp);
     art = E("g", { id: "mba" }, "mb-art", svg);
     live = E("g", 0, "mb-live", svg);
     if (track) {
@@ -93,6 +95,7 @@
     for (var i = 0; i < rec.nodes.length; i++) rec.nodes[i].classList.toggle("on", !!on);
     if (reduce.matches || document.hidden || !why) return;
     if (!phoneM.matches || why === "view") dash(rec.d);
+    if (rec.fl) zap({ list: rec.fl }, phoneM.matches ? 1 : 2);
   }
   function dash(d) {
     if (!d) return;
@@ -120,6 +123,7 @@
     if (!document.hidden && ptr) {
       svg.style.setProperty("--mx", (cx + scrollX) + "px");
       svg.style.setProperty("--my", (cy + scrollY) + "px");
+      if (fanRecs) nearest(cx + scrollX, cy + scrollY);
     }
   }
   function quiet() {
@@ -162,13 +166,18 @@
     wipe(live);
     byLi = new Map();
     io.disconnect();
+    E("rect", { width: W, height: H }, "mb-base");
+    E("rect", { width: W, height: H, fill: "url(#mbn)" }, "mb-grain");
     E("rect", { width: W, height: H, fill: "url(#mbd)" }, "mb-field");
+    ug = E("g", 0, "mb-under");
     scene();
+    under();
     flush();
     poured = 1;
     pour();
     emit();
     poured = 0;
+    attach();
     if (hot) {
       hot.setAttribute("width", W);
       hot.setAttribute("height", H);
@@ -202,6 +211,7 @@
     if (!rects.length) { tL = cL; tR = cR; }
     var f = document.querySelector(".foot");
     footY = f ? box(f).y : H;
+    prep();
   }
   function A(k, d) { B[k] = (B[k] || "") + d; }
   function R(k, x, y, w, h) { A(k, "M" + (x | 0) + " " + (y | 0) + "h" + (w | 0) + "v" + (h | 0) + "h" + ((-w) | 0) + "Z"); }
@@ -532,9 +542,9 @@
     h1 = document.querySelector("h1");
     top = lower([".prompt", ".kpbox", ".clock"]);
     if (h1 && top) band(top + 3, box(h1).y - 8, phone ? "CQHXTV" : "CQHRDXIVT", phone ? 4 : 5, 1);
-    beside();
+    if (!T) beside();
     tip = document.querySelector(".ktip"); probe = document.querySelector(".probe");
-    if (tip && probe) band(box(tip).y + box(tip).h + 3, box(probe).y - 6, phone ? "CQVT" : "CQHRVT", phone ? 3 : 4, 0);
+    if (tip && probe) band(T ? T.y + T.h + 8 : box(tip).y + box(tip).h + 3, box(probe).y - 6, phone ? "CQVT" : "CQHRVT", phone ? 3 : 4, 0);
     b = document.querySelector(".bus");
     if (b) { bb = box(b); if (bb.h > 24) band(bb.y + 3, bb.y + bb.h - 3, phone ? "CHTV" : "QDHCRSVT", phone ? 3 : 4, 0); }
     if (!phone) { bus(busL, 22, H - 44, nBus, 1, 6); bus(busR, 22, H - 44, nBus, 1, 6); }
@@ -547,6 +557,356 @@
       ? [[8, 156, "REV A", -90], [W - 8, 156, "JADE \u00b7 5V", 90], [8, 248, "KP-0001", -90]]
       : [[10, 102, "KP-0001", -90], [10, (H * 0.52) | 0, "REV A", -90], [W - 10, 118, "JADE \u00b7 5V", 90]];
     for (i = 0; i < lab.length; i++) if (!hit(lab[i][0] - 6, lab[i][1] - 52, 12, 60, blocks)) silk(lab[i][2], lab[i][0], lab[i][1], lab[i][3]);
+  }
+
+  /* ---------- v2: the whole page is the board. Seeded per width, so a resize redraws the same board.
+     Title = chip U1, filter pads = connectors, cards = chips with fanouts, the rest = trace field + parts. ---------- */
+  var T, TZ, ug, k0, ob, U, rnd, fanRecs, near = null;
+  function seed(s) {
+    return function () {
+      s = (s + 0x6d2b79f5) | 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function rint(a, b) { return a + ((rnd() * (b - a + 1)) | 0); }
+  function tb(n) {
+    var r = document.createRange(); r.selectNodeContents(n);
+    var b = r.getBoundingClientRect();
+    return b.width ? { x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: b.height } : null;
+  }
+  function tbs(sel, pad, out) {
+    var ns = document.querySelectorAll(sel), i, b;
+    for (i = 0; i < ns.length; i++) if ((b = tb(ns[i]))) out.push(grow(b, pad));
+    return out;
+  }
+  function grow(b, p, q) { q = q == null ? p : q; return { x: b.x - p, y: b.y - q, w: b.w + 2 * p, h: b.h + 2 * q }; }
+  function free(x, y, w, h) { return x >= 4 && y >= 4 && x + w <= W - 4 && y + h <= H - 4 && !hit(x, y, w, h, ob); }
+  function u(k, d) { U[k] = (U[k] || "") + d; }
+  function circ(k, x, y, r) { u(k, "M" + (x - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0"); }
+  function rc(k, x, y, w, h) { u(k, "M" + (x | 0) + " " + (y | 0) + "h" + (w | 0) + "v" + (h | 0) + "h" + -(w | 0) + "Z"); }
+  function lim(side) { return side ? (phone ? W - 26 : busR - 6) : (phone ? 26 : busL + (nBus - 1) * 3 + 6); }
+
+  /* Called from bag(): reserve the title chip and every fanout lane before the part packer runs. */
+  function prep() {
+    rnd = seed(W * 7919 + 17);
+    k0 = blocks.length;
+    fanRecs = [];
+    var h1 = document.querySelector("h1"), act = document.querySelector(".kact"), i, r, b, s;
+    T = null; TZ = [];
+    if (h1) {
+      b = box(h1);
+      var x1 = b.x + b.w, y1 = b.y + b.h, parts = [act, document.querySelector(".hs-t") || document.querySelector(".pitchrow"), document.querySelector(".ktip")];
+      for (i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        s = i ? tb(parts[i]) : box(parts[i]);
+        if (!s) continue;
+        if (i === 1) s.w = Math.max(s.w, Math.min(560, W - 2 * b.x));
+        x1 = Math.max(x1, s.x + s.w); y1 = Math.max(y1, s.y + s.h);
+      }
+        var px = phone ? 6 : 22;
+      T = { x: phone ? b.x - px : Math.max(lim(0) + 4, b.x - px), y: b.y - 6, w: 0, h: 0 };
+      T.w = (phone ? Math.min(W - 10, x1 + px) : Math.min(lim(1) - 4, x1 + px)) - T.x;
+      T.h = y1 + 8 - T.y;
+      blocks.push(grow(T, 4));
+    }
+    var sides = [];
+    if (T) sides.push([T, 0, phone ? 0 : 10, -1], [T, 1, phone ? 0 : 12, -1]);
+    for (i = 0; i < rects.length; i++) {
+      r = rects[i];
+      var L = 1, R = 1, j;
+      for (j = 0; j < rects.length; j++) {
+        if (j === i || Math.abs(rects[j].y - r.y) > 10) continue;
+        if (rects[j].x < r.x) L = 0; else R = 0;
+      }
+      if (L) sides.push([r, 0, phone ? 6 : 10, i]);
+      if (R) sides.push([r, 1, phone ? 6 : 10, i]);
+      if (r.y > (rects[0] ? rects[0].y + 10 : 0)) sides.push([r, 2, phone ? 4 : 6, i]);
+    }
+    for (i = 0; i < sides.length; i++) lane2(sides[i]);
+  }
+  function lane2(sd) {
+    var r = sd[0], side = sd[1], n = sd[2];
+    if (!n) return;
+    var hz = side < 2, span = (n - 1) * 9, off = hz ? rint(-1, 1) * Math.min(60, r.h * 0.18) : rint(-1, 1) * Math.min(80, r.w * 0.2);
+    var c = (hz ? r.y + r.h / 2 : r.x + r.w / 2) + off, z;
+    if (side === 0) z = { x: lim(0), y: c - span / 2 - 6, w: r.x - lim(0), h: span + 12 };
+    else if (side === 1) z = { x: r.x + r.w, y: c - span / 2 - 6, w: lim(1) - r.x - r.w, h: span + 12 };
+    else z = { x: c - span / 2 - 6, y: r.y - 30, w: span + 12, h: 30 };
+    if (side === 1 && sd[3] >= 0 && r.x + r.w < tR - 40) z.w = Math.min(z.w, 84);
+    if (z.w < 16 || z.h < 16) return;
+    blocks.push(z);
+    TZ.push({ r: r, side: side, n: n, c: c, z: z, id: sd[3] });
+  }
+
+  function obstacles() {
+    ob = blocks.slice(k0);
+    var i, n;
+    for (i = 0; i < rects.length; i++) ob.push(grow(rects[i], 12, 8));
+    var p = document.querySelector(".prompt");
+    if (p && (n = tb(p))) ob.push(grow(n, 6));
+    ["ckrow", "kpbox", "clock", "probe", "bus"].forEach(function (c) {
+      var e = document.querySelector("." + c);
+      if (e && e.getBoundingClientRect().width) ob.push(grow(box(e), 6));
+    });
+    var pads = document.querySelectorAll(".pad");
+    for (i = 0; i < pads.length; i++) ob.push(grow(box(pads[i]), 8));
+    tbs(".foot p, .foot cite, .foot-legal span, .foot-legal a", 6, ob);
+    var lines = document.querySelectorAll(".foot-top, .foot-legal");
+    for (i = 0; i < lines.length; i++) { n = box(lines[i]); ob.push({ x: n.x, y: n.y - 3, w: n.w, h: 6 }); }
+  }
+
+  function under() {
+    U = {};
+    obstacles();
+    var defs = E("defs", 0, 0, ug), i, t;
+    if (T) chip(T, defs);
+    for (i = 0; i < rects.length; i++) legs(rects[i], 10, 3);
+    pads();
+    for (i = 0; i < TZ.length; i++) fan(TZ[i]);
+    for (i = 0; i < TZ.length; i++) ob.push(TZ[i].z);
+    for (i = 0; i < rects.length; i++) grad(defs, i, rects[i]);
+    voids();
+    sprinkle();
+    field();
+    var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "v4"];
+    for (i = 0; i < order.length; i++) {
+      t = order[i];
+      if (U[t]) E("path", { d: U[t] }, "mb-" + t, ug);
+    }
+  }
+  function grad(defs, id, r) {
+    var g = E("radialGradient", { id: "mbg" + id, gradientUnits: "userSpaceOnUse", cx: (r.x + r.w / 2) | 0, cy: (r.y + r.h / 2) | 0, r: (Math.max(r.w, r.h) * 0.85) | 0 }, 0, defs);
+    E("stop", { offset: "0.45", "stop-color": "#c9ffe9" }, 0, g);
+    E("stop", { offset: "0.7", "stop-color": "#3fe0a4" }, 0, g);
+    E("stop", { offset: "1", "stop-color": "#00a86b", "stop-opacity": "0.15" }, 0, g);
+  }
+  function legs(r, p, L) {
+    var d = "", x, y, x0 = r.x | 0, y0 = r.y | 0, x1 = (r.x + r.w) | 0, y1 = (r.y + r.h) | 0;
+    for (x = x0 + 12; x <= x1 - 12; x += p) d += "M" + x + " " + (y0 - 1) + "v" + -L + "M" + x + " " + (y1 + 1) + "v" + L;
+    for (y = y0 + 12; y <= y1 - 12; y += p) d += "M" + (x0 - 1) + " " + y + "h" + -L + "M" + (x1 + 1) + " " + y + "h" + L;
+    u("leg", d);
+  }
+  function chip(t, defs) {
+    var x = t.x | 0, y = t.y | 0, w = t.w | 0, h = t.h | 0;
+    u("chip", "M" + (x + 10) + " " + y + "H" + (x + w) + "V" + (y + h) + "H" + x + "V" + (y + 10) + "Z");
+    u("chipd", "M" + (x + 14) + " " + (y + 4) + "H" + (x + w - 4) + "V" + (y + h - 4) + "H" + (x + 4) + "V" + (y + 14) + "Z");
+    legs(t, phone ? 12 : 10, 4);
+    circ("ring", x + 8, y + h - 9, 2);
+    silk("U1", x + 14, y + h - 7, 0);
+    if (!phone) silk("KP-APPS \u00b7 CPU", x + w - 98, y + h - 7, 0);
+    grad(defs, "t", t);
+  }
+  function pads() {
+    var ps = document.querySelectorAll(".pad"), i, b, x, d = "";
+    for (i = 0; i < ps.length; i++) {
+      b = box(ps[i]);
+      rc("chipd", b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+      for (x = (b.x + 10) | 0; x < b.x + b.w - 8; x += phone ? 12 : 10) d += "M" + x + " " + ((b.y + b.h + 4) | 0) + "v4M" + x + " " + ((b.y - 4) | 0) + "v-4";
+      silk("J" + (i + 1) + "\u00b7IN", (b.x + b.w - 34) | 0, (b.y - 10) | 0, 0);
+    }
+    u("leg", d);
+  }
+
+  /* Fanout: pins spread along a chip side, converge to a 4 px bus, run out, then turn 45 deg into the board. */
+  function fan(f) {
+    var r = f.r, side = f.side, n = f.n, hz = side < 2, sg = side === 0 || side === 2 ? -1 : 1;
+    var e = side === 0 ? r.x - 4 : side === 1 ? r.x + r.w + 4 : r.y - 4;
+    var reach = hz ? Math.abs((side ? f.z.x + f.z.w : f.z.x) - e) - 2 : f.z.h - 4;
+    var dmax = (n - 1) * 2.5;
+    if (reach < dmax + 12) return;
+    var turn = hz && reach > (n - 1) * 4 + dmax + 20 ? (rnd() < 0.5 ? -1 : 1) : 0, vlen = 0, endY = 0;
+    if (turn) {
+      vlen = rint(40, phone ? 70 : 140);
+      var vx = e + sg * (reach - (n - 1) * 4), bx = sg > 0 ? vx - 2 : vx - (n - 1) * 4 - 2;
+      var by = turn > 0 ? f.z.y + f.z.h : f.z.y - vlen;
+      if (!free(bx, by, (n - 1) * 4 + 4, vlen)) turn = 0;
+      else { ob.push({ x: bx - 2, y: by - 2, w: (n - 1) * 4 + 8, h: vlen + 6 }); endY = turn > 0 ? by + vlen - 4 : by + 4; }
+    }
+    var list = [], all = "", i, o, t, dg, P = 9, q = 4, pts, k, m = 8, d;
+    for (i = 0; i < n; i++) {
+      o = (i - (n - 1) / 2) * P; t = (i - (n - 1) / 2) * q; dg = Math.abs(o - t);
+      pts = [];
+      if (hz) {
+        pts.push([e, f.c + o], [e + sg * 4, f.c + o], [e + sg * (4 + dg), f.c + t]);
+        if (turn) {
+          k = turn > 0 ? n - 1 - i : i;
+          var xe = e + sg * (reach - k * q);
+          pts.push([xe - sg * m, f.c + t], [xe, f.c + t + turn * m], [xe, endY - turn * k * 2]);
+        } else pts.push([e + sg * reach, f.c + t]);
+      } else {
+        pts.push([f.c + o, e], [f.c + o, e - 4], [f.c + t, e - 4 - dg], [f.c + t, e - reach]);
+      }
+      d = "";
+      for (k = 0; k < pts.length; k++) d += (k ? "L" : "M") + (pts[k][0] | 0) + " " + (pts[k][1] | 0);
+      all += d;
+      var end = pts[pts.length - 1];
+      if (i % 2 === 0) rc("fldp", end[0] - 1, end[1] - 1, 3, 3);
+      pts.reverse();
+      d = "";
+      for (k = 0; k < pts.length; k++) d += (k ? "L" : "M") + (pts[k][0] | 0) + " " + (pts[k][1] | 0);
+      list.push(d);
+    }
+    u("fan", all);
+    F += list[(n / 2) | 0] + list[0];
+    var lit = E("path", { d: all, stroke: "url(#mbg" + (f.id < 0 ? "t" : f.id) + ")" }, "mb-lit", live);
+    var key = f.id < 0 ? "t" : f.id, fr = fanRecs[key] || (fanRecs[key] = { r: r, lit: [], list: [], li: f.id < 0 ? null : tiles[f.id] });
+    fr.lit.push(lit);
+    fr.list = fr.list.concat(list);
+  }
+
+  /* Big empty board regions (right of a short last row): a sub-board with a round part, a pin header and vias. */
+  function voids() {
+    if (phone || !rows.length) return;
+    var last = rows[rows.length - 1], ids = last.ids, r = rects[ids[ids.length - 1]];
+    var x = r.x + r.w + 96, w = tR - x, y = r.y + 8, h = last.h - 16;
+    if (w < 140 || h < 120 || !free(x, y, w, h)) return;
+    sub(x, y, w, h, "SB2 \u00b7 SENSOR HUB");
+  }
+  function sub(x, y, w, h, label) {
+    x |= 0; y |= 0; w |= 0; h |= 0;
+    rc("sub", x, y, w, h);
+    rc("sub", x + 4, y + 4, w - 8, h - 8);
+    hole(x + 4, y + 4); hole(x + w - 18, y + 4); hole(x + 4, y + h - 18); hole(x + w - 18, y + h - 18);
+    silk(label, x + 24, y + 15, 0);
+    ob.push({ x: x - 4, y: y - 4, w: w + 8, h: h + 8 });
+    var cx = x + 64, cy = y + 74;
+    roundPart(cx, cy, 30, "BZ1");
+    header(x + w - 44, y + 34, Math.max(4, ((h - 70) / 10) | 0), "J9");
+    via4(x + 30, y + h - 62, "V1");
+    if (w > 220) via4(x + 98, y + h - 62, "V2");
+    var j, d = "";
+    for (j = 0; j < 5; j++) d += "M" + (cx + 34) + " " + (cy - 8 + j * 4) + "H" + (x + w - 64) + "l8 8";
+    u("fan", d);
+    smd(x + 140, y + 30, "R14"); smd(x + 140, y + 50, "C22"); smd(x + 170, y + 30, "R15");
+  }
+  function hole(x, y) { rc("sub", x, y, 14, 14); circ("ring", x + 7, y + 7, 4); }
+  function roundPart(cx, cy, r, label) {
+    rc("sub", cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
+    circ("ring", cx, cy, r); circ("ring", cx, cy, r * 0.55); circ("rpad", cx, cy, 2);
+    silk(label, cx - r - 4, cy + r + 18, 0);
+  }
+  function header(x, y, n, label) {
+    var i;
+    rc("sub", x - 6, y - 6, 26, n * 10 + 2);
+    for (i = 0; i < n; i++) { circ("rpad", x + 2, y + i * 10, 2.2); circ("ring", x + 12, y + i * 10, 2.6); }
+    silk(label, x - 4, y + n * 10 + 10, 0);
+  }
+  function via4(x, y, label) {
+    for (var i = 0; i < 16; i++) circ("ring", x + (i % 4) * 7, y + ((i / 4) | 0) * 7, 1.6);
+    if (label) silk(label, x - 2, y + 36, 0);
+  }
+  function smd(x, y, label) {
+    rc("v4", x, y, 5, 7); rc("v4", x + 9, y, 5, 7);
+    silk(label, x - 1, y + 17, 0);
+  }
+
+  /* Small parts dropped into whatever board is left: vias, mounting holes, pin headers, SMD pairs, round parts. */
+  function sprinkle() {
+    var kinds = phone ? [["v", 26, 34, 3], ["h", 16, 16, 3], ["s", 24, 22, 5]]
+      : [["P", 30, 140, 2], ["o", 54, 70, 2], ["v", 28, 38, 7], ["h", 16, 16, 6], ["s", 24, 22, 14]];
+    var i, j, k, x, y, w, h, tries, got;
+    for (i = 0; i < kinds.length; i++) {
+      k = kinds[i]; w = k[1]; h = k[2];
+      for (got = 0, tries = 0; got < k[3] && tries < 160; tries++) {
+        x = rint(8, W - w - 8); y = rint(30, H - h - 30);
+        if (!free(x - 6, y - 6, w + 12, h + 12)) continue;
+        if (k[0] === "P") header(x + 6, y + 6, ((h - 16) / 10) | 0, "J" + rint(10, 19));
+        else if (k[0] === "o") roundPart(x + 27, y + 27, 18, "Y" + rint(3, 6));
+        else if (k[0] === "v") via4(x + 2, y + 2, 0);
+        else if (k[0] === "h") hole(x + 1, y + 1);
+        else smd(x + 4, y + 2, (rnd() < 0.5 ? "R" : "C") + rint(20, 88));
+        ob.push({ x: x - 4, y: y - 4, w: w + 8, h: h + 8 });
+        got++;
+        j = 0;
+      }
+    }
+  }
+
+  /* Faint trace field: vertical bundles in every free column, with 45 deg jogs; grey-blue, under everything. */
+  function field() {
+    var step = phone ? 30 : 22, x, n, xs, bw;
+    for (x = 6; x < W - 10; x += step) {
+      if (rnd() < (phone ? 0.35 : 0.18)) continue;
+      n = rint(2, phone ? 3 : 5); bw = (n - 1) * 4; xs = x + rint(0, 5);
+      runs(xs, n, bw);
+    }
+  }
+  function runs(xs, n, bw) {
+    var cut = [], i, a, b, y = 10, iv = [], o;
+    for (i = 0; i < ob.length; i++) {
+      o = ob[i];
+      if (xs - 3 < o.x + o.w && xs + bw + 3 > o.x) cut.push([o.y, o.y + o.h]);
+    }
+    cut.sort(function (p, q) { return p[0] - q[0]; });
+    for (i = 0; i < cut.length; i++) {
+      if (cut[i][0] > y) iv.push([y, cut[i][0]]);
+      if (cut[i][1] > y) y = cut[i][1];
+    }
+    if (H - 10 > y) iv.push([y, H - 10]);
+    for (i = 0; i < iv.length; i++) {
+      a = iv[i][0] + 6; b = iv[i][1] - 6;
+      if (b - a < 40) continue;
+      var j = 0, dx = 0, d = "", k, x;
+      if (b - a > 160 && rnd() < 0.55) {
+        j = (a + (b - a) * (0.3 + rnd() * 0.4)) | 0;
+        dx = (rnd() < 0.5 ? -1 : 1) * rint(2, 6) * 4;
+        var nx = Math.min(xs, xs + dx);
+        if (!free(nx - 3, j, bw + Math.abs(dx) + 6, b - j)) j = 0;
+      }
+      for (k = 0; k < n; k++) {
+        x = xs + k * 4;
+        d += j ? "M" + x + " " + (a | 0) + "V" + j + "l" + dx + " " + Math.abs(dx) + "V" + (b | 0) : "M" + x + " " + (a | 0) + "V" + (b | 0);
+        if (!(k & 1)) { rc("fldp", x - 1, a - 3, 3, 3); rc("fldp", x + (j ? dx : 0) - 1, b, 3, 3); }
+      }
+      u("fld", d);
+    }
+  }
+
+  /* Pointer: the chip nearest the cursor powers its fanouts and current runs into it. */
+  function nearest(px, py) {
+    var best = null, bd = 120, k, f, r, dx, dy, dd;
+    for (k in fanRecs) {
+      f = fanRecs[k]; r = f.r;
+      dx = Math.max(r.x - px, 0, px - r.x - r.w); dy = Math.max(r.y - py, 0, py - r.y - r.h);
+      dd = Math.sqrt(dx * dx + dy * dy);
+      if (dd < bd) { bd = dd; best = f; }
+    }
+    if (best === near) return;
+    if (near) near.lit.forEach(function (n) { n.classList.remove("near"); });
+    near = best;
+    if (!near) return;
+    near.lit.forEach(function (n) { n.classList.add("near"); });
+    if (!reduce.matches) zap(near, 3);
+  }
+  function zap(f, n) {
+    if (!f || !f.list.length || document.hidden) return;
+    for (var i = 0; i < n; i++) dash(f.list[(rnd() * f.list.length) | 0]);
+  }
+
+  function attach() {
+    var i, rec, fr, prev, m = document.querySelector(".mhead");
+    for (i = 0; i < tiles.length; i++) {
+      fr = fanRecs[i];
+      if (!fr) continue;
+      rec = byLi.get(tiles[i]);
+      if (!rec) {
+        prev = seen.get(tiles[i]) || {};
+        rec = { li: tiles[i], nodes: [], d: null, view: prev.view || 0, hot: !phone && prev.hot };
+        byLi.set(tiles[i], rec);
+      }
+      rec.nodes = rec.nodes.concat(fr.lit);
+      rec.fl = fr.list;
+      paint(rec, "");
+    }
+    fr = fanRecs.t;
+    if (fr && m) {
+      rec = { li: m, nodes: fr.lit, d: null, fl: fr.list, view: 0, hot: 0 };
+      byLi.set(m, rec);
+      io.observe(m);
+    }
+    near = null;
   }
 
   function footOf(r, li, y) {

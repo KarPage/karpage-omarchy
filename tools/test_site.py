@@ -157,9 +157,9 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn("innerHTML", js)
         self.assertNotIn("eval(", js)
         self.assertNotIn("createElement(", js)
-        # Denser board preview: readable source ~24KB / ~8KB gzip (minified ~14KB).
-        self.assertLess(len(js.encode()), 25 * 1024)
-        self.assertLess(len(gzip.compress(js.encode())), 8 * 1024)
+        # Whole-page board v2, readable source: ~41KB raw / ~13KB gzip (terser -c -m ~23KB / ~10KB).
+        self.assertLess(len(js.encode()), 44 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 14 * 1024)
         self.assertNotIn("http://", js.replace("http://www.w3.org/2000/svg", ""))
         self.assertFalse(re.search(r"\beval\b", js))
         for page in (ROOT / "site").glob("*.html"):
