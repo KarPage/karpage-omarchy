@@ -173,6 +173,38 @@ class SiteTests(unittest.TestCase):
         for m in re.finditer(r"([^{}]*\.(?:pv|cseg)\b[^{}]*)\{([^}]*)\}", css):
             self.assertNotIn("animation", m.group(2))
 
+    def test_card_to_chip_power_path(self):
+        """Each card's power path runs through the stat chips named by its real data-tags (J1 all, J2 open, J3 marketplace, J4 soon)."""
+        site = ROOT / "site"
+        html = (site / "index.html").read_text()
+        pads = re.findall(r'<button class="pad"[^>]*data-filter="([a-z]+)"', html)
+        self.assertEqual(pads, ["all", "open", "marketplace", "soon"])
+        cards = re.findall(r'<li data-tags="([a-z ]+)"><a class="tile" href="/([a-z0-9-]+)"', html)
+        got = {href: [pads.index(tag) for tag in tags.split() if tag in pads] for tags, href in cards}
+        # Index in the pad row: 0 = J1 All Apps, 1 = J2 Open MIT, 2 = J3 Marketplace, 3 = J4 Coming soon.
+        self.assertEqual(got["omaraptor"], [0, 1, 2])
+        self.assertEqual(got["oma-year"], [0, 1, 2])
+        self.assertEqual(got["kar-page"], [0])
+        self.assertEqual(got["jade-rain-matrix"], [0, 1])
+        self.assertEqual(got["launcher"], [0, 1])
+        self.assertEqual(got["omakardash"], [0, 3])
+        self.assertEqual(got["mcholev"], [0])
+        self.assertEqual(got["sky"], [0])
+        # site.js maps the current card (or pad, or picked bus) the same way, lights those chips and tells the board.
+        js = (site / "site.js").read_text()
+        self.assertIn("if (tagged(card, F[n])) ix.push(n)", js)
+        self.assertIn('b.classList.toggle("pw", ix.indexOf(k) >= 0)', js)
+        self.assertIn('new CustomEvent("kp:path"', js)
+        # The path is drawn on its own small canvas (not by animating the big SVG), honors reduced motion, and the feeds rest dim.
+        self.assertIn('id="mbp"', html)
+        src = (site / "board.src.js").read_text()
+        self.assertIn('"kp:path"', src)
+        self.assertIn("reduce.matches", src[src.index("function pwDraw"):])
+        css = (site / "styles.css").read_text()
+        self.assertIn(".pad.pw", css)
+        self.assertRegex(css, r"\.mb-feed \{ stroke: rgba\(0, 168, 107, 0\.34\)")
+        self.assertNotIn("animation", re.search(r"\.mb-feed \{[^}]*\}", css).group(0))
+
     def test_home_motherboard_is_home_only(self):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('<script src="board.js" defer></script>', home)
@@ -192,9 +224,9 @@ class SiteTests(unittest.TestCase):
         self.assertIn("pointer-events: none", css)
         self.assertIn("body.home::before", css)
         # Shipped board.js is minified from board.src.js (terser -c -m).
-        # 26 KB: the CPU feeds and IC legs added ~1.2 KB of drawing code over the old 24 KB cap.
-        self.assertLess(len(js.encode()), 26 * 1024)
-        self.assertLess(len(gzip.compress(js.encode())), 11 * 1024)
+        # 27 KB / 12 KB: the CPU feeds (26 KB / 11 KB) and the connected power path canvas each needed a little room.
+        self.assertLess(len(js.encode()), 27 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 12 * 1024)
         for page in (ROOT / "site").glob("*.html"):
             if page.name == "index.html":
                 continue
