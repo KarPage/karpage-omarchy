@@ -145,6 +145,34 @@ class SiteTests(unittest.TestCase):
         self.assertIn('class="reel"', page)
         self.assertNotIn('data-rain-loop', page)
 
+    def test_seven_segment_displays(self):
+        """Stat chips and the hero clock render as seven-segment displays (self-hosted DSEG7, OFL)."""
+        site = ROOT / "site"
+        font = site / "fonts" / "DSEG7Classic-Digits.woff2"
+        self.assertTrue(font.exists())
+        self.assertEqual(font.read_bytes()[:4], b"wOF2")
+        self.assertLess(font.stat().st_size, 2048)
+        self.assertIn("SIL OPEN FONT LICENSE", (site / "fonts" / "DSEG-OFL.txt").read_text().upper())
+        css = (site / "styles.css").read_text()
+        html = (site / "index.html").read_text()
+        js = (site / "site.js").read_text()
+        self.assertIn('font-family: "DSEG7"', css)
+        self.assertIn("fonts/DSEG7Classic-Digits.woff2", css)
+        self.assertIn("fonts/DSEG7Classic-Digits.woff2", html)
+        self.assertNotIn("fonts.googleapis", css + html)
+        # Four stat chips, each with a lit digit and ghost (unlit) segments behind it.
+        self.assertEqual(len(re.findall(r'<span class="pv" data-g="88"', html)), 4)
+        self.assertIn(".pad .pv::before { content: attr(data-g)", css)
+        # Clock: HH:MM in a display window with a static colon (the blinking .cc colon is gone from the hero clock).
+        self.assertIn('sg.className = "cseg"', js)
+        self.assertIn('"88:88"', js)
+        hero = js[js.index("Hero clock"):js.index("Hero subtitle")]
+        self.assertNotIn('"cc"', hero)
+        self.assertIn(".home-w .cseg::before { content: attr(data-g)", css)
+        # Nothing animates the new displays.
+        for m in re.finditer(r"([^{}]*\.(?:pv|cseg)\b[^{}]*)\{([^}]*)\}", css):
+            self.assertNotIn("animation", m.group(2))
+
     def test_home_motherboard_is_home_only(self):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('<script src="board.js" defer></script>', home)
@@ -164,7 +192,8 @@ class SiteTests(unittest.TestCase):
         self.assertIn("pointer-events: none", css)
         self.assertIn("body.home::before", css)
         # Shipped board.js is minified from board.src.js (terser -c -m).
-        self.assertLess(len(js.encode()), 24 * 1024)
+        # 26 KB: the CPU feeds and IC legs added ~1.2 KB of drawing code over the old 24 KB cap.
+        self.assertLess(len(js.encode()), 26 * 1024)
         self.assertLess(len(gzip.compress(js.encode())), 11 * 1024)
         for page in (ROOT / "site").glob("*.html"):
             if page.name == "index.html":

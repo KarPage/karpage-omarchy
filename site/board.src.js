@@ -12,7 +12,7 @@
   var NS = "http://www.w3.org/2000/svg", seen = new WeakMap();
   var svg, art, live, byLi, io, sig = "", wait = 0;
   var raf = 0, cx = -900, cy = -900, ptr = 0, lastT = 0, lx = -1, ly = -1;
-  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0;
+  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, lastPulse = 0;
   var track = !reduce.matches && !coarse.matches;
   var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus;
   var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
@@ -94,18 +94,27 @@
   function paint(rec, why) {
     var on = rec.view || rec.hot;
     for (var i = 0; i < rec.nodes.length; i++) rec.nodes[i].classList.toggle("on", !!on);
-    if (reduce.matches || document.hidden || why !== "hot" || phoneM.matches) return;
-    dash(rec.d);
+    if (reduce.matches || document.hidden || phoneM.matches) return;
+    if (why === "hot") dash(rec.d);
+    else if (why === "view" && rec.sig) pulse(rec.sig);
   }
-  function dash(d) {
-    if (!d || dashing || reduce.matches || document.hidden) return;
-    var n = E("path", { d: d }, "mb-dash", live), len = n.getTotalLength();
+  function dash(d, slow) {
+    if (!d || dashing > 1 || reduce.matches || document.hidden) return;
+    var n = E("path", { d: d }, "mb-dash", live), len = n.getTotalLength(), w = slow ? 22 : 12;
     if (len < 8) { n.remove(); return; }
-    dashing = 1;
-    n.style.strokeDasharray = "12 " + len;
-    n.animate([{ strokeDashoffset: 12 }, { strokeDashoffset: -len }], {
-      duration: Math.max(160, Math.min(280, len * 0.6)), easing: "ease-out"
-    }).onfinish = function () { n.remove(); dashing = 0; };
+    dashing++;
+    n.style.strokeDasharray = w + " " + len;
+    n.animate([{ strokeDashoffset: w }, { strokeDashoffset: -len }], {
+      duration: slow ? Math.max(800, Math.min(1500, len * 2.4)) : Math.max(160, Math.min(280, len * 0.6)),
+      easing: slow ? "ease-in-out" : "ease-out"
+    }).onfinish = function () { n.remove(); dashing--; };
+  }
+  /* One slow signal out of the CPU along its two power feeds, at most once every 4 s. */
+  function pulse(L) {
+    var now = performance.now(), i;
+    if (now - lastPulse < 4000) return;
+    lastPulse = now;
+    for (i = 0; i < L.length; i++) dash(L[i], 1);
   }
   function onPtr(e) {
     if (phoneM.matches || document.hidden || !onView) return;
@@ -154,7 +163,7 @@
     if (!track || !hotCtx || reduce.matches) return;
     var n = ++bakeN, cl = svg.cloneNode(true), rm = cl.querySelectorAll(".mb-live, .mb-grain"), i, url, img;
     for (i = 0; i < rm.length; i++) rm[i].remove();
-    E("style", 0, 0, cl).textContent = "svg{background:none}path,rect{fill:none;stroke:#e7fff6;stroke-width:1}.mb-base{fill:transparent;stroke:none}.mb-pad{fill:#3fe0a4;stroke:#fff}.mb-smd,.mb-rpad,.mb-v4,.mb-fldp{fill:#e7fff6;stroke:none}.mb-hole{fill:#000;stroke:none}.mb-silk{fill:#fff;stroke:none}.mb-lit{opacity:1}";
+    E("style", 0, 0, cl).textContent = "svg{background:none}path,rect{fill:none;stroke:#e7fff6;stroke-width:1}.mb-base{fill:transparent;stroke:none}.mb-pad{fill:#3fe0a4;stroke:#fff}.mb-smd,.mb-rpad,.mb-fpad,.mb-v4,.mb-fldp{fill:#e7fff6;stroke:none}.mb-hole{fill:#000;stroke:none}.mb-silk{fill:#fff;stroke:none}.mb-lit{opacity:1}";
     cl.setAttribute("viewBox", "0 0 " + W + " " + H);
     url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: "image/svg+xml" }));
     img = new Image();
@@ -200,6 +209,7 @@
     p.setAttribute("height", step);
     wipe(art);
     wipe(live);
+    dashing = 0;
     byLi = new Map();
     io.disconnect();
     E("rect", { width: W, height: H }, "mb-base");
@@ -273,7 +283,7 @@
     for (var i = 0; i < Lanes.length; i += 2) if (y < Lanes[i] + Lanes[i + 1] && y + h > Lanes[i]) return 1;
   }
   function flush() {
-    var o = ["topo", "dim", "lo", "cu", "seg", "ic", "die", "hatch", "smd", "pin", "via", "mhole", "hole", "tick"], i, k, n;
+    var o = ["topo", "dim", "lo", "cu", "feed", "seg", "ic", "die", "hatch", "smd", "pin", "via", "mhole", "hole", "tick"], i, k, n;
     for (i = 0; i < o.length; i++) {
       k = o[i];
       if (!B[k]) continue;
@@ -590,7 +600,7 @@
 
   /* ---------- v2: the whole page is the board. Seeded per width, so a resize redraws the same board.
      Title = chip U1, filter pads = connectors, cards = chips with fanouts, the rest = trace field + parts. ---------- */
-  var T, TZ, ug, k0, ob, U, rnd, fanRecs, near = null;
+  var T, TZ, ug, k0, ob, U, rnd, fanRecs, FD, near = null;
   function seed(s) {
     return function () {
       s = (s + 0x6d2b79f5) | 0;
@@ -634,14 +644,20 @@
         if (i === 1) s.w = Math.max(s.w, Math.min(560, W - 2 * b.x));
         x1 = Math.max(x1, s.x + s.w); y1 = Math.max(y1, s.y + s.h);
       }
-        var px = phone ? 6 : 22;
-      T = { x: phone ? b.x - px : Math.max(lim(0) + 4, b.x - px), y: b.y - 6, w: 0, h: 0 };
-      T.w = (phone ? Math.min(W - 10, x1 + px) : Math.min(lim(1) - 4, x1 + px)) - T.x;
+      var px = phone ? 4 : 22;
+      T = { x: phone ? Math.max(18, b.x - px) : Math.max(lim(0) + 4, b.x - px), y: b.y - 6, w: 0, h: 0 };
+      T.w = (phone ? Math.min(W - 18, x1 + px) : Math.min(lim(1) - 4, x1 + px)) - T.x;
       T.h = y1 + 8 - T.y;
       blocks.push(grow(T, 4));
     }
     var sides = [];
-    if (T) sides.push([T, 0, phone ? 0 : 10, -1], [T, 1, phone ? 0 : 12, -1]);
+    FD = [0, 0];
+    if (T) {
+      for (i = 0; i < 2; i++) {
+        if (!phone && (FD[i] = feedGeo(i))) continue;
+        sides.push([T, i, phone ? 0 : (i ? 12 : 10), -1]);
+      }
+    }
     for (i = 0; i < rects.length; i++) {
       r = rects[i];
       var L = 1, R = 1, j;
@@ -669,6 +685,40 @@
     TZ.push({ r: r, side: side, n: n, c: c, z: z, id: sd[3] });
   }
 
+  /* CPU power feeds. The six edge-bus lines tap off at 45 deg, run level into the hero chip and fan out to its pins.
+     Geometry: row r (0 = top) joins bus line (left 5 - r, right r), so the bundle bends like a real bus. */
+  function feedGeo(s) {
+    var cy = (T.y + T.h / 2) | 0, e = s ? ((T.x + T.w) | 0) + 4 : (T.x | 0) - 4, x0, D;
+    if (s) { x0 = busR + 6; D = Math.min(24, x0 - e - 34); }
+    else { x0 = busL + 6; D = Math.min(24, e - x0 - 15 - 34); }
+    if (D < 10) return 0;
+    var xh = s ? x0 - D : x0 + 15 + D, ys = cy - 7 - D;
+    if (ys < 100) return 0;
+    var z = s ? { x: e, y: ys - 4, w: x0 + 21 - e, h: cy + 30 - ys } : { x: x0 - 3, y: ys - 4, w: e - x0 + 3, h: cy + 30 - ys };
+    blocks.push(z);
+    return { cy: cy, e: e, x0: x0, xh: xh, ys: ys, z: z };
+  }
+  function feed(s) {
+    var f = FD[s], sg = s ? 1 : -1, r, o, y, dg, xj, pts, k, all = "", d, sig = [], fr, lit;
+    for (r = 0; r < 6; r++) {
+      o = f.cy + 9 * r - 22; y = f.cy + 3 * r - 7; dg = Math.abs(6 * r - 15);
+      xj = s ? f.x0 + 3 * r : f.x0 + 3 * (5 - r);
+      pts = [[f.e, o], [f.e + sg * 4, o], [f.e + sg * (4 + dg), y], [f.xh, y], [xj, f.ys]];
+      d = "";
+      for (k = 0; k < pts.length; k++) d += (k ? "L" : "M") + pts[k][0] + " " + pts[k][1];
+      all += d;
+      if (r === 2 || r === 3) sig.push(d);
+      rc("fpad", f.e - 2, o - 2, 5, 5);
+    }
+    A("feed", all);
+    var run = Math.abs(f.e - f.xh) - 19;
+    if (run > 44) silk(s ? "I/O" : "PWR", s ? f.xh - 28 : f.xh + 10, f.cy + 26, 0);
+    lit = E("path", { d: all, stroke: "url(#mbgt)" }, "mb-lit", live);
+    fr = fanRecs.t || (fanRecs.t = { r: T, lit: [], list: [], sig: [], li: null });
+    fr.lit.push(lit);
+    fr.sig = fr.sig.concat(sig);
+  }
+
   function obstacles() {
     ob = blocks.slice(k0);
     var i, n;
@@ -693,13 +743,15 @@
     if (T) chip(T, defs);
     for (i = 0; i < rects.length; i++) legs(rects[i], 10, 3);
     pads();
+    if (T && FD[0]) feed(0);
+    if (T && FD[1]) feed(1);
     for (i = 0; i < TZ.length; i++) fan(TZ[i]);
     for (i = 0; i < TZ.length; i++) ob.push(TZ[i].z);
     for (i = 0; i < rects.length; i++) grad(defs, i, rects[i]);
     voids();
     sprinkle();
     field();
-    var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "v4"];
+    var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "fpad", "v4"];
     for (i = 0; i < order.length; i++) {
       t = order[i];
       if (U[t]) E("path", { d: U[t] }, "mb-" + t, ug);
@@ -728,14 +780,15 @@
     grad(defs, "t", t);
   }
   function pads() {
-    var ps = document.querySelectorAll(".pad"), i, b, x, d = "";
+    var ps = document.querySelectorAll(".pad"), i, b, x, d, yt, yb, N = ["ALL", "OSS", "MKT", "SOON"];
     for (i = 0; i < ps.length; i++) {
       b = box(ps[i]);
       rc("chipd", b.x - 4, b.y - 4, b.w + 8, b.h + 8);
-      for (x = (b.x + 10) | 0; x < b.x + b.w - 8; x += phone ? 12 : 10) d += "M" + x + " " + ((b.y + b.h + 4) | 0) + "v4M" + x + " " + ((b.y - 4) | 0) + "v-4";
-      silk("J" + (i + 1) + "\u00b7IN", (b.x + b.w - 34) | 0, (b.y - 10) | 0, 0);
+      yt = (b.y - 9) | 0; yb = (b.y + b.h + 5) | 0;
+      for (x = (b.x + 10) | 0; x < b.x + b.w - 8; x += phone ? 10 : 9) { rc("rpad", x, yt, 3, 5); rc("rpad", x, yb, 3, 5); }
+      if (!phone) silk("IC" + (i + 1) + " \u00b7 KP-" + (N[i] || "IC"), (b.x + 2) | 0, (b.y - 14) | 0, 0);
+      silk("J" + (i + 1) + "\u00b7IN", (b.x + b.w - 34) | 0, (b.y - 14) | 0, 0);
     }
-    u("leg", d);
   }
 
   /* Fanout: pins spread along a chip side, converge to a 4 px bus, run out, then turn 45 deg into the board. */
@@ -906,6 +959,7 @@
     near = best;
     if (!near) return;
     near.lit.forEach(function (n) { n.classList.add("near"); });
+    if (near.sig) pulse(near.sig);
   }
 
   function attach() {
@@ -925,7 +979,7 @@
     }
     fr = fanRecs.t;
     if (fr && m) {
-      rec = { li: m, nodes: fr.lit, d: null, fl: fr.list, view: 0, hot: 0 };
+      rec = { li: m, nodes: fr.lit, d: null, fl: fr.list, sig: fr.sig, view: 0, hot: 0 };
       byLi.set(m, rec);
       io.observe(m);
     }
