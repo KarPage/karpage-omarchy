@@ -900,7 +900,8 @@
       var DAY = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
       var MON = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
       var ov = document.createElement("div");
-      ov.className = "ck";
+      /* World clock: DSEG7 on the time, the year, and the progress figures. The rest stays mono. */
+      ov.className = "ck ck-world";
       ov.hidden = true;
       ov.setAttribute("role", "dialog");
       ov.setAttribute("aria-modal", "true");
@@ -920,7 +921,7 @@
       var cells = "";
       for (var c = 0; c < 42; c++) cells += '<span class="ck-d" role="gridcell" id="ckd' + c + '"></span>';
       ov.innerHTML = '<div class="ck-box"><div class="ck-top"><span class="ck-l"><svg class="kpm-l" viewBox="0 0 2500 4172" width="16.8" height="28" aria-hidden="true" focusable="false"><use href="#kpm"/></svg><span class="ck-lt">WORLD CLOCK</span></span><div class="ck-cs"><span class="ck-csl" role="tablist" tabindex="0" aria-label="Cities. Left and Right switch city.">' + ["LOCAL", "NYC", "LDN", "SOF", "DXB", "TYO", "SYD"].map(function (c, i) { return '<button type="button" tabindex="-1" class="ck-cb" data-c="' + i + '">' + c + "</button>"; }).join("") + '</span></div><button class="ck-x" type="button" aria-label="Close">\u2715</button></div>' +
-        '<div class="ck-face" tabindex="0" role="button" aria-label="Clock. Space or Enter shows the next world city."><p class="ck-time"><span class="ck-hm"></span><span class="ck-s"></span></p><p class="ck-date"></p><p class="ck-off"><span class="o1"></span><span class="o2"></span><span class="o3"></span><span class="o4"></span></p>' +
+        '<div class="ck-face" tabindex="0" role="button" aria-label="Clock. Space or Enter shows the next world city."><p class="ck-time"><span class="ck-hm" data-g="88:88"></span><span class="ck-s" data-g=":88"></span></p><p class="ck-date"></p><p class="ck-off"><span class="o1"></span><span class="o2"></span><span class="o3"></span><span class="o4"></span></p>' +
         '<span class="ck-hint">' + KCAP([[["SPACE"], "city"]], "ck-hi") + '</span></div>' +
         '<div class="ck-mh"><button class="ck-nav ck-prev" type="button" aria-label="Previous month">\u2190</button><span class="ck-yl">YEAR PLANNER</span><b class="ck-m" aria-live="polite"></b><span class="ck-dl2"></span><button class="ck-nav ck-next" type="button" aria-label="Next month">\u2192</button></div>' +
         '<div class="ck-wd" aria-hidden="true"><span>su</span><span>mo</span><span>tu</span><span>we</span><span>th</span><span>fr</span><span>sa</span></div>' +
@@ -1110,7 +1111,18 @@
       var drawCal = function () {
         var now = new Date(), y = sel.getFullYear(), m = sel.getMonth();
         var first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+        var dg = function (t) {
+          var s = document.createElement("span");
+          s.className = "ck-dg";
+          s.textContent = t;
+          return s;
+        };
+        /* Desktop year is digits only, so the whole title is DSEG7 with an 8888 ghost.
+           On a phone the title is "DECEMBER 2026". A segmented year in that line wraps
+           and fights the mono month, so the phone title stays Share Tech Mono. */
         oM.textContent = wide() ? String(y) : MON[m].toUpperCase() + " " + y;
+        if (wide()) oM.setAttribute("data-g", "8888");
+        else oM.removeAttribute("data-g");
         var tdy0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), ny = new Date(now.getFullYear() + 1, 0, 1), dl = Math.ceil((ny - new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) / 864e5);
         var onYb = document.activeElement === oYb && wide();
         if (onYb) {
@@ -1151,16 +1163,25 @@
         var len = Math.round((new Date(y + 1, 0, 1) - y0) / 864e5);
         oFoot.innerHTML = "";
         var wd = td.getDay() || 7, iy = new Date(y, td.getMonth(), td.getDate() + 4 - wd).getFullYear();
-        [["DAY", doy + "/" + len], ["WEEK", two(isoWeek(td))], ["ISO", iy + "-W" + two(isoWeek(td)) + "-" + wd], ["", "today"]].forEach(function (p) {
+        var wk = two(isoWeek(td));
+        var addFoot = function (label, fill) {
           var e = document.createElement("span");
-          if (p[0]) { var l = document.createElement("i"); l.textContent = p[0]; e.appendChild(l); }
-          e.appendChild(document.createTextNode(p[1]));
+          if (label) { var l = document.createElement("i"); l.textContent = label; e.appendChild(l); }
+          fill(e);
           oFoot.appendChild(e);
-        });
+        };
+        addFoot("DAY", function (e) { e.appendChild(dg(String(doy))); e.appendChild(document.createTextNode("/")); e.appendChild(dg(String(len))); });
+        addFoot("WEEK", function (e) { e.appendChild(dg(wk)); });
+        /* ISO is "2026-W49-6". The W is not in the digit font, so the whole value stays mono. */
+        addFoot("ISO", function (e) { e.appendChild(document.createTextNode(iy + "-W" + wk + "-" + wd)); });
+        addFoot("", function (e) { e.appendChild(document.createTextNode("today")); });
         var frac = (now - y0) / (len * 864e5);
         var on = Math.round(frac * SEG), bars = oYr.children;
         for (var b = 0; b < SEG; b++) bars[b].className = b < on ? "on" : "";
-        oPct.textContent = (frac * 100).toFixed(1) + "% of " + y;
+        oPct.textContent = "";
+        oPct.appendChild(dg((frac * 100).toFixed(1)));
+        oPct.appendChild(document.createTextNode("% of "));
+        oPct.appendChild(dg(String(y)));
       };
       var tickBig = function () {
         var d = new Date(), z = drawFace(d);

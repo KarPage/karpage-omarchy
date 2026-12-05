@@ -173,6 +173,75 @@ class SiteTests(unittest.TestCase):
         for m in re.finditer(r"([^{}]*\.(?:pv|cseg)\b[^{}]*)\{([^}]*)\}", css):
             self.assertNotIn("animation", m.group(2))
 
+    def test_world_clock_segment_readouts(self):
+        """World clock: DSEG7 on the time, the year, and the progress figures. The popup is not a segment face."""
+        site = ROOT / "site"
+        digits = site / "fonts" / "DSEG7Classic-Digits.woff2"
+        self.assertEqual(digits.read_bytes()[:4], b"wOF2")
+        self.assertEqual(digits.stat().st_size, 836)
+        self.assertIn("SIL OPEN FONT LICENSE", (site / "fonts" / "DSEG-OFL.txt").read_text().upper())
+        # The fourteen-segment face is gone. Spell the family from codes so this file does not name it.
+        banned = bytes([68, 83, 69, 71, 49, 52]).decode()
+        self.assertFalse((site / "fonts" / (banned + "Classic-World.woff2")).exists())
+        text_ext = {".css", ".js", ".html", ".py", ".txt", ".json", ".md", ".webmanifest"}
+        for base in (site, ROOT / "tools"):
+            for path in base.rglob("*"):
+                if not path.is_file() or "__pycache__" in path.parts:
+                    continue
+                self.assertNotIn(banned, path.name)
+                if path.suffix.lower() in text_ext:
+                    self.assertNotIn(banned, path.read_text(errors="replace"))
+        css = (site / "styles.css").read_text()
+        html = (site / "index.html").read_text()
+        js = (site / "site.js").read_text()
+        self.assertNotIn("fonts.googleapis", css + html + js)
+        self.assertNotIn("--seg", css)
+        self.assertIn('ov.className = "ck ck-world"', js)
+        self.assertIn('kv.className = "ck kpc"', js)
+        self.assertIn('ov.className = "ck kx"', js)
+        self.assertIn('data-g="88:88"', js)
+        self.assertIn('data-g=":88"', js)
+        self.assertIn('oM.setAttribute("data-g", "8888")', js)
+        self.assertIn("\\u2212", js)
+        self.assertIn('className = "ck-dg"', js)
+        self.assertIn('iy + "-W" + wk + "-" + wd', js)
+        self.assertIn('"% of "', js)
+        self.assertIn('.ck-world .ck-hm[data-g]::before', css)
+        self.assertIn('.ck-world .ck-m[data-g]::before', css)
+        self.assertRegex(css, r"\.ck-box \{[^}]*font-family: var\(--mono\)")
+        # Clock segment rules are the time, the colon, the seconds, the year, and .ck-dg.
+        # Hero .cseg and stat-chip .pv stay on DSEG7 and are not part of this popup.
+        body = re.sub(r"/\*[\s\S]*?\*/", "", css)
+        body = re.sub(r"@font-face\s*\{[^}]*\}", "", body)
+        allowed = (".ck-hm", ".ck-s", ".ck-time .cc", ".ck-m", ".ck-dg")
+        seen = set()
+        for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body):
+            if "DSEG" not in decl:
+                continue
+            if ".cseg" in sel or ".pv" in sel:
+                continue
+            self.assertIn(".ck-world", sel)
+            for part in (p.strip() for p in sel.split(",")):
+                self.assertTrue(any(hook in part for hook in allowed), part)
+                self.assertNotIn(".keys", part)
+                self.assertNotIn("kbd", part)
+                for hook in allowed:
+                    if hook in part:
+                        seen.add(hook)
+        self.assertEqual(seen, set(allowed))
+        for sel in (".kx-h", ".kpc-h", ".ck .keys.ck-kc", ".ck-date", ".ck-off", ".ck-yl", ".ck-why"):
+            block = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
+            self.assertIsNotNone(block, sel)
+            self.assertNotIn("DSEG", block.group(1))
+        for sel, decl in re.findall(r"([^{}]*\.ck-world[^{}]*)\{([^{}]*)\}", css):
+            self.assertNotIn("animation", decl)
+        # Phone tracking hacks that existed only for the wide letter face are gone.
+        self.assertNotIn(".ck-world .ck-date { letter-spacing: 0", css)
+        self.assertNotIn(".ck-world .ck-yl { letter-spacing: 0", css)
+        # Hero chips are untouched: still the four ghosted DSEG7 pads, not the world-clock face.
+        self.assertEqual(len(re.findall(r'<span class="pv" data-g="88"', html)), 4)
+        self.assertNotIn("ck-world", html)
+
     def test_card_to_chip_power_path(self):
         """Each card's power path runs through the stat chips named by its real data-tags (J1 all, J2 open, J3 marketplace, J4 soon)."""
         site = ROOT / "site"
