@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Static contracts for the Jade Rain entry and existing media compatibility."""
+import gzip
 import importlib.util
 import json
+import re
 from pathlib import Path
 import unittest
 
@@ -142,6 +144,32 @@ class SiteTests(unittest.TestCase):
         page = build.page(app, apps)
         self.assertIn('class="reel"', page)
         self.assertNotIn('data-rain-loop', page)
+
+    def test_home_motherboard_is_home_only(self):
+        home = (ROOT / "site/index.html").read_text()
+        self.assertIn('<script src="board.js" defer></script>', home)
+        js = (ROOT / "site/board.js").read_text()
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertIn('aria-hidden', js)
+        self.assertIn('pointer-events', js)
+        self.assertIn("pointer-events: none", css)
+        self.assertIn("body.home::before", css)
+        self.assertNotIn("innerHTML", js)
+        self.assertNotIn("eval(", js)
+        self.assertNotIn("createElement(", js)
+        # Readable source. terser -c -m lands near 8KB; gzip is the dependency-free budget check.
+        self.assertLess(len(js.encode()), 13 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 5 * 1024)
+        self.assertNotIn("http://", js.replace("http://www.w3.org/2000/svg", ""))
+        self.assertFalse(re.search(r"\beval\b", js))
+        for page in (ROOT / "site").glob("*.html"):
+            if page.name == "index.html":
+                continue
+            self.assertNotIn("board.js", page.read_text())
+        # Subpages keep the faint tiled board; home replaces it.
+        self.assertIn("url(img/pcb.svg)", css)
+        self.assertIn("svg.mb", css)
+
 
 if __name__ == "__main__":
     unittest.main()

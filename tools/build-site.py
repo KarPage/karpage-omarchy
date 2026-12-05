@@ -630,6 +630,14 @@ def main():
         home.write_text(nodrag(index(apps)))
     for a in apps:
         (ROOT / (a["slug"] + ".html")).write_text(nodrag(page(a, apps)))
+    # Live motherboard is home-only (site/board.js). Generated pages stay on site.js.
+    if not (ROOT / "board.js").is_file():
+        raise SystemExit("site/board.js missing")
+    if 'src="board.js"' not in home.read_text():
+        raise SystemExit("index.html must load board.js")
+    for html in ROOT.glob("*.html"):
+        if html.name != "index.html" and "board.js" in html.read_text():
+            raise SystemExit("board.js must stay off " + html.name)
     urls = [BASE + "/"] + [BASE + "/" + a["slug"] for a in apps]
     (ROOT / "site.webmanifest").write_text(json.dumps(MANIFEST, indent=2) + "\n")
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s\n</urlset>\n'
