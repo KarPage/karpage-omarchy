@@ -163,7 +163,7 @@
     if (!track || !hotCtx || reduce.matches) return;
     var n = ++bakeN, cl = svg.cloneNode(true), rm = cl.querySelectorAll(".mb-live, .mb-grain"), i, url, img;
     for (i = 0; i < rm.length; i++) rm[i].remove();
-    E("style", 0, 0, cl).textContent = "svg{background:none}path,rect{fill:none;stroke:#e7fff6;stroke-width:1}.mb-base{fill:transparent;stroke:none}.mb-pad{fill:#3fe0a4;stroke:#fff}.mb-smd,.mb-rpad,.mb-v4,.mb-fldp{fill:#e7fff6;stroke:none}.mb-hole{fill:#000;stroke:none}.mb-silk{fill:#fff;stroke:none}.mb-lit{opacity:1}";
+    E("style", 0, 0, cl).textContent = "svg{background:none}path,rect{fill:none;stroke:#e7fff6;stroke-width:1}.mb-base{fill:transparent;stroke:none}.mb-pad{fill:#3fe0a4;stroke:#fff}.mb-smd,.mb-rpad,.mb-fpad,.mb-v4,.mb-fldp{fill:#e7fff6;stroke:none}.mb-hole{fill:#000;stroke:none}.mb-silk{fill:#fff;stroke:none}.mb-lit{opacity:1}";
     cl.setAttribute("viewBox", "0 0 " + W + " " + H);
     url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: "image/svg+xml" }));
     img = new Image();
@@ -283,7 +283,7 @@
     for (var i = 0; i < Lanes.length; i += 2) if (y < Lanes[i] + Lanes[i + 1] && y + h > Lanes[i]) return 1;
   }
   function flush() {
-    var o = ["topo", "dim", "lo", "cu", "seg", "ic", "die", "hatch", "smd", "pin", "via", "mhole", "hole", "tick"], i, k, n;
+    var o = ["topo", "dim", "lo", "cu", "feed", "seg", "ic", "die", "hatch", "smd", "pin", "via", "mhole", "hole", "tick"], i, k, n;
     for (i = 0; i < o.length; i++) {
       k = o[i];
       if (!B[k]) continue;
@@ -708,9 +708,9 @@
       for (k = 0; k < pts.length; k++) d += (k ? "L" : "M") + pts[k][0] + " " + pts[k][1];
       all += d;
       if (r === 2 || r === 3) sig.push(d);
-      rc("rpad", f.e - 1, o - 1, 3, 3);
+      rc("fpad", f.e - 2, o - 2, 5, 5);
     }
-    A("cu", all);
+    A("feed", all);
     var run = Math.abs(f.e - f.xh) - 19;
     if (run > 44) silk(s ? "I/O" : "PWR", s ? f.xh - 28 : f.xh + 10, f.cy + 26, 0);
     lit = E("path", { d: all, stroke: "url(#mbgt)" }, "mb-lit", live);
@@ -751,7 +751,7 @@
     voids();
     sprinkle();
     field();
-    var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "v4"];
+    var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "fpad", "v4"];
     for (i = 0; i < order.length; i++) {
       t = order[i];
       if (U[t]) E("path", { d: U[t] }, "mb-" + t, ug);
