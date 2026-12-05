@@ -330,6 +330,32 @@ class SiteTests(unittest.TestCase):
         self.assertIn("url(img/pcb.svg)", css)
         self.assertIn("svg.mb", css)
 
+    def test_home_escape_idles_without_focusing_a_chip(self):
+        """Home Escape clears the board and returns to the top. It does not focus J1. An open overlay is left alone."""
+        js = (ROOT / "site/site.js").read_text()
+        esc = js.split('} else if (k === "Escape")', 1)[1].split('} else if (k === "Backspace"', 1)[0]
+        self.assertNotIn("setCur(", esc)
+        self.assertNotIn("lastStat || groups.stat[0]", esc)
+        self.assertNotIn("reveal(", esc)
+        self.assertIn('if (!home) { ev.preventDefault(); window.location.href = "/"; return; }', esc)
+        guard = re.search(r'if \([^{;]*contains\("lb-on"\)[^;]*return;', esc)
+        self.assertIsNotNone(guard)
+        self.assertNotIn("preventDefault", guard.group(0))
+        self.assertIn(".fl", guard.group(0))
+        self.assertIn(".ck:not([hidden])", guard.group(0))
+        self.assertIn(".lb:not([hidden])", guard.group(0))
+        self.assertLess(esc.index('contains("lb-on")'), esc.index("ev.preventDefault();", esc.index("return;")))
+        self.assertIn('document.dispatchEvent(new CustomEvent("kp:cur", { detail: null }))', esc)
+        self.assertIn('behavior: still.matches ? "auto" : "smooth"', esc)
+        self.assertIn("window.scrollTo({ top: 0,", esc)
+        self.assertIn("active.blur", esc)
+        self.assertIn("groups.stat[0] || firstShown(all)", esc)
+        self.assertIn('removeAttribute("data-kcur")', esc)
+        self.assertIn('setAttribute("data-kcur", "")', esc)
+        self.assertIn('classList.add("idle")', esc)
+        self.assertIn("reset.click()", esc)
+        self.assertIn("reset.hidden", esc)
+
 
 if __name__ == "__main__":
     unittest.main()

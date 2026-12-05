@@ -2033,11 +2033,37 @@
       setCur(nx, true, fresh || snapped || d === "l" || d === "r" ? "h" : "v");
       reveal(nx);
     } else if (k === "Escape") {
+      if (!home) { ev.preventDefault(); window.location.href = "/"; return; }
+      /* Clock, keys, lightbox and help own this key while open, including a flipped info face.
+         Do not preventDefault, and do not clear: that handler still closes only the top layer. */
+      if (document.documentElement.classList.contains("lb-on") || document.querySelector(".ck:not([hidden]), .lb:not([hidden]), .fl")) return;
       ev.preventDefault();
-      if (!home) { window.location.href = "/"; return; }
+      var start = groups.stat[0] || firstShown(all);
+      var quiet = !active || active === document.body || active === document.documentElement;
+      var lit = document.querySelector(".fc, .fp, #grid > li.fx, .pad.pw, .pad.fx, .pad[aria-pressed='true']");
       var reset = document.querySelector(".reset");
-      if (reset && !reset.hidden) reset.click();
-      if (cur.g !== "stat") { var s = lastStat || groups.stat[0]; if (s) { setCur(s, true, "h"); reveal(s); } }
+      var filtered = !!(reset && !reset.hidden);
+      var atTop = (window.scrollY || 0) < 2;
+      var path = window.__kpPath, pathOn = !!(path && ((path.p && path.p.length) || path.c !== -1));
+      var toTop = function () { window.scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" }); };
+      /* Already idle at the top: do nothing. Still scrolled: only finish the return to the top. */
+      if (quiet && !lit && !filtered && !pathOn && cur === start && box.classList.contains("idle")) {
+        if (!atTop) { away = false; toTop(); }
+        return;
+      }
+      if (filtered) reset.click();
+      document.dispatchEvent(new CustomEvent("kp:cur", { detail: null }));
+      if (cur && cur !== start) cur.box.removeAttribute("data-kcur");
+      cur = start;
+      if (cur) cur.box.setAttribute("data-kcur", "");
+      lastStat = cur && cur.g === "stat" ? cur : null;
+      stickyX = null;
+      away = false;
+      Object.keys(groups).forEach(function (g) { groups[g].forEach(function (x, i) { if (x.f) x.f.tabIndex = i ? -1 : 0; }); });
+      if (!quiet && active.blur) active.blur();
+      box.classList.add("idle");
+      place();
+      if (!atTop) toTop();
     } else if (k === "Backspace" && !home) {
       ev.preventDefault();
       window.location.href = "/";
