@@ -328,6 +328,16 @@
       var hv = [];
       wires.forEach(function (w) { if (hot(w)) hv = hv.concat(w.vias); });
       [].slice.call(svg.querySelectorAll(".via")).forEach(function (v) { var h = hv.indexOf(v) >= 0; v.classList.toggle("hot", h); v.classList.toggle("dim", !!(card || pad) && !h); });
+      /* One connected power path: the CPU lights, then the stat chips that feed this card (its real tags), then its wires. */
+      var ix = [], n;
+      if (card) { for (n = 0; n < F.length; n++) if (tagged(card, F[n])) ix.push(n); }
+      else if (pad) ix.push(boxes.indexOf(pad));
+      else if (sel) ix.push(F.indexOf(sel));
+      boxes.forEach(function (b, k) { b.classList.toggle("pw", ix.indexOf(k) >= 0); });
+      if (String(ix) !== String(window.__kpPath || [])) {
+        window.__kpPath = ix;
+        document.dispatchEvent(new CustomEvent("kp:path", { detail: ix }));
+      }
     }
     document.addEventListener("kp:cur", function (ev) {
       var e = ev.detail;

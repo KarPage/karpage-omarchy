@@ -1168,7 +1168,7 @@ svg.mb path { fill: none; stroke-linecap: square; stroke-linejoin: miter; }
   stroke-linejoin: miter;
 }
 .mb-cu { stroke: var(--bus); stroke-width: 1; }
-.mb-feed { stroke: var(--jade-hi); stroke-width: 1.7; filter: drop-shadow(0 0 2.5px rgba(63, 224, 164, 0.7)); }
+.mb-feed { stroke: rgba(0, 168, 107, 0.34); stroke-width: 1; }
 .mb-seg, .mb-spur { stroke: var(--cu); stroke-width: 1; }
 .mb-dim { stroke: var(--dim); stroke-width: 1; }
 .mb-topo { stroke: var(--topo); stroke-width: 1; }
@@ -1192,6 +1192,7 @@ svg.mb path { fill: none; stroke-linecap: square; stroke-linejoin: miter; }
 svg.mb.pause .mb-amber { animation: none; }
 .mb-dash { stroke: rgba(199, 255, 233, 0.65); stroke-width: 1.2; }
 .mb-pad, .mb-pin, .mb-spur { transition: fill 120ms linear, stroke 120ms linear; }
+.mb-pwc { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
 .mb-hotc { position: absolute; left: 0; top: 0; z-index: 0; width: 300px; height: 300px; pointer-events: none; display: none; }
 /* v2: the page is the board. Base + grain + faint grey-blue trace field; jade only where current flows. */
 .mb-base { fill: var(--base); }
@@ -1207,7 +1208,6 @@ svg.mb.pause .mb-amber { animation: none; }
 .mb-sub { stroke: var(--sub); shape-rendering: crispEdges; }
 .mb-ring { stroke: var(--ring); }
 .mb-rpad, svg.mb path.mb-rpad, .mb-v4, svg.mb path.mb-v4 { fill: var(--rpad); stroke: none; }
-.mb-fpad, svg.mb path.mb-fpad { fill: var(--jade-hi); stroke: none; }
 .mb-lit { stroke-width: 1.2; opacity: 0; transition: opacity 140ms linear; }
 .mb-lit.on { opacity: 0.75; }
 .mb-lit.near { opacity: 1; }
@@ -1260,7 +1260,7 @@ svg.mb.pause .mb-amber { animation: none; }
 /* Pads: four square pads, one per bus (J1-J4). */
 .pads { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; }
 /* Stat chips: real-IC look (body, inner die line, pin-1 dot, pins in the SVG board) with a seven-segment display window. */
-.pad { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ref pv" "pk pv"; align-content: center; align-items: center; gap: 6px 10px; height: 76px; padding: 0 14px; border: 1px solid var(--line); background: rgba(0, 168, 107, 0.08); color: var(--muted); font: 12px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.08s, background-color 0.08s, border-color 0.12s; }
+.pad { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ref pv" "pk pv"; align-content: center; align-items: center; gap: 6px 10px; height: 76px; padding: 0 14px; border: 1px solid var(--line); background: rgba(0, 168, 107, 0.08); color: var(--muted); font: 12px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.08s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s; }
 .pad::before { content: ""; position: absolute; left: 3px; top: 3px; width: 3px; height: 3px; background: var(--jade-hi); opacity: 0.8; }
 .pad::after { content: ""; position: absolute; inset: 3px; border: 1px solid rgba(0, 168, 107, 0.16); pointer-events: none; }
 .pad .ref { grid-area: ref; justify-self: start; color: var(--muted); font-size: 11px; border: 1px solid var(--line-dim); padding: 5px 5px 4px; }
@@ -1271,10 +1271,11 @@ svg.mb.pause .mb-amber { animation: none; }
 .pad .pled { position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border: 1px solid var(--line-dim); }
 .pad:hover { border-color: var(--jade); background: rgba(0, 168, 107, 0.11); }
 .pad:focus-visible { outline: none; }
-.pad[aria-pressed="true"] { border-color: var(--jade-hi); background: rgba(0, 168, 107, 0.16); box-shadow: 0 0 14px rgba(63, 224, 164, 0.22); }
-.pad[aria-pressed="true"] .pk { color: var(--fg); }
-.pad[aria-pressed="true"] .ref { color: var(--jade-hi); border-color: var(--line); }
-.pad[aria-pressed="true"] .pled, .pad.ping .pled { background: var(--jade-hi); border-color: var(--jade-hi); box-shadow: 0 0 8px var(--jade-hi); }
+.pad[aria-pressed="true"], .pad.pw { border-color: var(--jade-hi); background: rgba(0, 168, 107, 0.16); box-shadow: 0 0 14px rgba(63, 224, 164, 0.22); }
+.pad.pw .pv { border-color: var(--jade); text-shadow: 0 0 10px rgba(63, 224, 164, 0.75); }
+.pad[aria-pressed="true"] .pk, .pad.pw .pk { color: var(--fg); }
+.pad[aria-pressed="true"] .ref, .pad.pw .ref { color: var(--jade-hi); border-color: var(--line); }
+.pad[aria-pressed="true"] .pled, .pad.pw .pled, .pad.ping .pled { background: var(--jade-hi); border-color: var(--jade-hi); box-shadow: 0 0 8px var(--jade-hi); }
 .pad:active, .pad.hit { transform: translateY(2px); }
 .bus { position: relative; height: 104px; }
 
@@ -1377,7 +1378,7 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .pad.fx { border-color: var(--jade-hi); box-shadow: 4px 4px 0 rgba(0, 168, 107, 0.32); }
 .pad.fx .ref { background: var(--jade-hi); color: var(--ink); border-color: var(--jade-hi); }
 .pad.fx .pk { color: var(--fg); }
-.pads:has(.pad.fx) .pad:not(.fx):not([aria-pressed="true"]) { opacity: 0.6; }
+.pads:has(.pad.fx) .pad:not(.fx):not(.pw):not([aria-pressed="true"]) { opacity: 0.6; }
 .tr .base.dim { stroke: rgba(159, 184, 171, 0.05); }
 .tr .base.on.dim { stroke: rgba(0, 168, 107, 0.16); }
 .tr .base.hot { stroke: rgba(63, 224, 164, 0.7); }

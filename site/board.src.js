@@ -12,7 +12,7 @@
   var NS = "http://www.w3.org/2000/svg", seen = new WeakMap();
   var svg, art, live, byLi, io, sig = "", wait = 0;
   var raf = 0, cx = -900, cy = -900, ptr = 0, lastT = 0, lx = -1, ly = -1;
-  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, lastPulse = 0;
+  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCtx, pwRaf = 0, pwLast = 0, pwY = 0, pwDpr = 1, pwAct = [], pwA = [0, 0, 0, 0, 0, 0], pwB, pwK, pwF, pwBz, pwAt = 0;
   var track = !reduce.matches && !coarse.matches;
   var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus;
   var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
@@ -52,6 +52,8 @@
       hotCan = document.getElementById("mbh");
       if (hotCan) hotCtx = hotCan.getContext("2d");
     }
+    pwCan = document.getElementById("mbp");
+    pwAct = window.__kpPath || [];
     io = new IntersectionObserver(seenIO, { threshold: 0.4 });
     var grid = document.getElementById("grid");
     if (track && grid) {
@@ -96,25 +98,16 @@
     for (var i = 0; i < rec.nodes.length; i++) rec.nodes[i].classList.toggle("on", !!on);
     if (reduce.matches || document.hidden || phoneM.matches) return;
     if (why === "hot") dash(rec.d);
-    else if (why === "view" && rec.sig) pulse(rec.sig);
   }
-  function dash(d, slow) {
-    if (!d || dashing > 1 || reduce.matches || document.hidden) return;
-    var n = E("path", { d: d }, "mb-dash", live), len = n.getTotalLength(), w = slow ? 22 : 12;
+  function dash(d) {
+    if (!d || dashing || reduce.matches || document.hidden) return;
+    var n = E("path", { d: d }, "mb-dash", live), len = n.getTotalLength();
     if (len < 8) { n.remove(); return; }
-    dashing++;
-    n.style.strokeDasharray = w + " " + len;
-    n.animate([{ strokeDashoffset: w }, { strokeDashoffset: -len }], {
-      duration: slow ? Math.max(800, Math.min(1500, len * 2.4)) : Math.max(160, Math.min(280, len * 0.6)),
-      easing: slow ? "ease-in-out" : "ease-out"
-    }).onfinish = function () { n.remove(); dashing--; };
-  }
-  /* One slow signal out of the CPU along its two power feeds, at most once every 4 s. */
-  function pulse(L) {
-    var now = performance.now(), i;
-    if (now - lastPulse < 4000) return;
-    lastPulse = now;
-    for (i = 0; i < L.length; i++) dash(L[i], 1);
+    dashing = 1;
+    n.style.strokeDasharray = "12 " + len;
+    n.animate([{ strokeDashoffset: 12 }, { strokeDashoffset: -len }], {
+      duration: Math.max(160, Math.min(280, len * 0.6)), easing: "ease-out"
+    }).onfinish = function () { n.remove(); dashing = 0; };
   }
   function onPtr(e) {
     if (phoneM.matches || document.hidden || !onView) return;
@@ -155,6 +148,7 @@
     dashing = 0;
   }
   function rest() {
+    pwGo();
     if (svg) svg.classList.toggle("pause", document.hidden || !onView);
     if (document.hidden || !onView) quiet();
   }
@@ -163,7 +157,7 @@
     if (!track || !hotCtx || reduce.matches) return;
     var n = ++bakeN, cl = svg.cloneNode(true), rm = cl.querySelectorAll(".mb-live, .mb-grain"), i, url, img;
     for (i = 0; i < rm.length; i++) rm[i].remove();
-    E("style", 0, 0, cl).textContent = "svg{background:none}path,rect{fill:none;stroke:#e7fff6;stroke-width:1}.mb-base{fill:transparent;stroke:none}.mb-pad{fill:#3fe0a4;stroke:#fff}.mb-smd,.mb-rpad,.mb-fpad,.mb-v4,.mb-fldp{fill:#e7fff6;stroke:none}.mb-hole{fill:#000;stroke:none}.mb-silk{fill:#fff;stroke:none}.mb-lit{opacity:1}";
+    E("style", 0, 0, cl).textContent = "svg{background:none}path,rect{fill:none;stroke:#e7fff6;stroke-width:1}.mb-base{fill:transparent;stroke:none}.mb-pad{fill:#3fe0a4;stroke:#fff}.mb-smd,.mb-rpad,.mb-v4,.mb-fldp{fill:#e7fff6;stroke:none}.mb-hole{fill:#000;stroke:none}.mb-silk{fill:#fff;stroke:none}.mb-lit{opacity:1}";
     cl.setAttribute("viewBox", "0 0 " + W + " " + H);
     url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: "image/svg+xml" }));
     img = new Image();
@@ -224,6 +218,7 @@
     emit();
     poured = 0;
     attach();
+    pwBuild();
     bake();
     for (i = 0; i < tiles.length; i++) io.observe(tiles[i]);
   }
@@ -446,6 +441,7 @@
     if (y1 - y0 < 14) return;
     var lines = phone ? 4 : (y1 - y0 >= 48 ? 6 : 4), ch = !phone && y1 - y0 >= 42 ? 8 : 0;
     var wire = (lines - 1) * 3 + ch + 4, yW = y1 - wire, x = cL, w = cR - cL;
+    if (bandRec) RB = { y: yW, n: lines, ch: ch };
     if (nets && yW > y0 + 12) {
       var names = ["3V3", "GND", "SCL", "SDA", "5V"], i;
       for (i = 0; i < names.length; i++) {
@@ -583,7 +579,9 @@
     if (h1 && top) band(top + 3, box(h1).y - 8, phone ? "CQHXTV" : "CQHRDXIVT", phone ? 4 : 5, 1);
     if (!T) beside();
     tip = document.querySelector(".ktip"); probe = document.querySelector(".probe");
+    RB = 0; bandRec = !!T;
     if (tip && probe) band(T ? T.y + T.h + 8 : box(tip).y + box(tip).h + 3, box(probe).y - 6, phone ? "CQVT" : "CQHRVT", phone ? 3 : 4, 0);
+    bandRec = 0;
     b = document.querySelector(".bus");
     if (b) { bb = box(b); if (bb.h > 24) band(bb.y + 3, bb.y + bb.h - 3, phone ? "CHTV" : "QDHCRSVT", phone ? 3 : 4, 0); }
     if (!phone) { bus(busL, 22, H - 44, nBus, 1, 6); bus(busR, 22, H - 44, nBus, 1, 6); }
@@ -699,7 +697,7 @@
     return { cy: cy, e: e, x0: x0, xh: xh, ys: ys, z: z };
   }
   function feed(s) {
-    var f = FD[s], sg = s ? 1 : -1, r, o, y, dg, xj, pts, k, all = "", d, sig = [], fr, lit;
+    var f = FD[s], sg = s ? 1 : -1, r, o, y, dg, xj, yy, d, all = "", k, pts, xa, q = RB && f.ys + 20 < RB.y ? RB : 0;
     for (r = 0; r < 6; r++) {
       o = f.cy + 9 * r - 22; y = f.cy + 3 * r - 7; dg = Math.abs(6 * r - 15);
       xj = s ? f.x0 + 3 * r : f.x0 + 3 * (5 - r);
@@ -707,16 +705,21 @@
       d = "";
       for (k = 0; k < pts.length; k++) d += (k ? "L" : "M") + pts[k][0] + " " + pts[k][1];
       all += d;
-      if (r === 2 || r === 3) sig.push(d);
-      rc("fpad", f.e - 2, o - 2, 5, 5);
+      rc("rpad", f.e - 1, o - 1, 3, 3);
+      if (q) {
+        /* On down the side bus, then along the rail band toward the middle (same lines as the drawn bundle). */
+        yy = q.y + 3 * Math.min(r, q.n - 1) + (s ? q.ch : 0);
+        d += "L" + xj + " " + yy;
+        if (r < q.n) {
+          xa = busL + ((busR - busL) >> 1);
+          d += "L" + (s ? xa : xa - q.ch) + " " + yy + (!s && q.ch ? "L" + xa + " " + (yy + q.ch) : "");
+        }
+        PG.t.push(d);
+      }
     }
     A("feed", all);
     var run = Math.abs(f.e - f.xh) - 19;
     if (run > 44) silk(s ? "I/O" : "PWR", s ? f.xh - 28 : f.xh + 10, f.cy + 26, 0);
-    lit = E("path", { d: all, stroke: "url(#mbgt)" }, "mb-lit", live);
-    fr = fanRecs.t || (fanRecs.t = { r: T, lit: [], list: [], sig: [], li: null });
-    fr.lit.push(lit);
-    fr.sig = fr.sig.concat(sig);
   }
 
   function obstacles() {
@@ -738,6 +741,7 @@
 
   function under() {
     U = {};
+    PG = { t: [], s: [], c: "" };
     obstacles();
     var defs = E("defs", 0, 0, ug), i, t;
     if (T) chip(T, defs);
@@ -751,7 +755,7 @@
     voids();
     sprinkle();
     field();
-    var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "fpad", "v4"];
+    var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "v4"];
     for (i = 0; i < order.length; i++) {
       t = order[i];
       if (U[t]) E("path", { d: U[t] }, "mb-" + t, ug);
@@ -771,7 +775,8 @@
   }
   function chip(t, defs) {
     var x = t.x | 0, y = t.y | 0, w = t.w | 0, h = t.h | 0;
-    u("chip", "M" + (x + 10) + " " + y + "H" + (x + w) + "V" + (y + h) + "H" + x + "V" + (y + 10) + "Z");
+    PG.c = "M" + (x + 10) + " " + y + "H" + (x + w) + "V" + (y + h) + "H" + x + "V" + (y + 10) + "Z";
+    u("chip", PG.c);
     u("chipd", "M" + (x + 14) + " " + (y + 4) + "H" + (x + w - 4) + "V" + (y + h - 4) + "H" + (x + 4) + "V" + (y + 14) + "Z");
     legs(t, phone ? 12 : 10, 4);
     circ("ring", x + 8, y + h - 9, 2);
@@ -780,14 +785,26 @@
     grad(defs, "t", t);
   }
   function pads() {
-    var ps = document.querySelectorAll(".pad"), i, b, x, d, yt, yb, N = ["ALL", "OSS", "MKT", "SOON"];
+    var ps = document.querySelectorAll(".pad"), i, b, x, m, k, ds, yb, yt, N = ["ALL", "OSS", "MKT", "SOON"];
     for (i = 0; i < ps.length; i++) {
       b = box(ps[i]);
       rc("chipd", b.x - 4, b.y - 4, b.w + 8, b.h + 8);
-      yt = (b.y - 9) | 0; yb = (b.y + b.h + 5) | 0;
-      for (x = (b.x + 10) | 0; x < b.x + b.w - 8; x += phone ? 10 : 9) { rc("rpad", x, yt, 3, 5); rc("rpad", x, yb, 3, 5); }
+      yt = (b.y - 9) | 0;
+      for (x = (b.x + 10) | 0; x < b.x + b.w - 8; x += phone ? 10 : 9) { rc("rpad", x, yt, 3, 5); rc("rpad", x, (b.y + b.h + 5) | 0, 3, 5); }
       if (!phone) silk("IC" + (i + 1) + " \u00b7 KP-" + (N[i] || "IC"), (b.x + 2) | 0, (b.y - 14) | 0, 0);
       silk("J" + (i + 1) + "\u00b7IN", (b.x + b.w - 34) | 0, (b.y - 14) | 0, 0);
+      if (!phone && RB && FD[0] && FD[1] && yt > RB.y + 3 * RB.n + 20) {
+        /* Three pins per chip tap the rail band from above. */
+        k = (b.w / 18) | 0; ds = "";
+        for (m = -1; m < 2; m++) {
+          x = ((b.x + 10) | 0) + 9 * (k + m) + 1;
+          yb = RB.y + 3 * (RB.n - 1) + (x > busL + ((busR - busL) >> 1) ? RB.ch : 0);
+          ds += "M" + x + " " + yb + "V" + yt;
+          rc("rpad", x - 1, yb - 1, 3, 3);
+        }
+        A("feed", ds);
+        PG.s[i] = ds;
+      }
     }
   }
 
@@ -959,8 +976,79 @@
     near = best;
     if (!near) return;
     near.lit.forEach(function (n) { n.classList.add("near"); });
-    if (near.sig) pulse(near.sig);
   }
+
+  /* The connected power path. The CPU, its feeds, the side buses, the rail band and the chosen stat chips
+     are drawn on one small canvas laid over the board (only its own strip repaints), so the big SVG never
+     animates. kp:path (from site.js) names the stat chips that power the current card. */
+  function pwBuild() {
+    var i, y0, y1, pb = document.querySelector(".pads"), s;
+    if (!pwCan || !PG || !T) return;
+    for (i = 0; i < 4; i++) PG.s[i] = PG.s[i] ? new Path2D(PG.s[i]) : 0;
+    PG.t = PG.t.length ? new Path2D(PG.t.join("")) : 0;
+    PG.c = new Path2D(PG.c);
+    y0 = Math.max(0, T.y - 20) | 0;
+    y1 = (PG.s[0] && pb ? box(pb).y + 6 : T.y + T.h + 20) | 0;
+    pwY = y0;
+    pwDpr = Math.min(2, devicePixelRatio || 1);
+    pwCan.width = (W * pwDpr) | 0; pwCan.height = ((y1 - y0) * pwDpr) | 0;
+    s = pwCan.style; s.top = y0 + "px"; s.width = W + "px"; s.height = (y1 - y0) + "px";
+    pwCtx = pwCan.getContext("2d");
+    pwB = window.OffscreenCanvas ? new OffscreenCanvas(pwCan.width, pwCan.height) : 0;
+    pwK = ""; pwLast = 0;
+    pwGo();
+  }
+  function pwGo() { if (!pwRaf) pwRaf = requestAnimationFrame(pwDraw); }
+  function pwPath(i) { return i ? (i > 1 ? PG.s[i - 2] : PG.c) : PG.t; }
+  function pwDraw(now) {
+    pwRaf = 0;
+    var x = pwCtx, b, i, a, w, k, busy = 0, on = pwAct.length ? 1 : 0, dt = now - pwLast, ch;
+    var live = on && !reduce.matches && !phone && !document.hidden && onView, flow = live && now - pwAt > 400;
+    if (!x || !PG || !PG.c) return;
+    if (dt < 40) { if (live || pwBz) pwGo(); return; }
+    pwLast = now;
+    for (i = 0; i < 6; i++) {
+      w = i < 2 ? on : pwAct.indexOf(i - 2) >= 0 ? 1 : 0;
+      a = pwA[i];
+      a = reduce.matches || Math.abs(w - a) < 0.02 ? w : a + (w - a) * Math.min(1, dt / 110);
+      if (a !== w) busy = 1;
+      pwA[i] = a;
+    }
+    /* The glowing lit lines are painted into a cached bitmap only while they fade or change; frames in between just blit it. */
+    k = pwA.join();
+    b = pwB ? pwB.getContext("2d") : x;
+    ch = k !== pwK || !pwB;
+    if (ch) {
+      pwK = k;
+      b.setTransform(pwDpr, 0, 0, pwDpr, 0, -pwY * pwDpr);
+      b.clearRect(0, pwY, W, pwCan.height);
+      b.lineWidth = 1.7; b.lineJoin = "miter"; b.strokeStyle = "#3fe0a4"; b.shadowColor = "rgba(63,224,164,.6)";
+      for (i = 0; i < 6; i++) {
+        if (pwA[i] < 0.02 || !pwPath(i)) continue;
+        b.globalAlpha = pwA[i]; b.shadowBlur = i === 1 ? 14 : 5;
+        if (i === 1) { b.fillStyle = "rgba(63,224,164,.05)"; b.fill(PG.c); }
+        b.stroke(pwPath(i));
+      }
+      b.globalAlpha = 1; b.shadowBlur = 0;
+    }
+    if (!flow && !ch && !pwF) { if (live) pwGo(); return; }
+    pwF = flow;
+    if (pwB) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pwCan.width, pwCan.height); x.drawImage(pwB, 0, 0); }
+    if (flow) {
+      /* Energy moves outward from the CPU, down the buses and into the chips (dashes run along each path). */
+      x.setTransform(pwDpr, 0, 0, pwDpr, 0, -pwY * pwDpr);
+      x.lineWidth = 1.7; x.strokeStyle = "#d8fff0"; x.setLineDash([7, 21]); x.lineDashOffset = -now * 0.034;
+      for (i = 0; i < 6; i++) {
+        if (i === 1 || pwA[i] < 0.02 || !pwPath(i)) continue;
+        x.globalAlpha = pwA[i] * 0.85;
+        x.stroke(pwPath(i));
+      }
+      x.setLineDash([]); x.globalAlpha = 1;
+    }
+    pwBz = busy;
+    if (live || busy) pwGo();
+  }
+  document.addEventListener("kp:path", function (e) { pwAct = e.detail || []; pwAt = performance.now(); pwLast = 0; pwGo(); });
 
   function attach() {
     var i, rec, fr, prev, m = document.querySelector(".mhead");
@@ -979,7 +1067,7 @@
     }
     fr = fanRecs.t;
     if (fr && m) {
-      rec = { li: m, nodes: fr.lit, d: null, fl: fr.list, sig: fr.sig, view: 0, hot: 0 };
+      rec = { li: m, nodes: fr.lit, d: null, fl: fr.list, view: 0, hot: 0 };
       byLi.set(m, rec);
       io.observe(m);
     }
