@@ -1118,6 +1118,23 @@ body.home::before { display: none; }
 svg.mb {
   --mx: -400px;
   --my: -400px;
+  --cu: rgba(0, 168, 107, 0.62);
+  --bus: rgba(0, 168, 107, 0.74);
+  --dim: rgba(0, 168, 107, 0.2);
+  --topo: rgba(0, 168, 107, 0.1);
+  --lo: rgba(0, 168, 107, 0.11);
+  --pin: rgba(0, 168, 107, 0.55);
+  --via: rgba(0, 168, 107, 0.6);
+  --ic: rgba(0, 168, 107, 0.58);
+  --die: rgba(0, 168, 107, 0.3);
+  --mh: rgba(0, 168, 107, 0.5);
+  --ht: rgba(0, 168, 107, 0.4);
+  --silk: rgba(159, 184, 171, 0.7);
+  --pad: rgba(0, 0, 0, 0.55);
+  --pad-s: rgba(0, 168, 107, 0.6);
+  --smd: rgba(0, 168, 107, 0.78);
+  --on: var(--jade-hi);
+  --on-s: #e7fff6;
   position: absolute;
   left: 0;
   top: 0;
@@ -1128,21 +1145,29 @@ svg.mb {
 }
 .home-w { z-index: 1; }
 svg.mb path { fill: none; stroke-linecap: square; stroke-linejoin: miter; }
-.mb-cu, .mb-seg, .mb-spur { stroke: rgba(0, 168, 107, 0.62); stroke-width: 1; }
-.mb-dim, .mb-topo { stroke: rgba(0, 168, 107, 0.2); stroke-width: 1; }
-.mb-tick { stroke: rgba(0, 168, 107, 0.55); stroke-width: 1; }
-.mb-pin { stroke: rgba(0, 168, 107, 0.55); stroke-width: 1; }
-.mb-pin.on, .mb-spur.on { stroke: var(--jade-hi); }
-.mb-pad, .mb-via, .mb-ic, .mb-die, .mb-mhole, .mb-hatch, .mb-hole { shape-rendering: crispEdges; }
-.mb-pad { fill: rgba(0, 0, 0, 0.55); stroke: rgba(0, 168, 107, 0.6); stroke-width: 1; }
-.mb-pad.on { fill: var(--jade-hi); stroke: #e7fff6; }
-.mb-via { fill: none; stroke: rgba(0, 168, 107, 0.6); stroke-width: 1; }
-.mb-hole { fill: #000; stroke: none; }
-.mb-mhole { fill: none; stroke: rgba(0, 168, 107, 0.5); stroke-width: 1; }
-.mb-ic { fill: rgba(0, 8, 5, 0.35); stroke: rgba(0, 168, 107, 0.58); stroke-width: 1; }
-.mb-die { fill: none; stroke: rgba(0, 168, 107, 0.3); stroke-width: 1; }
-.mb-hatch { fill: none; stroke: rgba(0, 168, 107, 0.4); stroke-width: 1; }
-.mb-silk { fill: rgba(159, 184, 171, 0.7); font: 9px/1 var(--mono); letter-spacing: 0.16em; }
+.mb-cu, .mb-seg, .mb-spur, .mb-dim, .mb-topo, .mb-lo, .mb-tick, .mb-pin, .mb-via, .mb-die, .mb-mhole, .mb-hatch, .mb-flow, .mb-dash {
+  fill: none;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+.mb-cu { stroke: var(--bus); stroke-width: 1; }
+.mb-seg, .mb-spur { stroke: var(--cu); stroke-width: 1; }
+.mb-dim { stroke: var(--dim); stroke-width: 1; }
+.mb-topo { stroke: var(--topo); stroke-width: 1; }
+.mb-lo { stroke: var(--lo); stroke-width: 1; }
+.mb-tick, .mb-pin { stroke: var(--pin); stroke-width: 1; }
+.mb-pin.on, .mb-spur.on { stroke: var(--on); }
+.mb-pad, .mb-via, .mb-ic, .mb-die, .mb-mhole, .mb-hatch, .mb-hole, .mb-smd { shape-rendering: crispEdges; }
+.mb-pad { fill: var(--pad); stroke: var(--pad-s); stroke-width: 1; }
+.mb-pad.on { fill: var(--on); stroke: var(--on-s); }
+.mb-via { fill: none; stroke: var(--via); stroke-width: 1; }
+.mb-hole, svg.mb path.mb-hole { fill: #000; stroke: none; }
+.mb-mhole { fill: none; stroke: var(--mh); stroke-width: 1; }
+.mb-ic, svg.mb path.mb-ic { fill: rgba(0, 8, 5, 0.35); stroke: var(--ic); stroke-width: 1; }
+.mb-die { fill: none; stroke: var(--die); stroke-width: 1; }
+.mb-hatch { fill: none; stroke: var(--ht); stroke-width: 1; }
+.mb-smd, svg.mb path.mb-smd { fill: var(--smd); stroke: none; }
+.mb-silk { fill: var(--silk); font: 9px/1 var(--mono); letter-spacing: 0.16em; }
 .mb-dot { fill: rgba(0, 168, 107, 0.34); }
 .mb-amber { fill: #b8862a; stroke: #e0b15a; stroke-width: 1; }
 .mb-flow { stroke: #f4fffb; stroke-width: 1.5; stroke-dasharray: 12 150; opacity: 0; }
@@ -1151,15 +1176,29 @@ svg.mb.run .mb-flow { opacity: 1; animation: mb-flow 1.05s linear infinite; }
 @keyframes mb-flow { to { stroke-dashoffset: -162; } }
 .mb-pad, .mb-pin, .mb-spur { transition: fill 220ms linear, stroke 220ms linear; }
 svg.mb-hot {
+  --cu: #e7fff6;
+  --bus: #e7fff6;
+  --dim: #e7fff6;
+  --topo: #e7fff6;
+  --lo: #e7fff6;
+  --pin: #e7fff6;
+  --via: #e7fff6;
+  --ic: #e7fff6;
+  --die: #e7fff6;
+  --mh: #e7fff6;
+  --ht: #e7fff6;
+  --silk: #f3fffb;
+  --pad: var(--jade-hi);
+  --pad-s: #f7fffc;
+  --smd: #e7fff6;
+  --on: #e7fff6;
+  --on-s: #f7fffc;
   pointer-events: none;
   -webkit-mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0%, transparent 72%);
   mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0%, transparent 72%);
 }
-.mb-hot .mb-cu, .mb-hot .mb-seg, .mb-hot .mb-spur, .mb-hot .mb-pin, .mb-hot .mb-tick,
-.mb-hot .mb-ic, .mb-hot .mb-die, .mb-hot .mb-mhole, .mb-hot .mb-hatch, .mb-hot .mb-via, .mb-hot .mb-dim { stroke: #e7fff6; }
-.mb-hot .mb-silk { fill: #f3fffb; }
-.mb-hot .mb-pad { fill: var(--jade-hi); stroke: #f7fffc; }
 svg.mb.run .mb-hot .mb-flow, .mb-hot .mb-dash { opacity: 0; animation: none; }
+@media (max-width: 760px) { .mb-silk { font-size: 8px; letter-spacing: 0.1em; } }
 @media (prefers-reduced-motion: reduce) {
   svg.mb, svg.mb * { transition: none !important; animation: none !important; }
 }

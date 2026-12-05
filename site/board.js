@@ -1,4 +1,5 @@
-/* Home motherboard. One SVG under the page and under the filter traces. */
+/* Home motherboard. One SVG under the page and under the filter traces.
+   Parts come from a short recipe; the pointer light reuses the art with <use>. */
 (function () {
   "use strict";
   var body = document.body;
@@ -9,9 +10,11 @@
   if (matchMedia("(forced-colors: active), (prefers-contrast: more)").matches) return;
 
   var NS = "http://www.w3.org/2000/svg", seen = new WeakMap();
-  var svg, art, hot, byLi, io, sig = "", wait = 0, hideT = 0;
+  var svg, art, live, hot, byLi, io, sig = "", wait = 0, hideT = 0;
   var raf = 0, cx = -900, cy = -900, ptr = 0;
   var track = !reduce.matches && !coarse.matches;
+  var B, Q, F, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus;
+  var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
 
   function E(tag, a, cls, dad) {
     var n = document.createElementNS(NS, tag);
@@ -31,19 +34,6 @@
       if (x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y) return 1;
     }
   }
-  function silk(t, x, y, rot) {
-    var n = E("text", { x: x, y: y }, "mb-silk");
-    if (rot) n.setAttribute("transform", "rotate(" + rot + " " + x + " " + y + ")");
-    n.textContent = t;
-  }
-  function via(x, y) {
-    E("rect", { x: x - 3, y: y - 3, width: 6, height: 6 }, "mb-via");
-    E("rect", { x: x - 1, y: y - 1, width: 2, height: 2 }, "mb-hole");
-  }
-  function line(d, flow) {
-    E("path", { d: d }, "mb-seg");
-    if (flow) E("path", { d: d }, "mb-flow");
-  }
 
   function boot() {
     svg = E("svg", {
@@ -51,10 +41,14 @@
     }, "mb", body);
     body.insertBefore(svg, body.firstChild);
     var defs = E("defs", 0, 0, svg);
-    var pat = E("pattern", { id: "mbd", width: 22, height: 22, patternUnits: "userSpaceOnUse" }, 0, defs);
+    var pat = E("pattern", { id: "mbd", width: 18, height: 18, patternUnits: "userSpaceOnUse" }, 0, defs);
     E("rect", { width: 1, height: 1 }, "mb-dot", pat);
-    art = E("g", 0, "mb-art", svg);
-    if (track) hot = E("svg", { x: 0, y: 0 }, "mb-hot", svg);
+    art = E("g", { id: "mba" }, "mb-art", svg);
+    live = E("g", 0, "mb-live", svg);
+    if (track) {
+      hot = E("svg", { x: 0, y: 0 }, "mb-hot", svg);
+      E("use", { href: "#mba" }, 0, hot);
+    }
     io = new IntersectionObserver(seenIO, { threshold: 0.4 });
     var grid = document.getElementById("grid");
     if (track && grid) {
@@ -102,7 +96,7 @@
   }
   function dash(d) {
     if (!d) return;
-    var n = E("path", { d: d }, "mb-dash"), len = n.getTotalLength();
+    var n = E("path", { d: d }, "mb-dash", live), len = n.getTotalLength();
     if (len < 8) { n.remove(); return; }
     n.style.strokeDasharray = "16 " + len;
     n.animate([{ strokeDashoffset: 16 }, { strokeDashoffset: -len }], {
@@ -142,154 +136,420 @@
   function layout() {
     var grid = document.getElementById("grid");
     if (!grid) return;
-    var tiles = [].slice.call(grid.children), rects = [], key = "", i;
+    tiles = [].slice.call(grid.children);
+    rects = [];
+    var key = "", i, r;
     for (i = 0; i < tiles.length; i++) rects.push(box(tiles[i]));
-    var W = document.documentElement.clientWidth;
-    var H = Math.max(body.scrollHeight, document.documentElement.scrollHeight);
+    W = document.documentElement.clientWidth;
+    H = Math.max(body.scrollHeight, document.documentElement.scrollHeight);
     key = W + "x" + H;
     for (i = 0; i < rects.length; i++) {
-      var r = rects[i];
+      r = rects[i];
       key += (r.x | 0) + "," + (r.y | 0) + "," + (r.w | 0) + "," + (r.h | 0);
     }
     if (key === sig) return;
     sig = key;
-    var phone = phoneM.matches, blocks = blockers(rects);
+    phone = phoneM.matches;
+    blocks = blockers(rects);
     svg.setAttribute("width", W);
     svg.setAttribute("height", H);
     svg.style.width = W + "px";
     svg.style.height = H + "px";
-    var step = phone ? 28 : 22, p = svg.querySelector("#mbd");
+    var step = phone ? 26 : 18, p = svg.querySelector("#mbd");
     p.setAttribute("width", step);
     p.setAttribute("height", step);
     wipe(art);
+    wipe(live);
     byLi = new Map();
     io.disconnect();
     E("rect", { width: W, height: H, fill: "url(#mbd)" }, "mb-field");
-    var n = phone ? 2 : 4, xL = 8 + (n - 1) * 4, xR = W - xL;
-    rails(W, H, n, phone);
-    hardware(W, H, blocks);
-    if (!phone) parts(W, H, blocks);
-    backplane(xL, xR, phone);
-    footprints(rects, tiles, W, xL, xR, phone);
-    marks(W, H, blocks, phone, rects);
+    scene();
+    flush();
+    poured = 1;
+    pour();
+    emit();
+    poured = 0;
     if (hot) {
       hot.setAttribute("width", W);
       hot.setAttribute("height", H);
-      wipe(hot);
-      hot.appendChild(art.cloneNode(true));
     }
     for (i = 0; i < tiles.length; i++) io.observe(tiles[i]);
   }
-  function blockers(rects) {
-    var out = [];
-    [".mhead", ".pitchrow", ".ktip", ".probe", ".pads", ".foot"].forEach(function (s) {
-      var n = document.querySelector(s);
-      if (!n) return;
-      var b = box(n);
-      out.push({ x: b.x - 8, y: b.y - 8, w: b.w + 16, h: b.h + 16 });
-    });
-    rects.forEach(function (b) { out.push({ x: b.x - 4, y: b.y - 4, w: b.w + 8, h: b.h + 8 }); });
+  function blockers(rs) {
+    var out = [], sel = [".prompt", "h1", ".kact", ".clock", ".kpbox", ".pitchrow", ".ktip", ".probe", ".pads", ".foot"], i, n, b, p;
+    for (i = 0; i < sel.length; i++) {
+      n = document.querySelector(sel[i]);
+      if (!n) continue;
+      b = box(n);
+      p = sel[i] === ".foot" || sel[i] === ".pads" || sel[i] === "h1" ? 10 : 6;
+      out.push({ x: b.x - p, y: b.y - p, w: b.w + p * 2, h: b.h + p * 2 });
+    }
+    for (i = 0; i < rs.length; i++) out.push({ x: rs[i].x - 6, y: rs[i].y - 6, w: rs[i].w + 12, h: rs[i].h + 12 });
     return out;
   }
-  function rails(W, H, n, phone) {
-    for (var i = 0; i < n; i++) {
-      var x = 8 + i * 4, edge = i === n - 1;
+
+  function bag() {
+    B = {}; Q = []; F = ""; Lanes = []; gN = nU = nQ = tp = 0; amb = 0; ref.n = {};
+    var n = phone ? 2 : 4, w = document.querySelector(".home-w"), b = w ? box(w) : { x: 0, w: W }, pad = phone ? 16 : 32, i;
+    xL = 8 + (n - 1) * 4; xR = W - xL;
+    nBus = phone ? 4 : 6; busL = phone ? 14 : 28; busR = W - busL - (nBus - 1) * 3;
+    cL = b.x + pad; cR = b.x + b.w - pad;
+    tL = rects.length ? 1e9 : cL; tR = 0;
+    for (i = 0; i < rects.length; i++) {
+      if (rects[i].x < tL) tL = rects[i].x;
+      if (rects[i].x + rects[i].w > tR) tR = rects[i].x + rects[i].w;
+    }
+    if (!rects.length) { tL = cL; tR = cR; }
+    var f = document.querySelector(".foot");
+    footY = f ? box(f).y : H;
+  }
+  function A(k, d) { B[k] = (B[k] || "") + d; }
+  function R(k, x, y, w, h) { A(k, "M" + (x | 0) + " " + (y | 0) + "h" + (w | 0) + "v" + (h | 0) + "h" + ((-w) | 0) + "Z"); }
+  function silk(t, x, y, rot) { Q.push([t, x | 0, y | 0, rot || 0]); }
+  function ref(k) {
+    var m = { U: [1, 2, 3, 4, 7, 12, 15], C: [12, 3, 7, 19, 22, 4], R: [7, 4, 15, 21, 2], J: [3, 1, 5, 8, 6], Y: [1, 2], L: [1, 2] };
+    var i = ref.n[k] || 0; ref.n[k] = i + 1;
+    return m[k][i % m[k].length];
+  }
+  function ring(x, y, r) {
+    A("mhole", "M" + (x - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + (2 * r) + " 0a" + r + " " + r + " 0 1 0 " + (-2 * r) + " 0");
+    R("hole", x - 1, y - 1, 2, 2);
+  }
+  function via(x, y) {
+    if (poured) {
+      E("rect", { x: x - 3, y: y - 3, width: 6, height: 6 }, "mb-via");
+      E("rect", { x: x - 1, y: y - 1, width: 2, height: 2 }, "mb-hole");
+    } else { R("via", x - 3, y - 3, 6, 6); R("hole", x - 1, y - 1, 2, 2); }
+  }
+  function dots(x, y, m, n) {
+    var d = "", r, c, i = 0;
+    for (r = 0; r < n && i < 50; r++) for (c = 0; c < m && i < 50; c++, i++) d += "M" + ((x + c * 4) | 0) + " " + ((y + r * 4) | 0) + "h2v2h-2Z";
+    A("smd", d);
+  }
+  function lane(y, h) {
+    for (var i = 0; i < Lanes.length; i += 2) if (y < Lanes[i] + Lanes[i + 1] && y + h > Lanes[i]) return 1;
+  }
+  function flush() {
+    var o = ["topo", "dim", "lo", "cu", "seg", "ic", "die", "hatch", "smd", "pin", "via", "mhole", "hole", "tick"], i, k, n;
+    for (i = 0; i < o.length; i++) {
+      k = o[i];
+      if (!B[k]) continue;
+      n = E("path", { d: B[k] }, "mb-" + k);
+      if (k !== "ic" && k !== "smd" && k !== "hole") n.setAttribute("fill", "none");
+    }
+  }
+  function emit() {
+    for (var i = 0; i < Q.length; i++) {
+      var s = Q[i], n = E("text", { x: s[1], y: s[2] }, "mb-silk");
+      if (s[3]) n.setAttribute("transform", "rotate(" + s[3] + " " + s[1] + " " + s[2] + ")");
+      n.textContent = s[0];
+    }
+    if (amb) E("rect", { x: amb[0], y: amb[1], width: 5, height: 5 }, "mb-amber");
+    if (F) E("path", { d: F }, "mb-flow", live);
+  }
+
+  function fit(k, aw, ah) {
+    var wide = aw >= ah, s;
+    if (k === "U") { s = Math.min(aw, ah, phone ? 46 : 56); return s >= 44 && nU < (phone ? 1 : 2) ? [s, s] : 0; }
+    if (k === "Q") { s = Math.min(aw, ah, phone ? 30 : 36); return s >= 26 && nQ < (phone ? 2 : 4) ? [s, s] : 0; }
+    if (k === "C" || k === "R") return wide ? (aw > 14 ? [Math.min(aw, 44), Math.min(ah, 18)] : 0) : (ah > 14 ? [16, Math.min(ah, 34)] : 0);
+    if (k === "D" || k === "P") return wide ? (aw > 34 ? [Math.min(aw, k === "P" ? 90 : 72), Math.min(ah, 14)] : 0) : (ah > 28 ? [14, Math.min(ah, 64)] : 0);
+    if (k === "H") return wide ? (aw > 16 && ah > 10 ? [Math.min(aw, 40), Math.min(ah, 20)] : 0) : (ah > 16 ? [16, Math.min(ah, 36)] : 0);
+    if (k === "S") return aw > 14 && ah > 10 ? [Math.min(aw, 34), Math.min(ah, 22)] : 0;
+    if (k === "V") return aw > 12 && ah > 10 ? [Math.min(aw, 28), Math.min(ah, 20)] : 0;
+    if (k === "X") return aw > 14 && ah > 10 ? [18, 12] : 0;
+    if (k === "I" || k === "T" || k === "F") return aw > 10 && ah > 10 ? [12, 12] : 0;
+    return 0;
+  }
+  function put(k, x, y, w, h) {
+    x |= 0; y |= 0; w |= 0; h |= 0;
+    var wide = w >= h, i, d = "", n, a, b;
+    if (k === "U") {
+      if (nU >= (phone ? 1 : 2)) return 0;
+      nU++;
+      var s = Math.min(w, h), gn = s >= 52 && !phone ? 7 : 5, o = (s - gn * 4) >> 1;
+      A("ic", "M" + (x + 8) + " " + y + "H" + (x + s) + "V" + (y + s) + "H" + x + "V" + (y + 8) + "L" + (x + 8) + " " + y + "Z");
+      dots(x + o, y + o, gn, gn);
+      silk("U" + ref("U"), x + 12, y + 11, 0);
+      tie(x, y, s);
+      return 1;
+    }
+    if (k === "Q") {
+      if (nQ >= (phone ? 2 : 4)) return 0;
+      nQ++;
+      R("ic", x + 3, y + 3, w - 6, h - 6);
+      R("die", x + 8, y + 11, Math.max(4, w - 16), Math.max(4, h - 18));
+      R("smd", x + 5, y + 5, 2, 2);
+      n = w < 32 || phone ? 4 : 5;
+      for (i = 1; i <= n; i++) {
+        a = x + ((i * (w - 6) / (n + 1)) | 0);
+        b = y + ((i * (h - 6) / (n + 1)) | 0);
+        d += "M" + a + " " + y + "v3M" + a + " " + (y + h) + "v-3M" + x + " " + b + "h3M" + (x + w) + " " + b + "h-3";
+      }
+      A("pin", d);
+      silk("U" + ref("U"), x + 8, y + 10, 0);
+      tie(x, y, w);
+      return 1;
+    }
+    if (k === "C" || k === "R") {
+      var tall = k === "R" ? 3 : 4, wd = k === "R" ? 6 : 3;
+      n = Math.max(1, Math.min(5, (((wide ? w : h) / 8) | 0)));
+      for (i = 0; i < n; i++) {
+        a = wide ? x + i * 8 : x;
+        b = wide ? y : y + i * 8;
+        d += "M" + a + " " + b + "h" + wd + "v" + tall + "h" + -wd + "ZM" + a + " " + (b + tall + 2) + "h" + wd + "v" + tall + "h" + -wd + "Z";
+      }
+      A("smd", d);
+      if (k === "C") A("tick", "M" + (x + 1) + " " + (y - 3) + "v4M" + (x - 1) + " " + (y - 1) + "h4");
+      if (h >= 16) silk((k === "R" ? "R" : "C") + ref(k), x, y + (wide ? 16 : 9), 0);
+      return 1;
+    }
+    if (k === "D" || k === "P") {
+      R("ic", x, y, w, h);
+      n = wide ? w : h;
+      a = (n * 0.3) | 0;
+      b = k === "P" ? 8 : 4;
+      for (i = 4; i < n - 4; i += 4) {
+        if (Math.abs(i - a) < b) continue;
+        d += wide ? "M" + (x + i) + " " + (y + 2) + "v" + (h - 4) : "M" + (x + 2) + " " + (y + i) + "h" + (w - 4);
+      }
+      A("tick", d);
+      silk("J" + ref("J"), x + 2, y + Math.min(11, h - 1), 0);
+      return 1;
+    }
+    if (k === "H") {
+      var cols = Math.max(4, Math.min(10, (w / 4) | 0)), rows = h >= 16 ? 2 : 1;
+      if (cols * 4 > w || rows * 4 > h) return 0;
+      R("lo", x, y, cols * 4, rows * 4);
+      dots(x + 1, y + 1, cols, rows);
+      if (h >= rows * 4 + 10) silk("J" + ref("J"), x, y + rows * 4 + 9, 0);
+      return 1;
+    }
+    if (k === "S") {
+      R("ic", x, y, w, h);
+      for (i = 4; i < w - 2; i += 5) d += "M" + (x + i) + " " + (y + 2) + "V" + (y + h - 2);
+      A("hatch", d);
+      return 1;
+    }
+    if (k === "X") {
+      A("ic", "M" + (x + 3) + " " + y + "H" + (x + w - 3) + "L" + (x + w) + " " + (y + 3) + "V" + (y + h - 3) + "L" + (x + w - 3) + " " + (y + h) + "H" + (x + 3) + "L" + x + " " + (y + h - 3) + "V" + (y + 3) + "Z");
+      silk("Y" + ref("Y"), x + 2, y + 10, 0);
+      return 1;
+    }
+    if (k === "I") { R("ic", x, y, 12, 12); silk("L" + ref("L"), x, y + 10, 0); return 1; }
+    if (k === "V") {
+      n = 0;
+      var c, r, nc = (w / 6) | 0, nr = (h / 6) | 0;
+      for (r = 0; r < nr && n < 8; r++) for (c = 0; c < nc && n < 8; c++) {
+        if ((r + c) & 1) continue;
+        d += "M" + (x + c * 6) + " " + (y + r * 6) + "h3v3h-3Z";
+        n++;
+      }
+      A("via", d);
+      return 1;
+    }
+    if (k === "T") { tp++; ring(x + 5, y + 5, 3); silk("TP" + tp, x + 9, y + 8, 0); return 1; }
+    if (k === "F") { ring(x + 4, y + 4, 3); return 1; }
+    return 0;
+  }
+  function tie(x, y, w) {
+    if (phone) return;
+    var left = x + w / 2 < W / 2, x0 = left ? x : x + w, x1 = left ? busL + (nBus - 1) * 3 : busR;
+    if (Math.abs(x1 - x0) > 58 || Math.abs(x1 - x0) < 4) return;
+    var d = "", i;
+    for (i = 0; i < 4; i++) d += "M" + (x0 | 0) + " " + (y + 8 + i * 3) + "H" + (x1 | 0);
+    A("cu", d);
+  }
+  function fill(x, y, w, h, rec, n, hz) {
+    var x1 = x + w, y1 = y + h, step = 0, guard = 0, got = 0, LIM = phone ? 26 : 48;
+    while (got < n && gN < LIM && guard++ < 64) {
+      if (hz ? x + 12 >= x1 : y + 10 >= y1) break;
+      var rec2 = !hz && y > footY ? "FVT" : rec, k = rec2.charAt(step % rec2.length);
+      step++;
+      var dim = fit(k, x1 - x, y1 - y);
+      if (!dim || hit(x, y, dim[0], dim[1], blocks) || lane(y, dim[1])) {
+        if (!dim && step % rec2.length) continue;
+        if (hz) x += 16; else y += 16;
+        continue;
+      }
+      if (!put(k, x, y, dim[0], dim[1])) { if (hz) x += 12; else y += 12; continue; }
+      blocks.push({ x: x - 2, y: y - 3, w: dim[0] + 4, h: dim[1] + 6 });
+      got++; gN++;
+      if (hz) x += dim[0] + 6; else y += dim[1] + 6;
+    }
+  }
+  function bus(x, y, len, n, vert, ch) {
+    var d = "", i;
+    for (i = 0; i < n; i++) {
+      var o = i * 3, seg;
+      if (vert) seg = "M" + (x + o) + " " + y + "V" + (y + 68) + "l" + ch + " " + ch + "V" + (y + len);
+      else if (ch && len > 48) seg = "M" + x + " " + (y + o) + "H" + (x + (len >> 1) - ch) + "l" + ch + " " + ch + "H" + (x + len);
+      else seg = "M" + x + " " + (y + o) + "H" + (x + len);
+      d += seg;
+      if (!(i & 1)) F += seg;
+    }
+    A("cu", d);
+    if (!vert) Lanes.push(y - 1, (n - 1) * 3 + (ch || 0) + 5);
+  }
+  function band(y0, y1, rec, n, nets) {
+    if (y1 - y0 < 14) return;
+    var lines = phone ? 4 : (y1 - y0 >= 48 ? 6 : 4), ch = !phone && y1 - y0 >= 42 ? 8 : 0;
+    var wire = (lines - 1) * 3 + ch + 4, yW = y1 - wire, x = cL, w = cR - cL;
+    if (nets && yW > y0 + 12) {
+      var names = ["3V3", "GND", "SCL", "SDA", "5V"], i;
+      for (i = 0; i < names.length; i++) {
+        silk(names[i], cL + i * 34, y0 + 9, 0);
+        blocks.push({ x: cL + i * 34 - 2, y: y0, w: 32, h: 12 });
+      }
+      A("tick", "M" + (cL + 174) + " " + (y0 + 6) + "h12l-4-3");
+      x = cL + 196; w = cR - x;
+    }
+    if (w > 22 && yW > y0 + 10) fill(x, y0, w, yW - y0 - 1, rec, n, 1);
+    bus(busL, yW, busR - busL, lines, 0, ch);
+  }
+  function beside() {
+    if (phone) return;
+    var h1 = document.querySelector("h1"), act = document.querySelector(".kact");
+    if (!h1) return;
+    var hb = box(h1), right = hb.x + hb.w, ab;
+    if (act) { ab = box(act); if (ab.x + ab.w > right && ab.y < hb.y + hb.h) right = ab.x + ab.w; }
+    if (cR - right > 76 && hb.h > 28) fill(right + 12, hb.y + 4, cR - right - 14, hb.h - 8, "UQDHCXSVT", 5, 1);
+  }
+  function cols(side) {
+    var col = phone ? 26 : 62, x0, w;
+    if (side < 0) { x0 = phone ? 18 : busL + (nBus - 1) * 3 + 8; w = tL - 8 - x0; }
+    else { if (phone) return; x0 = tR + 8; w = busR - 4 - x0; }
+    if (w < 16) return;
+    var rec = side < 0 ? (phone ? "CQHVTF" : "UQDSCRXVGHFT") : "QUPDHCRXSVTF";
+    var nCol = !phone && w >= col * 2 + 8 ? 2 : 1, i, cw, x;
+    for (i = 0; i < nCol; i++) {
+      cw = Math.min(col, w);
+      x = side < 0 ? x0 + w - cw - i * (col + 6) : x0 + i * (col + 6);
+      fill(x, 38, cw, H - 64, i ? "FVT" : rec, i ? 3 : (phone ? 7 : 12), 0);
+    }
+  }
+  function frame() {
+    var a = 6, st = phone ? 48 : 36, d = "", i, L, n = phone ? 2 : 4, x, dim = "", seg = "";
+    A("topo", "M" + (a + 12) + " " + a + "H" + (W - a - 12) + "l10 10V" + (H - a - 12) + "l-10 10H" + (a + 12) + "l-10 -10V" + (a + 12) + "Z");
+    for (i = st; i < W - 8; i += st) { L = (i / st) % 5 ? 4 : 8; d += "M" + i + " 0v" + L + "M" + i + " " + H + "v" + -L; }
+    for (i = st; i < H - 8; i += st) { L = (i / st) % 5 ? 4 : 8; d += "M0 " + i + "h" + L + "M" + W + " " + i + "h" + -L; }
+    d += "M14 28V14H28M" + (W - 14) + " 28V14H" + (W - 28) + "M14 " + (H - 28) + "V" + (H - 14) + "H28M" + (W - 14) + " " + (H - 28) + "V" + (H - 14) + "H" + (W - 28);
+    A("tick", d);
+    for (i = 0; i < n; i++) {
+      x = 8 + i * 4;
       if (!phone && !i) {
-        E("path", { d: jog(x, H, 1) }, "mb-dim");
-        E("path", { d: jog(W - x, H, -1) }, "mb-dim");
+        var mid = (H * 0.4) | 0;
+        dim += "M" + x + " 30V" + mid + "l8 8V" + (H - 28) + "M" + (W - x) + " 30V" + mid + "l-8 8V" + (H - 28);
       } else {
-        line("M" + x + " 30V" + (H - 28), edge);
-        line("M" + (W - x) + " 30V" + (H - 28), edge);
+        seg += "M" + x + " 30V" + (H - 28) + "M" + (W - x) + " 30V" + (H - 28);
+        if (i === n - 1) F += "M" + x + " 30V" + (H - 28) + "M" + (W - x) + " 30V" + (H - 28);
       }
     }
-  }
-  function jog(x, H, dir) {
-    var y = 30, d = "M" + x + " " + y, flip = dir, y1 = H - 28;
-    while (y < y1 - 12) {
-      var ny = Math.min(y1, y + 200);
-      d += "V" + ny;
-      y = ny;
-      if (y >= y1 - 14) break;
-      d += "l" + (10 * flip) + " 10";
-      y += 10;
-      flip = -flip;
+    if (dim) A("dim", dim);
+    if (seg) A("seg", seg);
+    var pts = [[16, 16], [W - 16, 16], [16, H - 16], [W - 16, H - 16]], p;
+    if (!phone) pts.push([16, H >> 1], [W - 16, H >> 1]);
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      if (hit(p[0] - 7, p[1] - 7, 14, 14, blocks)) continue;
+      ring(p[0], p[1], 5);
+      blocks.push({ x: p[0] - 8, y: p[1] - 8, w: 16, h: 16 });
     }
-    return d;
-  }
-  function hardware(W, H, blocks) {
-    [[10, 10, 1, 1], [W - 10, 10, -1, 1], [10, H - 10, 1, -1], [W - 10, H - 10, -1, -1]].forEach(function (t) {
-      E("path", { d: "M" + t[0] + " " + (t[1] + t[3] * 14) + "V" + t[1] + "H" + (t[0] + t[2] * 14) }, "mb-tick");
-    });
-    [[16, 20], [W - 28, 20], [16, H - 32], [W - 28, H - 32]].forEach(function (p) {
-      if (hit(p[0], p[1], 12, 12, blocks)) return;
-      E("rect", { x: p[0], y: p[1], width: 12, height: 12 }, "mb-mhole");
-      E("rect", { x: p[0] + 4, y: p[1] + 4, width: 4, height: 4 }, "mb-hole");
-    });
-    if (!hit(34, 44, 46, 16, blocks)) {
-      E("rect", { x: 36, y: 46, width: 5, height: 5 }, "mb-amber");
-      silk("TP3", 44, 52, 0);
+    var fids = phone ? [[20, 44]] : [[34, 36], [W - 36, 36]];
+    for (i = 0; i < fids.length; i++) {
+      p = fids[i];
+      if (hit(p[0] - 5, p[1] - 5, 10, 10, blocks)) continue;
+      ring(p[0], p[1], 3);
+      blocks.push({ x: p[0] - 6, y: p[1] - 6, w: 12, h: 12 });
+    }
+    if (tL > 48 && !hit(tL - 44, 32, 42, 14, blocks)) {
+      amb = [(tL - 40) | 0, 34];
+      silk("TP3", tL - 30, 42, 0);
+      blocks.push({ x: tL - 44, y: 28, w: 50, h: 16 });
     }
   }
-  function parts(W, H, blocks) {
-    var names = ["U7", "U3", "U12", "R12", "C4", "Q2"], y = 108, i = 0;
-    while (y < H - 170 && i < names.length) {
-      chip(36, y, names[i], blocks);
-      chip(W - 88, y, names[i + 1] || "U1", blocks);
-      if (!hit(50, y + 70, 14, 14, blocks)) {
-        E("rect", { x: 50, y: y + 70, width: 11, height: 11 }, "mb-hatch");
-        E("path", { d: "M50 " + (y + 81) + "l11 -11M55 " + (y + 81) + "l6 -6M50 " + (y + 76) + "l6 -6" }, "mb-dim");
-      }
-      y += 260;
-      i += 2;
+  function tails() {
+    rows = [];
+    var i, r, row, d;
+    for (i = 0; i < rects.length; i++) {
+      r = rects[i]; row = rows[rows.length - 1];
+      if (!row || Math.abs(r.y - row.y) > 10) rows.push({ y: r.y, h: r.h, ids: [i] });
+      else { if (r.h > row.h) row.h = r.h; row.ids.push(i); }
     }
-    beams(24, 300, 1, blocks);
-    beams(W - 100, H - 110, -1, blocks);
-  }
-  function chip(x, y, name, blocks) {
-    if (hit(x - 6, y - 8, 66, 78, blocks)) return;
-    E("rect", { x: x, y: y, width: 52, height: 60 }, "mb-ic");
-    E("rect", { x: x + 12, y: y + 16, width: 28, height: 28 }, "mb-die");
-    for (var i = 1; i <= 5; i++) {
-      var py = y + 8 + i * 8;
-      E("path", { d: "M" + (x - 5) + " " + py + "H" + x + "M" + (x + 52) + " " + py + "H" + (x + 57) }, "mb-pin");
-    }
-    silk(name, x + 5, y + 12, 0);
-    via(x + 26, y);
-  }
-  function beams(x, y, dir, blocks) {
-    if (hit(Math.min(x, x + 60 * dir), y - 60, 70, 70, blocks)) return;
-    var d = "";
-    for (var i = 0; i < 4; i++) d += "M" + (x + i * 6) + " " + y + "l" + (48 * dir) + " -48";
-    E("path", { d: d }, "mb-cu");
-  }
-  function backplane(x0, x1, phone) {
-    var node = document.querySelector(".bus");
-    if (!node) return;
-    var b = box(node), n = phone ? 2 : 4, i, y;
-    if (b.h < 20) return;
-    for (i = 1; i <= n; i++) {
-      y = Math.round(b.y + b.h * i / (n + 1));
-      line("M" + x0 + " " + y + "H" + x1, 1);
-      via(x0, y);
-      via(x1, y);
+    for (i = 0; i < rows.length; i++) {
+      row = rows[i];
+      var bottom = row.y + row.h, limit = i + 1 < rows.length ? rows[i + 1].y : footY;
+      if (limit - bottom < 12) continue;
+      row.wire = (bottom + 7) | 0;
+      if (!phone && limit - row.wire > 10) { d = "M" + xL + " " + row.wire + "H" + xR; A("seg", d); F += d; }
+      if (phone) arrive(xR, row.wire, -1); else { arrive(xL, row.wire, 1); arrive(xR, row.wire, -1); }
+      seam(row);
     }
   }
-  function footprints(rects, tiles, W, xL, xR, phone) {
-    var rows = [], foot = document.querySelector(".foot"), footY = foot ? box(foot).y : 1e9;
-    rects.forEach(function (r, idx) {
-      var row = rows[rows.length - 1];
-      if (!row || Math.abs(r.y - row.y) > 10) rows.push({ y: r.y, h: r.h, ids: [idx] });
-      else { if (r.h > row.h) row.h = r.h; row.ids.push(idx); }
-    });
-    rows.forEach(function (row, ri) {
-      var bottom = row.y + row.h, limit = ri + 1 < rows.length ? rows[ri + 1].y : footY;
-      if (limit - bottom < 12) return;
-      var y = (bottom + 7) | 0;
-      if (!phone && limit - y > 12) line("M" + xL + " " + (y + 5) + "H" + xR, 1);
-      row.ids.forEach(function (idx) { footOf(rects[idx], tiles[idx], y, xL, xR, phone, W); });
-    });
+  function arrive(rail, y, dir) {
+    var n = phone ? 3 : 4, i, d = "", seg;
+    for (i = 0; i < n; i++) {
+      if (phone) seg = "M" + (rail + 2) + " " + (y + i * 3) + "L" + rail + " " + y;
+      else if (dir > 0) seg = "M" + (busL + i * 3) + " " + (y + i * 3) + "H" + (rail + 8) + "L" + rail + " " + y;
+      else seg = "M" + (busR - i * 3) + " " + (y + i * 3) + "H" + (rail - 8) + "L" + rail + " " + y;
+      d += seg;
+      if (!i) F += seg;
+    }
+    A("cu", d);
+    via(rail, y);
   }
-  function footOf(r, li, y, xL, xR, phone, W) {
+  function seam(row) {
+    var ids = row.ids.slice().sort(function (a, b) { return rects[a].x - rects[b].x; }), d = "", j, a, b, x, y0, y1;
+    for (j = 0; j < ids.length - 1; j++) {
+      a = rects[ids[j]]; b = rects[ids[j + 1]];
+      if (b.x - a.x - a.w < 12) continue;
+      x = (a.x + a.w + 5) | 0; y0 = (a.y + 8) | 0; y1 = (a.y + a.h - 8) | 0;
+      d += "M" + x + " " + y0 + "V" + y1 + "M" + (x + 4) + " " + y0 + "V" + y1 + "M" + (x + 8) + " " + y0 + "V" + y1;
+    }
+    if (d) A("lo", d);
+  }
+  function pour() {
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      if (!row.wire) continue;
+      for (var j = 0; j < row.ids.length; j++) footOf(rects[row.ids[j]], tiles[row.ids[j]], row.wire);
+    }
+  }
+  function lower(sel) {
+    var y = 0, i, n, b;
+    for (i = 0; i < sel.length; i++) {
+      n = document.querySelector(sel[i]);
+      if (!n) continue;
+      b = box(n);
+      if (b.y + b.h > y) y = b.y + b.h;
+    }
+    return y;
+  }
+  function scene() {
+    var h1, top, tip, probe, b, bb, bottom = 0, i, lab;
+    bag();
+    frame();
+    h1 = document.querySelector("h1");
+    top = lower([".prompt", ".kpbox", ".clock"]);
+    if (h1 && top) band(top + 3, box(h1).y - 8, phone ? "CQHXTV" : "CQHRDXIVT", phone ? 4 : 5, 1);
+    beside();
+    tip = document.querySelector(".ktip"); probe = document.querySelector(".probe");
+    if (tip && probe) band(box(tip).y + box(tip).h + 3, box(probe).y - 6, phone ? "CQVT" : "CQHRVT", phone ? 3 : 4, 0);
+    b = document.querySelector(".bus");
+    if (b) { bb = box(b); if (bb.h > 24) band(bb.y + 3, bb.y + bb.h - 3, phone ? "CHTV" : "QDHCRSVT", phone ? 3 : 4, 0); }
+    if (!phone) { bus(busL, 22, H - 44, nBus, 1, 6); bus(busR, 22, H - 44, nBus, 1, 6); }
+    cols(-1);
+    cols(1);
+    for (i = 0; i < rects.length; i++) bottom = Math.max(bottom, rects[i].y + rects[i].h);
+    if (footY - bottom > 30) band(bottom + 16, footY - 8, phone ? "CHT" : "PDHCRSV", phone ? 2 : 4, 0);
+    tails();
+    lab = phone
+      ? [[8, 156, "REV A", -90], [W - 8, 156, "JADE \u00b7 5V", 90], [8, 248, "KP-0001", -90]]
+      : [[10, 102, "KP-0001", -90], [10, (H * 0.52) | 0, "REV A", -90], [W - 10, 118, "JADE \u00b7 5V", 90]];
+    for (i = 0; i < lab.length; i++) if (!hit(lab[i][0] - 6, lab[i][1] - 52, 12, 60, blocks)) silk(lab[i][2], lab[i][0], lab[i][1], lab[i][3]);
+  }
+
+  function footOf(r, li, y) {
     var prev = seen.get(li) || {}, nodes = [], n = phone ? 4 : 6, i, px, pinX;
     [[-4, -4], [r.w, -4], [-4, r.h], [r.w, r.h]].forEach(function (p) {
       nodes.push(E("rect", { x: (r.x + p[0]) | 0, y: (r.y + p[1]) | 0, width: 4, height: 4 }, "mb-pad"));
@@ -302,21 +562,11 @@
     }
     via(pinX, y);
     var rail = phone || r.x + r.w / 2 > W / 2 ? xR : xL;
-    via(rail, y);
     var d = "M" + rail + " " + y + "H" + pinX;
     nodes.push(E("path", { d: d }, "mb-spur"));
     var rec = { li: li, nodes: nodes, d: d, view: prev.view || 0, hot: !phone && prev.hot };
     byLi.set(li, rec);
     paint(rec, "");
-  }
-  function marks(W, H, blocks, phone, rects) {
-    var y0 = rects.length ? (rects[0].y + 48) | 0 : 220;
-    var list = phone
-      ? [[12, y0, "REV A", -90], [W - 6, y0, "JADE \u00b7 5V", 90]]
-      : [[14, 168, "KP-0001", -90], [14, (H * 0.55) | 0, "REV A", -90], [W - 12, 188, "JADE \u00b7 5V", 90]];
-    list.forEach(function (m) {
-      if (!hit(m[0] - 5, m[1] - 6, 10, 62, blocks)) silk(m[2], m[0], m[1], m[3]);
-    });
   }
 
   boot();

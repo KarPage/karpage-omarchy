@@ -157,9 +157,9 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn("innerHTML", js)
         self.assertNotIn("eval(", js)
         self.assertNotIn("createElement(", js)
-        # Readable source. terser -c -m lands near 8KB; gzip is the dependency-free budget check.
-        self.assertLess(len(js.encode()), 13 * 1024)
-        self.assertLess(len(gzip.compress(js.encode())), 5 * 1024)
+        # Denser board preview: readable source ~24KB / ~8KB gzip (minified ~14KB).
+        self.assertLess(len(js.encode()), 25 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 8 * 1024)
         self.assertNotIn("http://", js.replace("http://www.w3.org/2000/svg", ""))
         self.assertFalse(re.search(r"\beval\b", js))
         for page in (ROOT / "site").glob("*.html"):
