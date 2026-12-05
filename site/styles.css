@@ -3,20 +3,11 @@
   src: url(fonts/ShareTechMono-Regular.woff2) format("woff2");
   font-display: swap;
 }
-/* Seven-segment digits (DSEG7 Classic, SIL OFL, subset to 0-9 : - . space, 836 B). Instrument numerals only. */
+/* Seven-segment digits (DSEG7 Classic, SIL OFL, subset to 0-9 : - . space, 0.8 KB). Instrument numerals only. */
 @font-face {
   font-family: "DSEG7";
   src: url(fonts/DSEG7Classic-Digits.woff2) format("woff2");
   font-display: swap;
-}
-/* Fourteen-segment letters (DSEG14 Classic, SIL OFL, subset to A-Z space % + /, 3200 B).
-   Colon, hyphen and period stay on DSEG7 so times and offsets match the board chips.
-   Loaded only for the world clock (.ck-world); the key map and Kar Page card stay mono. */
-@font-face {
-  font-family: "DSEG14";
-  src: url(fonts/DSEG14Classic-World.woff2) format("woff2");
-  font-display: swap;
-  unicode-range: U+0020, U+0025, U+002B, U+002F, U+0041-005A;
 }
 
 :root {
@@ -695,7 +686,7 @@ a.act:hover { color: var(--fg); border-color: var(--jade-hi); box-shadow: var(--
 .ck-stat .ck-foot { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .ck-foot span { white-space: nowrap; }
 .ck-foot i { margin-right: 6px; font-style: normal; color: var(--muted); font-size: 10px; letter-spacing: 0.16em; }
-.ck-foot span:last-child { margin-left: auto; text-transform: uppercase; letter-spacing: 0.14em; }
+.ck-foot > span:last-child { margin-left: auto; text-transform: uppercase; letter-spacing: 0.14em; }
 .ck-yr { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
 .ck-bar { flex: 1; display: grid; grid-template-columns: repeat(32, 1fr); gap: 2px; height: 6px; }
 .ck-bar i { background: rgba(63, 224, 164, 0.12); }
@@ -1436,55 +1427,27 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .ktip.keys[data-kcur] kbd, .ktip.keys:focus kbd { color: var(--jade-hi); }
 .keys kbd[data-key="Shift"] { cursor: pointer; }
 
-/* World clock readouts (.ck-world only). Digits resolve to DSEG7; letters to DSEG14.
-   Key legend, close, month arrows, flip sentences and the other .ck dialogs stay Share Tech Mono.
-   Ghost segments (unlit 8s) sit behind the big time, the seconds and the desktop year. */
-.ck-world { --seg: "DSEG14", "DSEG7", var(--mono); font-synthesis: none; }
-.ck-world .ck-lt,
-.ck-world .ck-cb,
-.ck-world .ck-date,
-.ck-world .ck-off,
-.ck-world .ck-yl,
-.ck-world .ck-m,
-.ck-world .ck-dl2,
-.ck-world .ck-wd,
-.ck-world .ck-mb,
-.ck-world .yb-r b,
-.ck-world .ck-foot,
-.ck-world .ck-pct,
-.ck-world .ck-c dt,
-.ck-world .ck-c dd > span,
-.ck-world .ck-c small {
-  font-family: var(--seg);
-  font-weight: 400;
-  font-style: normal;
-  line-height: 1;
-}
+/* World clock digits only (.ck-world). Seven-segment: the big time and its colon,
+   the seconds, the desktop year, and the progress figures (.ck-dg).
+   Labels, the date, chips, calendar, tiles, and the other .ck dialogs stay Share Tech Mono.
+   Ghost segments sit behind the time, the seconds, and the desktop year. */
 .ck-world .ck-hm,
 .ck-world .ck-s,
 .ck-world .ck-time .cc,
-.ck-world .yb-h span,
-.ck-world .yb-d,
-.ck-world .ck-d,
-.ck-world .ck-ep {
+.ck-world .ck-dg {
   font-family: "DSEG7", var(--mono);
   font-weight: 400;
   font-style: normal;
-  line-height: 1;
+  font-synthesis: none;
+  letter-spacing: 0;
 }
-/* Segment letters are 0.8em wide. On the phone row, drop the tracking and one pixel
-   so YEAR PLANNER and the month stay on one line inside the existing grid. */
-@media (max-width: 759px) {
-  .ck-world .ck-yl { letter-spacing: 0; font-size: 10px; white-space: nowrap; }
-  .ck-world .ck-m { letter-spacing: 0; font-size: 11px; white-space: nowrap; }
+@media (min-width: 760px) {
+  .ck-world .ck-m {
+    font-family: "DSEG7", var(--mono);
+    font-weight: 400;
+    font-synthesis: none;
+  }
 }
-@media (max-width: 480px) {
-  .ck-world .ck-date { letter-spacing: 0; white-space: nowrap; }
-}
-.ck-world .yb-r b,
-.ck-world .ck-c small { text-transform: uppercase; }
-.ck-world .ck-c small { letter-spacing: 0; }
-.ck-world .ck-why { font-family: var(--mono); text-transform: none; }
 .ck-world .ck-hm,
 .ck-world .ck-s,
 .ck-world .ck-m { position: relative; isolation: isolate; }

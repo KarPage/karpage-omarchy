@@ -900,7 +900,7 @@
       var DAY = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
       var MON = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
       var ov = document.createElement("div");
-      /* World clock only: DSEG7 digits and DSEG14 letters. Key map (.kx) and Kar Page card (.kpc) stay mono. */
+      /* World clock: DSEG7 on the time, the year, and the progress figures. The rest stays mono. */
       ov.className = "ck ck-world";
       ov.hidden = true;
       ov.setAttribute("role", "dialog");
@@ -993,7 +993,7 @@
         var off = Math.round((Date.UTC(y, mo, d, h, mi, se) - Math.floor(t.getTime() / 1000) * 1000) / 6e4);
         return { y: y, mo: mo, d: d, h: h, mi: mi, se: se, off: off, wd: new Date(Date.UTC(y, mo, d)).getUTCDay() };
       };
-      var fmtOff = function (m) { var a = Math.abs(m), h = Math.floor(a / 60), r = a % 60; return (m < 0 ? "-" : "+") + h + (r ? ":" + two(r) : ""); };
+      var fmtOff = function (m) { var a = Math.abs(m), h = Math.floor(a / 60), r = a % 60; return (m < 0 ? "\u2212" : "+") + h + (r ? ":" + two(r) : ""); };
       var faceNow = function (t) {
         if (!CITIES[city]) return { y: t.getFullYear(), mo: t.getMonth(), d: t.getDate(), h: t.getHours(), mi: t.getMinutes(), se: t.getSeconds(), wd: t.getDay(), off: -t.getTimezoneOffset() };
         return zoneNow(CITIES[city][1], t);
@@ -1006,7 +1006,7 @@
         o[1].textContent = "UTC" + (z.off ? fmtOff(z.off) : "");
         if (c) {
           var diff = z.off + t.getTimezoneOffset(), dh = diff / 60;
-          o[2].textContent = diff === 0 ? "SAME" : (diff > 0 ? "+" : "-") + (Math.abs(dh) % 1 ? Math.abs(dh).toFixed(1) : Math.abs(dh)) + "H VS LOCAL";
+          o[2].textContent = diff === 0 ? "SAME" : (diff > 0 ? "+" : "\u2212") + (Math.abs(dh) % 1 ? Math.abs(dh).toFixed(1) : Math.abs(dh)) + "H VS LOCAL";
         } else o[2].textContent = lz || "YOUR ZONE";
         o[3].textContent = (dayT ? "\u2600 DAY" : "\u263e NIGHT");
         o[3].className = "o4 " + (dayT ? "d" : "n");
@@ -1111,6 +1111,15 @@
       var drawCal = function () {
         var now = new Date(), y = sel.getFullYear(), m = sel.getMonth();
         var first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+        var dg = function (t) {
+          var s = document.createElement("span");
+          s.className = "ck-dg";
+          s.textContent = t;
+          return s;
+        };
+        /* Desktop year is digits only, so the whole title is DSEG7 with an 8888 ghost.
+           On a phone the title is "DECEMBER 2026". A segmented year in that line wraps
+           and fights the mono month, so the phone title stays Share Tech Mono. */
         oM.textContent = wide() ? String(y) : MON[m].toUpperCase() + " " + y;
         if (wide()) oM.setAttribute("data-g", "8888");
         else oM.removeAttribute("data-g");
@@ -1154,16 +1163,25 @@
         var len = Math.round((new Date(y + 1, 0, 1) - y0) / 864e5);
         oFoot.innerHTML = "";
         var wd = td.getDay() || 7, iy = new Date(y, td.getMonth(), td.getDate() + 4 - wd).getFullYear();
-        [["DAY", doy + "/" + len], ["WEEK", two(isoWeek(td))], ["ISO", iy + "-W" + two(isoWeek(td)) + "-" + wd], ["", "today"]].forEach(function (p) {
+        var wk = two(isoWeek(td));
+        var addFoot = function (label, fill) {
           var e = document.createElement("span");
-          if (p[0]) { var l = document.createElement("i"); l.textContent = p[0]; e.appendChild(l); }
-          e.appendChild(document.createTextNode(p[1]));
+          if (label) { var l = document.createElement("i"); l.textContent = label; e.appendChild(l); }
+          fill(e);
           oFoot.appendChild(e);
-        });
+        };
+        addFoot("DAY", function (e) { e.appendChild(dg(String(doy))); e.appendChild(document.createTextNode("/")); e.appendChild(dg(String(len))); });
+        addFoot("WEEK", function (e) { e.appendChild(dg(wk)); });
+        /* ISO is "2026-W49-6". The W is not in the digit font, so the whole value stays mono. */
+        addFoot("ISO", function (e) { e.appendChild(document.createTextNode(iy + "-W" + wk + "-" + wd)); });
+        addFoot("", function (e) { e.appendChild(document.createTextNode("today")); });
         var frac = (now - y0) / (len * 864e5);
         var on = Math.round(frac * SEG), bars = oYr.children;
         for (var b = 0; b < SEG; b++) bars[b].className = b < on ? "on" : "";
-        oPct.textContent = (frac * 100).toFixed(1) + "% of " + y;
+        oPct.textContent = "";
+        oPct.appendChild(dg((frac * 100).toFixed(1)));
+        oPct.appendChild(document.createTextNode("% of "));
+        oPct.appendChild(dg(String(y)));
       };
       var tickBig = function () {
         var d = new Date(), z = drawFace(d);
