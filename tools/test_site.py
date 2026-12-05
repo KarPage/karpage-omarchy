@@ -148,20 +148,24 @@ class SiteTests(unittest.TestCase):
     def test_home_motherboard_is_home_only(self):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('<script src="board.js" defer></script>', home)
+        self.assertNotIn("board.src.js", home)
+        src = (ROOT / "site/board.src.js").read_text()
         js = (ROOT / "site/board.js").read_text()
         css = (ROOT / "site/styles.css").read_text()
-        self.assertIn('aria-hidden', js)
-        self.assertIn('pointer-events', js)
+        self.assertLess(len(js.encode()), len(src.encode()))
+        for body in (src, js):
+            self.assertIn("aria-hidden", body)
+            self.assertIn("pointer-events", body)
+            self.assertNotIn("innerHTML", body)
+            self.assertNotIn("eval(", body)
+            self.assertNotIn("createElement(", body)
+            self.assertNotIn("http://", body.replace("http://www.w3.org/2000/svg", ""))
+            self.assertFalse(re.search(r"\beval\b", body))
         self.assertIn("pointer-events: none", css)
         self.assertIn("body.home::before", css)
-        self.assertNotIn("innerHTML", js)
-        self.assertNotIn("eval(", js)
-        self.assertNotIn("createElement(", js)
-        # Whole-page board v2, readable source: ~41KB raw / ~13KB gzip (terser -c -m ~23KB / ~10KB).
-        self.assertLess(len(js.encode()), 44 * 1024)
-        self.assertLess(len(gzip.compress(js.encode())), 14 * 1024)
-        self.assertNotIn("http://", js.replace("http://www.w3.org/2000/svg", ""))
-        self.assertFalse(re.search(r"\beval\b", js))
+        # Shipped board.js is minified from board.src.js (terser -c -m).
+        self.assertLess(len(js.encode()), 24 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 11 * 1024)
         for page in (ROOT / "site").glob("*.html"):
             if page.name == "index.html":
                 continue
