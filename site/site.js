@@ -23,16 +23,16 @@
     var two = function (v) { return (v < 10 ? "0" : "") + v; };
     var timer = 0;
     var tick = function () {
-      var d = new Date();
-      // Rebuilt as nodes so only the colon blinks (CSS); monospace keeps the width fixed.
-      var cc = document.createElement("span");
-      cc.className = "cc";
-      cc.textContent = ":";
-      cc.style.animationDelay = -d.getMilliseconds() + "ms";
-      out.textContent = D[d.getDay()] + " " + d.getDate() + " " + M[d.getMonth()] + " " + d.getFullYear() +
-        " \u00b7 " + two(d.getHours());
-      out.appendChild(cc);
-      out.appendChild(document.createTextNode(two(d.getMinutes())));
+      var d = new Date(), dt = document.createElement("span"), sg = document.createElement("span");
+      // Day and month stay as small text; HH:MM is a seven-segment display (DSEG7 digits, static colon).
+      dt.className = "cdt";
+      dt.textContent = D[d.getDay()] + " " + d.getDate() + " " + M[d.getMonth()] + " " + d.getFullYear();
+      sg.className = "cseg";
+      sg.setAttribute("data-g", "88:88");
+      sg.textContent = two(d.getHours()) + ":" + two(d.getMinutes());
+      out.textContent = "";
+      out.appendChild(dt);
+      out.appendChild(sg);
       out.setAttribute("datetime", d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(d.getHours()) + ":" + two(d.getMinutes()));
       window.clearTimeout(timer);
       timer = window.setTimeout(tick, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50);
