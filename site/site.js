@@ -13,9 +13,10 @@
   }
 
   // Hero clock: the visitor's own local date and time, beside the H1. Date is
-  // split into weekday, day+month, and year cells; time is 12-hour DSEG7 with
-  // a 1 Hz blinking colon (steady under prefers-reduced-motion). Refreshed on
-  // each minute (and when the tab is shown). No network.
+  // one line (weekday / day+month / year told apart by type and color); time
+  // is 12-hour DSEG7 with a 1 Hz blinking colon (steady under
+  // prefers-reduced-motion). Refreshed on each minute (and when the tab is
+  // shown). No network.
   (function () {
     var box = document.querySelector(".mast .clock");
     var out = box && box.querySelector("time");
@@ -33,12 +34,15 @@
     var timer = 0;
     var tick = function () {
       var d = new Date(), h24 = d.getHours(), h12 = h24 % 12 || 12, mi = two(d.getMinutes());
-      var wd = el("cdt cwd"), wf = el("wf", D[d.getDay()]), ws = el("ws", S[d.getDay()]);
+      var wd = el("cwd"), wf = el("wf", D[d.getDay()]), ws = el("ws", S[d.getDay()]);
       wd.appendChild(wf);
       wd.appendChild(ws);
-      var md = el("cdt cmd", d.getDate() + " " + M[d.getMonth()]);
+      var md = el("cmd", d.getDate() + " " + M[d.getMonth()]);
       var yr = el("cyr", String(d.getFullYear()));
-      yr.setAttribute("data-g", "8888");
+      var dt = el("cdt");
+      dt.appendChild(wd);
+      dt.appendChild(md);
+      dt.appendChild(yr);
       var sg = el("cseg"), ch = el("ch"), cc = el("cc", ":"), cm = el("cm", mi);
       sg.setAttribute("data-g", "88:88");
       if (h12 < 10) {
@@ -53,9 +57,7 @@
       cc.style.animationDelay = (-(d.getSeconds() + d.getMilliseconds() / 1000)) + "s";
       var ap = el("cap", h24 >= 12 ? "PM" : "AM");
       out.textContent = "";
-      out.appendChild(wd);
-      out.appendChild(md);
-      out.appendChild(yr);
+      out.appendChild(dt);
       out.appendChild(sg);
       out.appendChild(ap);
       out.setAttribute("datetime", d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(h24) + ":" + mi);

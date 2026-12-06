@@ -163,7 +163,7 @@ class SiteTests(unittest.TestCase):
         # Four stat chips, each with a lit digit and ghost (unlit) segments behind it.
         self.assertEqual(len(re.findall(r'<span class="pv" data-g="88"', html)), 4)
         self.assertIn(".pad .pv::before { content: attr(data-g)", css)
-        # Clock: split date (weekday | day month | DSEG7 year) and 12-hour DSEG7
+        # Clock: one-line date (weekday / day month / year) and 12-hour DSEG7
         # time with a 1 Hz blinking .cc colon (steady under prefers-reduced-motion).
         hero = js[js.index("Hero clock"):js.index("Hero subtitle")]
         self.assertIn('el("cseg")', hero)
@@ -171,13 +171,14 @@ class SiteTests(unittest.TestCase):
         self.assertIn('el("cc", ":")', hero)
         self.assertIn('"saturday"', hero)
         self.assertIn('el("cyr"', hero)
-        self.assertIn('"8888"', hero)
+        self.assertIn('el("cdt")', hero)
         self.assertIn('"PM"', hero)
         self.assertIn('"AM"', hero)
         self.assertIn("h24 % 12 || 12", hero)
         self.assertIn(".home-w .cseg::before { content: attr(data-g)", css)
-        self.assertIn(".home-w .cyr::before { content: attr(data-g)", css)
+        self.assertIn(".home-w .cwd {", css)
         self.assertIn("animation: ccs 1s", css)
+        self.assertIn("CLK", html)
         # The chip itself does not animate; only the .cc colon does (via .clock .cc).
         for m in re.finditer(r"([^{}]*\.(?:pv|cseg)\b[^{}]*)\{([^}]*)\}", css):
             self.assertNotIn("animation", m.group(2), m.group(1))
@@ -219,7 +220,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn('.ck-world .ck-m[data-g]::before', css)
         self.assertRegex(css, r"\.ck-box \{[^}]*font-family: var\(--mono\)")
         # Clock segment rules are the time, the colon, the seconds, the year, and .ck-dg.
-        # Hero .cseg, hero year .cyr, and stat-chip .pv stay on DSEG7 and are not part of this popup.
+        # Hero .cseg and stat-chip .pv stay on DSEG7 and are not part of this popup.
         body = re.sub(r"/\*[\s\S]*?\*/", "", css)
         body = re.sub(r"@font-face\s*\{[^}]*\}", "", body)
         allowed = (".ck-hm", ".ck-s", ".ck-time .cc", ".ck-m", ".ck-dg")
@@ -227,7 +228,7 @@ class SiteTests(unittest.TestCase):
         for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body):
             if "DSEG" not in decl:
                 continue
-            if ".cseg" in sel or ".pv" in sel or ".cyr" in sel:
+            if ".cseg" in sel or ".pv" in sel:
                 continue
             self.assertIn(".ck-world", sel)
             for part in (p.strip() for p in sel.split(",")):
