@@ -54,12 +54,11 @@
       sg.appendChild(ch);
       sg.appendChild(cc);
       sg.appendChild(cm);
+      sg.appendChild(el("cap", h24 >= 12 ? "PM" : "AM"));
       cc.style.animationDelay = (-(d.getSeconds() + d.getMilliseconds() / 1000)) + "s";
-      var ap = el("cap", h24 >= 12 ? "PM" : "AM");
       out.textContent = "";
       out.appendChild(dt);
       out.appendChild(sg);
-      out.appendChild(ap);
       out.setAttribute("datetime", d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(h24) + ":" + mi);
       window.clearTimeout(timer);
       timer = window.setTimeout(tick, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50);
