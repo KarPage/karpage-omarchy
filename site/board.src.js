@@ -741,43 +741,36 @@
     for (i = 0; i < lines.length; i++) { n = box(lines[i]); ob.push({ x: n.x, y: n.y - 3, w: n.w, h: 6 }); }
   }
 
-  function mzPut(k, x, y, w, h) {
-    var u = nU, q = nQ;
-    nU = nQ = 0;
-    put(k, x, y, w, h);
-    nU = u; nQ = q;
-  }
   /* c is the lit card column (0 left, 1 right, 2 centre, 3 whole path). Centre lights both halves. */
   function mzGlow() {
     var c = pwAct.length ? (pwCard >= 0 && PC && PC[pwCard] >= 0 ? PC[pwCard] : 3) : -1, i;
     if (!mz) return;
     for (i = 0; i < mz.length; i++) if (mz[i]) mz[i].classList.toggle("on", c > 1 || c === i);
   }
-  /* Mid strip where the .bus bundle was, plus the first card row's gutters. Several rows, centre spine clear. */
+  /* Mid strip: sparse, dim background parts. Centre spine stays clear. */
   function midZone() {
-    var e = document.querySelector(".bus"), b, d, i, j, x, y, m, a, c, k, n, r, g, dx, y0;
+    var e = document.querySelector(".bus"), b, d, i, j, x, y, m, a, c, k, n, r, g, dx, y0, pd = "", vd = "";
     if (!e || (b = box(e)).h < 24) return;
     m = W >> 1;
     blocks.push({ x: m - 14, y: b.y | 0, w: 28, h: (b.h | 0) + 20 });
     d = ["", ""];
     a = document.querySelectorAll(".pad");
     for (i = 0; i < a.length; i++) {
-      c = box(a[i]); n = (c.y + c.h + 8) | 0; y0 = (b.y + (phone ? 16 : 22)) | 0;
-      for (r = 0; r < (phone ? 2 : 3); r++) {
-        y = y0 + r * (phone ? 18 : 24);
-        for (x = (c.x + 6) | 0; x + 22 < c.x + c.w; x += phone ? 28 : 34) {
-          if (hit(x, y, 24, 14, blocks)) continue;
-          g = x < m ? 0 : 1; dx = (x >> 4) & 1 ? 5 : -5;
-          if (!r) d[g] += "M" + (x + 2) + " " + n + "v3l" + dx + " 5l" + -dx + " 4V" + y + "M" + (x + 8) + " " + n + "v7l" + dx + " 5V" + y;
+      c = box(a[i]); n = (c.y + c.h + 8) | 0; y0 = (b.y + (phone ? 18 : 30)) | 0;
+      for (r = 0; r < (phone ? 1 : 2); r++) {
+        y = y0 + r * 32;
+        for (x = (c.x + 12) | 0; x + 16 < c.x + c.w; x += phone ? 44 : 50) {
+          if (hit(x, y, 16, 10, blocks)) continue;
+          g = x < m ? 0 : 1;
+          dx = (x >> 4) & 1 ? 4 : -4;
+          if (!r) d[g] += "M" + (x + 3) + " " + n + "V" + (y - 5) + "l" + dx + " 5V" + y;
           k = (r + i + (x >> 5)) & 7;
-          if (!phone && r && k < 2) mzPut(r > 1 && k ? "U" : "Q", x, y, 22, r > 1 ? 20 : 14);
-          else if (k === 3 && r === 1) mzPut("X", x, y, 18, 12);
-          else if (k === 4 && !r) mzPut("T", x, y, 12, 12);
-          else if (k === 5 && r > 1) via4(x, y, 0);
-          else if (k === 6) smd(x, y, "R" + (12 + i));
-          else if (k & 1) mzPut("V", x, y, 18, 12);
-          else mzPut(r ? "C" : "R", x, y, phone ? 14 : 26, 10);
-          blocks.push({ x: x - 1, y: y - 1, w: 28, h: 16 });
+          if (k === 3) {
+            for (j = 0; j < 4; j++) vd += "M" + (x + (j & 1) * 6) + " " + (y + (j >> 1) * 6) + "h1.6v1.6h-1.6Z";
+          } else if (k !== 1 && k !== 5) {
+            pd += "M" + x + " " + y + "h3v5h-3Zm8 0h3v5h-3Z";
+          }
+          blocks.push({ x: x - 1, y: y - 1, w: 20, h: 14 });
         }
       }
     }
@@ -788,9 +781,12 @@
       if (x < 14 || x > 72) continue;
       n = (a.y + 8) | 0; y = (a.y + a.h - 8) | 0; j = (a.x + a.w + 5) | 0; k = (c.x - 7) | 0;
       if (j < m + 16 && k > m - 16) continue;
-      d[j < m ? 0 : 1] += "M" + j + " " + n + "v6l4 4V" + y;
+      d[j < m ? 0 : 1] += "M" + j + " " + n + "V" + y;
     }
     mz = [0, 0];
+    a = E("g", 0, "mb-mz");
+    if (pd) E("path", { d: pd }, "mz-p", a);
+    if (vd) E("path", { d: vd }, "mz-v", a);
     for (i = 0; i < 2; i++) if (d[i]) mz[i] = E("path", { d: d[i] }, "mb-cu mb-mid");
     mzGlow();
   }
@@ -914,7 +910,7 @@
     fr.list = fr.list.concat(list);
   }
 
-  /* SB2 comes alive only while the last card (08 ~/sky) is selected and the tab is in view. CSS otherwise. */
+  /* SB2 storage bay is live only while the last card is selected and the tab is in view. */
   function sbOn() {
     var t = tiles && tiles[pwCard];
     return !!(t && t.querySelector('a[href="/sky"]'));
@@ -926,7 +922,7 @@
     sbT = g ? g.querySelector(".sb-ro") : null;
     if (!sbT) return;
     if (!on) { sbT.textContent = ""; return; }
-    L = "SKY LINK \u00b7 OK|RADAR SWEEP|WX STATION|SOCAL ROTORCRAFT".split("|");
+    L = "DRV0 \u00b7 SPIN UP|SEEK|READ|SYNC OK".split("|");
     if (reduce.matches || document.hidden || !onView) { sbT.textContent = L[0]; return; }
     n = c = w = 0;
     sbT.textContent = "";
@@ -939,26 +935,29 @@
     }, 70);
   }
   function sb2(x, y, w, h) {
-    var g = E("g", 0, "mb-sb2", live), p, rad, ps, vs, i, j, cx = x + 64, cy = y + 74;
+    var g = E("g", 0, "mb-sb2", live), p, pl, ar, lv, ps, vs, i, j, cx = x + 64, cy = y + 74;
     var n = Math.max(4, ((h - 70) / 10) | 0), hx = x + w - 44, hy = y + 34, vx;
     p = E("g", { transform: "translate(" + cx + " " + cy + ")" }, 0, g);
-    rad = E("g", 0, "sb-swg", p);
-    E("path", { d: "M0 0L0-30A30 30 0 0 1 26-15Z" }, "sb-sw", rad);
-    E("path", { d: "M0 0L26-15" }, "sb-bm", rad);
-    for (i = 0; i < 4; i++) E("circle", { cx: [8, -14, 16, -6][i], cy: [-16, 8, 10, -22][i], r: 1.5 }, "sb-bp", p);
-    ps = E("g", 0, "sb-ps", g);
+    pl = E("g", 0, "sb-pl", p);
+    E("path", { d: "M22 0H28M0 22V28M-22 0H-28M0-22V-28M16 16L20 20M-16 16L-20 20M16-16L20-20M-16-16L-20-20" }, "sb-tk", pl);
+    ar = E("g", { transform: "translate(26 22)" }, 0, p);
+    lv = E("g", 0, "sb-arm", ar);
+    E("circle", { r: 3.4 }, "sb-pv", lv);
+    E("path", { d: "M2 1L-32-22L-36-17L-28-20Z" }, "sb-ah", lv);
+    E("circle", { cx: 28, cy: -28, r: 2.1 }, "sb-led", p);
+    lv = E("g", 0, "sb-live", g);
+    ps = E("g", 0, "sb-ps", lv);
     for (i = 0; i < n; i++) {
-      E("circle", { cx: hx + 2, cy: hy + i * 10, r: 2.3, style: "--i:" + i }, "sb-pn", ps);
-      E("circle", { cx: hx + 12, cy: hy + i * 10, r: 2.1, style: "--i:" + i }, "sb-pn", ps);
+      E("circle", { cx: hx + 12, cy: hy + i * 10, r: 2.2, style: "--i:" + i }, "sb-pn", ps);
     }
-    vs = E("g", 0, "sb-ts", g);
+    vs = E("g", 0, "sb-ts", lv);
     for (i = 0; i < 3; i++) E("rect", { x: x + [140, 170, 140][i], y: y + [30, 30, 50][i], width: 14, height: 7 }, "sb-tl", vs);
-    vs = E("g", 0, "sb-vs", g);
+    vs = E("g", 0, "sb-vs", lv);
     for (j = 0; j < (w > 220 ? 2 : 1); j++) {
       vx = x + (j ? 98 : 30);
       for (i = 0; i < 16; i++) E("circle", { cx: vx + (i % 4) * 7, cy: y + h - 62 + ((i / 4) | 0) * 7, r: 1.5 }, "sb-v", vs);
     }
-    E("text", { x: x + 128, y: y + (h >> 1) }, "sb-ro mb-silk", g);
+    E("text", { x: x + 128, y: y + (h >> 1) }, "sb-ro mb-silk", lv);
   }
   /* Big empty board regions (right of a short last row): a sub-board with a round part, a pin header and vias. */
   function voids() {
@@ -966,7 +965,7 @@
     var last = rows[rows.length - 1], ids = last.ids, r = rects[ids[ids.length - 1]];
     var x = r.x + r.w + 96, w = tR - x, y = r.y + 8, h = last.h - 16;
     if (w < 140 || h < 120 || !free(x, y, w, h)) return;
-    sub(x, y, w, h, "SB2 \u00b7 SENSOR HUB");
+    sub(x, y, w, h, "SB2 \u00b7 STORAGE");
   }
   function sub(x, y, w, h, label) {
     x |= 0; y |= 0; w |= 0; h |= 0;
@@ -976,7 +975,7 @@
     silk(label, x + 24, y + 15, 0);
     ob.push({ x: x - 4, y: y - 4, w: w + 8, h: h + 8 });
     var cx = x + 64, cy = y + 74;
-    roundPart(cx, cy, 30, "BZ1");
+    drive(cx, cy, 30);
     header(x + w - 44, y + 34, Math.max(4, ((h - 70) / 10) | 0), "J9");
     via4(x + 30, y + h - 62, "V1");
     if (w > 220) via4(x + 98, y + h - 62, "V2");
@@ -987,6 +986,16 @@
     sb2(x, y, w, h);
   }
   function hole(x, y) { rc("sub", x, y, 14, 14); circ("ring", x + 7, y + 7, 4); }
+  function drive(cx, cy, r) {
+    rc("sub", cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
+    circ("ring", cx, cy, r);
+    circ("ring", cx, cy, r * 0.7);
+    circ("ring", cx, cy, r * 0.42);
+    circ("rpad", cx, cy, 2.2);
+    circ("ring", cx + 26, cy + 22, 4);
+    circ("rpad", cx + 26, cy + 22, 1.5);
+    silk("HD1", cx - r - 4, cy + r + 18, 0);
+  }
   function roundPart(cx, cy, r, label) {
     rc("sub", cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
     circ("ring", cx, cy, r); circ("ring", cx, cy, r * 0.55); circ("rpad", cx, cy, 2);
