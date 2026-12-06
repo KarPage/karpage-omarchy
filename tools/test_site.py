@@ -323,6 +323,17 @@ class SiteTests(unittest.TestCase):
         self.assertIn(".bus { position: relative; height: 104px; }", css)
         self.assertIn(".bus { height: 60px; }", css)
         self.assertIn("path.mb-mid.on", css)
+        self.assertIn("function sb2", src)
+        self.assertIn("function sbGo", src)
+        self.assertIn('a[href="/sky"]', src)
+        self.assertIn("SKY LINK", src)
+        self.assertIn("RADAR SWEEP", src)
+        self.assertIn("WX STATION", src)
+        self.assertIn("SOCAL ROTORCRAFT", src)
+        self.assertIn(".mb-sb2.on", css)
+        self.assertIn("sb-spin", css)
+        self.assertIn("animation-play-state: paused", css)
+
 
     def test_home_motherboard_is_home_only(self):
         home = (ROOT / "site/index.html").read_text()
@@ -343,8 +354,8 @@ class SiteTests(unittest.TestCase):
         self.assertIn("pointer-events: none", css)
         self.assertIn("body.home::before", css)
         # Shipped board.js is minified from board.src.js (terser -c -m).
-        # 30 KB / 13 KB: CPU feeds and the connected power path. 14 KB gzip: mid-zone fill after the mid bus came out.
-        self.assertLess(len(js.encode()), 30 * 1024)
+        # 32 KB raw / 14 KB gzip: SB2 live hub on top of the mid-zone fill. Do not raise gzip.
+        self.assertLess(len(js.encode()), 32 * 1024)
         self.assertLess(len(gzip.compress(js.encode())), 14 * 1024)
         for page in (ROOT / "site").glob("*.html"):
             if page.name == "index.html":

@@ -12,7 +12,7 @@
   var NS = "http://www.w3.org/2000/svg", seen = new WeakMap();
   var svg, art, live, byLi, io, sig = "", wait = 0;
   var raf = 0, cx = -900, cy = -900, ptr = 0, lastT = 0, lx = -1, ly = -1;
-  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCans, pwRaf = 0, pwLast = 0, pwDpr = 1, pwAct = [], pwCard = -1, pwA = [], pwG, pwR, pwF, pwBz, pwAt = 0, FP, SB, FN, PC;
+  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCans, pwRaf = 0, pwLast = 0, pwDpr = 1, pwAct = [], pwCard = -1, pwA = [], pwG, pwR, pwF, pwBz, pwAt = 0, sbT, sbK, FP, SB, FN, PC;
   var track = !reduce.matches && !coarse.matches;
   var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus, mz;
   var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
@@ -152,6 +152,7 @@
     pwGo();
     if (svg) svg.classList.toggle("pause", document.hidden || !onView);
     if (document.hidden || !onView) quiet();
+    sbGo();
   }
   function bake() {
     cache = 0;
@@ -222,6 +223,7 @@
     pwBuild();
     bake();
     for (i = 0; i < tiles.length; i++) io.observe(tiles[i]);
+    sbGo();
   }
   function blockers(rs) {
     var out = [], sel = [".prompt", "h1", ".kact", ".clock", ".kpbox", ".pitchrow", ".ktip", ".probe", ".pads", ".foot"], i, n, b, p;
@@ -912,6 +914,52 @@
     fr.list = fr.list.concat(list);
   }
 
+  /* SB2 comes alive only while the last card (08 ~/sky) is selected and the tab is in view. CSS otherwise. */
+  function sbOn() {
+    var t = tiles && tiles[pwCard];
+    return !!(t && t.querySelector('a[href="/sky"]'));
+  }
+  function sbGo() {
+    var g = live && live.querySelector(".mb-sb2"), on = !!(g && sbOn()), L, n, c, w;
+    if (sbK) { clearInterval(sbK); sbK = 0; }
+    if (g) g.classList.toggle("on", on);
+    sbT = g ? g.querySelector(".sb-ro") : null;
+    if (!sbT) return;
+    if (!on) { sbT.textContent = ""; return; }
+    L = "SKY LINK \u00b7 OK|RADAR SWEEP|WX STATION|SOCAL ROTORCRAFT".split("|");
+    if (reduce.matches || document.hidden || !onView) { sbT.textContent = L[0]; return; }
+    n = c = w = 0;
+    sbT.textContent = "";
+    sbK = setInterval(function () {
+      if (document.hidden || !onView) return;
+      var s = L[n];
+      if (w) { if (!--w) { n = (n + 1) & 3; c = 0; sbT.textContent = ""; } return; }
+      sbT.textContent = s.slice(0, ++c);
+      if (c >= s.length) w = 16;
+    }, 70);
+  }
+  function sb2(x, y, w, h) {
+    var g = E("g", 0, "mb-sb2", live), p, rad, ps, vs, i, j, cx = x + 64, cy = y + 74;
+    var n = Math.max(4, ((h - 70) / 10) | 0), hx = x + w - 44, hy = y + 34, vx;
+    p = E("g", { transform: "translate(" + cx + " " + cy + ")" }, 0, g);
+    rad = E("g", 0, "sb-swg", p);
+    E("path", { d: "M0 0L0-30A30 30 0 0 1 26-15Z" }, "sb-sw", rad);
+    E("path", { d: "M0 0L26-15" }, "sb-bm", rad);
+    for (i = 0; i < 4; i++) E("circle", { cx: [8, -14, 16, -6][i], cy: [-16, 8, 10, -22][i], r: 1.5 }, "sb-bp", p);
+    ps = E("g", 0, "sb-ps", g);
+    for (i = 0; i < n; i++) {
+      E("circle", { cx: hx + 2, cy: hy + i * 10, r: 2.3, style: "--i:" + i }, "sb-pn", ps);
+      E("circle", { cx: hx + 12, cy: hy + i * 10, r: 2.1, style: "--i:" + i }, "sb-pn", ps);
+    }
+    vs = E("g", 0, "sb-ts", g);
+    for (i = 0; i < 3; i++) E("rect", { x: x + [140, 170, 140][i], y: y + [30, 30, 50][i], width: 14, height: 7 }, "sb-tl", vs);
+    vs = E("g", 0, "sb-vs", g);
+    for (j = 0; j < (w > 220 ? 2 : 1); j++) {
+      vx = x + (j ? 98 : 30);
+      for (i = 0; i < 16; i++) E("circle", { cx: vx + (i % 4) * 7, cy: y + h - 62 + ((i / 4) | 0) * 7, r: 1.5 }, "sb-v", vs);
+    }
+    E("text", { x: x + 128, y: y + (h >> 1) }, "sb-ro mb-silk", g);
+  }
   /* Big empty board regions (right of a short last row): a sub-board with a round part, a pin header and vias. */
   function voids() {
     if (phone || !rows.length) return;
@@ -936,6 +984,7 @@
     for (j = 0; j < 5; j++) d += "M" + (cx + 34) + " " + (cy - 8 + j * 4) + "H" + (x + w - 64) + "l8 8";
     u("fan", d);
     smd(x + 140, y + 30, "R14"); smd(x + 140, y + 50, "C22"); smd(x + 170, y + 30, "R15");
+    sb2(x, y, w, h);
   }
   function hole(x, y) { rc("sub", x, y, 14, 14); circ("ring", x + 7, y + 7, 4); }
   function roundPart(cx, cy, r, label) {
@@ -1172,7 +1221,7 @@
     pwBz = busy;
     if (live || busy) pwGo();
   }
-  document.addEventListener("kp:path", function (e) { var d = e.detail || {}; pwAct = d.p || []; pwCard = d.c == null ? -1 : d.c; pwAt = performance.now(); pwLast = 0; pwGo(); mzGlow(); });
+  document.addEventListener("kp:path", function (e) { var d = e.detail || {}; pwAct = d.p || []; pwCard = d.c == null ? -1 : d.c; pwAt = performance.now(); pwLast = 0; pwGo(); mzGlow(); sbGo(); });
 
   function attach() {
     var i, rec, fr, prev, m = document.querySelector(".mhead");
