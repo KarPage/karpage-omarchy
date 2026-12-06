@@ -14,7 +14,7 @@
   var raf = 0, cx = -900, cy = -900, ptr = 0, lastT = 0, lx = -1, ly = -1;
   var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCans, pwRaf = 0, pwLast = 0, pwDpr = 1, pwAct = [], pwCard = -1, pwA = [], pwG, pwR, pwF, pwBz, pwAt = 0, FP, SB, FN, PC;
   var track = !reduce.matches && !coarse.matches;
-  var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus;
+  var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus, mz;
   var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
 
   function E(tag, a, cls, dad) {
@@ -739,36 +739,58 @@
     for (i = 0; i < lines.length; i++) { n = box(lines[i]); ob.push({ x: n.x, y: n.y - 3, w: n.w, h: 6 }); }
   }
 
-  /* Mid strip where the .bus bundle was, plus the first card row's gutters. Width-stable. Centre spine stays clear. */
+  function mzPut(k, x, y, w, h) {
+    var u = nU, q = nQ;
+    nU = nQ = 0;
+    put(k, x, y, w, h);
+    nU = u; nQ = q;
+  }
+  /* c is the lit card column (0 left, 1 right, 2 centre, 3 whole path). Centre lights both halves. */
+  function mzGlow() {
+    var c = pwAct.length ? (pwCard >= 0 && PC && PC[pwCard] >= 0 ? PC[pwCard] : 3) : -1, i;
+    if (!mz) return;
+    for (i = 0; i < mz.length; i++) if (mz[i]) mz[i].classList.toggle("on", c > 1 || c === i);
+  }
+  /* Mid strip where the .bus bundle was, plus the first card row's gutters. Several rows, centre spine clear. */
   function midZone() {
-    var e = document.querySelector(".bus"), b, d, i, j, x, y, m, a, c, k, n;
+    var e = document.querySelector(".bus"), b, d, i, j, x, y, m, a, c, k, n, r, g, dx, y0;
     if (!e || (b = box(e)).h < 24) return;
-    m = W >> 1; y = ((b.y + b.h) | 0) - (phone ? 16 : 40); d = ""; k = 0;
-    blocks.push({ x: m - 12, y: b.y | 0, w: 24, h: b.h | 0 });
+    m = W >> 1;
+    blocks.push({ x: m - 14, y: b.y | 0, w: 28, h: (b.h | 0) + 20 });
+    d = ["", ""];
     a = document.querySelectorAll(".pad");
     for (i = 0; i < a.length; i++) {
-      c = box(a[i]); n = (c.y + c.h + 12) | 0;
-      for (x = (c.x + 22) | 0; x < c.x + c.w - 18; x += phone ? 56 : 44) {
-        if (hit(x - 8, y, 22, 14, blocks)) continue;
-        j = ((m + x) >> 5) & 1 ? 6 : -6;
-        d += "M" + (x + 1 - j) + " " + n + "V" + (y - 6) + "l" + j + " 6V" + y;
-        if (!phone && k === 1) { R("ic", x, y, 14, 10); silk("U4", x + 1, y + 8, 0); }
-        else if (!phone && k === 4) smd(x, y, "R12");
-        else if (!phone && k === 8) smd(x, y, "C31");
-        else if (!phone && k === 6) put("V", x, y, 18, 14);
-        else put("C", x, y, 12, 8);
-        k++;
+      c = box(a[i]); n = (c.y + c.h + 8) | 0; y0 = (b.y + (phone ? 16 : 22)) | 0;
+      for (r = 0; r < (phone ? 2 : 3); r++) {
+        y = y0 + r * (phone ? 18 : 24);
+        for (x = (c.x + 6) | 0; x + 22 < c.x + c.w; x += phone ? 28 : 34) {
+          if (hit(x, y, 24, 14, blocks)) continue;
+          g = x < m ? 0 : 1; dx = (x >> 4) & 1 ? 5 : -5;
+          if (!r) d[g] += "M" + (x + 2) + " " + n + "v3l" + dx + " 5l" + -dx + " 4V" + y + "M" + (x + 8) + " " + n + "v7l" + dx + " 5V" + y;
+          k = (r + i + (x >> 5)) & 7;
+          if (!phone && r && k < 2) mzPut(r > 1 && k ? "U" : "Q", x, y, 22, r > 1 ? 20 : 14);
+          else if (k === 3 && r === 1) mzPut("X", x, y, 18, 12);
+          else if (k === 4 && !r) mzPut("T", x, y, 12, 12);
+          else if (k === 5 && r > 1) via4(x, y, 0);
+          else if (k === 6) smd(x, y, "R" + (12 + i));
+          else if (k & 1) mzPut("V", x, y, 18, 12);
+          else mzPut(r ? "C" : "R", x, y, phone ? 14 : 26, 10);
+          blocks.push({ x: x - 1, y: y - 1, w: 28, h: 16 });
+        }
       }
     }
     for (i = 1; i < rects.length; i++) {
       a = rects[i - 1]; c = rects[i];
       if (Math.abs(a.y - c.y) > 8 || a.y - rects[0].y > 8) continue;
-      x = c.x - a.x - a.w;
-      if (x < 12 || x > 64) continue;
-      n = (a.y + a.h - 8) | 0; j = (a.y + 8) | 0;
-      d += "M" + ((a.x + a.w + 7) | 0) + " " + j + "V" + n + "M" + ((c.x - 8) | 0) + " " + j + "V" + n;
+      x = (c.x - a.x - a.w) | 0;
+      if (x < 14 || x > 72) continue;
+      n = (a.y + 8) | 0; y = (a.y + a.h - 8) | 0; j = (a.x + a.w + 5) | 0; k = (c.x - 7) | 0;
+      if (j < m + 16 && k > m - 16) continue;
+      d[j < m ? 0 : 1] += "M" + j + " " + n + "v6l4 4V" + y;
     }
-    if (d) E("path", { d: d }, "mb-cu mb-mid");
+    mz = [0, 0];
+    for (i = 0; i < 2; i++) if (d[i]) mz[i] = E("path", { d: d[i] }, "mb-cu mb-mid");
+    mzGlow();
   }
   function under() {
     U = {};
@@ -1090,6 +1112,7 @@
     }
     pwLast = 0;
     pwGo();
+    mzGlow();
   }
   function RQ() { return RB && FD[0] && FD[1] && FP[0].length > 5 && FP[1].length > 5 && FD[0].ys + 20 < RB.y ? RB : 0; }
   function pwGo() { if (!pwRaf) pwRaf = requestAnimationFrame(pwDraw); }
@@ -1149,7 +1172,7 @@
     pwBz = busy;
     if (live || busy) pwGo();
   }
-  document.addEventListener("kp:path", function (e) { var d = e.detail || {}; pwAct = d.p || []; pwCard = d.c == null ? -1 : d.c; pwAt = performance.now(); pwLast = 0; pwGo(); });
+  document.addEventListener("kp:path", function (e) { var d = e.detail || {}; pwAct = d.p || []; pwCard = d.c == null ? -1 : d.c; pwAt = performance.now(); pwLast = 0; pwGo(); mzGlow(); });
 
   function attach() {
     var i, rec, fr, prev, m = document.querySelector(".mhead");

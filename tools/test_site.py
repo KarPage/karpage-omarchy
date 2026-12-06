@@ -309,6 +309,10 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn('querySelector(".bus")', scene)
         self.assertIn("function midZone", src)
         self.assertIn("midZone()", src)
+        self.assertIn("function mzGlow", src)
+        under = src[src.index("function under"):src.index("function grad")]
+        self.assertLess(under.index("sprinkle();"), under.index("midZone();"))
+        self.assertNotIn("band(", under)
         self.assertIn("band(top + 3, box(h1).y - 8", src)
         self.assertIn("band(T ? T.y + T.h + 8", src)
         self.assertIn("band(bottom + 16, footY - 8", src)
@@ -318,6 +322,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn('<div class="bus" aria-hidden="true"></div>', html)
         self.assertIn(".bus { position: relative; height: 104px; }", css)
         self.assertIn(".bus { height: 60px; }", css)
+        self.assertIn("path.mb-mid.on", css)
 
     def test_home_motherboard_is_home_only(self):
         home = (ROOT / "site/index.html").read_text()
