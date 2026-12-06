@@ -300,6 +300,46 @@ class SiteTests(unittest.TestCase):
         self.assertGreaterEqual(int(m.group(2)), 96)
         self.assertIn('.pad { grid-template-areas: "ref pv" "pk pk"; }', css)
 
+    def test_mid_zone_replaces_the_bus_band(self):
+        """The wide mid .bus bundle is not drawn. The strip stays, and a seeded fill occupies it."""
+        src = (ROOT / "site/board.src.js").read_text()
+        scene = src[src.index("function scene"):src.index("function seed")]
+        self.assertNotIn("QDHCRSVT", src)
+        self.assertNotIn('"CHTV"', src)
+        self.assertNotIn('querySelector(".bus")', scene)
+        self.assertIn("function midZone", src)
+        self.assertIn("midZone()", src)
+        self.assertIn("function mzGlow", src)
+        under = src[src.index("function under"):src.index("function grad")]
+        self.assertLess(under.index("sprinkle();"), under.index("midZone();"))
+        self.assertNotIn("band(", under)
+        self.assertIn("band(top + 3, box(h1).y - 8", src)
+        self.assertIn("band(T ? T.y + T.h + 8", src)
+        self.assertIn("band(bottom + 16, footY - 8", src)
+        self.assertIn("bus(busL, 22, H - 44, nBus, 1, 6)", src)
+        html = (ROOT / "site/index.html").read_text()
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertIn('<div class="bus" aria-hidden="true"></div>', html)
+        self.assertIn(".bus { position: relative; height: 104px; }", css)
+        self.assertIn(".bus { height: 60px; }", css)
+        self.assertIn("path.mb-mid.on", css)
+        self.assertIn("function sb2", src)
+        self.assertIn("function sbGo", src)
+        self.assertIn('a[href="/sky"]', src)
+        self.assertIn("STORAGE", src)
+        self.assertIn("DRV0", src)
+        self.assertIn("SPIN UP", src)
+        self.assertIn("SYNC OK", src)
+        self.assertNotIn("RADAR", src)
+        self.assertNotIn("SOCAL", src)
+        self.assertNotIn("WX STATION", src)
+        self.assertNotIn("SKY LINK", src)
+        self.assertIn(".mb-sb2.on", css)
+        self.assertIn("sb-spin", css)
+        self.assertIn("sb-seek", css)
+        self.assertIn("animation-play-state: paused", css)
+
+
     def test_home_motherboard_is_home_only(self):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('<script src="board.js" defer></script>', home)
@@ -319,9 +359,9 @@ class SiteTests(unittest.TestCase):
         self.assertIn("pointer-events: none", css)
         self.assertIn("body.home::before", css)
         # Shipped board.js is minified from board.src.js (terser -c -m).
-        # 27 KB / 12 KB: the CPU feeds (26 KB / 11 KB) and the connected power path canvas each needed a little room.
-        self.assertLess(len(js.encode()), 30 * 1024)
-        self.assertLess(len(gzip.compress(js.encode())), 13 * 1024)
+        # 32 KB raw / 14 KB gzip: SB2 live hub on top of the mid-zone fill. Do not raise gzip.
+        self.assertLess(len(js.encode()), 32 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 14 * 1024)
         for page in (ROOT / "site").glob("*.html"):
             if page.name == "index.html":
                 continue

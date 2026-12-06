@@ -1208,6 +1208,52 @@ svg.mb.pause .mb-amber { animation: none; }
 .mb-sub { stroke: var(--sub); shape-rendering: crispEdges; }
 .mb-ring { stroke: var(--ring); }
 .mb-rpad, svg.mb path.mb-rpad, .mb-v4, svg.mb path.mb-v4 { fill: var(--rpad); stroke: none; }
+/* Chip-to-card strip: faint background copper, close to the field traces.
+   A lit power path gives that column a slight jade bump, still behind the type. */
+path.mb-mid { shape-rendering: crispEdges; stroke: rgba(128, 156, 176, 0.4); stroke-width: 0.85; }
+path.mb-mid.on { stroke: rgba(72, 206, 150, 0.58); stroke-width: 1; }
+.mb-mz .mz-p { fill: rgba(0, 168, 107, 0.26); stroke: none; }
+.mb-mz .mz-v { fill: rgba(128, 170, 186, 0.28); stroke: none; }
+/* SB2 storage: platter and arm stay; activity is live only while the last card is selected. */
+.mb-sb2 .sb-live { opacity: 0; transition: opacity 0.28s linear; }
+.mb-sb2.on .sb-live { opacity: 1; }
+.mb-sb2 .sb-tk { fill: none; stroke: rgba(159, 184, 171, 0.28); stroke-width: 0.7; }
+.mb-sb2 .sb-pv { fill: rgba(128, 156, 176, 0.55); stroke: none; }
+.mb-sb2 .sb-ah { fill: rgba(128, 156, 176, 0.38); stroke: rgba(159, 184, 171, 0.55); stroke-width: 1; stroke-linejoin: miter; }
+.mb-sb2 .sb-led { fill: var(--jade-hi); opacity: 0.16; }
+.mb-sb2 .sb-pn, .mb-sb2 .sb-v { fill: var(--jade-hi); opacity: 0.1; stroke: none; }
+.mb-sb2 .sb-tl { fill: var(--jade-hi); opacity: 0.35; }
+.mb-sb2 .sb-ro { fill: rgba(159, 184, 171, 0.8); }
+.mb-sb2.on .sb-pl { animation: sb-spin 1.8s linear infinite; transform-origin: 0 0; }
+@keyframes sb-spin { to { transform: rotate(360deg); } }
+.mb-sb2.on .sb-arm { animation: sb-seek 2.6s ease-in-out infinite; transform-origin: 0 0; }
+@keyframes sb-seek {
+  0%, 10% { transform: rotate(-12deg); }
+  28% { transform: rotate(26deg); }
+  42% { transform: rotate(8deg); }
+  60% { transform: rotate(32deg); }
+  76% { transform: rotate(-4deg); }
+  90%, 100% { transform: rotate(-12deg); }
+}
+.mb-sb2.on .sb-led { animation: sb-led 0.9s steps(1) infinite; }
+@keyframes sb-led {
+  0%, 8% { opacity: 0.8; }
+  10%, 30% { opacity: 0.14; }
+  32%, 40% { opacity: 0.65; }
+  42%, 100% { opacity: 0.16; }
+}
+.mb-sb2.on .sb-pn { animation: sb-pn 2.4s linear infinite; animation-delay: calc(var(--i, 0) * -0.1s); }
+@keyframes sb-pn { 0%, 6% { opacity: 0.42; } 14%, 100% { opacity: 0.1; } }
+.mb-sb2.on .sb-tl { animation: sb-tl 1.4s ease-in-out infinite; }
+.mb-sb2.on .sb-tl:nth-child(2) { animation-delay: 0.25s; }
+.mb-sb2.on .sb-tl:nth-child(3) { animation-delay: 0.55s; }
+@keyframes sb-tl { 50% { opacity: 0.12; } }
+.mb-sb2.on .sb-v { animation: sb-v 1.8s ease-in-out infinite; }
+.mb-sb2.on .sb-vs circle:nth-child(4n+2) { animation-delay: 0.2s; }
+.mb-sb2.on .sb-vs circle:nth-child(4n+3) { animation-delay: 0.4s; }
+.mb-sb2.on .sb-vs circle:nth-child(4n) { animation-delay: 0.6s; }
+@keyframes sb-v { 50% { opacity: 0.38; } }
+svg.mb.pause .mb-sb2 * { animation-play-state: paused; }
 .mb-lit { stroke-width: 1.2; opacity: 0; transition: opacity 140ms linear; }
 .mb-lit.on { opacity: 0.75; }
 .mb-lit.near { opacity: 1; }

@@ -12,9 +12,9 @@
   var NS = "http://www.w3.org/2000/svg", seen = new WeakMap();
   var svg, art, live, byLi, io, sig = "", wait = 0;
   var raf = 0, cx = -900, cy = -900, ptr = 0, lastT = 0, lx = -1, ly = -1;
-  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCans, pwRaf = 0, pwLast = 0, pwDpr = 1, pwAct = [], pwCard = -1, pwA = [], pwG, pwR, pwF, pwBz, pwAt = 0, FP, SB, FN, PC;
+  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCans, pwRaf = 0, pwLast = 0, pwDpr = 1, pwAct = [], pwCard = -1, pwA = [], pwG, pwR, pwF, pwBz, pwAt = 0, sbT, sbK, FP, SB, FN, PC;
   var track = !reduce.matches && !coarse.matches;
-  var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus;
+  var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus, mz;
   var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
 
   function E(tag, a, cls, dad) {
@@ -152,6 +152,7 @@
     pwGo();
     if (svg) svg.classList.toggle("pause", document.hidden || !onView);
     if (document.hidden || !onView) quiet();
+    sbGo();
   }
   function bake() {
     cache = 0;
@@ -222,6 +223,7 @@
     pwBuild();
     bake();
     for (i = 0; i < tiles.length; i++) io.observe(tiles[i]);
+    sbGo();
   }
   function blockers(rs) {
     var out = [], sel = [".prompt", "h1", ".kact", ".clock", ".kpbox", ".pitchrow", ".ktip", ".probe", ".pads", ".foot"], i, n, b, p;
@@ -572,7 +574,7 @@
     return y;
   }
   function scene() {
-    var h1, top, tip, probe, b, bb, bottom = 0, i, lab;
+    var h1, top, tip, probe, bottom = 0, i, lab;
     bag();
     frame();
     h1 = document.querySelector("h1");
@@ -583,8 +585,6 @@
     RB = 0; bandRec = !!T;
     if (tip && probe) band(T ? T.y + T.h + 8 : box(tip).y + box(tip).h + 3, box(probe).y - 6, phone ? "CQVT" : "CQHRVT", phone ? 3 : 4, 0);
     bandRec = 0;
-    b = document.querySelector(".bus");
-    if (b) { bb = box(b); if (bb.h > 24) band(bb.y + 3, bb.y + bb.h - 3, phone ? "CHTV" : "QDHCRSVT", phone ? 3 : 4, 0); }
     if (!phone) { bus(busL, 22, H - 44, nBus, 1, 6); bus(busR, 22, H - 44, nBus, 1, 6); }
     cols(-1);
     cols(1);
@@ -741,6 +741,55 @@
     for (i = 0; i < lines.length; i++) { n = box(lines[i]); ob.push({ x: n.x, y: n.y - 3, w: n.w, h: 6 }); }
   }
 
+  /* c is the lit card column (0 left, 1 right, 2 centre, 3 whole path). Centre lights both halves. */
+  function mzGlow() {
+    var c = pwAct.length ? (pwCard >= 0 && PC && PC[pwCard] >= 0 ? PC[pwCard] : 3) : -1, i;
+    if (!mz) return;
+    for (i = 0; i < mz.length; i++) if (mz[i]) mz[i].classList.toggle("on", c > 1 || c === i);
+  }
+  /* Mid strip: sparse, dim background parts. Centre spine stays clear. */
+  function midZone() {
+    var e = document.querySelector(".bus"), b, d, i, j, x, y, m, a, c, k, n, r, g, dx, y0, pd = "", vd = "";
+    if (!e || (b = box(e)).h < 24) return;
+    m = W >> 1;
+    blocks.push({ x: m - 14, y: b.y | 0, w: 28, h: (b.h | 0) + 20 });
+    d = ["", ""];
+    a = document.querySelectorAll(".pad");
+    for (i = 0; i < a.length; i++) {
+      c = box(a[i]); n = (c.y + c.h + 8) | 0; y0 = (b.y + (phone ? 18 : 30)) | 0;
+      for (r = 0; r < (phone ? 1 : 2); r++) {
+        y = y0 + r * 32;
+        for (x = (c.x + 12) | 0; x + 16 < c.x + c.w; x += phone ? 44 : 50) {
+          if (hit(x, y, 16, 10, blocks)) continue;
+          g = x < m ? 0 : 1;
+          dx = (x >> 4) & 1 ? 4 : -4;
+          if (!r) d[g] += "M" + (x + 3) + " " + n + "V" + (y - 5) + "l" + dx + " 5V" + y;
+          k = (r + i + (x >> 5)) & 7;
+          if (k === 3) {
+            for (j = 0; j < 4; j++) vd += "M" + (x + (j & 1) * 6) + " " + (y + (j >> 1) * 6) + "h1.6v1.6h-1.6Z";
+          } else if (k !== 1 && k !== 5) {
+            pd += "M" + x + " " + y + "h3v5h-3Zm8 0h3v5h-3Z";
+          }
+          blocks.push({ x: x - 1, y: y - 1, w: 20, h: 14 });
+        }
+      }
+    }
+    for (i = 1; i < rects.length; i++) {
+      a = rects[i - 1]; c = rects[i];
+      if (Math.abs(a.y - c.y) > 8 || a.y - rects[0].y > 8) continue;
+      x = (c.x - a.x - a.w) | 0;
+      if (x < 14 || x > 72) continue;
+      n = (a.y + 8) | 0; y = (a.y + a.h - 8) | 0; j = (a.x + a.w + 5) | 0; k = (c.x - 7) | 0;
+      if (j < m + 16 && k > m - 16) continue;
+      d[j < m ? 0 : 1] += "M" + j + " " + n + "V" + y;
+    }
+    mz = [0, 0];
+    a = E("g", 0, "mb-mz");
+    if (pd) E("path", { d: pd }, "mz-p", a);
+    if (vd) E("path", { d: vd }, "mz-v", a);
+    for (i = 0; i < 2; i++) if (d[i]) mz[i] = E("path", { d: d[i] }, "mb-cu mb-mid");
+    mzGlow();
+  }
   function under() {
     U = {};
     PG = { t: [], c: "" };
@@ -758,6 +807,7 @@
     voids();
     sprinkle();
     field();
+    midZone();
     var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "v4"];
     for (i = 0; i < order.length; i++) {
       t = order[i];
@@ -860,13 +910,62 @@
     fr.list = fr.list.concat(list);
   }
 
+  /* SB2 storage bay is live only while the last card is selected and the tab is in view. */
+  function sbOn() {
+    var t = tiles && tiles[pwCard];
+    return !!(t && t.querySelector('a[href="/sky"]'));
+  }
+  function sbGo() {
+    var g = live && live.querySelector(".mb-sb2"), on = !!(g && sbOn()), L, n, c, w;
+    if (sbK) { clearInterval(sbK); sbK = 0; }
+    if (g) g.classList.toggle("on", on);
+    sbT = g ? g.querySelector(".sb-ro") : null;
+    if (!sbT) return;
+    if (!on) { sbT.textContent = ""; return; }
+    L = "DRV0 \u00b7 SPIN UP|SEEK|READ|SYNC OK".split("|");
+    if (reduce.matches || document.hidden || !onView) { sbT.textContent = L[0]; return; }
+    n = c = w = 0;
+    sbT.textContent = "";
+    sbK = setInterval(function () {
+      if (document.hidden || !onView) return;
+      var s = L[n];
+      if (w) { if (!--w) { n = (n + 1) & 3; c = 0; sbT.textContent = ""; } return; }
+      sbT.textContent = s.slice(0, ++c);
+      if (c >= s.length) w = 16;
+    }, 70);
+  }
+  function sb2(x, y, w, h) {
+    var g = E("g", 0, "mb-sb2", live), p, pl, ar, lv, ps, vs, i, j, cx = x + 64, cy = y + 74;
+    var n = Math.max(4, ((h - 70) / 10) | 0), hx = x + w - 44, hy = y + 34, vx;
+    p = E("g", { transform: "translate(" + cx + " " + cy + ")" }, 0, g);
+    pl = E("g", 0, "sb-pl", p);
+    E("path", { d: "M22 0H28M0 22V28M-22 0H-28M0-22V-28M16 16L20 20M-16 16L-20 20M16-16L20-20M-16-16L-20-20" }, "sb-tk", pl);
+    ar = E("g", { transform: "translate(26 22)" }, 0, p);
+    lv = E("g", 0, "sb-arm", ar);
+    E("circle", { r: 3.4 }, "sb-pv", lv);
+    E("path", { d: "M2 1L-32-22L-36-17L-28-20Z" }, "sb-ah", lv);
+    E("circle", { cx: 28, cy: -28, r: 2.1 }, "sb-led", p);
+    lv = E("g", 0, "sb-live", g);
+    ps = E("g", 0, "sb-ps", lv);
+    for (i = 0; i < n; i++) {
+      E("circle", { cx: hx + 12, cy: hy + i * 10, r: 2.2, style: "--i:" + i }, "sb-pn", ps);
+    }
+    vs = E("g", 0, "sb-ts", lv);
+    for (i = 0; i < 3; i++) E("rect", { x: x + [140, 170, 140][i], y: y + [30, 30, 50][i], width: 14, height: 7 }, "sb-tl", vs);
+    vs = E("g", 0, "sb-vs", lv);
+    for (j = 0; j < (w > 220 ? 2 : 1); j++) {
+      vx = x + (j ? 98 : 30);
+      for (i = 0; i < 16; i++) E("circle", { cx: vx + (i % 4) * 7, cy: y + h - 62 + ((i / 4) | 0) * 7, r: 1.5 }, "sb-v", vs);
+    }
+    E("text", { x: x + 128, y: y + (h >> 1) }, "sb-ro mb-silk", lv);
+  }
   /* Big empty board regions (right of a short last row): a sub-board with a round part, a pin header and vias. */
   function voids() {
     if (phone || !rows.length) return;
     var last = rows[rows.length - 1], ids = last.ids, r = rects[ids[ids.length - 1]];
     var x = r.x + r.w + 96, w = tR - x, y = r.y + 8, h = last.h - 16;
     if (w < 140 || h < 120 || !free(x, y, w, h)) return;
-    sub(x, y, w, h, "SB2 \u00b7 SENSOR HUB");
+    sub(x, y, w, h, "SB2 \u00b7 STORAGE");
   }
   function sub(x, y, w, h, label) {
     x |= 0; y |= 0; w |= 0; h |= 0;
@@ -876,7 +975,7 @@
     silk(label, x + 24, y + 15, 0);
     ob.push({ x: x - 4, y: y - 4, w: w + 8, h: h + 8 });
     var cx = x + 64, cy = y + 74;
-    roundPart(cx, cy, 30, "BZ1");
+    drive(cx, cy, 30);
     header(x + w - 44, y + 34, Math.max(4, ((h - 70) / 10) | 0), "J9");
     via4(x + 30, y + h - 62, "V1");
     if (w > 220) via4(x + 98, y + h - 62, "V2");
@@ -884,8 +983,19 @@
     for (j = 0; j < 5; j++) d += "M" + (cx + 34) + " " + (cy - 8 + j * 4) + "H" + (x + w - 64) + "l8 8";
     u("fan", d);
     smd(x + 140, y + 30, "R14"); smd(x + 140, y + 50, "C22"); smd(x + 170, y + 30, "R15");
+    sb2(x, y, w, h);
   }
   function hole(x, y) { rc("sub", x, y, 14, 14); circ("ring", x + 7, y + 7, 4); }
+  function drive(cx, cy, r) {
+    rc("sub", cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
+    circ("ring", cx, cy, r);
+    circ("ring", cx, cy, r * 0.7);
+    circ("ring", cx, cy, r * 0.42);
+    circ("rpad", cx, cy, 2.2);
+    circ("ring", cx + 26, cy + 22, 4);
+    circ("rpad", cx + 26, cy + 22, 1.5);
+    silk("HD1", cx - r - 4, cy + r + 18, 0);
+  }
   function roundPart(cx, cy, r, label) {
     rc("sub", cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
     circ("ring", cx, cy, r); circ("ring", cx, cy, r * 0.55); circ("rpad", cx, cy, 2);
@@ -1060,6 +1170,7 @@
     }
     pwLast = 0;
     pwGo();
+    mzGlow();
   }
   function RQ() { return RB && FD[0] && FD[1] && FP[0].length > 5 && FP[1].length > 5 && FD[0].ys + 20 < RB.y ? RB : 0; }
   function pwGo() { if (!pwRaf) pwRaf = requestAnimationFrame(pwDraw); }
@@ -1119,7 +1230,7 @@
     pwBz = busy;
     if (live || busy) pwGo();
   }
-  document.addEventListener("kp:path", function (e) { var d = e.detail || {}; pwAct = d.p || []; pwCard = d.c == null ? -1 : d.c; pwAt = performance.now(); pwLast = 0; pwGo(); });
+  document.addEventListener("kp:path", function (e) { var d = e.detail || {}; pwAct = d.p || []; pwCard = d.c == null ? -1 : d.c; pwAt = performance.now(); pwLast = 0; pwGo(); mzGlow(); sbGo(); });
 
   function attach() {
     var i, rec, fr, prev, m = document.querySelector(".mhead");
