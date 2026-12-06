@@ -1271,12 +1271,21 @@ svg.mb.pause .mb-sb2 * { animation-play-state: paused; }
 .home-w .ckrow { align-self: center; align-items: stretch; margin: 0; }
 .home-w .ckrow .clock { margin: 0; }
 .home-w .clock b { padding: 0 8px; }
-.home-w .clock time { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 8px 0 10px; text-align: left; }
-.home-w .cdt { color: var(--muted); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
-/* Display chip: seven-segment HH:MM, static colon (no blink), faint unlit ghost segments, pins on the long edges. */
-.home-w .cseg { position: relative; isolation: isolate; box-sizing: content-box; width: 3.464em; height: 1em; margin: 5px 0; padding: 5px 7px; border: 1px solid var(--line); background: #020a06; color: var(--jade-hi); font: 22px/1 "DSEG7", var(--mono); letter-spacing: 0; text-align: right; text-shadow: 0 0 5px rgba(63, 224, 164, 0.4); }
+.home-w .clock time { display: flex; align-items: center; gap: 0; min-width: 0; padding: 0; text-align: left; }
+.home-w .cdt { display: flex; align-items: center; align-self: stretch; padding: 0 8px; border-right: 1px solid var(--line); color: var(--muted); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.home-w .cwd .ws { display: none; }
+.home-w .cyr { position: relative; isolation: isolate; display: flex; align-items: center; align-self: stretch; padding: 0 8px; border-right: 1px solid var(--line); color: var(--jade-hi); font: 13px/1 "DSEG7", var(--mono); letter-spacing: 0; text-shadow: 0 0 4px rgba(63, 224, 164, 0.3); }
+.home-w .cyr::before { content: attr(data-g); position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: -1; color: rgba(63, 224, 164, 0.13); text-shadow: none; }
+.home-w .cap { padding: 0 8px 0 6px; color: var(--jade-hi); font: 9px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.home-w .clock .cz { color: transparent; text-shadow: none; }
+/* Display chip: seven-segment h:MM, 1 Hz blinking colon, faint unlit ghost segments, pins on the long edges. */
+.home-w .cseg { position: relative; isolation: isolate; box-sizing: content-box; width: 3.464em; height: 1em; margin: 5px 0 5px 8px; padding: 5px 7px; border: 1px solid var(--line); background: #020a06; color: var(--jade-hi); font: 22px/1 "DSEG7", var(--mono); letter-spacing: 0; text-align: right; text-shadow: 0 0 5px rgba(63, 224, 164, 0.4); }
 .home-w .cseg::before { content: attr(data-g); position: absolute; right: 7px; top: 5px; z-index: -1; color: rgba(63, 224, 164, 0.13); text-shadow: none; }
 .home-w .cseg::after { content: ""; position: absolute; left: 4px; right: 4px; top: -5px; bottom: -5px; background: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 6px) 0 0 / 100% 4px no-repeat, repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 6px) 0 100% / 100% 4px no-repeat; pointer-events: none; }
+@media (max-width: 1439px) {
+  .home-w .cwd .wf { display: none; }
+  .home-w .cwd .ws { display: inline; }
+}
 .home-w .kpbox { cursor: pointer; }
 .home-w .kpbox .kpm { filter: none; }
 .home-w .pitchrow { margin: 14px 0 0; }
@@ -1370,10 +1379,13 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
   .home-w .mhead h1 { margin-top: 40px; }
   .home-w .kpbox, .qk kbd.qq { width: 23px; height: 23px; }
   .home-w .clock b { padding: 0 6px; }
-  .home-w .clock time { min-width: 0; padding: 0 7px; font-size: 12px; }
+  .home-w .clock time { min-width: 0; padding: 0; font-size: 12px; }
   .wrap.home-w { padding: 0 22px; }
-  .home-w .cdt { font-size: 10px; letter-spacing: 0.08em; }
-  .home-w .cseg { font-size: 16px; margin: 4px 0; padding: 3px 5px; }
+  .home-w .cdt { font-size: 10px; letter-spacing: 0.08em; padding: 0 6px; }
+  .home-w .cyr { font-size: 11px; padding: 0 6px; }
+  .home-w .cyr::before { left: 6px; }
+  .home-w .cap { font-size: 8px; padding: 0 6px 0 4px; }
+  .home-w .cseg { font-size: 16px; margin: 4px 0 4px 6px; padding: 3px 5px; }
   .home-w .cseg::before { right: 5px; top: 3px; }
   .probe { margin: 44px 0 10px; min-height: 54px; align-items: flex-start; font-size: 12px; line-height: 18px; }
   .probe-t { white-space: normal; }
@@ -1400,6 +1412,8 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
   .home-w .ckrow .kpbox { grid-area: logo; align-self: center; }
   .home-w .ckrow .qk { grid-area: q; align-self: center; }
   .home-w .ckrow .clock { grid-area: clock; justify-self: start; margin-top: 10px; }
+  .home-w .cwd .wf { display: inline; }
+  .home-w .cwd .ws { display: none; }
   .home-w .mhead h1 { margin-top: 34px; }
   .home-w .ktip { white-space: normal; }
 }

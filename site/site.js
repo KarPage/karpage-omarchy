@@ -12,28 +12,53 @@
     if (dest) window.location.replace(dest);
   }
 
-  // Hero clock: the visitor's own local date and time, beside the H1. Static text
-  // refreshed on each minute (shown with reduced motion too). No network.
+  // Hero clock: the visitor's own local date and time, beside the H1. Date is
+  // split into weekday, day+month, and year cells; time is 12-hour DSEG7 with
+  // a 1 Hz blinking colon (steady under prefers-reduced-motion). Refreshed on
+  // each minute (and when the tab is shown). No network.
   (function () {
     var box = document.querySelector(".mast .clock");
     var out = box && box.querySelector("time");
     if (!out) return;
-    var D = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+    var D = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    var S = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
     var M = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
     var two = function (v) { return (v < 10 ? "0" : "") + v; };
+    var el = function (cls, text) {
+      var n = document.createElement("span");
+      n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    };
     var timer = 0;
     var tick = function () {
-      var d = new Date(), dt = document.createElement("span"), sg = document.createElement("span");
-      // Day and month stay as small text; HH:MM is a seven-segment display (DSEG7 digits, static colon).
-      dt.className = "cdt";
-      dt.textContent = D[d.getDay()] + " " + d.getDate() + " " + M[d.getMonth()] + " " + d.getFullYear();
-      sg.className = "cseg";
+      var d = new Date(), h24 = d.getHours(), h12 = h24 % 12 || 12, mi = two(d.getMinutes());
+      var wd = el("cdt cwd"), wf = el("wf", D[d.getDay()]), ws = el("ws", S[d.getDay()]);
+      wd.appendChild(wf);
+      wd.appendChild(ws);
+      var md = el("cdt cmd", d.getDate() + " " + M[d.getMonth()]);
+      var yr = el("cyr", String(d.getFullYear()));
+      yr.setAttribute("data-g", "8888");
+      var sg = el("cseg"), ch = el("ch"), cc = el("cc", ":"), cm = el("cm", mi);
       sg.setAttribute("data-g", "88:88");
-      sg.textContent = two(d.getHours()) + ":" + two(d.getMinutes());
+      if (h12 < 10) {
+        ch.appendChild(el("cz", "8"));
+        ch.appendChild(document.createTextNode(String(h12)));
+      } else {
+        ch.textContent = String(h12);
+      }
+      sg.appendChild(ch);
+      sg.appendChild(cc);
+      sg.appendChild(cm);
+      cc.style.animationDelay = (-(d.getSeconds() + d.getMilliseconds() / 1000)) + "s";
+      var ap = el("cap", h24 >= 12 ? "PM" : "AM");
       out.textContent = "";
-      out.appendChild(dt);
+      out.appendChild(wd);
+      out.appendChild(md);
+      out.appendChild(yr);
       out.appendChild(sg);
-      out.setAttribute("datetime", d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(d.getHours()) + ":" + two(d.getMinutes()));
+      out.appendChild(ap);
+      out.setAttribute("datetime", d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(h24) + ":" + mi);
       window.clearTimeout(timer);
       timer = window.setTimeout(tick, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50);
     };

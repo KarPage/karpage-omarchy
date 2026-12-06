@@ -163,15 +163,24 @@ class SiteTests(unittest.TestCase):
         # Four stat chips, each with a lit digit and ghost (unlit) segments behind it.
         self.assertEqual(len(re.findall(r'<span class="pv" data-g="88"', html)), 4)
         self.assertIn(".pad .pv::before { content: attr(data-g)", css)
-        # Clock: HH:MM in a display window with a static colon (the blinking .cc colon is gone from the hero clock).
-        self.assertIn('sg.className = "cseg"', js)
-        self.assertIn('"88:88"', js)
+        # Clock: split date (weekday | day month | DSEG7 year) and 12-hour DSEG7
+        # time with a 1 Hz blinking .cc colon (steady under prefers-reduced-motion).
         hero = js[js.index("Hero clock"):js.index("Hero subtitle")]
-        self.assertNotIn('"cc"', hero)
+        self.assertIn('el("cseg")', hero)
+        self.assertIn('"88:88"', hero)
+        self.assertIn('el("cc", ":")', hero)
+        self.assertIn('"saturday"', hero)
+        self.assertIn('el("cyr"', hero)
+        self.assertIn('"8888"', hero)
+        self.assertIn('"PM"', hero)
+        self.assertIn('"AM"', hero)
+        self.assertIn("h24 % 12 || 12", hero)
         self.assertIn(".home-w .cseg::before { content: attr(data-g)", css)
-        # Nothing animates the new displays.
+        self.assertIn(".home-w .cyr::before { content: attr(data-g)", css)
+        self.assertIn("animation: ccs 1s", css)
+        # The chip itself does not animate; only the .cc colon does (via .clock .cc).
         for m in re.finditer(r"([^{}]*\.(?:pv|cseg)\b[^{}]*)\{([^}]*)\}", css):
-            self.assertNotIn("animation", m.group(2))
+            self.assertNotIn("animation", m.group(2), m.group(1))
 
     def test_world_clock_segment_readouts(self):
         """World clock: DSEG7 on the time, the year, and the progress figures. The popup is not a segment face."""
@@ -210,7 +219,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn('.ck-world .ck-m[data-g]::before', css)
         self.assertRegex(css, r"\.ck-box \{[^}]*font-family: var\(--mono\)")
         # Clock segment rules are the time, the colon, the seconds, the year, and .ck-dg.
-        # Hero .cseg and stat-chip .pv stay on DSEG7 and are not part of this popup.
+        # Hero .cseg, hero year .cyr, and stat-chip .pv stay on DSEG7 and are not part of this popup.
         body = re.sub(r"/\*[\s\S]*?\*/", "", css)
         body = re.sub(r"@font-face\s*\{[^}]*\}", "", body)
         allowed = (".ck-hm", ".ck-s", ".ck-time .cc", ".ck-m", ".ck-dg")
@@ -218,7 +227,7 @@ class SiteTests(unittest.TestCase):
         for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body):
             if "DSEG" not in decl:
                 continue
-            if ".cseg" in sel or ".pv" in sel:
+            if ".cseg" in sel or ".pv" in sel or ".cyr" in sel:
                 continue
             self.assertIn(".ck-world", sel)
             for part in (p.strip() for p in sel.split(",")):
