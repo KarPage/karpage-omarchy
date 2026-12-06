@@ -1208,6 +1208,8 @@ svg.mb.pause .mb-amber { animation: none; }
 .mb-sub { stroke: var(--sub); shape-rendering: crispEdges; }
 .mb-ring { stroke: var(--ring); }
 .mb-rpad, svg.mb path.mb-rpad, .mb-v4, svg.mb path.mb-v4 { fill: var(--rpad); stroke: none; }
+/* Chip-to-card strip only: a step brighter than the side copper, still behind the type. */
+path.mb-mid { shape-rendering: crispEdges; stroke: rgba(72, 206, 150, 0.88); }
 .mb-lit { stroke-width: 1.2; opacity: 0; transition: opacity 140ms linear; }
 .mb-lit.on { opacity: 0.75; }
 .mb-lit.near { opacity: 1; }

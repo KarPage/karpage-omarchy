@@ -572,7 +572,7 @@
     return y;
   }
   function scene() {
-    var h1, top, tip, probe, b, bb, bottom = 0, i, lab;
+    var h1, top, tip, probe, bottom = 0, i, lab;
     bag();
     frame();
     h1 = document.querySelector("h1");
@@ -583,8 +583,6 @@
     RB = 0; bandRec = !!T;
     if (tip && probe) band(T ? T.y + T.h + 8 : box(tip).y + box(tip).h + 3, box(probe).y - 6, phone ? "CQVT" : "CQHRVT", phone ? 3 : 4, 0);
     bandRec = 0;
-    b = document.querySelector(".bus");
-    if (b) { bb = box(b); if (bb.h > 24) band(bb.y + 3, bb.y + bb.h - 3, phone ? "CHTV" : "QDHCRSVT", phone ? 3 : 4, 0); }
     if (!phone) { bus(busL, 22, H - 44, nBus, 1, 6); bus(busR, 22, H - 44, nBus, 1, 6); }
     cols(-1);
     cols(1);
@@ -741,6 +739,37 @@
     for (i = 0; i < lines.length; i++) { n = box(lines[i]); ob.push({ x: n.x, y: n.y - 3, w: n.w, h: 6 }); }
   }
 
+  /* Mid strip where the .bus bundle was, plus the first card row's gutters. Width-stable. Centre spine stays clear. */
+  function midZone() {
+    var e = document.querySelector(".bus"), b, d, i, j, x, y, m, a, c, k, n;
+    if (!e || (b = box(e)).h < 24) return;
+    m = W >> 1; y = ((b.y + b.h) | 0) - (phone ? 16 : 40); d = ""; k = 0;
+    blocks.push({ x: m - 12, y: b.y | 0, w: 24, h: b.h | 0 });
+    a = document.querySelectorAll(".pad");
+    for (i = 0; i < a.length; i++) {
+      c = box(a[i]); n = (c.y + c.h + 12) | 0;
+      for (x = (c.x + 22) | 0; x < c.x + c.w - 18; x += phone ? 56 : 44) {
+        if (hit(x - 8, y, 22, 14, blocks)) continue;
+        j = ((m + x) >> 5) & 1 ? 6 : -6;
+        d += "M" + (x + 1 - j) + " " + n + "V" + (y - 6) + "l" + j + " 6V" + y;
+        if (!phone && k === 1) { R("ic", x, y, 14, 10); silk("U4", x + 1, y + 8, 0); }
+        else if (!phone && k === 4) smd(x, y, "R12");
+        else if (!phone && k === 8) smd(x, y, "C31");
+        else if (!phone && k === 6) put("V", x, y, 18, 14);
+        else put("C", x, y, 12, 8);
+        k++;
+      }
+    }
+    for (i = 1; i < rects.length; i++) {
+      a = rects[i - 1]; c = rects[i];
+      if (Math.abs(a.y - c.y) > 8 || a.y - rects[0].y > 8) continue;
+      x = c.x - a.x - a.w;
+      if (x < 12 || x > 64) continue;
+      n = (a.y + a.h - 8) | 0; j = (a.y + 8) | 0;
+      d += "M" + ((a.x + a.w + 7) | 0) + " " + j + "V" + n + "M" + ((c.x - 8) | 0) + " " + j + "V" + n;
+    }
+    if (d) E("path", { d: d }, "mb-cu mb-mid");
+  }
   function under() {
     U = {};
     PG = { t: [], c: "" };
@@ -758,6 +787,7 @@
     voids();
     sprinkle();
     field();
+    midZone();
     var order = ["fld", "fldp", "sub", "fan", "leg", "chipd", "chip", "ring", "rpad", "v4"];
     for (i = 0; i < order.length; i++) {
       t = order[i];

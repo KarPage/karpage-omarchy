@@ -300,6 +300,25 @@ class SiteTests(unittest.TestCase):
         self.assertGreaterEqual(int(m.group(2)), 96)
         self.assertIn('.pad { grid-template-areas: "ref pv" "pk pk"; }', css)
 
+    def test_mid_zone_replaces_the_bus_band(self):
+        """The wide mid .bus bundle is not drawn. The strip stays, and a seeded fill occupies it."""
+        src = (ROOT / "site/board.src.js").read_text()
+        scene = src[src.index("function scene"):src.index("function seed")]
+        self.assertNotIn("QDHCRSVT", src)
+        self.assertNotIn('"CHTV"', src)
+        self.assertNotIn('querySelector(".bus")', scene)
+        self.assertIn("function midZone", src)
+        self.assertIn("midZone()", src)
+        self.assertIn("band(top + 3, box(h1).y - 8", src)
+        self.assertIn("band(T ? T.y + T.h + 8", src)
+        self.assertIn("band(bottom + 16, footY - 8", src)
+        self.assertIn("bus(busL, 22, H - 44, nBus, 1, 6)", src)
+        html = (ROOT / "site/index.html").read_text()
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertIn('<div class="bus" aria-hidden="true"></div>', html)
+        self.assertIn(".bus { position: relative; height: 104px; }", css)
+        self.assertIn(".bus { height: 60px; }", css)
+
     def test_home_motherboard_is_home_only(self):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('<script src="board.js" defer></script>', home)
@@ -319,9 +338,9 @@ class SiteTests(unittest.TestCase):
         self.assertIn("pointer-events: none", css)
         self.assertIn("body.home::before", css)
         # Shipped board.js is minified from board.src.js (terser -c -m).
-        # 27 KB / 12 KB: the CPU feeds (26 KB / 11 KB) and the connected power path canvas each needed a little room.
+        # 30 KB / 13 KB: CPU feeds and the connected power path. 14 KB gzip: mid-zone fill after the mid bus came out.
         self.assertLess(len(js.encode()), 30 * 1024)
-        self.assertLess(len(gzip.compress(js.encode())), 13 * 1024)
+        self.assertLess(len(gzip.compress(js.encode())), 14 * 1024)
         for page in (ROOT / "site").glob("*.html"):
             if page.name == "index.html":
                 continue
