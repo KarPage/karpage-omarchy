@@ -163,15 +163,25 @@ class SiteTests(unittest.TestCase):
         # Four stat chips, each with a lit digit and ghost (unlit) segments behind it.
         self.assertEqual(len(re.findall(r'<span class="pv" data-g="88"', html)), 4)
         self.assertIn(".pad .pv::before { content: attr(data-g)", css)
-        # Clock: HH:MM in a display window with a static colon (the blinking .cc colon is gone from the hero clock).
-        self.assertIn('sg.className = "cseg"', js)
-        self.assertIn('"88:88"', js)
+        # Clock: one-line date (weekday / day month / year) and 12-hour DSEG7
+        # time with a 1 Hz blinking .cc colon (steady under prefers-reduced-motion).
         hero = js[js.index("Hero clock"):js.index("Hero subtitle")]
-        self.assertNotIn('"cc"', hero)
+        self.assertIn('el("cseg")', hero)
+        self.assertIn('"88:88"', hero)
+        self.assertIn('el("cc", ":")', hero)
+        self.assertIn('"saturday"', hero)
+        self.assertIn('el("cyr"', hero)
+        self.assertIn('el("cdt")', hero)
+        self.assertIn('"PM"', hero)
+        self.assertIn('"AM"', hero)
+        self.assertIn("h24 % 12 || 12", hero)
         self.assertIn(".home-w .cseg::before { content: attr(data-g)", css)
-        # Nothing animates the new displays.
+        self.assertIn(".home-w .cwd {", css)
+        self.assertIn("animation: ccs 1s", css)
+        self.assertIn("CLK", html)
+        # The chip itself does not animate; only the .cc colon does (via .clock .cc).
         for m in re.finditer(r"([^{}]*\.(?:pv|cseg)\b[^{}]*)\{([^}]*)\}", css):
-            self.assertNotIn("animation", m.group(2))
+            self.assertNotIn("animation", m.group(2), m.group(1))
 
     def test_world_clock_segment_readouts(self):
         """World clock: DSEG7 on the time, the year, and the progress figures. The popup is not a segment face."""
