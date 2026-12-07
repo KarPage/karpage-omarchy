@@ -3,7 +3,9 @@
 (function () {
   "use strict";
   var body = document.body;
-  if (!body || !body.classList.contains("home")) return;
+  if (!body || !(body.classList.contains("home") || body.classList.contains("app"))) return;
+  var isApp = body.classList.contains("app");
+  var APPQ = ".bar,.keys,.cta,.acts,.feat,.code,.others,.fine,main h2";
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
   var coarse = matchMedia("(hover: none), (pointer: coarse)");
   var phoneM = matchMedia("(max-width: 760px)");
@@ -68,7 +70,7 @@
     addEventListener("load", queue);
     document.addEventListener("visibilitychange", rest);
     new IntersectionObserver(function (L) { onView = L[0].isIntersecting; rest(); }).observe(svg);
-    if (window.ResizeObserver && grid) new ResizeObserver(queue).observe(grid);
+    if (window.ResizeObserver) new ResizeObserver(queue).observe(grid || body);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
     layout();
   }
@@ -180,8 +182,7 @@
 
   function layout() {
     var grid = document.getElementById("grid");
-    if (!grid) return;
-    tiles = [].slice.call(grid.children);
+    tiles = grid ? [].slice.call(grid.children) : [];
     rects = [];
     var key = "", i, r;
     for (i = 0; i < tiles.length; i++) rects.push(box(tiles[i]));
@@ -234,13 +235,17 @@
       p = sel[i] === ".foot" || sel[i] === ".pads" || sel[i] === "h1" ? 10 : 6;
       out.push({ x: b.x - p, y: b.y - p, w: b.w + p * 2, h: b.h + p * 2 });
     }
+    if (isApp) {
+      n = document.querySelectorAll(APPQ);
+      for (i = 0; i < n.length; i++) { b = box(n[i]); out.push({ x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 }); }
+    }
     for (i = 0; i < rs.length; i++) out.push({ x: rs[i].x - 6, y: rs[i].y - 6, w: rs[i].w + 12, h: rs[i].h + 12 });
     return out;
   }
 
   function bag() {
     B = {}; Q = []; Lanes = []; gN = nU = nQ = tp = 0; amb = 0; ref.n = {};
-    var n = phone ? 2 : 4, w = document.querySelector(".home-w"), b = w ? box(w) : { x: 0, w: W }, pad = phone ? 16 : 32, i;
+    var n = phone ? 2 : 4, w = document.querySelector(".home-w,.wrap"), b = w ? box(w) : { x: 0, w: W }, pad = phone ? 16 : 32, i;
     xL = 8 + (n - 1) * 4; xR = W - xL;
     nBus = phone ? 4 : 6; busL = phone ? 14 : 28; busR = W - busL - (nBus - 1) * 3;
     cL = b.x + pad; cR = b.x + b.w - pad;
@@ -599,7 +604,7 @@
 
   /* ---------- v2: the whole page is the board. Seeded per width, so a resize redraws the same board.
      Title = chip U1, filter pads = connectors, cards = chips with fanouts, the rest = trace field + parts. ---------- */
-  var T, TZ, ug, k0, ob, U, rnd, fanRecs, FD, near = null;
+  var T, T2, TZ, ug, k0, ob, U, rnd, fanRecs, FD, near = null;
   function seed(s) {
     return function () {
       s = (s + 0x6d2b79f5) | 0;
@@ -632,8 +637,11 @@
     k0 = blocks.length;
     fanRecs = [];
     var h1 = document.querySelector("h1"), act = document.querySelector(".kact"), i, r, b, s;
-    T = null; TZ = [];
-    if (h1) {
+    T = T2 = 0; TZ = [];
+    if (isApp) {
+      if ((s = document.querySelector(".ic1")) && (T = box(s)).w) blocks.push(grow(T, 4));
+      if ((s = document.querySelector(".ic2")) && (T2 = box(s)).w) blocks.push(grow(T2, 4));
+    } else if (h1) {
       b = box(h1);
       var x1 = b.x + b.w, y1 = b.y + b.h, parts = [act, document.querySelector(".hs-t") || document.querySelector(".pitchrow"), document.querySelector(".ktip")];
       for (i = 0; i < parts.length; i++) {
@@ -649,6 +657,7 @@
       T.h = y1 + 8 - T.y;
       blocks.push(grow(T, 4));
     }
+
     var sides = [];
     FD = [0, 0];
     if (T) {
@@ -737,6 +746,10 @@
     var pads = document.querySelectorAll(".pad");
     for (i = 0; i < pads.length; i++) ob.push(grow(box(pads[i]), 8));
     tbs(".foot p, .foot cite, .foot-legal span, .foot-legal a", 6, ob);
+    if (isApp) {
+      tbs(APPQ, 6, ob);
+      tbs(".frame,.gallery > figure", 8, ob);
+    }
     var lines = document.querySelectorAll(".foot-top, .foot-legal");
     for (i = 0; i < lines.length; i++) { n = box(lines[i]); ob.push({ x: n.x, y: n.y - 3, w: n.w, h: 6 }); }
   }
@@ -834,7 +847,7 @@
     legs(t, phone ? 12 : 10, 4);
     circ("ring", x + 8, y + h - 9, 2);
     silk("U1", x + 14, y + h - 7, 0);
-    if (!phone) silk("KP-APPS \u00b7 CPU", x + w - 98, y + h - 7, 0);
+    if (!phone) silk("KP-APPS · CPU", x + w - 98, y + h - 7, 0);
     grad(defs, "t", t);
   }
   function pads() {
