@@ -5,7 +5,7 @@
   var body = document.body;
   if (!body || !(body.classList.contains("home") || body.classList.contains("app"))) return;
   var isApp = body.classList.contains("app");
-  var APPQ = ".bar,.tag,.title-row,.tagline,.lede,.keys,.cta,.acts,.feat,.code,.others,.fine,main h2";
+  var APPQ = ".bar,.keys,.cta,.acts,.feat,.code,.others,.fine,main h2";
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
   var coarse = matchMedia("(hover: none), (pointer: coarse)");
   var phoneM = matchMedia("(max-width: 760px)");
@@ -604,7 +604,7 @@
 
   /* ---------- v2: the whole page is the board. Seeded per width, so a resize redraws the same board.
      Title = chip U1, filter pads = connectors, cards = chips with fanouts, the rest = trace field + parts. ---------- */
-  var T, TZ, ug, k0, ob, U, rnd, fanRecs, FD, near = null;
+  var T, T2, TZ, ug, k0, ob, U, rnd, fanRecs, FD, near = null;
   function seed(s) {
     return function () {
       s = (s + 0x6d2b79f5) | 0;
@@ -636,9 +636,12 @@
     rnd = seed(W * 7919 + 17);
     k0 = blocks.length;
     fanRecs = [];
-    var h1 = isApp ? null : document.querySelector("h1"), act = document.querySelector(".kact"), i, r, b, s;
-    T = null; TZ = [];
-    if (h1) {
+    var h1 = document.querySelector("h1"), act = document.querySelector(".kact"), i, r, b, s;
+    T = T2 = 0; TZ = [];
+    if (isApp) {
+      if ((s = document.querySelector(".ic1")) && (T = box(s)).w) blocks.push(grow(T, 4));
+      if ((s = document.querySelector(".ic2")) && (T2 = box(s)).w) blocks.push(grow(T2, 4));
+    } else if (h1) {
       b = box(h1);
       var x1 = b.x + b.w, y1 = b.y + b.h, parts = [act, document.querySelector(".hs-t") || document.querySelector(".pitchrow"), document.querySelector(".ktip")];
       for (i = 0; i < parts.length; i++) {
@@ -654,6 +657,7 @@
       T.h = y1 + 8 - T.y;
       blocks.push(grow(T, 4));
     }
+
     var sides = [];
     FD = [0, 0];
     if (T) {
@@ -843,7 +847,7 @@
     legs(t, phone ? 12 : 10, 4);
     circ("ring", x + 8, y + h - 9, 2);
     silk("U1", x + 14, y + h - 7, 0);
-    if (!phone) silk("KP-APPS \u00b7 CPU", x + w - 98, y + h - 7, 0);
+    if (!phone) silk("KP-APPS · CPU", x + w - 98, y + h - 7, 0);
     grad(defs, "t", t);
   }
   function pads() {
