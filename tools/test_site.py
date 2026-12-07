@@ -350,7 +350,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn("animation-play-state: paused", css)
 
 
-    def test_home_motherboard_is_home_only(self):
+    def test_motherboard_script_is_shared_and_light(self):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('<script src="board.js" defer></script>', home)
         self.assertNotIn("board.src.js", home)
@@ -368,17 +368,18 @@ class SiteTests(unittest.TestCase):
             self.assertFalse(re.search(r"\beval\b", body))
         self.assertIn("pointer-events: none", css)
         self.assertIn("body.home::before", css)
+        self.assertIn("body.app::before", css)
         # Shipped board.js is minified from board.src.js (terser -c -m).
-        # 32 KB raw / 14 KB gzip: SB2 live hub on top of the mid-zone fill. Do not raise gzip.
+        # 32 KB raw / 14 KB gzip. Do not raise gzip.
         self.assertLess(len(js.encode()), 32 * 1024)
         self.assertLess(len(gzip.compress(js.encode())), 14 * 1024)
         for page in (ROOT / "site").glob("*.html"):
-            if page.name == "index.html":
-                continue
-            self.assertNotIn("board.js", page.read_text())
-        # Subpages keep the faint tiled board; home replaces it.
+            self.assertIn('<script src="board.js" defer></script>', page.read_text())
+            self.assertNotIn("board.src.js", page.read_text())
+        # Home and inner app pages replace the faint tiled board with svg.mb.
         self.assertIn("url(img/pcb.svg)", css)
         self.assertIn("svg.mb", css)
+        self.assertIn("classList.contains(\"app\")", src)
 
     def test_home_escape_idles_without_focusing_a_chip(self):
         """Home Escape clears the board and returns to the top. It does not focus J1. An open overlay is left alone."""

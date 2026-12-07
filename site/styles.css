@@ -1121,6 +1121,10 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
    The SVG is drawn by board.js and scrolls with the page, under the cards and under svg.tr. ---------- */
 body.home { position: relative; }
 body.home::before { display: none; }
+/* Inner app pages use the same board, without the home title chip or live buses. */
+body.app { position: relative; }
+body.app::before { display: none; }
+body.app .wrap, body.app .foot { position: relative; z-index: 1; }
 svg.mb {
   --mx: -400px;
   --my: -400px;
