@@ -167,6 +167,8 @@
     var NS = "http://www.w3.org/2000/svg", SPEED = 1.5, sel = "", wires = [], live = [], heard = false;
     var F = boxes.map(function (b) { return b.getAttribute("data-filter"); });
     var rm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (rm.addEventListener) rm.addEventListener("change", function () { fit(); });
+    else if (rm.addListener) rm.addListener(function () { fit(); });
     var phone = function () { return window.innerWidth <= 760; };
     var tagged = function (li, f) { return (" " + li.getAttribute("data-tags") + " ").indexOf(" " + f + " ") >= 0; };
     var nameOf = function (li) { var h = li.querySelector("h2"); return h ? h.textContent : ""; };
@@ -244,6 +246,7 @@
       Object.keys(vias).forEach(function (k) { var v = vias[k], r = el("rect", { x: v[0] - 3, y: v[1] - 3, width: 6, height: 6, "class": "via", "data-f": v[2] }); r.style.animationDelay = (v[3] * 0.24) + "s"; svg.appendChild(r); v[4] = r; });
       wires.forEach(function (w) { w.vias = w.vk.map(function (k) { return vias[k][4]; }); w.pin.style.animationDelay = "0.72s"; });
       paint(false);
+      fit();
     }
     function overlay(w, cls) { var p = el("path", { d: w.d, "class": cls }); svg.appendChild(p); return p; }
     function clearLive() {
@@ -278,17 +281,39 @@
       });
       focusPaint();
     }
-    /* The status line shows only while a bus is lit. */
-    function say(text, dim) {
-      pt.textContent = text ? text + " " : "";
-      if (dim) { var sp = document.createElement("span"); sp.textContent = dim; pt.appendChild(sp); }
-      probe.classList.toggle("on", !!sel);
+    /* The status line shows only while a bus is lit. One line in the rail gap; long name lists scroll. */
+    function say(pre, names) {
+      pt.textContent = "";
+      probe.classList.remove("scroll", "trim");
+      if (!sel) { probe.classList.remove("on"); probe.removeAttribute("aria-label"); return; }
+      var preEl = document.createElement("span"), lane = document.createElement("span");
+      var run = document.createElement("span"), a = document.createElement("span");
+      preEl.className = "probe-pre"; preEl.textContent = pre;
+      lane.className = "probe-lane"; run.className = "probe-run"; a.className = "probe-names";
+      a.textContent = names; run.appendChild(a); lane.appendChild(run);
+      pt.appendChild(preEl); pt.appendChild(lane);
+      probe.classList.add("on");
+      probe.setAttribute("aria-label", pre.trim() + " " + names);
+      fit();
+    }
+    function fit() {
+      var lane = pt.querySelector(".probe-lane"), run = pt.querySelector(".probe-run"), one = pt.querySelector(".probe-names");
+      if (!lane || !one) { probe.classList.remove("scroll", "trim"); return; }
+      while (run.childNodes.length > 1) run.removeChild(run.lastChild);
+      probe.classList.remove("scroll", "trim");
+      if (one.scrollWidth <= lane.clientWidth + 1) return;
+      if (rm.matches) { probe.classList.add("trim"); return; }
+      var copy = one.cloneNode(true);
+      copy.setAttribute("aria-hidden", "true");
+      run.appendChild(copy);
+      probe.classList.add("scroll");
+      run.style.setProperty("--probe-dur", Math.max(12, Math.round(one.offsetWidth / 32)) + "s");
     }
     function status() {
       if (!sel) { say(""); return; }
       var on = tiles.filter(function (li) { return tagged(li, sel); }).map(nameOf);
-      say("> bus " + (F.indexOf(sel) + 1) + " · " + boxes[F.indexOf(sel)].getAttribute("data-name"),
-        "→ " + on.length + (on.length === 1 ? " app powered: " : " apps powered: ") + on.join(", "));
+      say("> bus " + (F.indexOf(sel) + 1) + " · " + boxes[F.indexOf(sel)].getAttribute("data-name") + " → ",
+        on.length + (on.length === 1 ? " app powered: " : " apps powered: ") + on.join(", "));
     }
     var pick = function (key) {
       sel = key;

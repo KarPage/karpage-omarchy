@@ -1309,15 +1309,24 @@ svg.mb.pause .mb-sb2 * { animation-play-state: paused; }
 .qk .qw kbd { visibility: hidden; }
 @media (hover: none), (pointer: coarse) { .mast .keys.qk { display: none; } html.kb .mast .keys.qk { display: inline-flex; } }
 
-/* The status line: only while a bus is lit. Silk on the board, in the gap between the mid rail and the J1-J4 pin row.
-   The slot keeps the original flow height so the tiles and their pin/silk overlay do not shift; long lists grow up into the rail, with a dark halo instead of a plate. */
+/* The status line: only while a bus is lit. Silk on the board, one line in the gap between the mid rail and the J1-J4 pin row.
+   The slot keeps the original flow height so the tiles and their pin/silk overlay do not shift. Long app-name lists scroll in a clipped lane; the prefix stays put. */
 .probe { position: relative; display: block; box-sizing: border-box; height: 26px; min-height: 26px; margin: 72px 0 14px; color: var(--jade-hi); font: 13px/20px var(--mono); visibility: hidden; }
 .probe.on { visibility: visible; }
 .probe-plate { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: fit-content; max-width: 100%; }
 .probe.on .probe-plate { position: absolute; left: 0; bottom: 14px; }
-.probe-t, .probe .reset { -webkit-text-stroke: 2.5px #000d04; paint-order: stroke fill; text-shadow: 0 0 6px #000d04, 0 0 12px #000d04, 0 0 8px rgba(63, 224, 164, 0.35); }
-.probe-t { flex: 1; min-width: 0; white-space: normal; overflow: visible; }
-.probe-t span { color: #b8ebd0; }
+.probe-t, .probe .reset, .probe-pre, .probe-names { -webkit-text-stroke: 2.5px #000d04; paint-order: stroke fill; text-shadow: 0 0 6px #000d04, 0 0 12px #000d04, 0 0 8px rgba(63, 224, 164, 0.35); }
+.probe-t { display: flex; align-items: center; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.probe-pre { flex: none; }
+.probe-lane { flex: 1; min-width: 0; overflow: hidden; }
+.probe-run { display: inline-flex; }
+.probe-names { flex: none; color: #b8ebd0; }
+.probe.scroll .probe-lane { -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+.probe.scroll .probe-names { padding-right: 2.5em; }
+.probe.scroll .probe-run { animation: probe-marq var(--probe-dur, 24s) linear infinite; }
+@keyframes probe-marq { to { transform: translateX(-50%); } }
+@media (hover: hover) { .probe.scroll .probe-lane:hover .probe-run { animation-play-state: paused; } }
+.probe.trim .probe-lane, .probe.trim .probe-run, .probe.trim .probe-names { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
 .probe .reset { flex: none; height: 24px; padding: 0 9px; border: 1px solid var(--line-dim); background: none; color: var(--muted); font: 11px/1 var(--mono); letter-spacing: 0.14em; cursor: pointer; transition: transform 0.08s, background-color 0.08s, color 0.08s; }
 .probe .reset:hover, .probe .reset:focus-visible { color: var(--jade-hi); border-color: var(--line); outline: none; }
 .probe .reset:active, .probe .reset.hit { transform: translateY(2px); background: var(--jade); color: var(--ink); }
@@ -1397,7 +1406,7 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
   .home-w .cseg::before { right: 13px; top: 3px; }
   .home-w .cseg .cap { top: 3px; right: 2px; font-size: 6px; }
   .probe { margin: 44px 0 10px; height: 54px; min-height: 54px; font-size: 12px; line-height: 18px; }
-  .probe-plate { align-items: flex-start; }
+  .probe-plate { align-items: center; }
   .probe.on .probe-plate { bottom: 14px; }
   .pads { gap: 8px; }
   .pad { grid-template-columns: 1fr; grid-template-areas: "ref" "pv" "pk"; justify-items: start; align-content: center; height: 92px; padding: 8px 8px 7px; gap: 4px; letter-spacing: 0.1em; }
@@ -1425,6 +1434,7 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
   .home-w .ktip { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .probe.scroll .probe-run { animation: none; }
   .pad, .probe .reset, .home-w .tile, .home-w .tile-shot, .home-w .tile-bar, .home-w .tile-body { transition: none; }
   #grid > li.flash .tile { animation: none; }
   .pad:active, .pad.hit, .probe .reset:active { transform: none; }
