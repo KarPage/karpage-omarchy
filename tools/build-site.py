@@ -25,6 +25,8 @@ MARKS = {
     "rain": '<svg viewBox="0 0 32 32" fill="currentColor"><path opacity=".55" d="M3 2h6v12H3zM13 10h6v14h-6zM23 6h6v12h-6z"/><path d="M3 14h6v6H3zM13 24h6v6h-6zM23 18h6v6h-6z"/></svg>',
     "launch": '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><rect x="5" y="7" width="22" height="18"/><path d="M5 12.2h22M12 20.2h8M17.2 17.4 20.2 20.2 17.2 23"/></svg>',
     # Top-view rotor: an original drawing for this site.
+    # Deck: four square panels on a board (an original drawing for this site).
+    "deck": '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><rect x="4.5" y="5.5" width="23" height="21"/><path d="M4.5 12.5h23M14.5 12.5v14M14.5 19.5h13"/></svg>',
     "rotor": '<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M14.4 2h3.2V10h-3.2zM14.4 22h3.2V30h-3.2zM2 14.4H10v3.2H2zM22 14.4h8v3.2h-8zM10 10h12v12H10zm3 3h6v6h-6z"/></svg>',
 }
 
@@ -45,7 +47,7 @@ e = lambda s: escape(str(s), quote=True)
 # Glyph bounds (measured from the rendered SVGs) so a boxed mark can fill its square edge to edge.
 TIGHT = {"kp": "0 0 2500 4172", "raptor": "1.25 1.25 29.5 29.5", "car": "4.5 10.85 25 10.65",
          "rain": "3 2 26 28", "launch": "4.2 6.2 23.6 19.6", "year": "3.5 5 25.3 20.85",
-         "rotor": "2 2 28 28"}
+         "rotor": "2 2 28 28", "deck": "4 5 24 22"}
 
 
 def mark(app, cls="mark"):
@@ -367,6 +369,7 @@ TW = {
     "omaraptor": "/omaraptor \u2014 youtube player for omarchy",
     "oma-year": "/oma-year \u2014 your year on one screen",
     "launcher": "/launcher \u2014 kar page as a desktop app",
+    "omakardeck": "/omakardeck \u2014 your home dashboard",
 }
 
 
@@ -618,6 +621,18 @@ def page(app, apps):
 """ % ("".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP
 
 
+def seat_board(html):
+    """Inner pages: seat the hero title as chip U1 and the subtitle and description as chip U2 (the home
+    motherboard, board.js), and load board.js. This is the markup the hand-edited pages carry since #69."""
+    html = re.sub(
+        r'(<section class="hero(?: hero-live)?">\n)((?:<p class="tag">.*?</p>\n)?<div class="title-row">.*?</div>)\n'
+        r'(<p class="(?:tagline|live-sub)">.*?</p>)\n(<p class="(?:lede|live-desc)">.*?</p>)\n',
+        lambda m: '%s<div class="ic-stack"><div class="ic1">%s</div><div class="ic-tie" aria-hidden="true"></div>'
+                  '<div class="ic2">%s%s</div></div>\n' % (m.group(1), m.group(2).replace('\n', ''), m.group(3), m.group(4)),
+        html.replace('">\n<p class="tag">', '">\n<p class="tag">'), count=1, flags=re.S)
+    return html.replace('<script src="site.js"></script>', '<script src="board.js" defer></script>\n<script src="site.js"></script>', 1)
+
+
 def main():
     apps = json.loads((ROOT / "apps.json").read_text())["apps"]
     # Images are not draggable out of the page (save deterrence only; screenshots can't be blocked).
@@ -629,7 +644,7 @@ def main():
     else:
         home.write_text(nodrag(index(apps)))
     for a in apps:
-        (ROOT / (a["slug"] + ".html")).write_text(nodrag(page(a, apps)))
+        (ROOT / (a["slug"] + ".html")).write_text(nodrag(seat_board(page(a, apps))))
     # Live motherboard is home-only. Edit site/board.src.js, then tools/minify-board.sh
     # to refresh the shipped site/board.js. Generated pages stay on site.js.
     src, js = ROOT / "board.src.js", ROOT / "board.js"
@@ -641,9 +656,6 @@ def main():
         raise SystemExit("index.html must load board.js")
     if "board.src.js" in home.read_text():
         raise SystemExit("index.html must load the minified board.js, not board.src.js")
-    for html in ROOT.glob("*.html"):
-        if html.name != "index.html" and "board.js" in html.read_text():
-            raise SystemExit("board.js must stay off " + html.name)
     urls = [BASE + "/"] + [BASE + "/" + a["slug"] for a in apps]
     (ROOT / "site.webmanifest").write_text(json.dumps(MANIFEST, indent=2) + "\n")
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s\n</urlset>\n'

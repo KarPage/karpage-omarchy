@@ -39,6 +39,10 @@ Each app is one object in `apps`. Only add an app you have a real source for. Sc
 | `board`, `peers` | `board: "index"` keeps an app on the home board and its own page, and out of other pages' MORE APPS lists. A page names it in `peers` to link it there. |
 | `chips`, `related`, `soon`, `frame`, `fine` | Supported sites, a related app, coming-soon text, `phone` frame, small print. |
 
+## OmaKarDeck at /deck
+
+`/deck` is a separate static app (`site/deck/`, vanilla JS, MIT), not a generated page; `/omakardeck` is its normal app page. `site/api/rss.mjs` is the one serverless function, a headline proxy that only accepts feed IDs from its own allowlist. `vercel.json` gives `/deck` its own CSP and headers (YouTube needs a referrer, Kraken needs `connect-src`), so the site-wide rule excludes it with `/((?!deck(?:/|$)).*)`; `/api/bridge` is rewritten to a static `{"enabled":false}` because the optional local-player bridge only exists in the desktop package.
+
 ## Rules
 
 Square corners only. Demo data only in screenshots. No maps, flags, news or politics. Keep the CSP in `vercel.json` and the page meta strict: no inline scripts or styles.

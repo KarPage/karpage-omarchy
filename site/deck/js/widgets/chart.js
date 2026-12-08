@@ -1,0 +1,101 @@
+import { h, bus, setChip, fmtPrice, fmtCompact, pathPoints, clamp } from '../util.js';
+import { tickers, ohlc } from '../kraken.js';
+
+const RANGES = { '1H': [1, 60], '24H': [15, 96], '7D': [60, 168], '30D': [240, 180], '1Y': [1440, 365] };
+export const meta = { title: 'Chart', serial: 'CHT-0001', chip: true };
+const W = 500, H = 200, TOP = 14, BOT = 44;
+
+export function mount(body, { cfg, panel, save }) {
+  const ttl = panel.querySelector('.ttl'), st = panel.querySelector('.chip-st');
+  const btns = Object.keys(RANGES).map(r => h('button', { class: 'kc sm', 'aria-pressed': String(cfg.chartRange === r), onclick: () => { cfg.chartRange = r; save(); btns.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === r))); load(); } }, r));
+  panel.querySelector('.ph .sp').after(h('span', { class: 'range' }, btns));
+  const grid = h('svg:g', { class: 'cg' }), area = h('svg:polygon', { class: 'carea' }), vol = h('svg:g', { class: 'cvol' }), line = h('svg:polyline', { class: 'cline' });
+  const cx1 = h('svg:line', { class: 'cross' }), cx2 = h('svg:line', { class: 'cross' });
+  const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, grid, area, vol, line, cx1, cx2);
+  const ylab = h('div', { class: 'ylab' }), xlab = h('div', { class: 'xlab' });
+  const mhi = h('div', { class: 'mark' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot' }), tip = h('div', { class: 'ctip' });
+  const msg = h('div', { class: 'cmsg' }, 'Loading…');
+  const wrap = h('div', { class: 'chart-wrap' }, svg, ylab, xlab, mhi, mlo, dot, tip, msg);
+  const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
+  const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
+  body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));
+  let rows = [], sym, lo, hi, vmax, seq = 0, hover = -1;
+  const sx = i => i * W / Math.max(1, rows.length - 1);
+  const sy = v => TOP + (hi - v) / (hi - lo || 1) * (H - TOP - BOT);
+  function pct(el, x, y) { el.style.left = (x / W * 100) + '%'; el.style.top = (y / H * 100) + '%'; }
+  function draw() {
+    if (!rows.length) return;
+    const closes = rows.map(r => r.c);
+    lo = Math.min(...rows.map(r => r.l)); hi = Math.max(...rows.map(r => r.h)); vmax = Math.max(...rows.map(r => r.v)) || 1;
+    const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+    const pts = closes.map((c, i) => `${sx(i).toFixed(1)},${sy(c).toFixed(1)}`).join(' ');
+    line.setAttribute('points', pts); area.setAttribute('points', `0,${H} ${pts} ${W},${H}`);
+    const bw = Math.max(0.8, W / rows.length * 0.6);
+    vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
+    // grid + labels: 4 nice price levels
+    const step = nice((hi - lo) / 4); const lines = [], labs = [];
+    for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
+      lines.push(h('svg:line', { x1: 0, x2: W, y1: sy(v).toFixed(1), y2: sy(v).toFixed(1) }));
+      const s = h('span', null, fmtAxis(v)); s.style.top = (sy(v) / H * 100) + '%'; labs.push(s);
+    }
+    const xl = [];
+    for (let k = 0; k < 6; k++) {
+      const i = Math.round(k * (rows.length - 1) / 5); const x = sx(i);
+      lines.push(h('svg:line', { y1: 0, y2: H, x1: x.toFixed(1), x2: x.toFixed(1) }));
+      const s = h('span', null, fmtT(rows[i].t, ['1H', '24H'].includes(cfg.chartRange) ? 'hm' : 'day')); s.style.left = clamp(x / W * 100, 3, 97) + '%'; xl.push(s);
+    }
+    grid.replaceChildren(...lines); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
+    const ih = closes.indexOf(Math.max(...closes)), il = closes.indexOf(Math.min(...closes));
+    mhi.textContent = 'H ' + fmtPrice(rows[ih].h); pct(mhi, sx(ih), sy(rows[ih].h));
+    mlo.textContent = 'L ' + fmtPrice(rows[il].l); pct(mlo, sx(il), sy(rows[il].l));
+    cursor(hover >= 0 ? hover : rows.length - 1);
+    const k = tickers.get(pairOf());
+    S[0][1].textContent = fmtPrice(k?.last ?? closes.at(-1));
+    S[1][1].textContent = fmtPrice(rows[0].o);
+    S[2][1].textContent = fmtPrice(Math.max(...rows.map(r => r.h)));
+    S[3][1].textContent = fmtPrice(Math.min(...rows.map(r => r.l)));
+    S[4][1].textContent = fmtCompact(rows.reduce((a, r) => a + r.v, 0)) + ' ' + (sym || '');
+  }
+  function cursor(i) {
+    const r = rows[i]; if (!r) return;
+    const x = sx(i), y = sy(r.c);
+    for (const [l, a] of [[cx1, ['x1', x, 'x2', x, 'y1', 0, 'y2', H]], [cx2, ['x1', 0, 'x2', W, 'y1', y, 'y2', y]]]) for (let j = 0; j < a.length; j += 2) l.setAttribute(a[j], a[j + 1]);
+    pct(dot, x, y); pct(tip, x, y);
+    tip.classList.toggle('flip', x > W * 0.7);
+    tip.replaceChildren(h('b', null, fmtPrice(r.c)), h('em', null, fmtT(r.t, 'tip')));
+  }
+  wrap.addEventListener('pointermove', e => { if (!rows.length) return; const b = wrap.getBoundingClientRect(); hover = clamp(Math.round((e.clientX - b.left) / b.width * (rows.length - 1)), 0, rows.length - 1); cursor(hover); });
+  wrap.addEventListener('pointerleave', () => { hover = -1; cursor(rows.length - 1); });
+  function pairOf() { return (cfg.symbols.find(s => s.sym === cfg.selected) || cfg.symbols[0])?.pair; }
+  async function load() {
+    const pair = pairOf(); const my = ++seq;
+    if (!pair) { msg.textContent = 'No symbols · press E'; return; }
+    sym = pair.split('/')[0].replace(/x$/, ''); ttl.textContent = 'Chart · ' + pair.replace('x/', ' x / ').replace('/', ' / ');
+    const [iv, n] = RANGES[cfg.chartRange];
+    setChip(st, 'connecting', 'OHLC');
+    try {
+      const r = await ohlc(pair, iv); if (my !== seq) return;
+      rows = r.slice(-n); msg.textContent = rows.length ? '' : 'No data for this range';
+      setChip(st, 'live', 'Kraken OHLC · ' + cfg.chartRange); draw();
+    } catch (e) {
+      if (my !== seq) return;
+      setChip(st, navigator.onLine ? 'error' : 'offline', 'OHLC · ' + (navigator.onLine ? 'unavailable' : 'offline'));
+      if (!rows.length) msg.textContent = 'Chart data unavailable · retrying';
+      setTimeout(() => my === seq && load(), 30000);
+    }
+  }
+  const offSel = bus.on('select', load);
+  let tickDirty = false;
+  const offTick = bus.on('tick', ({ pair, t }) => { if (pair === pairOf() && rows.length) { const r = rows.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; } });
+  const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } }, 1000);
+  const re = setInterval(() => !document.hidden && load(), 5 * 60000);
+  load();
+  return { unmount() { offSel(); offTick(); clearInterval(iv); clearInterval(re); } };
+}
+function nice(x) { const p = 10 ** Math.floor(Math.log10(x || 1)); const f = x / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function fmtAxis(v) { return v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(3); }
+function fmtT(t, mode) {
+  const d = new Date(t); const p = n => String(n).padStart(2, '0');
+  const hm = `${p(d.getHours())}:${p(d.getMinutes())}`, md = `${p(d.getMonth() + 1)}/${p(d.getDate())}`;
+  return mode === 'tip' ? `${md} ${hm}` : mode === 'day' ? md : hm;
+}
