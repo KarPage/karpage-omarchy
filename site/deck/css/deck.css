@@ -417,10 +417,10 @@ html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expa
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .gctl .trans{order:0;flex:none}
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .gctl .np{order:1;flex:1}
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .gctl .np .t{font-size:.95rem}
-html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded) .body .optin,
-html:is([data-layout=center],[data-layout=mobile]) .w-frame.collapsible[data-idle="1"]:not(.expanded) .body .optin{display:none}
-html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded) .body,
-html:is([data-layout=center],[data-layout=mobile]) .w-frame.collapsible[data-idle="1"]:not(.expanded) .body{min-height:0;padding:0}
+html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible:not(.expanded) .body .optin,
+html:is([data-layout=center],[data-layout=mobile]) .w-frame.collapsible:not(.expanded) .body .optin{display:none}
+html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible:not(.expanded) .body,
+html:is([data-layout=center],[data-layout=mobile]) .w-frame.collapsible:not(.expanded) .body{min-height:0;padding:0}
 html:is([data-layout=center],[data-layout=mobile]) .p:not(.collapsible) .pexp{display:none}
 html[data-layout=center] .w-markets .body{grid-template-columns:repeat(var(--mcols,4),minmax(0,1fr))}
 html[data-layout=center] .w-markets .tile .sym{font-size:1.25rem}
@@ -453,9 +453,9 @@ html[data-layout=center] .w-news .nitem{font-size:1rem}
 /* slim strips: golf + X / Kar Page tab strip */
 html:is([data-layout=center],[data-layout=mobile]) .p.collapsible .pexp{display:inline-flex}
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded){min-height:3.6rem}
-html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded),html[data-layout=center] .w-frame.collapsible[data-idle="1"]:not(.expanded){flex-direction:row}
-html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded) .body,html[data-layout=center] .w-frame.collapsible[data-idle="1"]:not(.expanded) .body{display:none}
-html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded) .ph,html[data-layout=center] .w-frame.collapsible[data-idle="1"]:not(.expanded) .ph{flex:1;border-bottom:0}
+html:is([data-layout=center],[data-layout=mobile]) :is(.w-x,.w-frame).collapsible:not(.expanded){flex-direction:row}
+html:is([data-layout=center],[data-layout=mobile]) :is(.w-x,.w-frame).collapsible:not(.expanded) .body{display:none}
+html:is([data-layout=center],[data-layout=mobile]) :is(.w-x,.w-frame).collapsible:not(.expanded) .ph{flex:1;border-bottom:0}
 
 /* centre: clock full width, date line on the left, big digits, local label block on the right */
 html[data-layout=center] .w-clock .clk-card{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:1fr;align-items:center;column-gap:1.6rem}
@@ -507,8 +507,8 @@ html[data-layout=center] .w-markets .tile .t-top .tidx{display:none}
 .ctr-only{display:none}
 html[data-layout=center] .ctr-only{display:inline-flex}
 /* centre: when Golf / X / Kar Page are expanded they take real height from the chart + markets bands */
-html[data-layout=center] .grid:has(> .w-golf.expanded){grid-template-rows:minmax(8.8rem,2.6fr) minmax(11.4rem,3.2fr) minmax(0,2.8fr) minmax(12rem,3.4fr) minmax(2.9rem,1fr) minmax(0,4.6fr) auto}
-html[data-layout=center] .grid:has(> .w-x.expanded),html[data-layout=center] .grid:has(> .w-frame.expanded){grid-template-rows:minmax(8.8rem,2.4fr) minmax(11.4rem,3fr) minmax(0,2.6fr) minmax(12rem,3.2fr) minmax(2.9rem,1fr) auto minmax(0,4.6fr)}
+html[data-layout=center] .grid:has(> .w-golf.expanded){grid-template-rows:minmax(11.4rem,2.6fr) minmax(11.4rem,3.2fr) minmax(0,2.8fr) minmax(12rem,3.4fr) minmax(2.9rem,1fr) minmax(0,4.6fr) auto}
+html[data-layout=center] .grid:has(> .w-x.expanded),html[data-layout=center] .grid:has(> .w-frame.expanded){grid-template-rows:minmax(11.4rem,2.4fr) minmax(11.4rem,3fr) minmax(0,2.6fr) minmax(12rem,3.2fr) minmax(2.9rem,1fr) auto minmax(0,4.6fr)}
 html[data-layout=center] .grid:has(> .w-golf.expanded) .w-golf .gctl .pexp2,html[data-layout=center] .w-golf.expanded .pexp2{display:none}
 .pexp2{display:none!important}
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .pexp2{display:inline-flex!important}
@@ -678,3 +678,14 @@ html[data-layout=mobile] .wtile{container-type:inline-size;padding-left:.4rem;pa
 html[data-layout=mobile] .wtile .w-r{gap:.25rem;max-width:100%}
 html[data-layout=mobile] .wtile .wside{min-width:0}
 html[data-layout=mobile] .wtile .wtime{font-size:min(2.9rem,21cqw)}
+
+/* centre / phone: X and Kar Page are a slim tab strip unless the user presses Expand, even when the Kar Page embed is live
+   (it is live on apps.karpage.com, link-only on other hosts; before, a live embed kept the panel tall and squeezed world clocks + markets) */
+/* standard world tiles: a city on another calendar day adds "· tomorrow/yesterday" to the sub-line, which then ran under the
+   digits. The day flag now sits on its own line under the zone text, on the left. */
+html:not([data-layout=center]):not([data-layout=mobile]) .wtile .w-sub .wcode:has(.dd){display:flex;flex-direction:column;min-width:0}
+html:not([data-layout=center]):not([data-layout=mobile]) .wtile .w-sub .wcode .dd{color:var(--amber)}
+/* centre world tiles: when a city is on another calendar day the sub-line gains "· tomorrow/yesterday"; the zone text and the
+   day flag stack in a column beside the sun/moon icon, on the left, so the flag never runs under the digits */
+html[data-layout=center] .wtile .w-sub .wcode2:has(.dd){flex-direction:column;align-items:flex-start;gap:.05rem;min-width:0}
+html[data-layout=center] .wtile .w-sub .wcode2:has(.dd) > span:not(.dd)::after{content:none}
