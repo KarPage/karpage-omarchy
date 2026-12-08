@@ -66,14 +66,21 @@ export function mount(body, { cfg, panel, save, toast }) {
   const bPop = h('button', { class: 'kc', 'aria-label': 'Pop out video (P)', onclick: () => setFloat(!floating) }, h('i', { class: 'ic pop' }), 'Pop out', h('span', { class: 'kc sm' }, 'P'));
   const segs = Array.from({ length: 10 }, (_, i) => h('i', { 'data-i': i }));
   const volEl = h('span', { class: 'segs', role: 'slider', tabindex: '0', 'aria-label': 'Volume', 'aria-valuemin': '0', 'aria-valuemax': '100' }, segs);
+  // Volume knob: the one round control on the faceplate (Nik asked for it). Drag up/down, mouse wheel, arrow keys; mirrors the segment bar.
+  const kdial = h('div', { class: 'kdial', 'aria-hidden': 'true' }, h('i', { class: 'knotch' }));
+  const kval = h('span', { class: 'kval dseg' }, '70');
+  const knob = h('div', { class: 'knob', role: 'slider', tabindex: '0', 'aria-label': 'Volume knob (drag, wheel or arrow keys)', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-keyshortcuts': 'ArrowUp ArrowDown ArrowLeft ArrowRight' }, h('i', { class: 'kscale', 'aria-hidden': 'true' }), kdial);
+  const knobCol = h('div', { class: 'knobcol' }, h('span', { class: 'klab' }, 'VOL'), knob, h('span', { class: 'kread' }, kval));
   body.append(topo(20, 26, 3, 20, 2.6, 2.2, 'lime'),
     h('div', { class: 'well' }, vwell, wellcap),
     h('div', { class: 'gctl' },
       h('div', { class: 'linkin' }, h('b', null, '▸'), input, go),
-      h('div', { class: 'np' }, h('div', null, title, sub), h('div', { class: 'm' }, mRP, mYT, mAU, loop)),
-      h('div', { class: 'sndrow' }, h('div', { class: 'vlab' }, h('span', null, 'SOUND')), spec),
-      h('div', { class: 'timerow' }, h('div', { class: 'vlab' }, h('span', null, 'TIME')), ruler, h('div', { class: 'clk' }, el, er)),
-      h('div', { class: 'trans' }, bPrev, bPlay, bNext, bPop, h('span', { class: 'vol' }, 'VOL', volEl))));
+      // LCD window: track readout + source tags, spectrum, seek scale and elapsed time share one recessed display.
+      h('div', { class: 'hu' }, h('div', { class: 'hl' }, h('div', { class: 'lcdwin' },
+        h('div', { class: 'np' }, h('div', null, title, sub), h('div', { class: 'm' }, mRP, mYT, mAU, loop)),
+        h('div', { class: 'sndrow' }, h('div', { class: 'vlab' }, h('span', null, 'SOUND')), spec),
+        h('div', { class: 'timerow' }, h('div', { class: 'vlab' }, h('span', null, 'TIME')), ruler, h('div', { class: 'clk' }, el, er))),
+        h('div', { class: 'trans' }, bPrev, bPlay, bNext, bPop, h('span', { class: 'vol' }, 'VOL', volEl))), knobCol)));
 
   // ---------- floating / docked video window (lives outside the grid, never re-parented) ----------
   const scr = h('div', { class: 'scr' });
@@ -217,7 +224,16 @@ export function mount(body, { cfg, panel, save, toast }) {
     if (mode === 'yt' && ytReady) yt.setVolume(g.vol); if (audio) audio.volume = g.vol / 100; if (mode === 'raptor') rp('volume', { value: g.vol });
     paintVol();
   }
-  function paintVol() { segs.forEach((s, i) => s.classList.toggle('on', i < Math.round(g.vol / 10))); volEl.setAttribute('aria-valuenow', g.vol); }
+  function paintVol() { segs.forEach((s, i) => s.classList.toggle('on', i < Math.round(g.vol / 10))); volEl.setAttribute('aria-valuenow', g.vol); knob.setAttribute('aria-valuenow', g.vol); kdial.style.setProperty('--a', (-135 + g.vol * 2.7) + 'deg'); kval.textContent = String(g.vol); }
+  { let d0 = null;
+    knob.addEventListener('pointerdown', e => { d0 = { y: e.clientY, x: e.clientX, v: g.vol }; knob.setPointerCapture(e.pointerId); knob.classList.add('drag'); e.preventDefault(); knob.focus(); });
+    knob.addEventListener('pointermove', e => { if (d0) setVol(d0.v + ((d0.y - e.clientY) + (e.clientX - d0.x)) * 0.7); });
+    const end = () => { d0 = null; knob.classList.remove('drag'); };
+    knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
+    knob.addEventListener('wheel', e => { e.preventDefault(); setVol(g.vol + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
+    knob.addEventListener('keydown', e => { const k = e.key, st = k === 'PageUp' || k === 'PageDown' ? 10 : 5;
+      if (['ArrowRight', 'ArrowUp', 'PageUp'].includes(k)) setVol(g.vol + st); else if (['ArrowLeft', 'ArrowDown', 'PageDown'].includes(k)) setVol(g.vol - st); else if (k === 'Home') setVol(0); else if (k === 'End') setVol(100); else return;
+      e.preventDefault(); e.stopPropagation(); }); }
   volEl.addEventListener('click', e => { const i = e.target.dataset?.i; if (i != null) setVol((+i + 1) * 10); });
   volEl.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); setVol(g.vol + (e.key === 'ArrowRight' ? 10 : -10)); } });
   function loadInput() { const v = input.value.trim(); if (v) { loadUrl(v); input.value = ''; } }
@@ -318,10 +334,11 @@ export function mount(body, { cfg, panel, save, toast }) {
       if (lv[i] >= pk[i]) { pk[i] = lv[i]; pkt[i] = now; } else if (now - pkt[i] > 600) pk[i] = Math.max(lv[i], pk[i] - dt * 0.9);
     }
     const cw = W / COLS, ch = H / ROWS, gap = Math.max(1.5, cw * 0.22);
-    const col = r => r < 7 ? '#c8f23a' : r < 10 ? '#f5b544' : '#e07a62';
+    const ACC = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#3fd8a4';
+    const col = r => r < 7 ? ACC : r < 10 ? '#f5b544' : '#e07a62';
     if (g.viz === 'scope') {
-      c.strokeStyle = '#1b2613'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
-      c.strokeStyle = '#c8f23a'; c.lineWidth = 1.5; c.shadowColor = 'rgba(200,242,58,.7)'; c.shadowBlur = 4; c.beginPath();
+      c.strokeStyle = '#10201a'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
+      c.strokeStyle = ACC; c.lineWidth = 1.5; c.shadowColor = ACC; c.shadowBlur = 4; c.beginPath();
       if (analyser) { analyser.getByteTimeDomainData(wave); for (let i = 0; i < wave.length; i++) { const x = i / (wave.length - 1) * W, y = H / 2 + (wave[i] - 128) / 128 * H * 0.45; i ? c.lineTo(x, y) : c.moveTo(x, y); } }
       else for (let i = 0; i <= 160; i++) { const x = i / 160 * W, a = lv[Math.floor(i / 160 * (COLS - 1))]; const y = H / 2 + Math.sin(i * 0.55 + now / 90) * Math.sin(i * 0.13 + now / 400) * a * H * 0.45; i ? c.lineTo(x, y) : c.moveTo(x, y); }
       c.stroke(); c.shadowBlur = 0;
@@ -330,9 +347,9 @@ export function mount(body, { cfg, panel, save, toast }) {
         const n = Math.round(lv[i] * ROWS), p = Math.min(ROWS - 1, Math.round(pk[i] * ROWS));
         for (let r = 0; r < ROWS; r++) {
           const on = r < n || (r === p && p > 0 && g.viz === 'bars');
-          c.fillStyle = on ? col(r) : '#12190d';
+          c.fillStyle = on ? col(r) : '#0c1713';
           if (g.viz === 'bars') c.fillRect(i * cw, H - (r + 1) * ch + gap / 2, cw - gap, ch - gap);
-          else if (r < ROWS / 2) { const half = H / ROWS, mid = H / 2, on2 = r < Math.round(lv[i] * ROWS / 2); c.fillStyle = on2 ? col(r * 2) : '#12190d'; c.fillRect(i * cw, mid - (r + 1) * half + gap / 4, cw - gap, half - gap / 2); c.fillRect(i * cw, mid + r * half + gap / 4, cw - gap, half - gap / 2); }
+          else if (r < ROWS / 2) { const half = H / ROWS, mid = H / 2, on2 = r < Math.round(lv[i] * ROWS / 2); c.fillStyle = on2 ? col(r * 2) : '#0c1713'; c.fillRect(i * cw, mid - (r + 1) * half + gap / 4, cw - gap, half - gap / 2); c.fillRect(i * cw, mid + r * half + gap / 4, cw - gap, half - gap / 2); }
         }
       }
     }

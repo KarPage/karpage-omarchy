@@ -47,7 +47,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   if (selection.idx >= zones.length) selection.idx = -1;
   const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const tiles = zones.map((z, i) => {
-    const time = h('span', { class: 'dseg wtime' }), ap = h('span', { class: 'wap' }), day = h('span', { class: 'wday' }), code = h('div', { class: 'wcode' });
+    const live = h('span', { class: 'live' }), ghost = h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88:88'), time = h('span', { class: 'dseg wtime' }, ghost, live), ap = h('span', { class: 'wap' }), day = h('span', { class: 'wday' }), code = h('div', { class: 'wcode' });
     const ic = h('span', { class: 'wic' });
     const segs = Array.from({ length: 24 }, () => h('i'));
     const code2 = h('span', { class: 'wcode2', 'aria-hidden': 'true' });
@@ -57,7 +57,7 @@ export function mount(body, { cfg, panel, save, toast }) {
         h('div', { class: 'w-r' }, time, h('span', { class: 'wside' }, ap, day))),
       h('div', { class: 'daybar', 'aria-hidden': 'true' }, segs), h('span', { class: 'tidx wi' }, '.' + String(i + 1).padStart(2, '0')), hint);
     body.append(el);
-    const t = { z, el, time, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
+    const t = { z, el, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
     el.addEventListener('click', () => select(selection.idx === i ? -1 : i));
     el.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target !== el) return;   // typing inside the search box stays in the box
@@ -99,7 +99,9 @@ export function mount(body, { cfg, panel, save, toast }) {
       if (kind !== t.kind) { t.kind = kind; t.ic.replaceChildren(sunMoon(kind)); t.ic.title = kind === 'day' ? 'Daytime there now' : 'Night there now'; t.el.classList.toggle('night', kind === 'night'); }
       if (s === t.last) continue;
       t.last = s;
-      t.time.textContent = hm; t.ap.textContent = ap;
+      t.live.textContent = hm;
+      // ghost = unlit segments behind the live digits, same digit count, so a 1-digit hour leaves no empty leading slot
+      const g = hm.replace(/\d/g, '8'); if (t.ghost.textContent !== g) t.ghost.textContent = g; t.ap.textContent = ap;
       t.day.textContent = z.wd.toUpperCase();
       const dd = dayDelta(t.z.tz, now, localTz);
       t.code.replaceChildren(h('span', null, `${z.abbr} · ${diffHours(t.z.tz, now, localTz)} vs local`), ...(dd ? [h('span', { class: 'dd' }, dd > 0 ? 'tomorrow' : 'yesterday')] : []));
