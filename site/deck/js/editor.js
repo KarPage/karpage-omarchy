@@ -1,6 +1,6 @@
 // Build mode: reorder / resize / add / remove components and edit zones, symbols, feeds, links.
-import { h, $$ } from './util.js';
-import { TYPES, DEFAULTS, THEMES, sanitize, exportJSON, importJSON } from './config.js';
+import { h, $$, bus } from './util.js';
+import { TYPES, DEFAULTS, THEMES, sanitize, exportJSON, importJSON, getFinnhubKey, setFinnhubKey } from './config.js';
 import { FEED_TAGS } from './widgets/news.js';
 
 const NAMES = { clock: ['Clock', 'Digital · date'], world: ['World clocks', 'Any IANA zone'], markets: ['Ticker tiles', 'Crypto · xStocks'], chart: ['Chart', 'Follows selection'], news: ['News ticker', 'Allowlisted feeds'], golf: ['Golf player', 'YouTube · audio · Raptor'], x: ['X feed', 'Embed · opt-in'], frame: ['Link frame', 'Kar Page'] };
@@ -34,7 +34,11 @@ export function openEditor(cfg0, apply, onClose, toast) {
     const keepFocus = document.activeElement?.dataset?.k;
     if (tab === 'Layout') {
       const missing = TYPES.filter(t => !cfg.layout.some(l => l.t === t));
-      pane.replaceChildren(h('h4', null, 'On the deck · order = reading order (' + (portrait ? 'portrait' : 'landscape') + ' sizes)'),
+      const modes = [['auto', 'Auto'], ['center', 'Centre tile'], ['mobile', 'Phone'], ['standard', 'Standard']].map(([k, lab]) => btn(lab, () => { cfg.layoutMode = k; }, { 'aria-pressed': String((cfg.layoutMode || 'auto') === k), 'data-k': 'lm' + k }));
+      pane.replaceChildren(
+        h('h4', null, 'Layout mode'),
+        h('div', { class: 'frow', style: { gridTemplateColumns: 'repeat(4, auto) 1fr' } }, ...modes, h('span', { class: 'note' }, 'Auto picks the near-square Centre tile layout when the window is roughly square (aspect 0.8–1.25); otherwise the standard wide / portrait layout.')),
+        h('h4', null, 'On the deck · order = reading order (' + (portrait ? 'portrait' : 'landscape') + ' sizes)'),
         ...cfg.layout.map((l, i) => h('div', { class: 'lrow' }, h('span', { class: 'tidx' }, String(i + 1).padStart(2, '0')),
           h('span', { class: 'nm' }, h('b', null, NAMES[l.t][0]), h('span', null, NAMES[l.t][1])),
           h('span', { class: 'ctl' },
@@ -62,8 +66,8 @@ export function openEditor(cfg0, apply, onClose, toast) {
           h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: s.stock, onchange: e => s.stock = e.target.checked }), 'xStock'),
           btn('↑', () => i && cfg.symbols.splice(i - 1, 0, cfg.symbols.splice(i, 1)[0]), { disabled: !i }), btn('↓', () => cfg.symbols.splice(i + 1, 0, cfg.symbols.splice(i, 1)[0]), { disabled: i === cfg.symbols.length - 1 }), btn('✕', () => cfg.symbols.splice(i, 1), { class: 'kc sm danger' }))),
         cfg.symbols.length < 16 ? btn('+ Add symbol', () => cfg.symbols.push({ sym: 'DOGE', name: 'Dogecoin', pair: 'DOGE/USD', stock: false })) : null,
-        h('p', { class: 'note' }, 'xStocks are Kraken tokenized stocks: they trade 24/7 and track the share price, but are not official exchange quotes. Real quotes with your own free Finnhub key: coming in v1.1.'),
-        h('div', { class: 'frow', style: { gridTemplateColumns: '10rem 1fr' } }, h('span', { class: 'note' }, 'Finnhub key (v1.1)'), h('input', { class: 'fld', disabled: true, placeholder: 'Reserved · stays on this device, never exported' })));
+        h('p', { class: 'note' }, 'xStocks are Kraken tokenized stocks: they trade 24/7 and track the share price, but are not official exchange quotes. Real quotes with your own free Finnhub key: optional, entered here and kept on this device only.'),
+        h('div', { class: 'frow', style: { gridTemplateColumns: '10rem 1fr' } }, h('span', { class: 'note' }, 'Finnhub key (optional)'), h('input', { class: 'fld', type: 'password', autocomplete: 'off', spellcheck: 'false', value: getFinnhubKey(), placeholder: 'Free key from finnhub.io · stays on this device, never exported', onchange: e => { setFinnhubKey(e.target.value); bus.emit('finnhub'); } })));
     } else if (tab === 'News') {
       pane.replaceChildren(h('h4', null, 'Feeds · up to 8 · fetched by the tiny news proxy (allowlist only)'),
         h('div', { class: 'frow', style: { gridTemplateColumns: 'repeat(3, 1fr)' } }, Object.keys(FEED_TAGS).map(id => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: cfg.feeds.includes(id), onchange: e => { cfg.feeds = e.target.checked ? [...new Set([...cfg.feeds, id])].slice(0, 8) : cfg.feeds.filter(f => f !== id); } }), FEED_NAMES[id] + ' · ' + FEED_TAGS[id]))),
