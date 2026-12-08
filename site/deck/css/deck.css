@@ -1021,3 +1021,4 @@ html[data-ctl=slim] .w-ctl .hbtn{padding:0 .55rem;gap:.4rem;font-size:.6rem}
 html[data-ctl=slim] .ctl-btns{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:.3rem}
 html[data-ctl=slim] .w-ctl .ctl-body{padding:.4rem .6rem}
 html[data-ctl=slim] .w-ctl .hbtn{padding:0 .6rem}
+.w-markets .body.nospark .tile .spark{display:none}

@@ -14,7 +14,7 @@ import * as x from './widgets/x.js';
 import * as frame from './widgets/frame.js';
 import { openYear, yearKey } from './year.js';
 
-export const VERSION = '0.3.3';
+export const VERSION = '0.3.4';
 export const WIDGETS = { clock, world, markets, chart, news, golf, x, frame };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
