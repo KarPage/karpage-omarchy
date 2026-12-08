@@ -85,7 +85,7 @@ class SiteTests(unittest.TestCase):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('href="/mcholev"', home)
         self.assertIn("WEB · ASTRO · VERCEL", home)
-        self.assertIn("All apps: 8 apps", home)
+        self.assertIn("All apps: 9 apps", home)
         self.assertIn("<h2>Commercial Helicopter Pilot</h2>", home)
         self.assertIn('srcset="img/mcholev-cover.avif 1x"', home)
         self.assertIn('loading="eager"', home[home.index('href="/mcholev"'):])
@@ -105,6 +105,45 @@ class SiteTests(unittest.TestCase):
                 self.assertTrue((ROOT / "site" / build.full_src(shot)).is_file())
                 self.assertTrue((ROOT / "site/img" / (shot["id"] + ".webp")).is_file())
                 self.assertTrue((ROOT / "site/img" / (shot["id"] + ".avif")).is_file())
+
+    def test_omakardeck_is_a_web_app_served_at_deck(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        slugs = [a["slug"] for a in apps]
+        self.assertEqual(slugs.index("omakardeck") + 1, slugs.index("mcholev"))
+        app = next(a for a in apps if a["slug"] == "omakardeck")
+        self.assertEqual((app["status"], app["open"][1], app["board"]), ("web app", "/deck", "index"))
+        page = build.page(app, apps)
+        self.assertIn('href="/deck"', page)
+        self.assertIn("<h1>OmaKarDeck</h1>", page)
+        for text in (page, (ROOT / "site/deck/index.html").read_text()):
+            self.assertNotIn("Kar Page +", text)
+            self.assertNotIn("Kar Page Plus", text)
+        for shot in app["shots"]:
+            for ext in (".png", ".webp", ".avif", "-2x.webp", "-2x.avif"):
+                self.assertTrue((ROOT / "site/img" / (shot["id"] + ext)).is_file())
+        for f in ("index.html", "bridge.json", "js/main.js", "css/deck.css", "fonts/DSEG7ClassicMini-Light.woff2", "LICENSE"):
+            self.assertTrue((ROOT / "site/deck" / f).is_file(), f)
+        self.assertTrue((ROOT / "site/api/rss.mjs").is_file())
+        home = (ROOT / "site/index.html").read_text()
+        self.assertIn('href="/omakardeck"', home)
+        self.assertLess(home.index('href="/omakardeck"'), home.index('href="/mcholev"'))
+        self.assertLess(home.index('href="/launcher"'), home.index('href="/omakardeck"'))
+        self.assertIn("<h2>OmaKarDeck</h2>", home)
+
+    def test_deck_headers_are_separate_from_the_site_headers(self):
+        cfg = json.loads((ROOT / "site/vercel.json").read_text())
+        rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in cfg["headers"]}
+        site = rules["/((?!deck(?:/|$)).*)"]
+        self.assertEqual(site["Referrer-Policy"], "no-referrer")
+        self.assertNotIn("kraken", site["Content-Security-Policy"])
+        for src in ("/deck", "/deck/(.*)"):
+            deck = rules[src]
+            self.assertIn("wss://ws.kraken.com", deck["Content-Security-Policy"])
+            self.assertIn("frame-ancestors 'none'", deck["Content-Security-Policy"])
+            self.assertIn("object-src 'none'", deck["Content-Security-Policy"])
+            self.assertEqual(deck["Referrer-Policy"], "strict-origin-when-cross-origin")
+            self.assertEqual(deck["X-Frame-Options"], "DENY")
+        self.assertEqual(cfg["rewrites"], [{"source": "/api/bridge", "destination": "/deck/bridge.json"}])
 
     def test_sky_is_its_own_app_after_mcholev(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]

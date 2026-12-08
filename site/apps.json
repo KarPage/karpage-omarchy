@@ -745,6 +745,94 @@
    ]
   },
   {
+   "slug": "omakardeck",
+   "name": "OmaKarDeck",
+   "mark": "deck",
+   "status": "web app",
+   "board": "index",
+   "short": "A home dashboard for one big screen: seven-segment clock, world time, live crypto and stock prices, a headline ticker and a music player.",
+   "tag": "WEB",
+   "tagline": "Your home dashboard, on one screen",
+   "lede": "A home dashboard for one big screen: a seven-segment clock, world clocks, live crypto and tokenized-stock prices with a chart, a headline ticker, and a player for YouTube and audio links. Keyboard first, no account, nothing to install.",
+   "seo": {
+    "title": "OmaKarDeck",
+    "description": "OmaKarDeck is a free home dashboard for one big screen: a seven-segment clock, world clocks, live crypto and stock prices, a headline ticker and a music player. Keyboard first, no account.",
+    "keywords": "OmaKarDeck, home dashboard, wall display, digital clock, world clock, Kraken prices, always-on dashboard, Kar Page Apps"
+   },
+   "features": [
+    [
+     "CLOCK AND WORLD TIME",
+     "A big seven-segment clock with the date, ISO week and day of the year, plus up to 12 world clocks with day and night bars."
+    ],
+    [
+     "LIVE PRICES",
+     "Crypto and tokenized stocks from Kraken's public feed, a range chart and sparklines. No account and no key."
+    ],
+    [
+     "HEADLINE TICKER",
+     "A slow ticker from feeds you pick, fetched through a small proxy that only knows its own list."
+    ],
+    [
+     "GOLF PLAYER",
+     "Paste a YouTube or audio link. LED spectrum, a time ruler you can seek on, and a video window you can float or pop out."
+    ],
+    [
+     "BUILD MODE",
+     "Press E to add, remove, reorder and resize panels for landscape and portrait, and to edit zones, symbols and feeds."
+    ],
+    [
+     "KEYBOARD FIRST",
+     "Arrows move between panels, Enter selects, Space plays, and a dead end flashes rose. Five themes."
+    ],
+    [
+     "KAR PAGE PANEL",
+     "The Kar Page app runs in its own panel on this site."
+    ],
+    [
+     "PRIVATE BY DEFAULT",
+     "No cookies, no analytics. Your layout stays in this browser, and X only loads if you turn it on."
+    ]
+   ],
+   "open": [
+    "OPEN OMAKARDECK",
+    "/deck"
+   ],
+   "links": [],
+   "fine": [
+    "MIT license. The source is the site/deck folder of github.com/KarPage/karpage-omarchy. Prices come from Kraken's public WebSocket and chart API. The Golf player uses the official YouTube player, so it needs a visible video window. The YouTube spectrum is simulated and labelled that way.",
+    "Screenshots use live public market data. The video in the Golf player is Big Buck Bunny, © Blender Foundation, CC BY 3.0 (peach.blender.org)."
+   ],
+   "shots": [
+    {
+     "id": "deck-main",
+     "alt": "OmaKarDeck on a 16:9 screen: a big seven-segment clock, six world clocks, a live Bitcoin chart, eight price tiles, a headline ticker and the Golf player.",
+     "cap": "THE DECK · ONE SCREEN",
+     "w": 1280,
+     "h": 720,
+     "x2": true,
+     "avif": true
+    },
+    {
+     "id": "deck-float",
+     "alt": "The Golf player's video popped out into a small floating window while the dashboard keeps running.",
+     "cap": "FLOATING VIDEO",
+     "w": 1280,
+     "h": 720,
+     "x2": true,
+     "avif": true
+    },
+    {
+     "id": "deck-build",
+     "alt": "Build mode: a list of the dashboard's panels with controls to reorder, resize, remove and add.",
+     "cap": "BUILD MODE",
+     "w": 1280,
+     "h": 720,
+     "x2": true,
+     "avif": true
+    }
+   ]
+  },
+  {
    "slug": "mcholev",
    "name": "Commercial Helicopter Pilot",
    "mark": "rotor",
