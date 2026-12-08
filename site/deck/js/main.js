@@ -14,7 +14,7 @@ import * as x from './widgets/x.js';
 import * as frame from './widgets/frame.js';
 import { openYear, yearKey } from './year.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 export const WIDGETS = { clock, world, markets, chart, news, golf, x, frame };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
@@ -63,7 +63,60 @@ bus.on('kraken:state', s => { setSrc('kraken', s); live.lastChild.textContent = 
 setSrc('kraken', feed.state);
 
 // ---------- render ----------
+// News feed lives in the header bar on desktop / centre layouts (a digital ticker next to the brand); on phones it stays in the page flow.
+let newsPh = null;
+function placeNews() {
+  const p = header.querySelector('.w-news') || grid.querySelector(':scope > .w-news'); if (!p) return;
+  const inHd = p.parentElement === header, want = root.dataset.layout !== 'mobile';
+  if (want && !inHd) { newsPh = document.createComment('news'); p.before(newsPh); header.insertBefore(p, header.querySelector('.sp')); header.classList.add('hd-news'); }
+  else if (!want && inHd) { if (newsPh?.isConnected) newsPh.replaceWith(p); else grid.append(p); newsPh = null; header.classList.remove('hd-news'); }
+  if (want) requestAnimationFrame(() => drawBoard(board, grid));
+}
+bus.on('layoutmode', placeNews);
+// ---------- wide landscape standard: header controls (01 Layout · 02 Theme · 03 Fullscreen · LIVE) move into a deck panel
+// under a shortened Kar Page, so the header news ticker runs to the right edge (Nik, Dec 8). Same elements are moved, never copied.
+const ctlBody = h('div', { class: 'body ctl-body' });
+const ctl = h('section', { class: 'p w-ctl', 'aria-label': 'Deck controls' },
+  h('div', { class: 'ph' }, h('span', { class: 'ix' }, '09'), h('span', { class: 'ttl' }, 'Deck controls'), h('span', { class: 'sp' }), h('span', { class: 'ser' }, 'CTL-0009')), ctlBody);
+const ctlBtns = h('div', { class: 'ctl-btns' });
+const ctlSrc = h('div', { class: 'ctl-src' }, h('span', { class: 'ctl-lab' }, 'Source status'));
+const wideMQ = matchMedia('(orientation:landscape)');
+const sideMQ = matchMedia('(min-width:2200px)');
+// mode: 'panel' = controls panel (with source-status lamps) under the shortened Kar Page (≥2200 px) · 'slim' = controls-only panel under Kar Page (<2200 px) · 'header' = original
+function placeControls() {
+  const wide = root.dataset.layout === 'standard' && wideMQ.matches;
+  // <2200 px: Nik's stacked X-over-Kar Page stays; the controls still leave the header and go into a slim panel under Kar Page
+  // (source-status lamps stay in the footer there, because that panel is too short for them).
+  const mode = !wide ? 'header' : sideMQ.matches ? 'panel' : 'slim';
+  root.dataset.ctl = mode;
+  const all = [...ctlBtns.children, ...header.querySelectorAll(':scope > .hbtn')];
+  const btns = [...new Set(all)];
+  const srcs = [...new Set([...ctlSrc.querySelectorAll('.src'), ...footer.querySelectorAll(':scope > .src')])];
+  const ver = footer.querySelector('.ver');
+  if (mode === 'panel') {
+    ctlBtns.append(...btns); ctlSrc.append(...srcs);
+    if (!ctlBody.childElementCount) ctlBody.append(ctlBtns, ctlSrc);
+    const fr = grid.querySelector(':scope > .w-frame');
+    if (ctl.parentElement !== grid) { if (fr) fr.after(ctl); else grid.append(ctl); }
+  } else if (mode === 'slim') {
+    ctlBtns.append(...btns);
+    if (!ctlBody.childElementCount) ctlBody.append(ctlBtns, ctlSrc);
+    const fr = grid.querySelector(':scope > .w-frame');
+    if (ctl.parentElement !== grid) { if (fr) fr.after(ctl); else grid.append(ctl); }
+    ver.before(...srcs);
+  } else {
+    ctl.remove();
+    header.append(...btns);
+    ver.before(...srcs);
+  }
+  requestAnimationFrame(() => drawBoard(board, grid));
+}
+bus.on('layoutmode', placeControls);
+wideMQ.addEventListener('change', placeControls);
+sideMQ.addEventListener('change', placeControls);
+
 function render() {
+  header.querySelector('.w-news')?.remove(); header.classList.remove('hd-news');
   pickLayout();
   while (mounted.length) { try { mounted.pop().unmount?.(); } catch (e) { console.error(e); } }
   root.dataset.theme = cfg.theme;
@@ -80,6 +133,7 @@ function render() {
     try { mounted.push(W.mount(body, { cfg, panel, save, toast }) || {}); }
     catch (e) { console.error(e); body.replaceChildren(h('div', { class: 'cmsg' }, 'Widget failed to load')); }
   }
+  newsPh = null; placeNews(); placeControls();
   requestAnimationFrame(() => { drawBoard(board, grid); bus.emit('layout'); });
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawBoard(board, grid); bus.emit('layout'); }, 120); });

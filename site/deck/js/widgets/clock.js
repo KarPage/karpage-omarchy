@@ -29,12 +29,13 @@ export function mount(body, { cfg, panel }) {
   const wk = h('b'), dmeta2 = h('span'), dmeta1 = h('span');
   const hm = h('span', { class: 'live' }), ss = h('span', { class: 'live' });
   const lab = h('div', { class: 'tzlab' });
+  const apEl = h('span', { class: 'lcd-ap', hidden: !cfg.clock.hour12 });
   const big = h('div', { class: 'seg7 digits dseg' + (cfg.clock.blink ? ' blink' : '') }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88:88'), hm);
   const sec = h('div', { class: 'seg7 secs dseg' }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88'), ss);
   // The main card is one keyboard stop: Enter / Space opens the in-deck Oma Year view (a Y key cap shows it).
   const card = h('div', { class: 'wrap clk-card', role: 'button', tabindex: '0', 'aria-label': 'Clock · open Oma Year', 'aria-keyshortcuts': 'Y Enter' },
     h('div', { class: 'dateline' }, dow, dm, h('div', { class: 'dmeta' }, wk, dmeta1, h('br'), dmeta2)),
-    h('div', { class: 'bigclock' }, big, cfg.clock.seconds ? sec : null, lab));
+    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, big, cfg.clock.seconds ? sec : null, apEl), lab));
   // City info block (only when a world-clock tile is selected)
   const info = h('div', { class: 'cinfo', hidden: true });
   const localBtn = h('button', { class: 'kc sm clocal', type: 'button', title: 'Back to local time (Esc)' }, h('span', { class: 'kc sm' }, 'Esc'), ' Local');
@@ -62,6 +63,7 @@ export function mount(body, { cfg, panel }) {
     if (cfg.clock.hour12) H = H % 12 || 12;
     hm.replaceChildren(pad(H), h('span', { class: 'colon' }, ':'), pad(z.mm));
     ss.textContent = pad(z.ss);
+    apEl.textContent = ap;
     const dayKey = `${z.y}-${z.m}-${z.d}|${sel ? sel.z.label + sel.z.tz : 'local'}`;
     if (dayKey !== lastDay) {
       lastDay = dayKey;
@@ -75,17 +77,17 @@ export function mount(body, { cfg, panel }) {
         const c = sel.city || cityFor(sel.z);
         const dd = dayDelta(tz, ms, lz.tz);
         dmeta2.replaceChildren(`${(c?.country || '').toUpperCase()} · ${z.abbr} · ${utcOff(tz, ms)}`,
-          dd ? h('span', { class: 'dflag' }, dd > 0 ? 'NEXT DAY' : 'PREVIOUS DAY') : null);
+          ...(dd ? [h('span', { class: 'dflag' }, dd > 0 ? 'NEXT DAY' : 'PREVIOUS DAY')] : []));
       } else dmeta2.textContent = `${lz.city} · ${lz.abbr} · ${lz.off}`;
     }
     if (sel) {
       const c = sel.city || cityFor(sel.z);
-      lab.replaceChildren(h('b', null, sel.z.label.toUpperCase()), h('br'), diffHours(tz, ms, lz.tz) + ' vs LOCAL', h('br'), (cfg.clock.hour12 ? '12H · ' + ap : '24H'));
+      lab.replaceChildren(h('b', null, sel.z.label.toUpperCase()), h('br'), h('span', null, diffHours(tz, ms, lz.tz) + ' vs LOCAL'), h('br'), h('span', null, cfg.clock.hour12 ? '12H · ' + ap : '24H'));
       paintInfo(c, ms, tz);
       strip.hidden = false; info.hidden = false; localBtn.hidden = false;
       body.classList.add('city-mode');
     } else {
-      lab.replaceChildren(h('b', null, 'LOCAL'), h('br'), (cfg.clock.hour12 ? '12H · ' + ap : '24H') + (cfg.clock.seconds ? ' · SECONDS ON' : ''), h('br'), 'SYSTEM CLOCK');
+      lab.replaceChildren(h('b', null, 'LOCAL'), h('br'), h('span', null, (cfg.clock.hour12 ? '12H · ' + ap : '24H') + (cfg.clock.seconds ? ' · SECONDS ON' : '')), h('br'), h('span', null, 'SYSTEM CLOCK'));
       strip.hidden = true; info.hidden = true; localBtn.hidden = true;
       body.classList.remove('city-mode');
     }

@@ -1,6 +1,8 @@
 /* OmaKarDeck — industrial jade dashboard. Square corners only. */
 @font-face{font-family:DSEG7;src:url(../fonts/DSEG7ClassicMini-Light.woff2) format("woff2");font-weight:300;font-display:block}
 @font-face{font-family:BSS;src:url(../fonts/BigShouldersStencil-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(../fonts/IBMPlexMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(../fonts/IBMPlexMono-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:Archivo;src:url(../fonts/Archivo-var.woff2) format("woff2");font-weight:300 800;font-display:swap}
 :root{--bg:#060a0c;--panel:#0a1311;--panel2:#0d1816;--line:#1c3a30;--line2:#2c4038;--acc:#3fd8a4;--acc-d:#1c6e56;--acc-dd:#0f3a2e;--acc-ink:#06241a;--acc-glow:rgba(63,216,164,.35);
 --ink:#e7f2ec;--mut:#8da39a;--mut2:#5f756c;--amber:#f5b544;--amber-d:#6b4f1a;--gold:#e8c478;--rust:#e07a62;--rose:#ff6f91;--lime:#c8f23a;--lime-d:#3c5a14;--lime-m:#7d8f5a;--trace:#14352b;--via:#1d5444;
@@ -396,9 +398,9 @@ html[data-layout=center] .grid>.w-world{grid-column:1 / -1;grid-row:2}
 html[data-layout=center] .grid>.w-chart{grid-column:1 / -1;grid-row:3}
 html[data-layout=center] .grid>.w-markets{grid-column:1 / -1;grid-row:4}
 html[data-layout=center] .grid>.w-news{grid-column:1 / -1;grid-row:5}
-html[data-layout=center] .grid>.w-golf{grid-column:1 / -1;grid-row:6}
-html[data-layout=center] .grid>.w-x{grid-column:1 / 7;grid-row:7}
-html[data-layout=center] .grid>.w-frame{grid-column:7 / 13;grid-row:7}
+html[data-layout=center] .grid>.w-golf{grid-column:1 / -1;grid-row:5}
+html[data-layout=center] .grid>.w-x{grid-column:1 / 7;grid-row:6}
+html[data-layout=center] .grid>.w-frame{grid-column:7 / 13;grid-row:6}
 /* bigger chrome type */
 html[data-layout=center] .ph{height:2.3rem;font-size:.82rem}
 html[data-layout=center] .ser{font-size:.66rem}
@@ -407,7 +409,7 @@ html[data-layout=center] .hd .sub,html[data-layout=center] .hbtn{font-size:.7rem
 html[data-layout=center] .ft{height:2.5rem;font-size:.66rem}
 html[data-layout=center] .kc.sm{font-size:.62rem;height:1.35rem}
 /* centre tile: golf slim transport strip + X / Kar Page tab strip (height from content; main bands share the rest) */
-html[data-layout=center] .grid{grid-template-rows:minmax(0,3.1fr) minmax(0,4fr) minmax(0,3.9fr) minmax(0,4.6fr) minmax(2.9rem,1fr) auto auto}
+html[data-layout=center] .grid{grid-template-rows:minmax(0,3.1fr) minmax(0,4fr) minmax(0,3.9fr) minmax(0,4.6fr) auto auto}
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .body{display:block}
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .well,
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .linkin,
@@ -507,8 +509,8 @@ html[data-layout=center] .w-markets .tile .t-top .tidx{display:none}
 .ctr-only{display:none}
 html[data-layout=center] .ctr-only{display:inline-flex}
 /* centre: when Golf / X / Kar Page are expanded they take real height from the chart + markets bands */
-html[data-layout=center] .grid:has(> .w-golf.expanded){grid-template-rows:minmax(11.4rem,2.6fr) minmax(11.4rem,3.2fr) minmax(0,2.8fr) minmax(12rem,3.4fr) minmax(2.9rem,1fr) minmax(0,4.6fr) auto}
-html[data-layout=center] .grid:has(> .w-x.expanded),html[data-layout=center] .grid:has(> .w-frame.expanded){grid-template-rows:minmax(11.4rem,2.4fr) minmax(11.4rem,3fr) minmax(0,2.6fr) minmax(12rem,3.2fr) minmax(2.9rem,1fr) auto minmax(0,4.6fr)}
+html[data-layout=center] .grid:has(> .w-golf.expanded){grid-template-rows:minmax(11.4rem,2.6fr) minmax(11.4rem,3.2fr) minmax(0,2.8fr) minmax(12rem,3.4fr) minmax(0,4.6fr) auto}
+html[data-layout=center] .grid:has(> .w-x.expanded),html[data-layout=center] .grid:has(> .w-frame.expanded){grid-template-rows:minmax(11.4rem,2.4fr) minmax(11.4rem,3fr) minmax(0,2.6fr) minmax(12rem,3.2fr) auto minmax(0,4.6fr)}
 html[data-layout=center] .grid:has(> .w-golf.expanded) .w-golf .gctl .pexp2,html[data-layout=center] .w-golf.expanded .pexp2{display:none}
 .pexp2{display:none!important}
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .pexp2{display:inline-flex!important}
@@ -624,14 +626,14 @@ html[data-layout=center] .w-markets .tile .price{font-size:var(--pfs,1.9rem)}
 html[data-layout=center] .w-markets .body[data-rows="4"] .tile .spark,html[data-layout=center] .w-markets .body[data-rows="5"] .tile .spark{display:none}
 html[data-layout=center] .w-markets .body[data-rows="4"] .tile,html[data-layout=center] .w-markets .body[data-rows="5"] .tile{grid-template-columns:auto minmax(0,1fr)}
 html[data-layout=center] .w-markets .body[data-rows="4"] .tile .tname,html[data-layout=center] .w-markets .body[data-rows="5"] .tile .tname{display:none}
-html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]){grid-template-rows:minmax(11.4rem,3fr) minmax(11.6rem,3.6fr) minmax(0,3.2fr) minmax(0,6fr) minmax(2.9rem,1fr) auto auto}
+html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]){grid-template-rows:minmax(11.4rem,3fr) minmax(11.6rem,3.6fr) minmax(0,3.2fr) minmax(0,6fr) auto auto}
 html[data-layout=center] .w-markets .body[data-rows="4"] .tile{grid-template-rows:auto auto}
 html[data-layout=center] .w-markets .body[data-rows="4"] .tile .price{align-self:center;grid-row:1 / 3}
 html[data-layout=center] .w-markets .body[data-rows="4"] .tile .chg{display:none}
 html[data-layout=center] .w-markets .body[data-rows="4"] .tile .t-top{align-self:center;grid-row:1 / 3}
 @media (pointer:coarse){html[data-layout=mobile] .ft .k.tap-hint{white-space:normal;text-transform:none}}
 /* centre clock: fit the whole card (date + meta, digits + seconds, LOCAL block) inside the clock band */
-html[data-layout=center] .grid{grid-template-rows:minmax(11.4rem,3.6fr) minmax(0,3.8fr) minmax(0,3.6fr) minmax(0,4.4fr) minmax(2.9rem,1fr) auto auto}
+html[data-layout=center] .grid{grid-template-rows:minmax(11.4rem,3.6fr) minmax(0,3.8fr) minmax(0,3.6fr) minmax(0,4.4fr) auto auto}
 html[data-layout=center] .w-clock .clk-card{height:100%;min-height:0;overflow:hidden}
 html[data-layout=center] .w-clock .dateline{flex-direction:row;flex-wrap:wrap;align-items:baseline;align-content:center;gap:.1rem .8rem}
 html[data-layout=center] .w-clock .dateline .dmeta{flex:1 0 100%;text-align:left;margin-left:0}
@@ -669,8 +671,8 @@ html[data-layout=center] .wtile .w-r{align-self:center}
 html[data-layout=center] .wtile .w-top{align-self:center}
 html[data-layout=center] .wtile .wtime{font-size:2.5rem}
 /* centre tile, 12+ tickers, with Golf or X / Kar Page expanded: keep room for every market row */
-html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):has(> .w-golf.expanded){grid-template-rows:minmax(11.4rem,2.6fr) minmax(10.4rem,2.4fr) minmax(0,1.6fr) minmax(13rem,4fr) minmax(2.4rem,0.8fr) minmax(0,4.2fr) auto}
-html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):is(:has(> .w-x.expanded),:has(> .w-frame.expanded)){grid-template-rows:minmax(11.4rem,2.4fr) minmax(10.4rem,2.2fr) minmax(0,1.4fr) minmax(13rem,4fr) minmax(2.4rem,0.8fr) auto minmax(0,4.2fr)}
+html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):has(> .w-golf.expanded){grid-template-rows:minmax(11.4rem,2.6fr) minmax(10.4rem,2.4fr) minmax(0,1.6fr) minmax(13rem,4fr) minmax(0,4.2fr) auto}
+html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):is(:has(> .w-x.expanded),:has(> .w-frame.expanded)){grid-template-rows:minmax(11.4rem,2.4fr) minmax(10.4rem,2.2fr) minmax(0,1.4fr) minmax(13rem,4fr) auto minmax(0,4.2fr)}
   html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):is(:has(> .w-golf.expanded),:has(> .w-x.expanded),:has(> .w-frame.expanded)) .wtile .wtime{font-size:1.9rem}
   html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):is(:has(> .w-golf.expanded),:has(> .w-x.expanded),:has(> .w-frame.expanded)) .wtile .city{font-size:.85rem}
 /* phone world tiles: keep room for two-digit hours (10, 11, 12) plus the AM/PM tag and weekday, so the tag never drops off */
@@ -689,3 +691,333 @@ html:not([data-layout=center]):not([data-layout=mobile]) .wtile .w-sub .wcode .d
    day flag stack in a column beside the sun/moon icon, on the left, so the flag never runs under the digits */
 html[data-layout=center] .wtile .w-sub .wcode2:has(.dd){flex-direction:column;align-items:flex-start;gap:.05rem;min-width:0}
 html[data-layout=center] .wtile .w-sub .wcode2:has(.dd) > span:not(.dd)::after{content:none}
+
+/* ===================================================================================================================
+   v1.2 (preview): wide layout redesign · news in the header as a digital ticker · LCD clock boxes · trading-terminal numerals
+   =================================================================================================================== */
+:root{--tape:"IBM Plex Mono","JetBrains Mono",ui-monospace,monospace}
+
+/* --- markets: sharp tabular terminal face for symbols, prices and change (Archivo 800 read rounded) --- */
+.price,.sym{font-family:var(--tape);font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"zero" 0}
+.price{letter-spacing:-.025em}
+.chg{font-family:var(--tape);font-weight:600}
+.chg .g{font-weight:400}
+
+/* --- header: news feed becomes a digital ticker inside the OMAKARDECK bar --- */
+.hd.hd-news{height:3.7rem;gap:1.2rem}
+.hd.hd-news .sp{display:none}
+.hd .w-news{flex:1;min-width:0;height:2.5rem;align-self:center;margin:0 .4rem;border:1px solid var(--line2);background:#030907;
+  box-shadow:inset 0 0 0 .14rem #050c0a,inset 0 0 0 calc(.14rem + 1px) var(--line),inset 0 0 1rem rgba(0,0,0,.7);overflow:hidden}
+.hd .w-news::before{inset:0;--c:var(--amber);background:linear-gradient(var(--c),var(--c)) 0 0/.5rem 1px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/1px .5rem no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/.5rem 1px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/1px .5rem no-repeat}
+/* LED matrix: a fine dot grid laid over the lit text */
+.hd .w-news::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 .17rem,rgba(2,6,5,.5) .17rem .2rem),repeating-linear-gradient(0deg,transparent 0 .17rem,rgba(2,6,5,.5) .17rem .2rem)}
+.hd .w-news .nl{background:#07110e;gap:.5rem;padding:0 .9rem 0 1.15rem}
+.hd .w-news .nl .ix{display:none}
+.hd .w-news .nl .stamp{font-family:var(--tape);font-weight:600;font-size:.62rem;letter-spacing:.2em;color:var(--amber)}
+.hd .w-news .nl .hz{width:.4rem}
+.hd .w-news .run{padding-left:.6rem}
+.hd .w-news .nitem{font-family:var(--tape);font-weight:400;font-size:.82rem;letter-spacing:.07em;text-transform:uppercase;color:var(--amber);text-shadow:0 0 .35rem rgba(245,181,68,.35)}
+.hd .w-news .nitem:hover,.hd .w-news .nitem:focus-visible{color:#ffd88a;text-decoration:none}
+.hd .w-news .nitem b{font-family:var(--tape);font-weight:600;font-size:.52rem;letter-spacing:.14em;color:var(--acc-ink);background:var(--acc);border:0;padding:.14rem .4rem;margin-right:.65rem;vertical-align:.1rem;text-shadow:none}
+.hd .w-news .nitem time{font-family:var(--tape);color:color-mix(in srgb,var(--acc) 70%,#000);letter-spacing:.1em;font-size:.55rem;margin-left:.6rem;text-shadow:none}
+.hd .w-news .nsep{width:.28rem;height:.5rem;margin:0 1.3rem;background:var(--acc);box-shadow:0 0 .3rem var(--acc-glow)}
+.hd .w-news .nr{background:#07110e;padding:0 .7rem;gap:.5rem;font-family:var(--tape);letter-spacing:.1em}
+.hd .w-news .nempty{font-family:var(--tape);color:var(--amber)}
+@media (orientation:portrait){.hd.hd-news .sub{display:none}}
+html[data-layout=center] .hd.hd-news{height:4rem}
+html[data-layout=center] .hd .w-news{height:2.7rem}
+html[data-layout=center] .hd .w-news .nitem{font-size:.86rem}
+html[data-layout=center] .hd .w-news .nl .stamp,html[data-layout=center] .hd .w-news .nr{font-size:.64rem}
+
+/* --- LCD clock faces: world clocks + the main (local) clock sit in framed, dark-glass boxes with unlit segments behind --- */
+.wtime{position:relative;display:inline-block;line-height:1;white-space:nowrap;text-align:right}
+.wtime .ghost{display:block;color:color-mix(in srgb,var(--acc) 11%,#000);text-shadow:none}
+.wtime .live{position:absolute;right:0;top:0}
+.wtile .w-r{align-items:center;gap:.5rem;padding:.38rem .6rem .38rem .55rem;background:linear-gradient(180deg,#02070a,#061311);border:1px solid var(--line2);
+  box-shadow:inset 0 0 0 .13rem #050b0a,inset 0 0 0 calc(.13rem + 1px) var(--line),inset 0 0 .7rem rgba(0,0,0,.85),0 0 .6rem color-mix(in srgb,var(--acc) 6%,transparent)}
+.wtile.night .w-r{box-shadow:inset 0 0 0 .13rem #050b0a,inset 0 0 0 calc(.13rem + 1px) var(--line),inset 0 0 .7rem rgba(0,0,0,.85)}
+.wtile .w-r .wap{border:0;padding:0;font-weight:600;font-size:.64rem;letter-spacing:.14em;color:var(--amber)}
+.wtile .w-r .wday{font-size:.56rem;color:var(--mut)}
+.bigclock .lcd{position:relative;display:flex;align-items:flex-end;gap:1.2rem;padding:.9rem 1.3rem .75rem 1.1rem;background:linear-gradient(180deg,#02070a,#061311);border:1px solid var(--line2);
+  box-shadow:inset 0 0 0 .22rem #050b0a,inset 0 0 0 calc(.22rem + 1px) var(--line),inset 0 0 1.6rem rgba(0,0,0,.85),0 0 1.4rem color-mix(in srgb,var(--acc) 7%,transparent)}
+.bigclock .lcd::before,.bigclock .lcd::after{content:"";position:absolute;width:.34rem;height:.34rem;background:var(--line2);top:.38rem}
+.bigclock .lcd::before{left:.38rem}.bigclock .lcd::after{right:.38rem}
+.lcd-ap{position:absolute;top:.5rem;right:1rem;font-family:var(--tape);font-weight:600;font-size:.7rem;letter-spacing:.16em;color:var(--amber)}
+.lcd-ap[hidden]{display:none}
+.bigclock{align-items:flex-end}
+
+/* --- WIDE layout (landscape standard): clock / chart / player stacked on the left, world + markets as tall columns, X + Kar Page as tall columns at the far right --- */
+@media (orientation:landscape){
+html[data-layout=standard] .grid{grid-template-columns:minmax(0,4.5fr) minmax(0,2.15fr) minmax(0,2.5fr) minmax(0,2fr) minmax(0,2fr);grid-template-rows:repeat(6,minmax(0,1fr))}
+html[data-layout=standard] .grid>.p{grid-column:auto;grid-row:auto}
+html[data-layout=standard] .grid>.w-clock{grid-column:1;grid-row:1 / 3}
+html[data-layout=standard] .grid>.w-chart{grid-column:1;grid-row:3 / 5}
+html[data-layout=standard] .grid>.w-golf{grid-column:1;grid-row:5 / 7}
+html[data-layout=standard] .grid>.w-world{grid-column:2;grid-row:1 / -1}
+html[data-layout=standard] .grid>.w-markets{grid-column:3;grid-row:1 / -1}
+html[data-layout=standard] .grid>.w-x{grid-column:4;grid-row:1 / -1}
+html[data-layout=standard] .grid>.w-frame{grid-column:5;grid-row:1 / -1}
+}
+/* narrower than ~2200 px: X over Kar Page share one column instead of two side-by-side */
+@media (orientation:landscape) and (max-width:2199px){
+html[data-layout=standard] .grid{grid-template-columns:minmax(0,4.4fr) minmax(0,2.2fr) minmax(0,2.6fr) minmax(0,2.6fr)}
+html[data-layout=standard] .grid>.w-x{grid-column:4;grid-row:1 / 4}
+html[data-layout=standard] .grid>.w-frame{grid-column:4;grid-row:4 / 7}
+}
+
+/* wide: main clock — one LCD box across the panel, zone caption underneath as a spec line */
+@media (orientation:landscape){
+html[data-layout=standard] .w-clock .bigclock{flex-direction:column;align-items:stretch;gap:.5rem;margin-top:.5rem}
+html[data-layout=standard] .w-clock .bigclock .lcd{justify-content:center;align-items:flex-end}
+html[data-layout=standard] .w-clock .tzlab{position:static;margin:0;display:flex;justify-content:space-between;gap:1rem;text-align:left;line-height:1.4;font-size:.6rem}
+html[data-layout=standard] .w-clock .tzlab br{display:none}
+html[data-layout=standard] .w-clock .tzlab b{font-size:.72rem}
+html[data-layout=standard] .w-clock .digits{font-size:7rem}
+html[data-layout=standard] .w-clock .secs{font-size:3.1rem}
+html[data-layout=standard] .w-clock .dow,html[data-layout=standard] .w-clock .dm{font-size:2.4rem}
+html[data-layout=standard] .w-clock .body.city-mode .digits{font-size:5.2rem}
+html[data-layout=standard] .w-clock .body.city-mode .secs{font-size:2.4rem}
+html[data-layout=standard] .w-clock .body.city-mode .dow,html[data-layout=standard] .w-clock .body.city-mode .dm{font-size:1.9rem}
+html[data-layout=standard] .w-clock .body.city-mode .lcd{padding:.6rem 1.1rem .5rem}
+html[data-layout=standard] .w-clock .body{padding:.3rem 1.4rem .6rem}
+
+/* wide: world clocks = one tall column; each tile stacks city / LCD face / sub-line / day bar */
+html[data-layout=standard] .w-world .body{--cols:1!important;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(7.6rem,1fr);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+html[data-layout=standard] .wtile{justify-content:space-between;gap:.2rem;padding:.4rem .8rem .5rem}
+html[data-layout=standard] .wtile .w-row{display:contents}
+html[data-layout=standard] .wtile .w-row>div:first-child{display:contents}
+html[data-layout=standard] .wtile .w-top{order:1}
+html[data-layout=standard] .wtile .w-r{order:2;margin:0;align-self:stretch;justify-content:center;padding:.4rem .7rem}
+html[data-layout=standard] .wtile .w-sub{order:3;margin:0}
+html[data-layout=standard] .wtile .daybar{order:4;margin-top:.1rem}
+html[data-layout=standard] .wtile .wtime{font-size:2.9rem}
+html[data-layout=standard] .wtile .city{font-size:1.05rem}
+html[data-layout=standard] .wtile .wcode{font-size:.56rem}
+html[data-layout=standard] .wtile .w-r .wap{font-size:.78rem}
+html[data-layout=standard] .wtile .w-r .wday{font-size:.62rem}
+html[data-layout=standard] .wtile .wside{align-items:flex-end;gap:.3rem}
+
+/* wide: markets = one tall column of ticker rows (symbol/name | price over change | sparkline) */
+html[data-layout=standard] .grid .w-markets .body{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:minmax(0,1fr);gap:.55rem}
+html[data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x){grid-column:auto!important;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(3rem,24%);grid-template-rows:1fr 1fr;align-content:stretch;align-items:center;column-gap:.8rem;padding:.3rem .9rem}
+html[data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .t-top{grid-column:1;grid-row:1;align-self:end}
+html[data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .tname{grid-column:1;grid-row:2;align-self:start;margin:.1rem 0 0}
+html[data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .price{grid-column:2;grid-row:1;justify-self:end;align-self:end;margin:0;font-size:var(--pfs,1.7rem)}
+html[data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .chg{grid-column:2;grid-row:2;justify-self:end;align-self:start;margin:.1rem 0 0;font-size:.74rem}
+html[data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .spark{grid-column:3;grid-row:1 / 3;position:static;width:100%;height:55%}
+html[data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .stale{left:auto;right:.9rem;bottom:.1rem}
+html[data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .t-top .tidx{display:none}
+html[data-layout=standard] .w-markets .tile .sym{font-size:1.25rem}
+html[data-layout=standard] .w-markets .tile[aria-pressed=true]::after{display:none}
+html[data-layout=standard] .w-markets .addtile{flex-direction:row;gap:.8rem;grid-column:auto!important}
+}
+@media (orientation:landscape){
+html[data-layout=standard] .w-clock .dateline{flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline}
+html[data-layout=standard] .w-clock .dateline .dmeta{flex:1 0 100%;margin:0;text-align:left;display:flex;gap:.5rem;flex-wrap:nowrap;font-size:.6rem;line-height:1.4}
+html[data-layout=standard] .w-clock .dateline .dmeta br{display:none}
+html[data-layout=standard] .w-clock .dateline .dmeta>span:last-of-type::before{content:"· ";color:var(--line2)}
+}
+
+/* centre tile: compact LCD faces so they sit beside the city name; drop the brand sub-line to give the ticker room */
+html[data-layout=center] .hd.hd-news .sub{display:none}
+html[data-layout=center] .wtile .w-r{grid-row:1 / 3;align-self:center;padding:.22rem .5rem .22rem .45rem;gap:.4rem}
+html[data-layout=center] .wtile .wtime{font-size:2rem}
+html[data-layout=center] .wtile .w-r .wap{font-size:.68rem}
+html[data-layout=center] .wtile .w-r .wday{font-size:.58rem}
+html[data-layout=center] .wtile .w-sub{grid-column:1;grid-row:2}
+html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):is(:has(> .w-golf.expanded),:has(> .w-x.expanded),:has(> .w-frame.expanded)) .wtile .wtime{font-size:1.5rem}
+html[data-layout=center] .bigclock .lcd{padding:.7rem 1rem .6rem .9rem;gap:.8rem}
+html[data-layout=center] .w-clock .digits{font-size:5.6rem}
+html[data-layout=center] .w-clock .bigclock .secs{font-size:2.5rem}
+html[data-layout=center] .w-clock .dow,html[data-layout=center] .w-clock .dm{font-size:2.3rem}
+html[data-layout=center] .w-clock .clk-card{column-gap:1.2rem}
+/* phone: LCD faces inside the stacked world tiles */
+html[data-layout=mobile] .wtile .w-r{padding:.25rem .4rem .25rem .35rem;gap:.25rem}
+html[data-layout=mobile] .wtile .w-r .wap{font-size:.62rem}
+html[data-layout=mobile] .bigclock .lcd{padding:.6rem .8rem .5rem .7rem;gap:.7rem;max-width:100%}
+html[data-layout=center] .wtile .wtime{font-size:1.75rem}
+html[data-layout=center] .wtile .wcode2{font-size:.52rem;letter-spacing:.03em}
+html[data-layout=center] .wtile .w-sub{overflow:hidden}
+html[data-layout=mobile] .w-clock .digits{font-size:min(4.9rem,19cqw)}
+html[data-layout=mobile] .w-clock .secs{font-size:min(2rem,8cqw)}
+html[data-layout=mobile] .w-clock .clk-card{container-type:inline-size}
+html[data-layout=mobile] .bigclock .lcd{padding:.5rem .6rem .45rem .55rem;gap:.5rem}
+html[data-layout=mobile] .bigclock .lcd-ap{top:.3rem;right:.5rem}
+/* portrait standard (tall windows): Plex Mono is wider than Archivo, so keep prices and change inside the 4-up tiles */
+@media (orientation:portrait){
+html[data-layout=standard] .w-markets .tile .price{font-size:var(--pfs,1.3rem)}
+html[data-layout=standard] .w-markets .tile .sym{font-size:.95rem}
+html[data-layout=standard] .w-markets .tile .chg{font-size:.58rem;gap:.25rem}
+html[data-layout=standard] .w-markets .tile .chg .g{display:none}
+}
+
+/* ===================================================================================================================
+   v1.2 (preview): Golf / player restyled as a digital retro head unit.
+   Dark faceplate + thin bezel, recessed LCD window (title / spectrum / seek / elapsed), square preset-style keys, one large
+   machined volume knob (the only round shape; requested by Nik). Palette follows the deck (jade + amber), not lime.
+   =================================================================================================================== */
+.w-golf{--lime:var(--acc);--lime-d:var(--acc-d);--lime-m:color-mix(in srgb,var(--acc) 50%,#7d8a84);background:linear-gradient(180deg,#0d1513,#080e0c)}
+.w-golf .ph .ttl{color:var(--ink)}
+.w-golf .topo-svg{opacity:.45}
+.knobcol,.hu{display:none}
+.w-golf:not(.collapsible:not(.expanded)) .hu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;flex:1;min-height:0}
+.w-golf:not(.collapsible:not(.expanded)) .knobcol{display:flex}
+.w-golf:not(.collapsible:not(.expanded)) .body{background:linear-gradient(180deg,#0e1816,#09100e);box-shadow:inset 0 0 0 1px #050908,inset 0 0 0 .22rem #0b1210,inset 0 0 0 calc(.22rem + 1px) #1f2e29;padding:1rem 1.1rem}
+.w-golf:not(.collapsible:not(.expanded)) .vwell{border-color:#2b3b35;background:#030605;box-shadow:0 0 0 .18rem #070d0b,0 0 0 calc(.18rem + 1px) #24332e}
+.w-golf .vwell .vl{background:#07100d;border-color:var(--acc-d);color:var(--acc)}
+.w-golf .wellcap{color:var(--mut2)}
+.w-golf .linkin{border-color:#26352f;background:#050a08;box-shadow:inset 0 0 .5rem rgba(0,0,0,.7)}
+.w-golf .linkin input{color:var(--acc)}
+.w-golf .linkin input::placeholder{color:var(--mut2)}
+/* LCD window */
+.w-golf:not(.collapsible:not(.expanded)) .lcdwin{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:.3rem .8rem;padding:.6rem .8rem .5rem;min-height:0;
+  background:linear-gradient(180deg,#02070a,#051210);border:1px solid #2a3a34;box-shadow:inset 0 0 0 .14rem #040a08,inset 0 0 0 calc(.14rem + 1px) #1a2a25,inset 0 0 1.2rem rgba(0,0,0,.85)}
+.w-golf:not(.collapsible:not(.expanded)) .lcdwin::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(90deg,transparent 0 .17rem,rgba(2,6,5,.4) .17rem .2rem),repeating-linear-gradient(0deg,transparent 0 .17rem,rgba(2,6,5,.4) .17rem .2rem)}
+.w-golf:not(.collapsible:not(.expanded)) .np{display:contents}
+.w-golf:not(.collapsible:not(.expanded)) .np>div:first-child{grid-column:1 / -1;grid-row:1;min-width:0}
+.w-golf .np .t{font-family:var(--tape);font-weight:600;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);text-shadow:0 0 .4rem var(--acc-glow)}
+.w-golf .np .a{font-family:var(--tape);color:var(--amber);letter-spacing:.12em;margin-top:.25rem}
+.w-golf:not(.collapsible:not(.expanded)) .np .m{grid-column:2;grid-row:2;flex-direction:column;align-items:stretch;gap:.25rem;align-self:start;margin:0}
+.w-golf .tog{height:auto;padding:.14rem .4rem;font-size:.46rem;text-align:center;color:var(--mut2);border-color:#1f2e29;background:transparent}
+.w-golf .tog[aria-pressed=true],.w-golf .tog.on{color:var(--acc-ink);background:var(--acc);border-color:var(--acc);box-shadow:none}
+.w-golf:not(.collapsible:not(.expanded)) .sndrow{grid-column:1;grid-row:2;min-height:0}
+.w-golf:not(.collapsible:not(.expanded)) .vlab{display:none}
+.w-golf .spec .vt{background:#07100d;border-color:#1f2e29;color:var(--mut2)}
+.w-golf:not(.collapsible:not(.expanded)) .timerow{display:contents}
+.w-golf:not(.collapsible:not(.expanded)) .ruler{grid-column:1;grid-row:3;border-top-color:#24332e;align-self:end}
+.w-golf .ruler line{stroke:var(--acc-d)}.w-golf .ruler line.lit{stroke:var(--acc)}
+.w-golf .ruler .rl{color:var(--mut2)}.w-golf .ruler .rl .endl{color:var(--acc)}
+.w-golf .ruler .prog{background:var(--acc);box-shadow:0 0 .4rem var(--acc-glow)}
+.w-golf:not(.collapsible:not(.expanded)) .clk{grid-column:2;grid-row:3;align-self:end}
+.w-golf .clk .e{color:var(--amber);text-shadow:0 0 .4rem rgba(245,181,68,.4)}
+.w-golf .clk .r{color:var(--mut2)}
+/* collapsed strip (centre / phone): keep the original slim transport, just retinted */
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) :is(.hu,.lcdwin){display:contents}
+/* preset-style square keys */
+.w-golf .trans{counter-reset:k;gap:.5rem}
+.w-golf .trans>.kc{counter-increment:k;position:relative;min-width:3.3rem;height:2.3rem;padding:0 .7rem;background:linear-gradient(180deg,#1c2724,#0f1715);border:1px solid #2c3b36;border-bottom-width:3px;border-bottom-color:#050908;color:var(--ink);box-shadow:inset 0 1px 0 #2f3f39}
+.w-golf .trans>.kc::before{content:"0" counter(k);position:absolute;left:.25rem;top:.12rem;font-family:var(--tape);font-size:.38rem;letter-spacing:.1em;color:var(--amber);opacity:.85}
+.w-golf .trans>.kc.on,.w-golf .trans>.kc[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc-d);border-bottom-color:var(--acc-dd);box-shadow:0 0 .6rem var(--acc-glow)}
+.w-golf .trans>.kc.on::before{color:var(--acc-ink)}
+.w-golf .trans .vol{color:var(--mut2)}
+.w-golf .segs i{background:#10201a;width:.3rem}.w-golf .segs i.on{background:var(--acc)}
+/* the knob */
+.knobcol{flex-direction:column;align-items:center;justify-content:center;gap:.5rem;padding:0 .6rem 0 .5rem}
+.klab,.kread{font-family:var(--tape);font-size:.5rem;letter-spacing:.2em;color:var(--mut)}
+.kval{font-size:1.1rem;color:var(--amber);letter-spacing:.04em;text-shadow:0 0 .4rem rgba(245,181,68,.35)}
+.knob{--ks:min(6rem,100%);position:relative;width:6rem;height:6rem;margin:.55rem;border-radius:50%;cursor:ns-resize;touch-action:none;user-select:none}
+.knob:focus-visible{outline:1px solid var(--amber);outline-offset:.75rem;box-shadow:none}
+.kscale{position:absolute;inset:-.55rem;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from -135deg,var(--mut) 0 1.4deg,transparent 1.4deg 27deg);-webkit-mask:conic-gradient(from -135deg,#000 0 271deg,transparent 271deg);mask:conic-gradient(from -135deg,#000 0 271deg,transparent 271deg)}
+.kdial{position:absolute;inset:0;border-radius:50%;transform:rotate(var(--a,0deg));background:repeating-conic-gradient(#25312d 0 2.4deg,#0a100e 2.4deg 4.8deg);
+  box-shadow:0 0 0 .16rem #050908,0 0 0 calc(.16rem + 1px) #38463f,.25rem .35rem .6rem rgba(0,0,0,.6)}
+.kdial::before{content:"";position:absolute;inset:.55rem;border-radius:50%;border:1px solid #435249;background:conic-gradient(from 30deg,#2a3632,#171f1c,#2d3a35,#151c19,#2a3632);box-shadow:inset 0 0 .5rem rgba(0,0,0,.55)}
+.kdial::after{content:"";position:absolute;inset:1.7rem;border-radius:50%;background:repeating-radial-gradient(circle,#18211e 0 .1rem,#0f1614 .1rem .2rem);border:1px solid #2c3934}
+.knotch{position:absolute;left:50%;top:.72rem;width:.22rem;height:1.05rem;margin-left:-.11rem;background:var(--amber);box-shadow:0 0 .4rem rgba(245,181,68,.6);z-index:2}
+.knob.drag .knotch,.knob:hover .knotch{box-shadow:0 0 .6rem rgba(245,181,68,.9)}
+/* head unit v2: LCD + keys stack on the left, knob spans both on the right */
+.hl{display:contents}
+.w-golf:not(.collapsible:not(.expanded)) .hl{display:flex;flex-direction:column;gap:.6rem;min-width:0;min-height:0}
+.w-golf:not(.collapsible:not(.expanded)) .hl .lcdwin{flex:1}
+.w-golf:not(.collapsible:not(.expanded)) .trans{flex:none;justify-content:flex-start}
+.w-golf:not(.collapsible:not(.expanded)) .trans .vol{display:none}
+.w-golf:not(.collapsible:not(.expanded)) .trans>.kc{flex:1 1 0;min-width:0;max-width:5.2rem}
+.w-golf:not(.collapsible:not(.expanded)) .trans>.kc:nth-child(4){flex:1.6 1 0;max-width:8rem;font-size:.55rem}
+.w-golf .np .t{font-size:.95rem}
+.knob{width:5.6rem;height:5.6rem}
+.kdial::after{inset:1.55rem}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .hl{display:contents}
+/* head unit v3: more height for the player, LCD rows that never collapse, wider POP OUT key */
+@media (orientation:landscape){html[data-layout=standard] .grid{grid-template-rows:1fr 1fr .9fr .9fr 1.1fr 1.1fr}}
+@media (orientation:landscape) and (max-width:2199px){html[data-layout=standard] .grid>.w-x{grid-row:1 / 4}html[data-layout=standard] .grid>.w-frame{grid-row:4 / 7}}
+.w-golf:not(.collapsible:not(.expanded)) .lcdwin{grid-template-rows:auto minmax(3.3rem,1fr) auto;padding:.5rem .8rem .4rem}
+.w-golf:not(.collapsible:not(.expanded)) .ruler{height:2.1rem}
+.w-golf:not(.collapsible:not(.expanded)) .ruler .rl{top:1.1rem}
+.w-golf:not(.collapsible:not(.expanded)) .ruler svg{height:1rem}
+.w-golf .clk .e{font-size:1.35rem}
+.w-golf:not(.collapsible:not(.expanded)) .np .m{align-self:stretch;justify-content:space-between}
+.w-golf:not(.collapsible:not(.expanded)) .trans>.kc{max-width:4.6rem}
+.w-golf:not(.collapsible:not(.expanded)) .trans>.kc:nth-child(4){flex:2.6 1 0;max-width:10rem;white-space:nowrap;gap:.45rem}
+.w-golf:not(.collapsible:not(.expanded)) .trans>.kc:nth-child(4) .kc.sm{flex:none}
+.w-golf:not(.collapsible:not(.expanded)) .trans>.kc{max-width:3.8rem;min-width:2.6rem;padding:0 .3rem}
+.w-golf:not(.collapsible:not(.expanded)) .trans>.kc:nth-child(4){max-width:10rem;padding:0 .6rem}
+.w-golf:not(.collapsible:not(.expanded)) .np .m{justify-content:flex-start;align-self:start}
+@media (orientation:landscape){
+html[data-layout=standard] .w-golf .well{width:max(12rem,210px)}
+html[data-layout=standard] .grid{grid-template-columns:minmax(0,4.9fr) minmax(0,2.1fr) minmax(0,2.45fr) minmax(0,1.95fr) minmax(0,1.95fr)}
+}
+@media (orientation:landscape) and (max-width:2199px){html[data-layout=standard] .grid{grid-template-columns:minmax(0,4.8fr) minmax(0,2.15fr) minmax(0,2.55fr) minmax(0,2.5fr)}}
+/* centre tile, Golf expanded: the freed news row goes to the player so the whole head unit shows */
+html[data-layout=center] .grid:has(> .w-golf.expanded){grid-template-rows:minmax(9.5rem,2.4fr) minmax(10rem,2.8fr) minmax(4rem,1.6fr) minmax(11rem,3fr) minmax(17rem,5fr) auto}
+html[data-layout=center] .w-golf.expanded .well{width:max(12rem,210px)}
+/* phone, Golf expanded: video well on top, head unit below, knob row under the LCD + keys */
+html[data-layout=mobile] .w-golf.expanded .body{flex-direction:column;align-items:stretch;padding:.8rem}
+html[data-layout=mobile] .w-golf.expanded .well{width:100%}
+html[data-layout=mobile] .w-golf.expanded .vwell{min-height:210px;height:15rem;flex:none}
+html[data-layout=mobile] .w-golf.expanded .hu{grid-template-columns:minmax(0,1fr)}
+html[data-layout=mobile] .w-golf.expanded .lcdwin{min-height:11rem}
+html[data-layout=mobile] .w-golf.expanded .knobcol{flex-direction:row;justify-content:center;gap:1rem;padding:.2rem}
+html[data-layout=mobile] .w-golf.expanded .knob{width:5.4rem;height:5.4rem;margin:.7rem}
+html[data-layout=mobile] .w-golf.expanded .trans>.kc{min-height:2.75rem;max-width:none}
+html[data-layout=mobile] .w-golf.expanded .trans>.kc:nth-child(4){max-width:none}
+html[data-layout=mobile] .w-golf.expanded .np .t{font-size:1.05rem}
+html[data-layout=mobile] .w-golf.expanded .np .m .tog{min-height:1.6rem;font-size:.6rem}
+html[data-layout=center] .grid:has(> .w-golf.expanded){grid-template-rows:minmax(11.4rem,3fr) minmax(10.4rem,3fr) minmax(3rem,1fr) minmax(12rem,3.4fr) minmax(16rem,5fr) auto}
+html[data-layout=center] .w-golf.expanded .body{padding:.7rem .9rem}
+.w-golf .wellcap{letter-spacing:.06em;font-size:.4rem}
+
+/* centre header ticker (v1.2 fix): the status block ("6/6 FEEDS · NOW AGO") took more room than the scrolling track on the near-square tile,
+   and the brand is large there. Compact both and drop the "ago" stamp on the centre tile so the ticker gets the space. Wide layout unchanged. */
+html[data-layout=center] .hd .w-news .nr>span:not(.chip-st){display:none}
+html[data-layout=center] .hd .w-news .nr{padding:0 .45rem;gap:.35rem}
+html[data-layout=center] .hd.hd-news .brand{font-size:1.35rem;letter-spacing:.1em}
+html[data-layout=center] .hd.hd-news{gap:.8rem}
+html[data-layout=center] .hd .w-news{margin:0}
+
+/* ===================================================================================================================
+   v1.2 (preview) · Dec 8: wide landscape standard — header controls (01 Layout · 02 Theme · 03 Fullscreen · LIVE) move into
+   a "09 Deck controls" panel under a shortened Kar Page; the header news ticker runs to the right edge of the header.
+   Rows are split in two (same proportions as 1fr 1fr .9fr .9fr 1.1fr 1.1fr) so the Kar Page / controls split can land mid-row.
+   =================================================================================================================== */
+@media (orientation:landscape){
+html[data-layout=standard] .grid{grid-template-rows:.5fr .5fr .5fr .5fr .45fr .45fr .45fr .45fr .55fr .55fr .55fr .55fr}
+html[data-layout=standard] .grid>.w-clock{grid-row:1 / 5}
+html[data-layout=standard] .grid>.w-chart{grid-row:5 / 9}
+html[data-layout=standard] .grid>.w-golf{grid-row:9 / 13}
+/* ≥2200 px: X full height; Kar Page top ~63 %, controls under it */
+html[data-layout=standard] .grid>.w-frame{grid-column:5;grid-row:1 / 9}
+html[data-layout=standard] .grid>.w-ctl{grid-column:5;grid-row:9 / 13}
+}
+@media (orientation:landscape) and (max-width:2199px){
+/* <2200 px: X over Kar Page in one column; controls under Kar Page */
+html[data-layout=standard] .grid>.w-x{grid-column:4;grid-row:1 / 7}
+html[data-layout=standard] .grid>.w-frame{grid-column:4;grid-row:7 / 11}
+html[data-layout=standard] .grid>.w-ctl{grid-column:4;grid-row:11 / 13}
+}
+/* ticker to the right edge: only the header's own padding on the right */
+@media (orientation:landscape){html[data-layout=standard] .hd .w-news{margin-right:0}}
+
+/* controls panel body */
+.w-ctl .ctl-body{display:grid;grid-template-rows:minmax(0,1.25fr) minmax(0,1fr);gap:.7rem;padding:.8rem}
+.ctl-btns{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:.55rem;min-height:0}
+.w-ctl .hbtn{justify-content:flex-start;gap:.55rem;padding:0 .8rem;min-width:0;font-size:.66rem;color:var(--ink);cursor:pointer;
+  background:linear-gradient(180deg,#101a17,#0a1210);border:1px solid var(--line2);border-bottom-width:3px;border-bottom-color:#050908;box-shadow:inset 0 1px 0 #22332d}
+.w-ctl .hbtn:hover{border-color:var(--acc-d);color:var(--acc)}
+.w-ctl .hbtn:active{transform:translateY(2px);border-bottom-width:1px}
+.w-ctl .hbtn .kc{margin-left:auto}
+.w-ctl .hbtn>.lamp{margin-right:.1rem}
+.w-ctl span.hbtn{cursor:default;color:var(--acc);justify-content:center}
+.w-ctl span.hbtn:hover{border-color:var(--line2)}
+.ctl-src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:.3rem .8rem;min-height:0;border-top:1px solid var(--line);padding-top:.55rem;
+  font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+.ctl-src .ctl-lab{grid-column:1 / -1;color:var(--amber);font-size:.5rem;letter-spacing:.2em}
+.ctl-src .src{display:flex;align-items:center;gap:.45rem;min-width:0;white-space:nowrap}
+
+/* slim controls panel (<2200 px, X stacked over Kar Page): the four header controls stacked, no source-status block */
+html[data-ctl=slim] .w-ctl .ctl-src{display:none}
+html[data-ctl=slim] .w-ctl .ctl-body{grid-template-rows:minmax(0,1fr);padding:.45rem .6rem}
+html[data-ctl=slim] .w-ctl .hbtn{padding:0 .55rem;gap:.4rem;font-size:.6rem}
+
+/* controls stacked as full-width rows (one per control) so every label and key cap fits inside the narrow Kar Page column */
+html[data-ctl=slim] .ctl-btns{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:.3rem}
+html[data-ctl=slim] .w-ctl .ctl-body{padding:.4rem .6rem}
+html[data-ctl=slim] .w-ctl .hbtn{padding:0 .6rem}
