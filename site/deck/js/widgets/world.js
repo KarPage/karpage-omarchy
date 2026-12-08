@@ -102,7 +102,7 @@ export function mount(body, { cfg, panel, save, toast }) {
       t.time.textContent = hm; t.ap.textContent = ap;
       t.day.textContent = z.wd.toUpperCase();
       const dd = dayDelta(t.z.tz, now, localTz);
-      t.code.textContent = `${z.abbr} · ${diffHours(t.z.tz, now, localTz)} vs local` + (dd ? ` · ${dd > 0 ? 'tomorrow' : 'yesterday'}` : '');
+      t.code.replaceChildren(h('span', null, `${z.abbr} · ${diffHours(t.z.tz, now, localTz)} vs local`), ...(dd ? [h('span', { class: 'dd' }, dd > 0 ? 'tomorrow' : 'yesterday')] : []));
       if (t.code2) t.code2.replaceChildren(h('span', null, z.abbr), h('span', null, `${diffHours(t.z.tz, now, localTz)} vs local`), ...(dd ? [h('span', { class: 'dd' }, dd > 0 ? 'tomorrow' : 'yesterday')] : []));
       // day bar: daylight segments from real sunrise/sunset in that city
       let riseH = 7, setH = 19;
