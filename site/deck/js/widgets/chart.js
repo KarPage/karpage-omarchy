@@ -1,6 +1,7 @@
 import { h, bus, setChip, fmtPrice, fmtCompact, pathPoints, clamp } from '../util.js';
 import { tickers, ohlc } from '../kraken.js';
 import { getFinnhubKey } from '../config.js';
+import * as btc from '../btc.js';
 
 const RANGES = { '1H': [1, 60], '24H': [15, 96], '7D': [60, 168], '30D': [240, 180], '1Y': [1440, 365] };
 export const meta = { title: 'Chart', serial: 'CHT-0001', chip: true };
@@ -21,7 +22,47 @@ export function mount(body, { cfg, panel, save }) {
   const wrap = h('div', { class: 'chart-wrap' }, svg, ylab, xlab, mhi, mlo, dot, tip, msg);
   const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
   const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
-  body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));
+  // BTC dashboard strip (BTC only): on-chain + market context. Real fetched values or an explicit unavailable state.
+  const cell = (k, lab) => { const b = h('b', null, '—'), s = h('small', null, ''); return [k, h('div', { class: 'bx-c', 'data-k': k }, h('label', null, lab), b, s), b, s]; };
+  const BX = Object.fromEntries([['ma', '200W MA'], ['vs', 'vs 200W MA'], ['height', 'Block'], ['hash', 'Hash EH/s'], ['adj', 'Diff adj'], ['size', 'Chain size'], ['dom', 'Dominance'], ['fng', 'Fear/Greed'], ['etf', 'ETF flows']].map(([k, l]) => { const c = cell(k, l); return [k, { el: c[1], b: c[2], s: c[3] }]; }));
+  const fgBar = h('span', { class: 'fgbar', 'aria-hidden': 'true' }, Array.from({ length: 10 }, () => h('i')));
+  BX.fng.el.append(fgBar);
+  BX.etf.b.textContent = 'N/A'; BX.etf.s.textContent = '7·14·30D · no API'; BX.etf.el.classList.add('na');
+  BX.etf.el.title = 'Spot ETF net flows (7 / 14 / 30 days, in / out) have no free, keyless, CORS-enabled public API, so nothing is shown rather than an estimate.';
+  const bx = h('div', { class: 'bx', hidden: true, 'aria-label': 'Bitcoin dashboard' }, Object.values(BX).map(c => c.el));
+  body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])), bx);
+  let bdata = null, bseq = 0;
+  const isBTC = () => /^(BTC|XBT)\/USD$/.test(pairOf() || '');
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
+  function setCell(k, val, sub, title, bad) { const c = BX[k]; c.b.textContent = val; c.s.textContent = sub || ''; c.el.classList.toggle('na', !!bad); if (title) c.el.title = title; }
+  function paintVs() {
+    const ma = bdata?.ma?.v?.ma, last = tickers.get(pairOf())?.last;
+    if (!ma || !last) return setCell('vs', '—', 'needs MA + live price', null, true);
+    const d = (last / ma - 1) * 100;
+    setCell('vs', (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%', d >= 0 ? 'premium' : 'discount', null);
+    BX.vs.el.dataset.dir = d >= 0 ? 'up' : 'dn';
+  }
+  function paintBtc() {
+    const d = bdata || {}; const NA = (k, why) => setCell(k, 'N/A', why || 'unavailable', null, true);
+    const st = (e, src) => (e?.stale ? 'stale · ' : '') + src + (e?.at ? ' · fetched ' + ago(e.at) : '');
+    d.ma?.v ? setCell('ma', '$' + Math.round(d.ma.v.ma).toLocaleString('en-US'), '200 weeks', st(d.ma, 'Kraken weekly OHLC, 200 closes incl. current week')) : NA('ma');
+    paintVs();
+    d.height?.v ? setCell('height', d.height.v.toLocaleString('en-US'), 'tip', st(d.height, 'mempool.space')) : NA('height');
+    d.hash?.v ? setCell('hash', btc.fmtHash(d.hash.v.hr), '1W avg', st(d.hash, 'mempool.space')) : NA('hash');
+    d.adj?.v ? setCell('adj', (d.adj.v.pct >= 0 ? '+' : '−') + Math.abs(d.adj.v.pct).toFixed(2) + '%', d.adj.v.left + ' left', st(d.adj, 'mempool.space · estimate')) : NA('adj');
+    d.size?.v ? setCell('size', btc.fmtSize(d.size.v.mb), 'full chain', st(d.size, 'blockchain.com charts')) : NA('size');
+    d.dom?.v ? setCell('dom', d.dom.v.v.toFixed(1) + '%', 'of mkt cap', st(d.dom, 'CoinGecko /global')) : NA('dom');
+    if (d.fng?.v) { setCell('fng', String(d.fng.v.v), d.fng.v.c.replace('Extreme', 'Ext.'), st(d.fng, 'alternative.me')); const n = Math.round(d.fng.v.v / 10); [...fgBar.children].forEach((x, i) => x.classList.toggle('on', i < n)); BX.fng.el.dataset.lvl = d.fng.v.v < 25 ? 'xf' : d.fng.v.v < 45 ? 'f' : d.fng.v.v <= 55 ? 'n' : d.fng.v.v <= 75 ? 'g' : 'xg'; }
+    else NA('fng');
+  }
+  async function loadBtc() {
+    const on = isBTC(); bx.hidden = !on; panel.classList.toggle('btc', on);
+    if (!on) return; const my = ++bseq;
+    const d = await btc.load(); if (my !== bseq || !isBTC()) return;
+    bdata = d; paintBtc();
+    clearTimeout(bRetry); if (Object.values(d).some(e => e.err)) bRetry = setTimeout(() => !document.hidden && loadBtc(), 60000);   // one quick retry for a failed source
+  }
+  let bRetry;
   let rows = [], sym, lo, hi, vmax, seq = 0, hover = -1;
   const sx = i => cfg.chartStyle === 'candles' ? (i + 0.5) * W / rows.length : i * W / Math.max(1, rows.length - 1);
   const sy = v => TOP + (hi - v) / (hi - lo || 1) * (H - TOP - BOT);
@@ -66,7 +107,7 @@ export function mount(body, { cfg, panel, save }) {
     mlo.textContent = 'L ' + fmtPrice(rows[il].l); pct(mlo, sx(il), sy(rows[il].l));
     cursor(hover >= 0 ? hover : rows.length - 1);
     const k = tickers.get(pairOf());
-    S[0][1].textContent = fmtPrice(k?.last ?? closes.at(-1));
+    S[0][1].textContent = fmtPrice(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
     S[1][1].textContent = fmtPrice(rows[0].o);
     S[2][1].textContent = fmtPrice(Math.max(...rows.map(r => r.h)));
     S[3][1].textContent = fmtPrice(Math.min(...rows.map(r => r.l)));
@@ -107,13 +148,22 @@ export function mount(body, { cfg, panel, save }) {
       setTimeout(() => my === seq && load(), 30000);
     }
   }
-  const offSel = bus.on('select', load);
+  const offSel = bus.on('select', () => { lastPx = null; load(); loadBtc(); });
+  const bIv = setInterval(() => !document.hidden && loadBtc(), 5 * 60000);
   let tickDirty = false;
-  const offTick = bus.on('tick', ({ pair, t }) => { if (pair === pairOf() && rows.length) { const r = rows.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; } });
+  // LAST follows the live ticker immediately on every tick (Nik, Dec 8); the chart line redraws at most once a second.
+  let lastPx = null;
+  const offTick = bus.on('tick', ({ pair, t }) => {
+    if (pair !== pairOf()) return;
+    const b = S[0][1]; if (lastPx != null && t.last !== lastPx) { b.dataset.dir = t.last > lastPx ? 'up' : 'dn'; b.classList.remove('blip'); void b.offsetWidth; b.classList.add('blip'); }
+    lastPx = t.last; b.textContent = fmtPrice(t.last);
+    if (bdata) paintVs();
+    if (rows.length) { const r = rows.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; }
+  });
   const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } }, 1000);
   const re = setInterval(() => !document.hidden && load(), 5 * 60000);
-  load();
-  return { unmount() { offSel(); offTick(); clearInterval(iv); clearInterval(re); } };
+  load(); loadBtc();
+  return { unmount() { offSel(); offTick(); clearInterval(iv); clearInterval(re); clearInterval(bIv); clearTimeout(bRetry); } };
 }
 function nice(x) { const p = 10 ** Math.floor(Math.log10(x || 1)); const f = x / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
 function fmtAxis(v) { return v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(3); }

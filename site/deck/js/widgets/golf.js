@@ -67,7 +67,18 @@ export function mount(body, { cfg, panel, save, toast }) {
   const segs = Array.from({ length: 10 }, (_, i) => h('i', { 'data-i': i }));
   const volEl = h('span', { class: 'segs', role: 'slider', tabindex: '0', 'aria-label': 'Volume', 'aria-valuemin': '0', 'aria-valuemax': '100' }, segs);
   // Volume knob: the one round control on the faceplate (Nik asked for it). Drag up/down, mouse wheel, arrow keys; mirrors the segment bar.
-  const kdial = h('div', { class: 'kdial', 'aria-hidden': 'true' }, h('i', { class: 'knotch' }));
+  // v1.3: raised retro-military cap with an engraved reticle (rotates with the knob); the light overlay stays fixed.
+  const S = (t, a, ...k) => h('svg:' + t, a, ...k);
+  const kcap = S('svg', { class: 'kcap', viewBox: '0 0 100 100' },
+    S('circle', { class: 'kc-rim', cx: 50, cy: 50, r: 30 }),
+    S('circle', { class: 'kc-eng', cx: 50, cy: 50, r: 22 }),
+    S('polygon', { class: 'kc-eng', points: '50,36 62.1,43 62.1,57 50,64 37.9,57 37.9,43' }),
+    ...[0, 90, 180, 270].map(r => S('line', { class: 'kc-eng', x1: 50, y1: 22, x2: 50, y2: 30, transform: `rotate(${r} 50 50)` })),
+    ...Array.from({ length: 24 }, (_, i) => S('line', { class: 'kc-dot', x1: 50, y1: 25.5, x2: 50, y2: 27, transform: `rotate(${i * 15} 50 50)` })),
+    S('rect', { class: 'kc-hatch', x: 45.5, y: 45.5, width: 9, height: 9 }),
+    S('line', { class: 'kc-ptr', x1: 50, y1: 6, x2: 50, y2: 24 }),
+    S('polygon', { class: 'kc-tri', points: '50,29 46.6,35 53.4,35' }));
+  const kdial = h('div', { class: 'kdial', 'aria-hidden': 'true' }, kcap);
   const kval = h('span', { class: 'kval dseg' }, '70');
   const knob = h('div', { class: 'knob', role: 'slider', tabindex: '0', 'aria-label': 'Volume knob (drag, wheel or arrow keys)', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-keyshortcuts': 'ArrowUp ArrowDown ArrowLeft ArrowRight' }, h('i', { class: 'kscale', 'aria-hidden': 'true' }), kdial);
   const knobCol = h('div', { class: 'knobcol' }, h('span', { class: 'klab' }, 'VOL'), knob, h('span', { class: 'kread' }, kval));
@@ -135,13 +146,18 @@ export function mount(body, { cfg, panel, save, toast }) {
   async function loadUrl(url, autoplay = true) {
     const id = ytId(url);
     let u; try { u = new URL(url); } catch { toast('That is not a link'); return; }
-    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && mode === 'raptor')) { toast('Use an https:// link'); return; }
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && useBridge)) { toast('Use an https:// link'); return; }
     if (!g.queue.includes(u.href)) { g.queue.push(u.href); if (g.queue.length > 50) g.queue.shift(); save(); }
     idx = g.queue.indexOf(u.href);
     sub.textContent = 'Loading…';
     if (useBridge && raptor) {
-      try { await bridge.call(raptor, '/v1/cmd', { cmd: 'load', url: u.href }); toast('Sent to OmaRaptor'); } catch (e) { toast('OmaRaptor: ' + e.message); }
-      return;
+      // OmaRaptor running: hand it the link. Not running (bridge 409) or unreachable: play it right here in the deck instead,
+      // so Play / Enter always plays the link (never launches OmaRaptor).
+      let up = false; try { up = !!(await bridge.call(raptor, '/v1/status')).player; } catch {}
+      if (up) { try { await bridge.call(raptor, '/v1/cmd', { cmd: 'load', url: u.href }); toast('Sent to OmaRaptor'); return; } catch (e) { toast('OmaRaptor: ' + e.message + ' · playing in the deck'); } }
+      else toast('OmaRaptor is not running · playing in the deck');
+      if (u.protocol !== 'https:') { sub.textContent = 'Use an https:// link'; return; }
+      useBridge = false; clearTimeout(rpTimer); levels = null; mode = 'idle';
     }
     stopAudio();
     if (id) {
@@ -201,6 +217,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   function ended() { if (g.loop) { seek(0); play(); } else step(1, true); }
   function play() { if (mode === 'yt' && ytReady) yt.playVideo(); else if (mode === 'audio') audio?.play(); else if (mode === 'raptor') rp('play'); }
   function toggle() {
+    if (input.value.trim()) { loadInput(); return; }   // a pasted / dropped link in the field: Play plays it (Nik, Dec 8)
     if (mode === 'idle') { if (g.queue.length) loadUrl(g.queue[Math.max(0, idx)]); else input.focus(); return; }
     if (mode === 'yt' && ytReady) playing ? yt.pauseVideo() : yt.playVideo();
     else if (mode === 'audio' && audio) audio.paused ? audio.play() : audio.pause();
@@ -220,22 +237,35 @@ export function mount(body, { cfg, panel, save, toast }) {
     loadUrl(g.queue[n]);
   }
   function setVol(v) {
-    g.vol = clamp(Math.round(v), 0, 100); save();
+    v = clamp(Math.round(v), 0, 100); if (v === g.vol) return;
+    g.vol = v; save(); knob.classList.remove('det'); void knob.offsetWidth; knob.classList.add('det');   // detent click flash
     if (mode === 'yt' && ytReady) yt.setVolume(g.vol); if (audio) audio.volume = g.vol / 100; if (mode === 'raptor') rp('volume', { value: g.vol });
     paintVol();
   }
   function paintVol() { segs.forEach((s, i) => s.classList.toggle('on', i < Math.round(g.vol / 10))); volEl.setAttribute('aria-valuenow', g.vol); knob.setAttribute('aria-valuenow', g.vol); kdial.style.setProperty('--a', (-135 + g.vol * 2.7) + 'deg'); kval.textContent = String(g.vol); }
   { let d0 = null;
+    // 1 % detents with friction (Nik, Dec 8): nothing moves until the pointer travels DEAD px, then one click per STEP px.
+    const DEAD = 6, STEP = 4;
     knob.addEventListener('pointerdown', e => { d0 = { y: e.clientY, x: e.clientX, v: g.vol }; knob.setPointerCapture(e.pointerId); knob.classList.add('drag'); e.preventDefault(); knob.focus(); });
-    knob.addEventListener('pointermove', e => { if (d0) setVol(d0.v + ((d0.y - e.clientY) + (e.clientX - d0.x)) * 0.7); });
+    knob.addEventListener('pointermove', e => { if (!d0) return; const t = (d0.y - e.clientY) + (e.clientX - d0.x), m = Math.max(0, Math.abs(t) - DEAD);
+      setVol(d0.v + Math.sign(t) * Math.floor(m / STEP)); });
     const end = () => { d0 = null; knob.classList.remove('drag'); };
     knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
-    knob.addEventListener('wheel', e => { e.preventDefault(); setVol(g.vol + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
-    knob.addEventListener('keydown', e => { const k = e.key, st = k === 'PageUp' || k === 'PageDown' ? 10 : 5;
+    knob.addEventListener('wheel', e => { e.preventDefault(); setVol(g.vol + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+    knob.addEventListener('keydown', e => { const k = e.key, st = k === 'PageUp' || k === 'PageDown' ? 10 : 1;
       if (['ArrowRight', 'ArrowUp', 'PageUp'].includes(k)) setVol(g.vol + st); else if (['ArrowLeft', 'ArrowDown', 'PageDown'].includes(k)) setVol(g.vol - st); else if (k === 'Home') setVol(0); else if (k === 'End') setVol(100); else return;
       e.preventDefault(); e.stopPropagation(); }); }
   volEl.addEventListener('click', e => { const i = e.target.dataset?.i; if (i != null) setVol((+i + 1) * 10); });
   volEl.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); setVol(g.vol + (e.key === 'ArrowRight' ? 10 : -10)); } });
+  // Drop a link on the player or the field: it lands in the field (Play / Enter / ENTER plays it); the page never navigates away.
+  const linkOf = dt => (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split(/\r?\n/).map(x => x.trim()).find(x => x && !x.startsWith('#')) || '';
+  const hasLink = dt => [...(dt?.types || [])].some(t => t === 'text/uri-list' || t === 'text/plain');
+  const noNav = e => { if (hasLink(e.dataTransfer) || e.dataTransfer?.types?.includes('Files')) e.preventDefault(); };
+  addEventListener('dragover', noNav); addEventListener('drop', noNav);
+  panel.addEventListener('dragover', e => { if (!hasLink(e.dataTransfer)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; panel.classList.add('dropok'); });
+  panel.addEventListener('dragleave', e => { if (!panel.contains(e.relatedTarget)) panel.classList.remove('dropok'); });
+  panel.addEventListener('drop', e => { panel.classList.remove('dropok'); const u = linkOf(e.dataTransfer); if (!u) return; e.preventDefault(); e.stopPropagation();
+    input.value = u.slice(0, 2048); input.focus(); toast('Link ready · press Play or Enter'); });
   function loadInput() { const v = input.value.trim(); if (v) { loadUrl(v); input.value = ''; } }
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); loadInput(); } });
 
@@ -393,7 +423,7 @@ export function mount(body, { cfg, panel, save, toast }) {
 
   return {
     unmount() {
-      offs.forEach(f => f()); clearInterval(kickIv); clearTimeout(rpTimer); cancelAnimationFrame(raf);
+      offs.forEach(f => f()); removeEventListener('dragover', noNav); removeEventListener('drop', noNav); clearInterval(kickIv); clearTimeout(rpTimer); cancelAnimationFrame(raf);
       ro.disconnect(); removeEventListener('resize', place); stopAudio(); try { yt?.destroy(); } catch {} vwin.remove();
     },
   };
