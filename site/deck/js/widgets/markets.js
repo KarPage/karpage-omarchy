@@ -29,11 +29,11 @@ export function mount(body, { cfg, panel, save, toast }) {
   // otherwise the last row's tiles stretch to fill it (e.g. 12 tickers + Add symbol → 4 + 4 + 5).
   const baseCols = n <= 4 ? n : [4, 3, 5, 6].find(c => n % c === 0 && Math.ceil(n / c) <= 4) || 4;
   let cols = baseCols;
-  // centre tile: a tile narrower than ~440 px cannot hold symbol + price + sparkline, so use fewer columns
+  // centre tile: a tile narrower than ~440 px (400 px for 3 columns) cannot hold symbol + price + sparkline, so use fewer columns
   // (the last row stretches to fill) until the window is wide enough for 4 or more.
   const setCols = () => {
     let c = baseCols; const w = body.clientWidth;
-    if (document.documentElement.dataset.layout === 'center' && n > 4 && w > 0) while (c > 2 && w / c < 440) c--;
+    if (document.documentElement.dataset.layout === 'center' && n > 4 && w > 0) while (c > 2 && w / c < (c > 3 ? 440 : 400)) c--;
     if (c === cols && body.dataset.rows) return false;
     cols = c; body.style.setProperty('--mcols', String(Math.max(1, cols))); body.dataset.rows = String(Math.ceil(n / cols));
     for (const ch of body.children) ch.style.gridColumn = '';
