@@ -14,7 +14,7 @@ import * as x from './widgets/x.js';
 import * as frame from './widgets/frame.js';
 import { openYear, yearKey } from './year.js';
 
-export const VERSION = '0.3.4';
+export const VERSION = '0.3.5';
 export const WIDGETS = { clock, world, markets, chart, news, golf, x, frame };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
@@ -81,13 +81,15 @@ const ctl = h('section', { class: 'p w-ctl', 'aria-label': 'Deck controls' },
 const ctlBtns = h('div', { class: 'ctl-btns' });
 const ctlSrc = h('div', { class: 'ctl-src' }, h('span', { class: 'ctl-lab' }, 'Source status'));
 const wideMQ = matchMedia('(orientation:landscape)');
-const sideMQ = matchMedia('(min-width:2200px)');
+// Side-by-side X | Kar Page: ≥ 2200 CSS px, or a physically large screen (≥ 4400 device px across) at ≥ 1600 CSS px.
+// The XDR (5120 px, scale 2) with the XPS GNOME text-scaling-factor 1.3636 gives Chromium ~1877 CSS px, so CSS width alone said "stacked".
+const sideOn = () => innerWidth >= 2200 || (innerWidth >= 1600 && innerWidth * (devicePixelRatio || 1) >= 4400);
 // mode: 'panel' = controls panel (with source-status lamps) under the shortened Kar Page (≥2200 px) · 'slim' = controls-only panel under Kar Page (<2200 px) · 'header' = original
 function placeControls() {
   const wide = root.dataset.layout === 'standard' && wideMQ.matches;
   // <2200 px: Nik's stacked X-over-Kar Page stays; the controls still leave the header and go into a slim panel under Kar Page
   // (source-status lamps stay in the footer there, because that panel is too short for them).
-  const mode = !wide ? 'header' : sideMQ.matches ? 'panel' : 'slim';
+  const mode = !wide ? 'header' : sideOn() ? 'panel' : 'slim';
   root.dataset.ctl = mode;
   const all = [...ctlBtns.children, ...header.querySelectorAll(':scope > .hbtn')];
   const btns = [...new Set(all)];
@@ -113,7 +115,6 @@ function placeControls() {
 }
 bus.on('layoutmode', placeControls);
 wideMQ.addEventListener('change', placeControls);
-sideMQ.addEventListener('change', placeControls);
 
 function render() {
   header.querySelector('.w-news')?.remove(); header.classList.remove('hd-news');
@@ -178,6 +179,7 @@ function pickLayout() {
   const mobile = mode === 'mobile' || (mode === 'auto' && Math.min(w, hgt) <= 520);
   const center = !mobile && (mode === 'center' || (mode === 'auto' && ar > 0.78 && ar <= 1.25 && w >= 900));
   root.dataset.layout = mobile ? 'mobile' : center ? 'center' : 'standard';
+  root.dataset.side = sideOn() ? '1' : '0';
   // Fluid type from the container: centre tile scales with the smaller side so a square window isn't tiny.
   if (mobile) root.style.fontSize = Math.max(16, Math.min(w / 24.5, 18)) + 'px';
   else if (center) root.style.fontSize = Math.max(13, Math.min(w / 72, hgt / 72, 30)) + 'px';
@@ -186,7 +188,7 @@ function pickLayout() {
 }
 addEventListener('resize', pickLayout);
 
-function cycleTheme() { cfg.theme = THEMES[(THEMES.indexOf(cfg.theme) + 1) % THEMES.length]; root.dataset.theme = cfg.theme; save(); toast('Theme · ' + cfg.theme); }
+function cycleTheme() { cfg.theme = THEMES[(THEMES.indexOf(cfg.theme) + 1) % THEMES.length]; root.dataset.theme = cfg.theme; save(); toast('Theme · ' + (cfg.theme === 'amber' ? 'orange' : cfg.theme)); }
 function fullscreen() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen not allowed here')); }
 function edit() { document.body.classList.add('editing'); openEditor(cfg, next => { cfg = next; save(true); }, () => document.body.classList.remove('editing'), toast); }
 

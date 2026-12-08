@@ -1,6 +1,6 @@
 // One JSON config in localStorage. Validated on load and import; unknown fields dropped.
 const KEY = 'omakardeck.config.v1';
-export const THEMES = ['jade', 'amber', 'purple', 'red', 'clear'];
+export const THEMES = ['jade', 'clear', 'amber', 'red', 'purple'];
 export const TYPES = ['clock', 'world', 'markets', 'chart', 'news', 'golf', 'x', 'frame'];
 export const DEFAULT_FEEDS = ['bbc', 'nyt', 'ars', 'verge', 'coindesk', 'hn'];
 
@@ -12,11 +12,10 @@ export const DEFAULTS = {
   wakeLock: true,
   zones: [
     { label: 'New York', tz: 'America/New_York', friend: false, country: 'USA', lat: 40.71, lon: -74.01 },
-    { label: 'London', tz: 'Europe/London', friend: false, country: 'UK', lat: 51.51, lon: -0.13 },
     { label: 'Sofia', tz: 'Europe/Sofia', friend: false, country: 'Bulgaria', lat: 42.68, lon: 23.32 },
-    { label: 'Dubai', tz: 'Asia/Dubai', friend: false, country: 'UAE', lat: 25.3, lon: 55.3 },
-    { label: 'Tokyo', tz: 'Asia/Tokyo', friend: false, country: 'Japan', lat: 35.65, lon: 139.74 },
-    { label: 'Sydney', tz: 'Australia/Sydney', friend: false, country: 'Australia', lat: -33.87, lon: 151.22 },
+    { label: 'Mumbai', tz: 'Asia/Kolkata', friend: false, country: 'India', lat: 19.08, lon: 72.88 },
+    { label: 'Manila', tz: 'Asia/Manila', friend: false, country: 'Philippines', lat: 14.59, lon: 120.97 },
+    { label: 'Austin', tz: 'America/Chicago', friend: false, country: 'USA', lat: 30.27, lon: -97.74 },
   ],
   symbols: [
     { sym: 'BTC', name: 'Bitcoin', pair: 'BTC/USD' },
@@ -66,6 +65,9 @@ export function sanitize(c) {
   o.clock = { hour12: !!c.clock?.hour12, seconds: c.clock?.seconds !== false, blink: c.clock?.blink !== false };
   o.wakeLock = c.wakeLock !== false;
   const ll = (v, lim) => (typeof v === 'number' && isFinite(v) && Math.abs(v) <= lim ? Math.round(v * 100) / 100 : null);
+  // Dec 8 (Nik): new default set. A saved set that is still the untouched old default moves to the new one; custom sets are kept.
+  const OLD_DEFAULT = 'America/New_York,Europe/London,Europe/Sofia,Asia/Dubai,Asia/Tokyo,Australia/Sydney';
+  if (Array.isArray(c.zones) && c.zones.map(z => z?.tz).join() === OLD_DEFAULT) c = { ...c, zones: null };
   o.zones = Array.isArray(c.zones) ? c.zones.filter(z => z && validTz(z.tz)).slice(0, 12).map(z => {
     const o = { label: str(z.label, 24) || z.tz.split('/').pop().replace(/_/g, ' '), tz: z.tz, friend: !!z.friend };
     const la = ll(z.lat, 90), lo = ll(z.lon, 180);

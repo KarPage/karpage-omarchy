@@ -759,10 +759,10 @@ html[data-layout=standard] .grid>.w-x{grid-column:4;grid-row:1 / -1}
 html[data-layout=standard] .grid>.w-frame{grid-column:5;grid-row:1 / -1}
 }
 /* narrower than ~2200 px: X over Kar Page share one column instead of two side-by-side */
-@media (orientation:landscape) and (max-width:2199px){
-html[data-layout=standard] .grid{grid-template-columns:minmax(0,4.4fr) minmax(0,2.2fr) minmax(0,2.6fr) minmax(0,2.6fr)}
-html[data-layout=standard] .grid>.w-x{grid-column:4;grid-row:1 / 4}
-html[data-layout=standard] .grid>.w-frame{grid-column:4;grid-row:4 / 7}
+@media (orientation:landscape){
+html[data-layout=standard][data-side="0"] .grid{grid-template-columns:minmax(0,4.4fr) minmax(0,2.2fr) minmax(0,2.6fr) minmax(0,2.6fr)}
+html[data-layout=standard][data-side="0"] .grid>.w-x{grid-column:4;grid-row:1 / 4}
+html[data-layout=standard][data-side="0"] .grid>.w-frame{grid-column:4;grid-row:4 / 7}
 }
 
 /* wide: main clock — one LCD box across the panel, zone caption underneath as a spec line */
@@ -928,7 +928,7 @@ html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expa
 html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .hl{display:contents}
 /* head unit v3: more height for the player, LCD rows that never collapse, wider POP OUT key */
 @media (orientation:landscape){html[data-layout=standard] .grid{grid-template-rows:1fr 1fr .9fr .9fr 1.1fr 1.1fr}}
-@media (orientation:landscape) and (max-width:2199px){html[data-layout=standard] .grid>.w-x{grid-row:1 / 4}html[data-layout=standard] .grid>.w-frame{grid-row:4 / 7}}
+@media (orientation:landscape){html[data-layout=standard][data-side="0"] .grid>.w-x{grid-row:1 / 4}html[data-layout=standard][data-side="0"] .grid>.w-frame{grid-row:4 / 7}}
 .w-golf:not(.collapsible:not(.expanded)) .lcdwin{grid-template-rows:auto minmax(3.3rem,1fr) auto;padding:.5rem .8rem .4rem}
 .w-golf:not(.collapsible:not(.expanded)) .ruler{height:2.1rem}
 .w-golf:not(.collapsible:not(.expanded)) .ruler .rl{top:1.1rem}
@@ -945,7 +945,7 @@ html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expa
 html[data-layout=standard] .w-golf .well{width:max(12rem,210px)}
 html[data-layout=standard] .grid{grid-template-columns:minmax(0,4.9fr) minmax(0,2.1fr) minmax(0,2.45fr) minmax(0,1.95fr) minmax(0,1.95fr)}
 }
-@media (orientation:landscape) and (max-width:2199px){html[data-layout=standard] .grid{grid-template-columns:minmax(0,4.8fr) minmax(0,2.15fr) minmax(0,2.55fr) minmax(0,2.5fr)}}
+@media (orientation:landscape){html[data-layout=standard][data-side="0"] .grid{grid-template-columns:minmax(0,4.8fr) minmax(0,2.15fr) minmax(0,2.55fr) minmax(0,2.5fr)}}
 /* centre tile, Golf expanded: the freed news row goes to the player so the whole head unit shows */
 html[data-layout=center] .grid:has(> .w-golf.expanded){grid-template-rows:minmax(9.5rem,2.4fr) minmax(10rem,2.8fr) minmax(4rem,1.6fr) minmax(11rem,3fr) minmax(17rem,5fr) auto}
 html[data-layout=center] .w-golf.expanded .well{width:max(12rem,210px)}
@@ -987,11 +987,11 @@ html[data-layout=standard] .grid>.w-golf{grid-row:9 / 13}
 html[data-layout=standard] .grid>.w-frame{grid-column:5;grid-row:1 / 9}
 html[data-layout=standard] .grid>.w-ctl{grid-column:5;grid-row:9 / 13}
 }
-@media (orientation:landscape) and (max-width:2199px){
+@media (orientation:landscape){
 /* <2200 px: X over Kar Page in one column; controls under Kar Page */
-html[data-layout=standard] .grid>.w-x{grid-column:4;grid-row:1 / 7}
-html[data-layout=standard] .grid>.w-frame{grid-column:4;grid-row:7 / 11}
-html[data-layout=standard] .grid>.w-ctl{grid-column:4;grid-row:11 / 13}
+html[data-layout=standard][data-side="0"] .grid>.w-x{grid-column:4;grid-row:1 / 7}
+html[data-layout=standard][data-side="0"] .grid>.w-frame{grid-column:4;grid-row:7 / 11}
+html[data-layout=standard][data-side="0"] .grid>.w-ctl{grid-column:4;grid-row:11 / 13}
 }
 /* ticker to the right edge: only the header's own padding on the right */
 @media (orientation:landscape){html[data-layout=standard] .hd .w-news{margin-right:0}}
@@ -1022,3 +1022,111 @@ html[data-ctl=slim] .ctl-btns{grid-template-columns:minmax(0,1fr);grid-template-
 html[data-ctl=slim] .w-ctl .ctl-body{padding:.4rem .6rem}
 html[data-ctl=slim] .w-ctl .hbtn{padding:0 .6rem}
 .w-markets .body.nospark .tile .spark{display:none}
+
+/* ===================================================================================================================
+   v1.3 (preview) · Dec 8: raised retro-military volume knob (1 % detents), link drop target
+   =================================================================================================================== */
+.knob{box-shadow:0 0 0 .22rem #070b0a,0 0 0 calc(.22rem + 1px) #33433c,0 .55rem .9rem rgba(0,0,0,.85),0 .2rem .25rem rgba(0,0,0,.9)}
+.kdial{background:repeating-conic-gradient(#33413b 0 2deg,#0b1210 2deg 4deg);box-shadow:inset 0 0 0 1px #4a5a52,inset 0 -.3rem .5rem rgba(0,0,0,.7)}
+.kdial::before{inset:.62rem;background:radial-gradient(circle at 50% 50%,#26322d 0 58%,#1a2320 59% 100%);border:1px solid #56675e;box-shadow:0 .25rem .45rem rgba(0,0,0,.85),inset 0 .12rem .1rem rgba(255,255,255,.08)}
+.kdial::after{display:none}
+.knotch{display:none}
+.kcap{position:absolute;inset:0;width:100%;height:100%;z-index:2;overflow:visible}
+.kcap .kc-rim{fill:none;stroke:#0a100e;stroke-width:1.4}
+.kcap .kc-eng{fill:none;stroke:#566a61;stroke-width:.9;stroke-linecap:square}
+.kcap .kc-dot{stroke:#7c8f86;stroke-width:.8}
+.kcap .kc-hatch{fill:none;stroke:var(--acc);stroke-width:.9;opacity:.75}
+.kcap .kc-ptr{stroke:var(--amber);stroke-width:3.2;stroke-linecap:butt;filter:drop-shadow(0 0 1.5px rgba(245,181,68,.7))}
+.kcap .kc-tri{fill:var(--amber)}
+/* fixed light: highlight top-left, shade bottom-right, so the cap reads raised while it turns */
+.knob::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:3;
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.16),rgba(255,255,255,.04) 30%,transparent 52%),radial-gradient(circle at 70% 78%,rgba(0,0,0,.45),transparent 55%)}
+.knob.drag .kc-ptr,.knob:hover .kc-ptr{filter:drop-shadow(0 0 3px rgba(245,181,68,.95))}
+.kscale{background:repeating-conic-gradient(from -135deg,var(--mut) 0 1.2deg,transparent 1.2deg 13.5deg)}
+/* detent click: the readout blinks once per 1 % step */
+.knob.det~.kread .kval,.knobcol:has(.knob.det) .kval{animation:kdet .12s steps(1)}
+@keyframes kdet{0%{color:#fff;text-shadow:0 0 .6rem rgba(245,181,68,.9)}100%{}}
+@media (prefers-reduced-motion:reduce){.knobcol:has(.knob.det) .kval{animation:none}}
+.w-golf.dropok{outline:1px dashed var(--amber);outline-offset:-3px}
+.w-golf.dropok .linkin{border-color:var(--amber)}
+
+/* v1.3 (preview) · side-by-side X | Kar Page is decided in JS (data-side): CSS width ≥ 2200, OR a physically large screen
+   (≥ 4400 device px across, e.g. the 5K XDR) at ≥ 1600 CSS px. The XPS GNOME text-scaling-factor (1.3636) multiplies
+   Chromium's scale, so the XDR fullscreen is only ~1877 CSS px wide. A plain 1920×1080 display stays stacked.
+   Regroup (Nik, 12:41): world clocks | clock · chart · Golf | markets | X | Kar Page — local clock beside the world clocks,
+   chart beside the markets. */
+@media (orientation:landscape){
+html[data-layout=standard] .grid{grid-template-columns:minmax(0,2.1fr) minmax(0,4.9fr) minmax(0,2.45fr) minmax(0,1.95fr) minmax(0,1.95fr)}
+html[data-layout=standard] .grid>.w-world{grid-column:1}
+html[data-layout=standard] .grid>.w-clock,html[data-layout=standard] .grid>.w-chart,html[data-layout=standard] .grid>.w-golf{grid-column:2}
+html[data-layout=standard] .grid>.w-markets{grid-column:3}
+html[data-layout=standard][data-side="0"] .grid{grid-template-columns:minmax(0,2.15fr) minmax(0,4.8fr) minmax(0,2.55fr) minmax(0,2.5fr)}
+}
+
+/* v1.3 (preview) · LAST is live: blips green/rust on each tick */
+.stats .stat b{font-family:var(--tape);font-weight:600}
+.stat b.blip[data-dir=up]{animation:lup .5s ease-out}.stat b.blip[data-dir=dn]{animation:ldn .5s ease-out}
+@keyframes lup{0%{color:var(--acc);text-shadow:0 0 .5rem var(--acc-glow)}100%{}}
+@keyframes ldn{0%{color:var(--rust);text-shadow:0 0 .5rem rgba(224,122,98,.5)}100%{}}
+@media (prefers-reduced-motion:reduce){.stat b.blip{animation:none}}
+
+/* v1.3 (preview) · BTC dashboard strip under the chart stats (BTC only) */
+.bx{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4rem,1fr));gap:.35rem;flex:none;margin-top:.45rem;padding-top:.45rem;border-top:1px dashed var(--line2)}
+.bx[hidden]{display:none}
+.bx-c{position:relative;border:1px solid var(--line);border-left:2px solid var(--acc-d);background:linear-gradient(180deg,var(--panel2),var(--panel));padding:.22rem .45rem .25rem;min-width:0}
+.bx-c label{display:block;font-family:var(--mono);font-size:.42rem;letter-spacing:.16em;color:var(--mut2);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-c b{display:block;font-family:var(--tape);font-weight:600;font-size:.8rem;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.bx-c small{display:block;font-family:var(--mono);font-size:.42rem;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-c.na{border-left-color:var(--line2)}.bx-c.na b{color:var(--mut2)}
+.bx-c[data-k=vs][data-dir=dn] b{color:var(--rust)}.bx-c[data-k=vs][data-dir=up] b{color:var(--acc)}
+.bx-c[data-k=ma] b{color:var(--amber)}
+.fgbar{position:absolute;right:.35rem;top:50%;display:flex;gap:1px;transform:translateY(-15%)}
+.fgbar i{width:.18rem!important;height:.55rem!important}
+.fgbar i{width:.22rem;height:.42rem;background:var(--line2)}
+.bx-c[data-lvl=xf] .fgbar i.on{background:var(--rust)}.bx-c[data-lvl=f] .fgbar i.on{background:var(--amber)}
+.bx-c[data-lvl=n] .fgbar i.on{background:var(--mut)}.bx-c[data-lvl=g] .fgbar i.on,.bx-c[data-lvl=xg] .fgbar i.on{background:var(--acc)}
+.bx-c[data-lvl=xf] b{color:var(--rust)}
+html[data-layout=center] .bx-c label,html[data-layout=center] .bx-c small{font-size:.5rem}
+html[data-layout=center] .bx-c b{font-size:.95rem}
+html[data-layout=mobile] .bx{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-layout=mobile] .bx-c label,html[data-layout=mobile] .bx-c small{font-size:.58rem}
+html[data-layout=mobile] .bx-c b{font-size:.95rem}
+
+/* v1.3 (preview) · premium themes (Nik, 12:44): graphite base, colour only on accents, subtle fades — no full-page wash.
+   Order: jade (default) → clear (white / black / orange) → orange → red → purple. */
+html[data-theme=amber]{--acc:#ff8a1f;--acc-d:#8f4510;--acc-dd:#2a1407;--acc-ink:#1a0b02;--acc-glow:rgba(255,138,31,.26);--line:#26231f;--line2:#36312b;--panel:#0c0b0a;--panel2:#11100e;--trace:#1b1815;--via:#3b2a1c;--bg:#060505}
+html[data-theme=red]{--acc:#ff4f45;--acc-d:#8c2420;--acc-dd:#2a0d0b;--acc-ink:#1c0504;--acc-glow:rgba(255,79,69,.26);--line:#272222;--line2:#372f2f;--panel:#0c0b0b;--panel2:#111010;--trace:#1c1817;--via:#3c2422;--bg:#060505}
+html[data-theme=purple]{--acc:#a98cff;--acc-d:#4f3c8c;--acc-dd:#1b1433;--acc-ink:#120a24;--acc-glow:rgba(169,140,255,.26);--line:#242229;--line2:#33303b;--panel:#0b0b0d;--panel2:#100f13;--trace:#1a1820;--via:#2f2747;--bg:#050506}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) body{background:radial-gradient(90% 70% at 18% 0%,color-mix(in srgb,var(--acc) 7%,var(--bg)) 0%,var(--bg) 55%),var(--bg)}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .p{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 3%,var(--panel)) 0%,var(--panel) 38%)}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .p>.ph{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 12%,transparent),transparent 55%);color:#9aa09c}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .p>.ph .ttl{color:var(--ink)}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .dotgrid{opacity:.28}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .topo{stroke-opacity:.12}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .hd .w-news .nr{background:#0a0909}
+/* BTC strip visible in the wide layout: the chart borrows one half-row from the clock (the clock card has spare height) */
+@media (orientation:landscape){
+html[data-layout=standard] .bx{grid-template-columns:repeat(9,minmax(0,1fr));gap:.3rem}
+html[data-layout=standard] .bx-c{padding:.2rem .35rem .22rem}
+html[data-layout=standard] .bx-c b{font-size:.74rem}
+html[data-layout=standard] .bx-c label,html[data-layout=standard] .bx-c small{font-size:.4rem;letter-spacing:.1em}
+}
+/* centre tile: the chart row is short, so the BTC strip sits as a 3×3 block beside the chart instead of under it */
+html[data-layout=center] .w-chart.btc .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);grid-template-rows:minmax(0,1fr) auto;column-gap:.7rem}
+html[data-layout=center] .w-chart.btc .chart-wrap{grid-column:1;grid-row:1;min-height:0}
+html[data-layout=center] .w-chart.btc .stats{grid-column:1 / -1;grid-row:2}
+html[data-layout=center] .w-chart.btc .bx{grid-column:2;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);margin:0 0 .5rem;padding:0 0 0 .7rem;border-top:0;border-left:1px dashed var(--line2);min-height:0}
+html[data-layout=center] .w-chart.btc .bx-c{display:flex;flex-direction:column;justify-content:center}
+html[data-layout=center] .w-chart.btc .bx-c b{font-size:.85rem}
+html[data-layout=center] .w-chart.btc .bx-c label,html[data-layout=center] .w-chart.btc .bx-c small{font-size:.46rem}
+html[data-layout=center] .w-chart.btc .bx{gap:.25rem}
+html[data-layout=center] .w-chart.btc .bx-c{padding:.1rem .4rem}
+html[data-layout=center] .w-chart.btc .bx-c small{display:none}
+html[data-layout=center] .w-chart.btc .bx-c label{font-size:.4rem}
+html[data-layout=center] .w-chart.btc .bx-c b{font-size:.72rem}
+/* premium themes: LCD numerals fade from a warm-white highlight into the accent (not a flat colour wash) */
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) :is(.seg7 .live,.wtime .live){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 30%,#fff) 0%,var(--acc) 58%,color-mix(in srgb,var(--acc) 65%,#000) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 .3rem var(--acc-glow))}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .seg7 .ghost,html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .wtime .ghost{color:color-mix(in srgb,var(--acc) 7%,#0a0a0a)}
+html:is([data-theme=amber],[data-theme=red],[data-theme=purple]) .bigclock .lcd{background:linear-gradient(180deg,#050505,color-mix(in srgb,var(--acc) 4%,#0a0a0a))}
