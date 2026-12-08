@@ -265,3 +265,416 @@ body.editing .grid>.p{outline:1px dashed var(--amber);outline-offset:3px}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.run{animation-duration:0s!important;animation:none!important}.blink .colon{animation:none}.deadend{animation:none;outline:2px solid var(--rose)}}
 [hidden]{display:none!important}
+
+/* ---- v0.2: world clocks 12h + sun/moon, selection, type-to-search ---- */
+.wtile{text-align:left;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s}
+.wtile[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc-d),0 0 .9rem color-mix(in srgb,var(--acc) 22%,transparent) inset;background:color-mix(in srgb,var(--acc) 5%,var(--panel2))}
+.wtile[aria-pressed=true]::after{content:"ON MAIN CLOCK";position:absolute;left:.75rem;bottom:.15rem;font-family:var(--mono);font-size:.4rem;letter-spacing:.14em;color:var(--acc)}
+.wap{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;color:var(--ink);border:1px solid var(--line2);padding:.05rem .22rem;align-self:flex-end;margin-bottom:.3rem;margin-left:-.2rem}
+.wic{display:inline-flex;align-items:center;align-self:center}
+.sm-ic{width:1.05rem;height:1.05rem;flex:none}
+.sm-ic.day{color:var(--amber)}.sm-ic.night{color:#9fb4d8}
+.whint{position:absolute;right:.45rem;bottom:.2rem;display:inline-flex;align-items:center;gap:.3rem;font-family:var(--mono);font-size:.42rem;letter-spacing:.12em;color:var(--mut2);text-transform:uppercase;opacity:0;transition:opacity .15s}
+.wtile:hover .whint,.wtile:focus-visible .whint,.addtile:hover .whint,.addtile:focus-visible .whint{opacity:1}
+.tsrch{position:absolute;inset:0;z-index:5;background:color-mix(in srgb,var(--panel) 96%,#000);border:1px solid var(--amber-d);display:flex;flex-direction:column;padding:.35rem .45rem;gap:.25rem;font-family:var(--mono)}
+.ts-row{display:flex}
+.ts-field{position:relative;flex:1;display:flex}
+.ts-ghost{position:absolute;inset:0;padding:.2rem .4rem;color:var(--mut2);font-size:.8rem;white-space:pre;pointer-events:none;letter-spacing:.04em;border:1px solid transparent}
+.ts-in{position:relative;width:100%;background:transparent;border:1px solid var(--line2);padding:.2rem .4rem;font-size:.8rem;color:var(--ink);letter-spacing:.04em;outline:none}
+.ts-in:focus{border-color:var(--amber)}
+.ts-list{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.ts-opt{display:flex;justify-content:space-between;gap:.5rem;padding:.12rem .4rem;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border-left:2px solid transparent}
+.ts-opt.on{background:color-mix(in srgb,var(--acc) 14%,transparent);border-left-color:var(--acc);color:var(--ink)}
+.ts-s{color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-none{padding:.2rem .4rem;font-size:.6rem;color:var(--mut)}
+.ts-hint{display:flex;align-items:center;gap:.25rem;font-size:.42rem;letter-spacing:.1em;color:var(--mut2);text-transform:uppercase}
+/* clock: city mode + Oma Year entry */
+.clk-card{cursor:pointer;outline-offset:4px}
+.w-clock .body{position:relative}
+.cinfo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin-top:.55rem;border-top:1px solid var(--line);padding-top:.45rem}
+.ci{border:1px solid var(--line);background:var(--panel2);padding:.25rem .5rem;min-width:0}
+.ci label{display:block;font-family:var(--mono);font-size:.44rem;letter-spacing:.16em;color:var(--mut2);text-transform:uppercase}
+.ci b{display:flex;align-items:center;gap:.35rem;font-family:var(--mono);font-weight:600;font-size:.78rem;color:var(--ink);letter-spacing:.04em;white-space:nowrap}
+.dflag{display:inline-block;margin-left:.4rem;padding:0 .3rem;border:1px solid var(--amber-d);color:var(--amber);font-size:.46rem;letter-spacing:.14em}
+.cstrip{display:flex;align-items:stretch;gap:.4rem;margin-top:.5rem}
+.cstrip .cinfo{flex:1;margin-top:0;border-top:0;padding-top:0}
+.clocal{position:static;display:inline-flex;gap:.35rem;align-items:center;align-self:stretch;padding:0 .6rem}
+.clocal .kc{height:1rem;min-width:1rem;font-size:.44rem}
+.clk-card{position:relative}
+.yhint{position:absolute;right:0;top:-.1rem;display:inline-flex;align-items:center;gap:.3rem;font-family:var(--mono);font-size:.44rem;letter-spacing:.14em;color:var(--mut2);text-transform:uppercase;opacity:0;transition:opacity .15s;pointer-events:none}
+.clk-card:hover ~ .yhint,.clk-card:focus-visible ~ .yhint{opacity:1}
+.w-clock .body.city-mode .digits{font-size:6.6rem}
+/* chart candles + style toggle */
+.styles{margin-right:.5rem}
+.ccand .wick{stroke-width:1;vector-effect:non-scaling-stroke}
+.ccand .up .wick,.ccand .up .body{stroke:var(--acc)}.ccand .up .body{fill:color-mix(in srgb,var(--acc) 70%,#000)}
+.ccand .dn .wick,.ccand .dn .body{stroke:var(--rose)}.ccand .dn .body{fill:color-mix(in srgb,var(--rose) 55%,#000)}
+.ccand .body{stroke-width:1;vector-effect:non-scaling-stroke}
+/* markets add tile */
+.addtile{align-items:center;justify-content:center;border-style:dashed;color:var(--mut);gap:.2rem}
+.addplus{font-size:1.8rem;line-height:1;color:var(--acc)}
+.tile.nokey .stale{color:var(--amber)}
+.ts-typed{visibility:hidden}
+.oy-page{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;transform-origin:left center}
+body.year-open .app{visibility:hidden}
+.oy-panel{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel)}
+.oy-hd{display:flex;align-items:center;gap:.9rem;height:3.4rem;padding:0 1.4rem;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);flex:none}
+.oy-hd .ix{color:var(--amber);font-weight:700}.oy-hd .ttl{color:var(--ink);font-weight:700}.oy-hd .sp{flex:1}
+.oy-tag{border:1px solid var(--line2);padding:.1rem .4rem;font-size:.5rem;color:var(--gold)}
+.oy-year{font-size:2.2rem;color:var(--acc);letter-spacing:.08em;min-width:4.2rem;text-align:center}
+.oy-src{display:inline-flex;align-items:center;gap:.35rem;font-size:.5rem;letter-spacing:.14em;margin:0 .6rem}
+.oy-src .lamp{width:.45rem;height:.45rem;border-radius:50%;background:#5a3a2a}
+.oy-src[data-st=live] .lamp{background:var(--acc);box-shadow:0 0 .4rem var(--acc-glow)}
+.oy-back{display:inline-flex;align-items:center;gap:.4rem;margin-right:.6rem;border-color:var(--amber-d);color:var(--amber)}
+.oy-grid{flex:1;min-height:0;display:grid;grid-template-columns:10rem repeat(31,minmax(0,1fr)) 3.6rem;grid-template-rows:1.8rem repeat(12,minmax(0,1fr));gap:2px;padding:.6rem .8rem}
+.oy-corner,.oy-dh{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;color:var(--mut2);display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line)}
+.oy-corner{justify-content:flex-start;padding-left:.4rem}
+.oy-dh.today{color:var(--amber);font-weight:700}
+.oy-row{position:relative;grid-column:1 / -1;display:grid;grid-template-columns:subgrid;padding:0;border:1px solid var(--line);background:var(--panel2);min-height:0;text-align:left;color:inherit}
+.oy-row:focus-visible{outline:none;border-color:var(--amber);box-shadow:0 0 0 2px rgba(245,181,68,.25),inset 3px 0 0 var(--amber)}
+.oy-ml{display:flex;align-items:center;gap:.5rem;padding-left:.5rem;border-right:1px solid var(--line);font-family:var(--mono);text-transform:uppercase;min-width:0}
+.oy-mn{color:var(--amber);font-size:.8rem;font-weight:700}.oy-mname{font-size:.95rem;letter-spacing:.14em;color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oy-ml.gone .oy-mname{color:var(--mut)}
+.oy-ml.now{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.oy-cell{position:relative;border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent);display:flex;align-items:flex-start;justify-content:center;padding-top:.12rem;min-width:0}
+.oy-cell.void{background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.025) 4px 5px)}
+.oy-cell.wknd{background:color-mix(in srgb,var(--acc) 3%,transparent)}
+.oy-wl{font-family:var(--mono);font-size:.62rem;color:var(--mut)}
+.oy-cell.past .oy-wl{opacity:.55}
+.oy-cell.today{box-shadow:inset 0 0 0 1px var(--amber)}
+.oy-cell.today .oy-wl{color:var(--amber)}
+.oy-hol{position:absolute;top:.15rem;right:.15rem;width:.28rem;height:.28rem;background:var(--gold)}
+.oy-cnt{font-family:var(--mono);font-size:.6rem;color:var(--ink);align-items:center;border-left:1px solid var(--line)}
+.oy-cnt.zero{color:var(--mut2)}
+.oy-bar{align-self:end;margin-bottom:calc(.3rem + var(--lane,0) * 1.5rem);height:1.3rem;grid-row:1;background:color-mix(in srgb,var(--cat) 38%,#07100c);border:1px solid var(--cat);border-left:3px solid var(--cat);display:flex;align-items:center;padding:0 .3rem;min-width:0;overflow:hidden;pointer-events:none;z-index:2}
+.oy-bar.done{opacity:.55}
+.oy-bar.cb{border-left-style:dashed}.oy-bar.ca{border-right-style:dashed}
+.oy-bl{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;color:#f1fff6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.oy-ft{display:flex;align-items:center;gap:1.2rem;height:1.8rem;padding:0 1rem;border-top:1px solid var(--line);font-family:var(--mono);font-size:.52rem;letter-spacing:.14em;color:var(--mut);text-transform:uppercase;flex:none}
+.oy-ft .k{display:inline-flex;align-items:center;gap:.3rem}
+.wside{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;align-self:center}
+.wside .wap{margin:0;align-self:flex-start}
+.oy-hd{font-size:.95rem}
+.oy-back{font-size:.8rem;padding:.2rem .6rem}
+.oy-src{font-size:.62rem}
+/* v0.2 fixes: keep the city strip inside the clock panel; AM/PM + weekday stacked beside the tile time */
+.clk-card{display:flex;flex-direction:column;justify-content:center;flex:1;min-height:0;width:100%}
+.w-clock .body{align-items:stretch}
+.dow,.dm{white-space:nowrap}
+.w-clock .body.city-mode .dow,.w-clock .body.city-mode .dm{font-size:2.1rem}
+.w-clock .body.city-mode .digits{font-size:5.6rem}
+.w-clock .body.city-mode .secs{font-size:2.6rem}
+.w-clock .body.city-mode .bigclock{margin-top:.2rem}
+.cstrip .ci{padding:.2rem .5rem}
+.cstrip .ci b{font-size:.72rem}
+.wside{flex:none;min-width:2.1rem}
+.w-r{flex:none}
+.w-sub{display:flex;align-items:center;gap:.4rem;margin-top:.15rem}
+.w-sub .wcode{margin-top:0}
+.w-sub .sm-ic{width:.95rem;height:.95rem}
+.wtile{padding-right:1.1rem}
+.w-row > div:first-child{min-width:0}
+.wtile .wtime{font-size:2.1rem}
+.tsrch.ts-drop{inset:0 0 auto 0;min-height:100%;height:auto;box-shadow:0 .8rem 1.6rem rgba(0,0,0,.6)}
+.wtile:has(.tsrch),.addtile:has(.tsrch){overflow:visible;z-index:6}
+.oy-hd{height:4rem}
+.oy-hd .ttl{font-size:1.5rem;letter-spacing:.12em}
+.oy-back{font-size:1rem;padding:.35rem .8rem}
+.oy-src{font-size:.75rem}
+.oy-wl{font-size:.72rem;color:color-mix(in srgb,var(--mut) 80%,var(--ink))}
+.oy-dh{font-size:.9rem;color:var(--mut)}
+.oy-mname{font-size:1.1rem}
+.oy-mn{font-size:.9rem}
+.oy-row > *{grid-row:1}
+.oy-row{grid-template-rows:minmax(0,1fr)}
+
+/* ===== v0.2 centre-tile layout (near-square windows, e.g. Nik's 1730×1720 centre tile) ===== */
+html[data-layout=center] .app{gap:.7rem;padding:1rem}
+html[data-layout=center] .grid>.p{grid-column:1 / -1;grid-row:auto}
+html[data-layout=center] .grid>.w-clock{grid-column:1 / -1;grid-row:1}
+html[data-layout=center] .grid>.w-world{grid-column:1 / -1;grid-row:2}
+html[data-layout=center] .grid>.w-chart{grid-column:1 / -1;grid-row:3}
+html[data-layout=center] .grid>.w-markets{grid-column:1 / -1;grid-row:4}
+html[data-layout=center] .grid>.w-news{grid-column:1 / -1;grid-row:5}
+html[data-layout=center] .grid>.w-golf{grid-column:1 / -1;grid-row:6}
+html[data-layout=center] .grid>.w-x{grid-column:1 / 7;grid-row:7}
+html[data-layout=center] .grid>.w-frame{grid-column:7 / 13;grid-row:7}
+/* bigger chrome type */
+html[data-layout=center] .ph{height:2.3rem;font-size:.82rem}
+html[data-layout=center] .ser{font-size:.66rem}
+html[data-layout=center] .hd{height:3.4rem}
+html[data-layout=center] .hd .sub,html[data-layout=center] .hbtn{font-size:.7rem}
+html[data-layout=center] .ft{height:2.5rem;font-size:.66rem}
+html[data-layout=center] .kc.sm{font-size:.62rem;height:1.35rem}
+/* centre tile: golf slim transport strip + X / Kar Page tab strip (height from content; main bands share the rest) */
+html[data-layout=center] .grid{grid-template-rows:minmax(0,3.1fr) minmax(0,4fr) minmax(0,3.9fr) minmax(0,4.6fr) minmax(2.9rem,1fr) auto auto}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .body{display:block}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .well,
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .linkin,
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .sndrow,
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .timerow{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none;visibility:hidden;min-height:0}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .gctl{flex-direction:row;align-items:center;gap:.8rem;padding:.35rem .6rem}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .gctl .trans{order:0;flex:none}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .gctl .np{order:1;flex:1}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .gctl .np .t{font-size:.95rem}
+html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded) .body .optin,
+html:is([data-layout=center],[data-layout=mobile]) .w-frame.collapsible[data-idle="1"]:not(.expanded) .body .optin{display:none}
+html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded) .body,
+html:is([data-layout=center],[data-layout=mobile]) .w-frame.collapsible[data-idle="1"]:not(.expanded) .body{min-height:0;padding:0}
+html:is([data-layout=center],[data-layout=mobile]) .p:not(.collapsible) .pexp{display:none}
+html[data-layout=center] .w-markets .body{grid-template-columns:repeat(var(--mcols,4),minmax(0,1fr))}
+html[data-layout=center] .w-markets .tile .sym{font-size:1.25rem}
+html[data-layout=center] .w-markets .tile .price{font-size:1.9rem}
+html[data-layout=center] .w-markets .tile .chg{font-size:.78rem}
+html[data-layout=center] .w-markets .tile .tname{font-size:.62rem}
+/* world: 3×2, bigger digits, AM/PM + sun/moon */
+html[data-layout=center] .w-world .body{--cols:3!important}
+/* centre world tile: horizontal — city + sub-line + short daybar on the left, big 12h digits + AM/PM + weekday on the right */
+html[data-layout=center] .wtile{flex-direction:row;align-items:center;gap:.8rem;padding:.3rem 1.1rem .3rem .9rem}
+html[data-layout=center] .wtile .w-row{display:contents}
+html[data-layout=center] .wtile .w-row > div:first-child{order:1;flex:1;min-width:0}
+html[data-layout=center] .wtile .w-r{order:3;align-items:center}
+html[data-layout=center] .wtile .daybar{order:2;position:absolute;left:.9rem;bottom:.45rem;width:34%;height:.32rem;margin:0}
+html[data-layout=center] .wtile .wtime{font-size:3.3rem}
+html[data-layout=center] .wtile .city{font-size:1.35rem}
+html[data-layout=center] .wtile .wap{font-size:.8rem}
+html[data-layout=center] .wtile .wday{font-size:.72rem}
+html[data-layout=center] .wtile .wcode{font-size:.66rem}
+html[data-layout=center] .wtile .w-sub .sm-ic{width:1.15rem;height:1.15rem}
+html[data-layout=center] .wtile .city{font-size:1rem}
+html[data-layout=center] .wtile .w-sub,html[data-layout=center] .wtile .wd{font-size:.62rem}
+html[data-layout=center] .ylab,html[data-layout=center] .xlab{font-size:.68rem}
+html[data-layout=center] .stat label{font-size:.6rem}
+html[data-layout=center] .stat b{font-size:1.15rem}
+html[data-layout=center] .w-news .nl .stamp{font-size:1.3rem}
+html[data-layout=center] .w-news .nl .ix,html[data-layout=center] .w-news .nr{font-size:.72rem}
+html[data-layout=center] .w-news .nitem{font-size:.95rem}
+html[data-layout=center] .w-news .nitem{font-size:1rem}
+/* slim strips: golf + X / Kar Page tab strip */
+html:is([data-layout=center],[data-layout=mobile]) .p.collapsible .pexp{display:inline-flex}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded){min-height:3.6rem}
+html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded),html[data-layout=center] .w-frame.collapsible[data-idle="1"]:not(.expanded){flex-direction:row}
+html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded) .body,html[data-layout=center] .w-frame.collapsible[data-idle="1"]:not(.expanded) .body{display:none}
+html:is([data-layout=center],[data-layout=mobile]) .w-x.collapsible[data-idle="1"]:not(.expanded) .ph,html[data-layout=center] .w-frame.collapsible[data-idle="1"]:not(.expanded) .ph{flex:1;border-bottom:0}
+
+/* centre: clock full width, date line on the left, big digits, local label block on the right */
+html[data-layout=center] .w-clock .clk-card{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:1fr;align-items:center;column-gap:1.6rem}
+html[data-layout=center] .w-clock .dateline{grid-column:1;flex-direction:column;align-items:flex-start;gap:.2rem}
+html[data-layout=center] .w-clock .dateline .dmeta{margin-left:0;text-align:left}
+html[data-layout=center] .w-clock .bigclock{grid-column:2;display:flex;align-items:flex-end;justify-content:center;gap:.6rem;margin:0;min-width:0}
+html[data-layout=center] .w-clock .tzlab{position:static;text-align:right;grid-column:3}
+html[data-layout=center] .w-clock .bigclock .secs{display:block;font-size:3.2rem;margin-bottom:.35rem}
+html[data-layout=center] .w-clock .digits{font-size:7.2rem}
+html[data-layout=center] .w-clock .dow,html[data-layout=center] .w-clock .dm{font-size:3rem}
+html[data-layout=center] .w-clock .dmeta,html[data-layout=center] .w-clock .tzlab{font-size:.72rem}
+html[data-layout=center] .w-clock .tzlab b{font-size:1.3rem}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .ph{display:none}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .body{padding:.3rem .6rem}
+.pexp2{display:none}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded):not(.x) .pexp2{display:inline-flex;margin-left:auto;align-self:center}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .body{display:flex;flex-direction:row;align-items:center}
+.wcode2{display:none}
+html[data-layout=center] .wtile .wcode{display:none}
+html[data-layout=center] .wtile .wcode2{display:flex;flex-direction:column;gap:.1rem;margin-left:.2rem;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;color:var(--mut2);text-transform:uppercase;line-height:1.35}
+html[data-layout=center] .wtile .wcode2 .dd{color:var(--amber)}
+html[data-layout=center] .wtile .w-sub{align-items:center;gap:.5rem}
+html[data-layout=center] .wtile .daybar{bottom:auto;top:auto;position:static;width:5.5rem;margin-top:.35rem}
+html[data-layout=center] .wtile .w-row > div:first-child{display:flex;flex-direction:column;justify-content:center}
+html[data-layout=center] .wtile .w-sub{align-items:center}
+html[data-layout=center] .wtile .wcode2{flex-direction:row;flex-wrap:wrap;gap:.1rem .5rem;line-height:1.3}
+html[data-layout=center] .wtile .wcode2 span:not(:last-child)::after{content:" ·";color:var(--line2)}
+html[data-layout=center] .wtile .daybar{position:absolute;left:.9rem;bottom:.3rem;width:9rem;margin:0}
+html[data-layout=center] .wtile .wcode2{flex-wrap:nowrap;white-space:nowrap;font-size:.6rem;letter-spacing:.1em}
+html[data-layout=center] .wtile .w-sub{flex-wrap:nowrap}
+html[data-layout=center] .wtile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:.6rem}
+html[data-layout=center] .wtile .w-row > div:first-child{overflow:hidden}
+html[data-layout=center] .wtile .w-sub{min-width:0;overflow:hidden}
+html[data-layout=center] .wtile .wcode2{font-size:.56rem;letter-spacing:.06em;gap:.1rem .35rem}
+html[data-layout=center] .wtile .wcode2 span:not(:last-child)::after{content:"·";margin-left:.35rem}
+html[data-layout=center] .wtile .wtime{font-size:3rem}
+html[data-layout=center] .wtile .daybar{display:none}
+/* centre markets: each tile is one horizontal row — symbol/name left, price + change middle, sparkline right */
+html[data-layout=center] .w-markets .tile{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(5rem,22%);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:1rem;padding:.3rem 1rem}
+html[data-layout=center] .w-markets .tile .t-top{grid-column:1;grid-row:1}
+html[data-layout=center] .w-markets .tile .tname{grid-column:1;grid-row:2}
+html[data-layout=center] .w-markets .tile .price{grid-column:2;grid-row:1;justify-self:end;align-self:end;margin:0;font-size:1.9rem}
+html[data-layout=center] .w-markets .tile .chg{grid-column:2;grid-row:2;position:static;justify-self:end;align-self:start;margin:0}
+html[data-layout=center] .w-markets .tile .spark{grid-column:3;grid-row:1 / 3;position:static;width:100%;height:60%}
+html[data-layout=center] .w-markets .tile .sym{font-size:1.5rem}
+html[data-layout=center] .w-markets .addtile{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:1rem}
+html[data-layout=center] .w-markets .tile .t-top .tidx{display:none}
+.pexp{display:none}
+.ctr-only{display:none}
+html[data-layout=center] .ctr-only{display:inline-flex}
+/* centre: when Golf / X / Kar Page are expanded they take real height from the chart + markets bands */
+html[data-layout=center] .grid:has(> .w-golf.expanded){grid-template-rows:minmax(8.8rem,2.6fr) minmax(11.4rem,3.2fr) minmax(0,2.8fr) minmax(12rem,3.4fr) minmax(2.9rem,1fr) minmax(0,4.6fr) auto}
+html[data-layout=center] .grid:has(> .w-x.expanded),html[data-layout=center] .grid:has(> .w-frame.expanded){grid-template-rows:minmax(8.8rem,2.4fr) minmax(11.4rem,3fr) minmax(0,2.6fr) minmax(12rem,3.2fr) minmax(2.9rem,1fr) auto minmax(0,4.6fr)}
+html[data-layout=center] .grid:has(> .w-golf.expanded) .w-golf .gctl .pexp2,html[data-layout=center] .w-golf.expanded .pexp2{display:none}
+.pexp2{display:none!important}
+html:is([data-layout=center],[data-layout=mobile]) .w-golf.collapsible:not(.expanded) .pexp2{display:inline-flex!important}
+
+/* ===== v0.2 phone layout (shorter side ≤ 520 px, portrait or landscape): one centred column, scrolls ===== */
+html[data-layout=mobile] body{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+html[data-layout=mobile] .app{height:auto;min-height:100dvh;gap:.6rem;
+  padding:calc(.6rem + env(safe-area-inset-top,0px)) calc(.6rem + env(safe-area-inset-right,0px)) calc(1rem + env(safe-area-inset-bottom,0px)) calc(.6rem + env(safe-area-inset-left,0px))}
+html[data-layout=mobile] .grid{display:flex;flex-direction:column;gap:.6rem;flex:none}
+html[data-layout=mobile] .grid>.p{width:100%;max-width:34rem;margin:0 auto;flex:none}
+html[data-layout=mobile] .hd{height:auto;min-height:3rem;flex-wrap:wrap;padding:.3rem 0}
+html[data-layout=mobile] .ft{height:auto;min-height:2.4rem;flex-wrap:wrap;padding:.3rem .6rem}
+/* hide keyboard key caps / hints on touch-only devices */
+@media (pointer:coarse){.ft .k,.whint,.yhint,.opt-l .kc{display:none!important}}
+/* phone: header / footer */
+html[data-layout=mobile] .hd .sub{display:none}
+html[data-layout=mobile] .brand{font-size:1.5rem}
+html[data-layout=mobile] .hbtn{min-height:2.75rem;font-size:.8rem;padding:.2rem .6rem}
+html[data-layout=mobile] .hbtn .kc{display:none}
+html[data-layout=mobile] .ph{height:2.4rem;font-size:.85rem}
+html[data-layout=mobile] .ser{font-size:.7rem}
+/* phone: clock — date on top, big digits centred, LOCAL/city label under */
+html[data-layout=mobile] .w-clock .clk-card{display:flex;flex-direction:column;align-items:center;gap:.3rem}
+html[data-layout=mobile] .w-clock .dateline{flex-direction:row;align-items:baseline;justify-content:center;gap:.6rem;flex-wrap:wrap}
+html[data-layout=mobile] .w-clock .dateline .dmeta{margin-left:0}
+html[data-layout=mobile] .w-clock .bigclock{justify-content:center;margin-top:0}
+html[data-layout=mobile] .w-clock .digits{font-size:4.9rem}
+html[data-layout=mobile] .w-clock .secs{font-size:2rem}
+html[data-layout=mobile] .w-clock .dow,html[data-layout=mobile] .w-clock .dm{font-size:2.2rem}
+html[data-layout=mobile] .w-clock .tzlab{position:static;text-align:center;font-size:.8rem}
+html[data-layout=mobile] .w-clock .tzlab b{font-size:1.1rem}
+html[data-layout=mobile] .w-clock .body{padding:.6rem .8rem .8rem}
+/* phone: world clocks 2 columns, each tile = city + sun/moon + sub-line on left, big digits + AM/PM on right */
+html[data-layout=mobile] .w-world .body{--cols:2!important;grid-auto-rows:auto;gap:.5rem;padding:.5rem}
+html[data-layout=mobile] .wtile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:.4rem;min-height:5.4rem;padding:.4rem .6rem}
+html[data-layout=mobile] .wtile .w-row{display:contents}
+html[data-layout=mobile] .wtile .w-row > div:first-child{display:flex;flex-direction:column;justify-content:center;min-width:0;overflow:hidden}
+html[data-layout=mobile] .wtile .city{font-size:1rem}
+html[data-layout=mobile] .wtile .wcode{display:none}
+html[data-layout=mobile] .wtile .wcode2{display:flex;flex-direction:column;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--mut2);text-transform:uppercase;line-height:1.35}
+html[data-layout=mobile] .wtile .wcode2 .dd{color:var(--amber)}
+html[data-layout=mobile] .wtile .w-sub{align-items:center;gap:.35rem}
+html[data-layout=mobile] .wtile .w-sub .sm-ic{width:1.1rem;height:1.1rem}
+html[data-layout=mobile] .wtile .w-r{align-items:center;margin-top:0;gap:.3rem}
+html[data-layout=mobile] .wtile .wtime{font-size:2.3rem}
+html[data-layout=mobile] .wtile .wap{font-size:.7rem}
+html[data-layout=mobile] .wtile .wday{font-size:.66rem}
+html[data-layout=mobile] .wtile .daybar{display:none}
+html[data-layout=mobile] .hd{justify-content:center;gap:.4rem .6rem}
+html[data-layout=mobile] .hd .sp{display:none}
+html[data-layout=mobile] .brand{flex:1 0 100%;text-align:center}
+/* phone world tile: stacked — city on top, big digits + AM/PM below, sun/moon + sub-line at bottom */
+html[data-layout=mobile] .wtile{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;min-height:8.2rem;padding:.45rem .6rem}
+html[data-layout=mobile] .wtile .w-row{display:contents}
+html[data-layout=mobile] .wtile .w-row > div:first-child{display:contents}
+html[data-layout=mobile] .wtile .w-top{order:1}
+html[data-layout=mobile] .wtile .w-r{order:2;justify-content:flex-start;margin:.1rem 0}
+html[data-layout=mobile] .wtile .w-sub{order:3}
+html[data-layout=mobile] .wtile .wtime{font-size:2.9rem}
+html[data-layout=mobile] .wtile .city{font-size:1.05rem}
+html[data-layout=mobile] .wtile .wcode2{flex-direction:row;flex-wrap:wrap;gap:0 .35rem}
+html[data-layout=mobile] .w-clock .bigclock{flex-wrap:wrap;align-items:flex-end;row-gap:.2rem}
+html[data-layout=mobile] .w-clock .bigclock .tzlab{flex:1 0 100%;text-align:center}
+html[data-layout=mobile] .w-clock .bigclock{max-width:100%}
+html[data-layout=mobile] .ctr-only{display:inline-flex}
+/* phone: chart full width, real height */
+html[data-layout=mobile] .w-chart .chart-wrap{flex:none;height:15rem;margin:.4rem 2.6rem 1.4rem 0}
+html[data-layout=mobile] .ylab,html[data-layout=mobile] .xlab{font-size:.72rem}
+html[data-layout=mobile] .w-chart .range button,html[data-layout=mobile] .w-chart .kc{min-height:2.75rem;min-width:2.75rem;font-size:.8rem}
+html[data-layout=mobile] .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin-top:.4rem}
+html[data-layout=mobile] .stat label{font-size:.66rem}
+html[data-layout=mobile] .stat b{font-size:1.05rem}
+/* phone: markets 2 columns, readable numbers, scroll if long */
+html[data-layout=mobile] .w-markets .body{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto;gap:.5rem;padding:.5rem;max-height:34rem;overflow-y:auto}
+html[data-layout=mobile] .w-markets .tile{grid-column:auto!important;min-height:6.4rem;padding:.55rem .7rem}
+html[data-layout=mobile] .w-markets .tile .sym{font-size:1.25rem}
+html[data-layout=mobile] .w-markets .tile .price{font-size:1.7rem}
+html[data-layout=mobile] .w-markets .tile .chg{font-size:.85rem}
+html[data-layout=mobile] .w-markets .tile .tname{font-size:.68rem}
+/* phone: news as a stacked list of up to 5 headlines */
+html[data-layout=mobile] .w-news{flex-direction:column}
+html[data-layout=mobile] .w-news .nl{border-right:0;border-bottom:1px solid var(--line);padding:.5rem .8rem;min-height:2.75rem}
+html[data-layout=mobile] .w-news .track{overflow:visible;mask-image:none;width:100%}
+html[data-layout=mobile] .w-news .run{animation:none;flex-direction:column;align-items:stretch;white-space:normal;padding:.2rem .8rem .4rem;width:100%}
+html[data-layout=mobile] .w-news .nsep{display:none}
+html[data-layout=mobile] .w-news .nitem{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .5rem;padding:.55rem 0;min-height:2.75rem;border-bottom:1px solid var(--line);font-size:1rem;line-height:1.35}
+html[data-layout=mobile] .w-news .nitem:nth-of-type(n+6){display:none}
+html[data-layout=mobile] .w-news .nitem b{font-size:.7rem}
+html[data-layout=mobile] .w-news .nr{justify-content:flex-end;border-left:0;padding:.3rem .8rem;font-size:.72rem}
+/* phone: expand buttons are tap targets */
+html[data-layout=mobile] .pexp{min-height:2.75rem;min-width:4.5rem;font-size:.8rem}
+.ft .tap-hint{display:none}
+@media (pointer:coarse){html[data-layout=mobile] .tap-hint{display:inline;font-size:.8rem;letter-spacing:.04em;text-transform:none}}
+@media (pointer:coarse){html[data-layout=mobile] .ft .ctr-only{display:none!important}}
+/* phone: chart controls row under the header, horizontally scrollable, 44px tap targets */
+html[data-layout=mobile] .w-chart{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr}
+html[data-layout=mobile] .w-chart>.ph{display:contents}
+html[data-layout=mobile] .w-chart>.ph>*{grid-row:1;align-self:center;padding:.5rem 0}
+html[data-layout=mobile] .w-chart>.ph .ix{padding-left:.8rem}
+html[data-layout=mobile] .w-chart>.ph .ser{padding-right:.8rem}
+html[data-layout=mobile] .w-chart>.body{grid-column:1 / -1;grid-row:3}
+html[data-layout=mobile] .w-chart .range{grid-row:2;grid-column:1 / -1;overflow-x:auto;padding:.3rem .8rem;gap:.4rem;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html[data-layout=mobile] .w-chart .range.styles{grid-column:1 / -1}
+html[data-layout=mobile] .w-chart>.ph .range{grid-row:2;border-top:1px solid var(--line)}
+html[data-layout=mobile] .w-chart>.ph .range.styles{justify-content:flex-start}
+html[data-layout=mobile] .w-chart>.ph .chip-st,html[data-layout=mobile] .w-chart>.ph .ser{display:none}
+html[data-layout=mobile] .w-chart>.ph .ttl{padding-left:.5rem}
+@media (pointer:coarse){html[data-layout=mobile] .ft .k.tap-hint{display:block!important;flex:1 0 100%;text-align:center;line-height:1.4}}
+/* phone: LINE/CANDLES and timeframes share one scrollable controls row */
+html[data-layout=mobile] .w-chart>.ph .range.styles{grid-column:1;justify-self:start;padding-right:.2rem}
+html[data-layout=mobile] .w-chart>.ph .range:not(.styles){grid-column:2;padding-left:.2rem}
+html[data-layout=center] .w-markets .tile .price{font-size:var(--pfs,1.9rem)}
+html[data-layout=center] .w-markets .body[data-rows="4"] .tile .spark,html[data-layout=center] .w-markets .body[data-rows="5"] .tile .spark{display:none}
+html[data-layout=center] .w-markets .body[data-rows="4"] .tile,html[data-layout=center] .w-markets .body[data-rows="5"] .tile{grid-template-columns:auto minmax(0,1fr)}
+html[data-layout=center] .w-markets .body[data-rows="4"] .tile .tname,html[data-layout=center] .w-markets .body[data-rows="5"] .tile .tname{display:none}
+html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]){grid-template-rows:minmax(11.4rem,3fr) minmax(11.6rem,3.6fr) minmax(0,3.2fr) minmax(0,6fr) minmax(2.9rem,1fr) auto auto}
+html[data-layout=center] .w-markets .body[data-rows="4"] .tile{grid-template-rows:auto auto}
+html[data-layout=center] .w-markets .body[data-rows="4"] .tile .price{align-self:center;grid-row:1 / 3}
+html[data-layout=center] .w-markets .body[data-rows="4"] .tile .chg{display:none}
+html[data-layout=center] .w-markets .body[data-rows="4"] .tile .t-top{align-self:center;grid-row:1 / 3}
+@media (pointer:coarse){html[data-layout=mobile] .ft .k.tap-hint{white-space:normal;text-transform:none}}
+/* centre clock: fit the whole card (date + meta, digits + seconds, LOCAL block) inside the clock band */
+html[data-layout=center] .grid{grid-template-rows:minmax(11.4rem,3.6fr) minmax(0,3.8fr) minmax(0,3.6fr) minmax(0,4.4fr) minmax(2.9rem,1fr) auto auto}
+html[data-layout=center] .w-clock .clk-card{height:100%;min-height:0;overflow:hidden}
+html[data-layout=center] .w-clock .dateline{flex-direction:row;flex-wrap:wrap;align-items:baseline;align-content:center;gap:.1rem .8rem}
+html[data-layout=center] .w-clock .dateline .dmeta{flex:1 0 100%;text-align:left;margin-left:0}
+html[data-layout=center] .w-clock .dow,html[data-layout=center] .w-clock .dm{font-size:2.6rem}
+html[data-layout=center] .w-clock .digits{font-size:6.4rem}
+html[data-layout=center] .w-clock .bigclock .secs{font-size:2.9rem}
+html[data-layout=center] .w-clock .dateline{justify-self:start}
+html[data-layout=center] .w-clock .tzlab{justify-self:end}
+/* phone: world-tile sub-lines at least 12px */
+html[data-layout=mobile] .wtile .wcode2{font-size:max(.75rem,12px);letter-spacing:.05em}
+/* landscape phone: two columns side by side instead of one 34rem column */
+@media (orientation:landscape){
+  html[data-layout=mobile] .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+  html[data-layout=mobile] .grid>.p{max-width:none;width:auto;margin:0;grid-column:auto;grid-row:auto}
+}
+/* standard layout, 3+ market rows (e.g. 12 tickers): one horizontal line per tile so the price is never clipped */
+html:not([data-layout=center]):not([data-layout=mobile]) .w-markets .body:is([data-rows="3"],[data-rows="4"]) .tile:not(.addtile){display:grid;grid-template-columns:minmax(4.2rem,auto) minmax(max-content,1fr) max-content minmax(3.5rem,16%);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:.8rem;padding:.25rem .8rem}
+html:not([data-layout=center]):not([data-layout=mobile]) .w-markets .body:is([data-rows="3"],[data-rows="4"]) .tile .t-top{grid-column:1;grid-row:1}
+html:not([data-layout=center]):not([data-layout=mobile]) .w-markets .body:is([data-rows="3"],[data-rows="4"]) .tile .tname{grid-column:1;grid-row:2;margin:0}
+html:not([data-layout=center]):not([data-layout=mobile]) .w-markets .body:is([data-rows="3"],[data-rows="4"]) .tile .price{grid-column:2;grid-row:1 / 3;justify-self:end;margin:0}
+html:not([data-layout=center]):not([data-layout=mobile]) .w-markets .body:is([data-rows="3"],[data-rows="4"]) .tile .chg{grid-column:3;grid-row:1 / 3;margin:0}
+html:not([data-layout=center]):not([data-layout=mobile]) .w-markets .body:is([data-rows="3"],[data-rows="4"]) .tile .spark{grid-column:4;grid-row:1 / 3;position:static;width:100%;height:60%}
+html:not([data-layout=center]):not([data-layout=mobile]) .w-markets .body:is([data-rows="3"],[data-rows="4"]) .tile .stale{left:auto;right:.8rem;bottom:.15rem}
+@media (orientation:landscape){
+  html[data-layout=mobile] .grid>.p.collapsible:not(.expanded){align-self:start}
+}
+/* centre world tiles: sub-line (zone · ±H vs local · tomorrow) gets the full tile width on its own row, so it is never cut */
+html[data-layout=center] .wtile{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;row-gap:.15rem}
+html[data-layout=center] .wtile .w-row > div:first-child{display:contents}
+html[data-layout=center] .wtile .w-top{grid-column:1;grid-row:1;align-self:end}
+html[data-layout=center] .wtile .w-r{grid-column:2;grid-row:1;align-self:end}
+html[data-layout=center] .wtile .w-sub{grid-column:1 / -1;grid-row:2;align-self:start;overflow:visible}
+html[data-layout=center] .wtile{grid-template-rows:minmax(0,1fr) auto;padding-top:.15rem;padding-bottom:.15rem}
+html[data-layout=center] .wtile .w-r{align-self:center}
+html[data-layout=center] .wtile .w-top{align-self:center}
+html[data-layout=center] .wtile .wtime{font-size:2.5rem}
+/* centre tile, 12+ tickers, with Golf or X / Kar Page expanded: keep room for every market row */
+html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):has(> .w-golf.expanded){grid-template-rows:minmax(11.4rem,2.6fr) minmax(10.4rem,2.4fr) minmax(0,1.6fr) minmax(13rem,4fr) minmax(2.4rem,0.8fr) minmax(0,4.2fr) auto}
+html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):is(:has(> .w-x.expanded),:has(> .w-frame.expanded)){grid-template-rows:minmax(11.4rem,2.4fr) minmax(10.4rem,2.2fr) minmax(0,1.4fr) minmax(13rem,4fr) minmax(2.4rem,0.8fr) auto minmax(0,4.2fr)}
+  html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):is(:has(> .w-golf.expanded),:has(> .w-x.expanded),:has(> .w-frame.expanded)) .wtile .wtime{font-size:1.9rem}
+  html[data-layout=center] .grid:has(.w-markets .body[data-rows="4"]):is(:has(> .w-golf.expanded),:has(> .w-x.expanded),:has(> .w-frame.expanded)) .wtile .city{font-size:.85rem}
+/* phone world tiles: keep room for two-digit hours (10, 11, 12) plus the AM/PM tag and weekday, so the tag never drops off */
+html[data-layout=mobile] .wtile{container-type:inline-size;padding-left:.4rem;padding-right:.4rem}
+html[data-layout=mobile] .wtile .w-r{gap:.25rem;max-width:100%}
+html[data-layout=mobile] .wtile .wside{min-width:0}
+html[data-layout=mobile] .wtile .wtime{font-size:min(2.9rem,21cqw)}

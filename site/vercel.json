@@ -40,7 +40,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://www.youtube.com https://platform.twitter.com; style-src 'self'; img-src 'self' data: https://i.ytimg.com https://pbs.twimg.com https://abs.twimg.com; font-src 'self'; connect-src 'self' https://api.kraken.com wss://ws.kraken.com https://www.youtube.com http://127.0.0.1:5179 http://localhost:5179; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://karpage.app https://www.karpage.app https://platform.twitter.com https://syndication.twitter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' https://www.youtube.com https://platform.twitter.com; style-src 'self'; img-src 'self' data: https://i.ytimg.com https://pbs.twimg.com https://abs.twimg.com; font-src 'self'; connect-src 'self' https://api.kraken.com wss://ws.kraken.com https://www.youtube.com http://127.0.0.1:5179 http://localhost:5179 http://127.0.0.1:5180 http://localhost:5180 https://finnhub.io; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://karpage.app https://www.karpage.app https://platform.twitter.com https://syndication.twitter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "Referrer-Policy",
@@ -73,7 +73,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://www.youtube.com https://platform.twitter.com; style-src 'self'; img-src 'self' data: https://i.ytimg.com https://pbs.twimg.com https://abs.twimg.com; font-src 'self'; connect-src 'self' https://api.kraken.com wss://ws.kraken.com https://www.youtube.com http://127.0.0.1:5179 http://localhost:5179; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://karpage.app https://www.karpage.app https://platform.twitter.com https://syndication.twitter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' https://www.youtube.com https://platform.twitter.com; style-src 'self'; img-src 'self' data: https://i.ytimg.com https://pbs.twimg.com https://abs.twimg.com; font-src 'self'; connect-src 'self' https://api.kraken.com wss://ws.kraken.com https://www.youtube.com http://127.0.0.1:5179 http://localhost:5179 http://127.0.0.1:5180 http://localhost:5180 https://finnhub.io; media-src 'self' https: blob:; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://karpage.app https://www.karpage.app https://platform.twitter.com https://syndication.twitter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "Referrer-Policy",

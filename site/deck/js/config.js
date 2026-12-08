@@ -7,15 +7,16 @@ export const DEFAULT_FEEDS = ['bbc', 'nyt', 'ars', 'verge', 'coindesk', 'hn'];
 export const DEFAULTS = {
   v: 1,
   theme: 'jade',
+  layoutMode: 'auto',   // 'auto' (from window size + aspect) | 'center' (near-square centre tile) | 'standard'
   clock: { hour12: false, seconds: true, blink: true },
   wakeLock: true,
   zones: [
-    { label: 'New York', tz: 'America/New_York', friend: false },
-    { label: 'London', tz: 'Europe/London', friend: false },
-    { label: 'Sofia', tz: 'Europe/Sofia', friend: false },
-    { label: 'Dubai', tz: 'Asia/Dubai', friend: false },
-    { label: 'Tokyo', tz: 'Asia/Tokyo', friend: false },
-    { label: 'Sydney', tz: 'Australia/Sydney', friend: false },
+    { label: 'New York', tz: 'America/New_York', friend: false, country: 'USA', lat: 40.71, lon: -74.01 },
+    { label: 'London', tz: 'Europe/London', friend: false, country: 'UK', lat: 51.51, lon: -0.13 },
+    { label: 'Sofia', tz: 'Europe/Sofia', friend: false, country: 'Bulgaria', lat: 42.68, lon: 23.32 },
+    { label: 'Dubai', tz: 'Asia/Dubai', friend: false, country: 'UAE', lat: 25.3, lon: 55.3 },
+    { label: 'Tokyo', tz: 'Asia/Tokyo', friend: false, country: 'Japan', lat: 35.65, lon: 139.74 },
+    { label: 'Sydney', tz: 'Australia/Sydney', friend: false, country: 'Australia', lat: -33.87, lon: 151.22 },
   ],
   symbols: [
     { sym: 'BTC', name: 'Bitcoin', pair: 'BTC/USD' },
@@ -29,6 +30,7 @@ export const DEFAULTS = {
   ],
   selected: 'BTC',
   chartRange: '24H',
+  chartStyle: 'line',   // 'line' | 'candles'
   feeds: DEFAULT_FEEDS,
   newsProxy: '/api/rss',
   golf: { queue: [], viz: 'bars', vol: 70, loop: false, float: { x: null, y: null, w: 480 } },
@@ -53,18 +55,28 @@ const int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d;
 const https = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
 const validTz = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
 const PAIR = /^[A-Za-z0-9.]{1,16}\/[A-Z]{3,5}$/;
+const SYM = /^[A-Za-z0-9.]{1,16}(\/[A-Z]{3,5})?$/;   // Finnhub symbols have no quote currency
 
 export function sanitize(c) {
   const d = structuredClone(DEFAULTS);
   if (!c || typeof c !== 'object') return d;
   const o = { v: 1 };
   o.theme = THEMES.includes(c.theme) ? c.theme : d.theme;
+  o.layoutMode = ['auto', 'center', 'mobile', 'standard'].includes(c.layoutMode) ? c.layoutMode : 'auto';
   o.clock = { hour12: !!c.clock?.hour12, seconds: c.clock?.seconds !== false, blink: c.clock?.blink !== false };
   o.wakeLock = c.wakeLock !== false;
-  o.zones = Array.isArray(c.zones) ? c.zones.filter(z => z && validTz(z.tz)).slice(0, 12).map(z => ({ label: str(z.label, 24) || z.tz.split('/').pop().replace(/_/g, ' '), tz: z.tz, friend: !!z.friend })) : d.zones;
-  o.symbols = Array.isArray(c.symbols) ? c.symbols.filter(s => s && PAIR.test(s.pair)).slice(0, 16).map(s => ({ sym: str(s.sym, 8).toUpperCase() || s.pair.split('/')[0], name: str(s.name, 24), pair: s.pair, stock: !!s.stock })) : d.symbols;
+  const ll = (v, lim) => (typeof v === 'number' && isFinite(v) && Math.abs(v) <= lim ? Math.round(v * 100) / 100 : null);
+  o.zones = Array.isArray(c.zones) ? c.zones.filter(z => z && validTz(z.tz)).slice(0, 12).map(z => {
+    const o = { label: str(z.label, 24) || z.tz.split('/').pop().replace(/_/g, ' '), tz: z.tz, friend: !!z.friend };
+    const la = ll(z.lat, 90), lo = ll(z.lon, 180);
+    if (la != null && lo != null) { o.lat = la; o.lon = lo; }
+    if (str(z.country, 40)) o.country = str(z.country, 40);
+    return o;
+  }) : d.zones;
+  o.symbols = Array.isArray(c.symbols) ? c.symbols.filter(s => s && SYM.test(s.pair) && (s.src === 'finnhub' || PAIR.test(s.pair))).slice(0, 16).map(s => ({ sym: str(s.sym, 8).toUpperCase() || s.pair.split('/')[0], name: str(s.name, 24), pair: s.pair, stock: !!s.stock, src: s.src === 'finnhub' ? 'finnhub' : 'kraken' })) : d.symbols.map(s => ({ ...s, src: 'kraken' }));
   o.selected = str(c.selected, 8) || d.selected;
   o.chartRange = ['1H', '24H', '7D', '30D', '1Y'].includes(c.chartRange) ? c.chartRange : d.chartRange;
+  o.chartStyle = c.chartStyle === 'candles' ? 'candles' : 'line';
   o.feeds = Array.isArray(c.feeds) ? c.feeds.filter(f => typeof f === 'string' && /^[a-z0-9-]{1,24}$/.test(f)).slice(0, 8) : d.feeds;
   o.newsProxy = typeof c.newsProxy === 'string' && (/^\/[\w/.-]*$/.test(c.newsProxy) || https(c.newsProxy)) ? c.newsProxy : d.newsProxy;
   const g = c.golf || {};
@@ -82,6 +94,11 @@ export function sanitize(c) {
     t: l.t, w: int(l.w, 2, 12, 4), h: int(l.h, 1, 10, 4), pw: int(l.pw, 3, 12, 12), ph: int(l.ph, 1, 10, 4) })) : d.layout;
   return o;
 }
+
+// Finnhub key: its own localStorage slot, never part of the exported/imported config JSON.
+const FH_KEY = 'omakardeck.finnhub.v1';
+export function getFinnhubKey() { try { const k = localStorage.getItem(FH_KEY) || ''; return /^[A-Za-z0-9_-]{8,80}$/.test(k) ? k : ''; } catch { return ''; } }
+export function setFinnhubKey(k) { try { k = String(k || '').trim(); if (/^[A-Za-z0-9_-]{8,80}$/.test(k)) localStorage.setItem(FH_KEY, k); else localStorage.removeItem(FH_KEY); } catch {} }
 
 export function load() {
   try { const raw = localStorage.getItem(KEY); return sanitize(raw ? JSON.parse(raw) : null); } catch { return sanitize(null); }

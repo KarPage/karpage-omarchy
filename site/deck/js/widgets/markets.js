@@ -1,8 +1,12 @@
 import { h, bus, chip, setChip, fmtPrice, pathPoints } from '../util.js';
+import { XSTOCKS } from '../xstocks.js';
+import { openSearch } from '../search.js';
+import { getFinnhubKey } from '../config.js';
+import { quote as fhQuote } from '../finnhub.js';
 import { tickers, feed, watch, ohlc } from '../kraken.js';
 
 export const meta = { title: 'Markets', serial: 'MKT-0001', chip: true };
-export function mount(body, { cfg, panel, save }) {
+export function mount(body, { cfg, panel, save, toast }) {
   const st = panel.querySelector('.chip-st');
   setChip(st, feed.state === 'live' ? 'live' : feed.state, 'Kraken · ' + (feed.state === 'live' ? 'WS live' : feed.state));
   const tiles = new Map();
@@ -14,16 +18,77 @@ export function mount(body, { cfg, panel, save }) {
       h('div', { class: 't-top' }, h('span', { class: 'sym', text: s.sym }), s.stock ? h('span', { class: 'xtag', title: 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote' }, 'x') : null, h('span', { class: 'tidx' }, '.' + String(i + 1).padStart(2, '0'))),
       h('div', { class: 'tname', text: s.name || s.pair }), price, chg, spark, stale);
     body.append(el);
-    tiles.set(s.pair, { s, el, price, chg, poly, spark, stale, hist: [], dirty: true, lastPx: null });
+    tiles.set(s.pair, { s, el, price, chg, poly, spark, stale, hist: [], dirty: true, lastPx: null, ohlcLast: null });
   });
+  // Add-symbol tile: same type-to-search flow as the world-clock city swap.
+  const add = h('button', { class: 'tile addtile', type: 'button', 'aria-keyshortcuts': '/', 'aria-label': 'Add a symbol' },
+    h('div', { class: 'addplus' }, '+'), h('div', { class: 'tname' }, 'Add symbol'), h('span', { class: 'whint', 'aria-hidden': 'true' }, h('span', { class: 'kc sm' }, '/'), ' Search'));
+  if (cfg.symbols.length < 16) body.append(add);
+  const n = body.children.length;
+  // clean grids with no empty slot: a column count that divides the tile count (4×2, 3×3, 4×3, 3×4…);
+  // otherwise the last row's tiles stretch to fill it (e.g. 12 tickers + Add symbol → 4 + 4 + 5).
+  const cols = n <= 4 ? n : [4, 3, 5, 6].find(c => n % c === 0 && Math.ceil(n / c) <= 4) || 4;
+  body.style.setProperty('--mcols', String(Math.max(1, cols)));
+  const rows = Math.ceil(n / cols); body.dataset.rows = String(rows);
+  const fit = () => { const t = body.querySelector('.tile:not(.addtile)'); if (!t) return;
+    const pr = t.querySelector('.price'); pr.style.fontSize = '';
+    const cs = getComputedStyle(t); const avail = t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - t.querySelector('.t-top').offsetWidth - (t.querySelector('.spark')?.offsetWidth || 0) - 2 * 16;
+    const base = parseFloat(getComputedStyle(pr).fontSize); let mx = 0;
+    for (const p of body.querySelectorAll('.tile .price')) mx = Math.max(mx, p.scrollWidth);
+    if (mx > avail && avail > 40) pr.parentElement && body.style.setProperty('--pfs', (base * avail / mx * 0.96).toFixed(2) + 'px'); else body.style.removeProperty('--pfs');
+  };
+  requestAnimationFrame(fit); new ResizeObserver(fit).observe(body);
+  bus.on('layout', () => requestAnimationFrame(fit));
+  for (const c of body.children) c.style.gridColumn = '';
+  const rem = n % cols;
+  if (rem) { const span = Math.floor(cols / rem), extra = cols % rem;
+    [...body.children].slice(n - rem).forEach((c, i) => { c.style.gridColumn = `span ${span + (i < extra ? 1 : 0)}`; }); }
+  const items = XSTOCKS.map(t => ({ label: t, sub: 'Kraken xStock · keyless', keys: [t, t + 'x'], data: { src: 'kraken', sym: t, pair: t + 'x/USD', stock: true } }));
+  const CRYPTO = [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['XRP', 'XRP'], ['DOGE', 'Dogecoin'], ['ADA', 'Cardano'], ['LINK', 'Chainlink'], ['DOT', 'Polkadot'], ['AVAX', 'Avalanche'], ['LTC', 'Litecoin'], ['BNB', 'BNB'], ['TRX', 'TRON'], ['SUI', 'Sui'], ['TON', 'Toncoin'], ['SHIB', 'Shiba Inu'], ['PEPE', 'Pepe'], ['HBAR', 'Hedera'], ['XLM', 'Stellar'], ['BCH', 'Bitcoin Cash'], ['UNI', 'Uniswap'], ['AAVE', 'Aave'], ['NEAR', 'NEAR'], ['APT', 'Aptos'], ['ATOM', 'Cosmos'], ['XMR', 'Monero'], ['ETC', 'Ethereum Classic'], ['FIL', 'Filecoin'], ['ARB', 'Arbitrum'], ['OP', 'Optimism'], ['INJ', 'Injective'], ['RENDER', 'Render'], ['TAO', 'Bittensor'], ['POL', 'Polygon']];
+  for (const [t, n] of CRYPTO) items.push({ label: t, sub: n + ' · Kraken · keyless', keys: [t, n], data: { src: 'kraken', sym: t, pair: t + '/USD', stock: false } });
+  function addSearch(initial) {
+    openSearch(add, {
+      items, initial, placeholder: 'Ticker…', label: 'Add symbol',
+      onPick: r => addSymbol(r.data),
+      onClose: () => add.focus(),
+    });
+    // Allow any typed ticker (e.g. ASST) that isn't listed: offer it as a Finnhub symbol.
+    const inp = add.querySelector('.ts-in');
+    inp?.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const q = inp.value.trim().toUpperCase();
+      if (!/^[A-Z.]{1,8}$/.test(q)) return;
+      if (add.querySelector('.ts-opt')) return;   // a listed match: the search picks it
+      e.preventDefault(); e.stopPropagation();
+      add.querySelector('.tsrch')?.remove();
+      addSymbol({ src: 'finnhub', sym: q, pair: q, stock: true, name: q });
+    }, true);
+  }
+  add.addEventListener('click', () => addSearch(''));
+  add.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target !== add) return;
+    if (e.key === '/') { e.preventDefault(); addSearch(''); }
+    else if (/^[a-z0-9]$/i.test(e.key) && !'ETFPNYGX'.includes(e.key.toUpperCase())) { e.preventDefault(); addSearch(e.key); }
+  });
+  function addSymbol(d) {
+    if (cfg.symbols.some(s => s.pair === d.pair)) { toast?.('Already on the board · ' + d.sym); return; }
+    if (cfg.symbols.length >= 16) { toast?.('16 symbols max'); return; }
+    cfg.symbols.push({ sym: d.sym, name: d.name || (d.stock ? d.sym + ' xStock' : d.sym), pair: d.pair, stock: !!d.stock, src: d.src });
+    cfg.selected = d.sym; save(true);
+  }
   function select(sym) {
     cfg.selected = sym; save();
     for (const t of tiles.values()) t.el.setAttribute('aria-pressed', String(t.s.sym === sym));
     bus.emit('select', sym);
   }
   function paint(t) {
+    if (t.s.src === 'finnhub') return paintFH(t);
     const k = tickers.get(t.s.pair);
-    if (!k) return;
+    if (!k || !(k.last > 0)) {
+      // Thin xStock markets (e.g. SATAx) can report 0 from the ticker: fall back to the last hourly close.
+      if (t.ohlcLast > 0) { t.price.textContent = fmtPrice(t.ohlcLast); t.stale.textContent = 'LAST CLOSE'; t.chg.textContent = ''; }
+      return;
+    }
     const up = (k.pct ?? 0) >= 0;
     if (t.lastPx != null && k.last !== t.lastPx) {
       const cls = k.last > t.lastPx ? 'f-up' : 'f-dn';
@@ -44,14 +109,31 @@ export function mount(body, { cfg, panel, save }) {
   const offTick = bus.on('tick', ({ pair }) => { const t = tiles.get(pair); if (t) t.dirty = true; });
   const offState = bus.on('kraken:state', s => setChip(st, s, 'Kraken · ' + (s === 'live' ? 'WS live' : s)));
   const iv = setInterval(() => { for (const t of tiles.values()) if (t.dirty) { t.dirty = false; paint(t); } }, 500);
-  watch(cfg.symbols.map(s => s.pair));
+  watch(cfg.symbols.filter(s => s.src !== 'finnhub').map(s => s.pair));
+  function paintFH(t) {
+    if (!getFinnhubKey()) { t.price.textContent = '—'; t.chg.textContent = ''; t.stale.textContent = 'NEEDS DATA KEY · BUILD MODE (E)'; t.el.classList.add('nokey'); return; }
+    const q = t.fh; if (!q) return;
+    t.el.classList.remove('nokey');
+    t.price.textContent = fmtPrice(q.c);
+    const up = (q.dp ?? 0) >= 0;
+    t.chg.className = 'chg ' + (up ? 'up' : 'dn');
+    t.chg.replaceChildren(h('i', { class: 'tri' }), (up ? '+' : '−') + Math.abs(q.dp ?? 0).toFixed(2) + '%', h('span', { class: 'g' }, 'DAY'));
+    t.stale.textContent = 'FINNHUB';
+  }
+  async function loadFH(t) {
+    if (!getFinnhubKey()) { paintFH(t); return; }
+    try { t.fh = await fhQuote(t.s.pair, getFinnhubKey()); paintFH(t); } catch { t.stale.textContent = 'FINNHUB · UNAVAILABLE'; }
+  }
+  const offFH = bus.on('finnhub', () => { for (const t of tiles.values()) if (t.s.src === 'finnhub') loadFH(t); });
+  const fhIv = setInterval(() => { if (!document.hidden) for (const t of tiles.values()) if (t.s.src === 'finnhub') loadFH(t); }, 60000);
   // Sparklines: 24 h of hourly closes, fetched one by one through the shared REST queue.
   let alive = true;
   (async () => {
     for (const t of tiles.values()) {
       if (!alive) return;
-      try { const rows = await ohlc(t.s.pair, 60); t.hist = rows.slice(-24).map(r => r.c); paint(t); } catch {}
+      if (t.s.src === 'finnhub') { await loadFH(t); continue; }
+      try { const rows = await ohlc(t.s.pair, 60); t.hist = rows.slice(-24).map(r => r.c); t.ohlcLast = rows.length ? rows.at(-1).c : null; paint(t); } catch {}
     }
   })();
-  return { unmount() { alive = false; offTick(); offState(); clearInterval(iv); } };
+  return { unmount() { alive = false; offTick(); offState(); offFH(); clearInterval(iv); clearInterval(fhIv); } };
 }

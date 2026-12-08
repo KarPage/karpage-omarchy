@@ -1,5 +1,6 @@
 import { h, bus, setChip, fmtPrice, fmtCompact, pathPoints, clamp } from '../util.js';
 import { tickers, ohlc } from '../kraken.js';
+import { getFinnhubKey } from '../config.js';
 
 const RANGES = { '1H': [1, 60], '24H': [15, 96], '7D': [60, 168], '30D': [240, 180], '1Y': [1440, 365] };
 export const meta = { title: 'Chart', serial: 'CHT-0001', chip: true };
@@ -8,10 +9,12 @@ const W = 500, H = 200, TOP = 14, BOT = 44;
 export function mount(body, { cfg, panel, save }) {
   const ttl = panel.querySelector('.ttl'), st = panel.querySelector('.chip-st');
   const btns = Object.keys(RANGES).map(r => h('button', { class: 'kc sm', 'aria-pressed': String(cfg.chartRange === r), onclick: () => { cfg.chartRange = r; save(); btns.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === r))); load(); } }, r));
-  panel.querySelector('.ph .sp').after(h('span', { class: 'range' }, btns));
+  const styles = [['line', 'Line'], ['candles', 'Candles']].map(([k, lab]) => h('button', { class: 'kc sm cstyle', type: 'button', 'aria-pressed': String((cfg.chartStyle || 'line') === k), onclick: () => { cfg.chartStyle = k; save(); styles.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); draw(); }, 'data-k': k }, lab));
+  panel.querySelector('.ph .sp').after(h('span', { class: 'range styles', role: 'group', 'aria-label': 'Chart style' }, styles), h('span', { class: 'range' }, btns));
   const grid = h('svg:g', { class: 'cg' }), area = h('svg:polygon', { class: 'carea' }), vol = h('svg:g', { class: 'cvol' }), line = h('svg:polyline', { class: 'cline' });
   const cx1 = h('svg:line', { class: 'cross' }), cx2 = h('svg:line', { class: 'cross' });
-  const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, grid, area, vol, line, cx1, cx2);
+  const cand = h('svg:g', { class: 'ccand' });
+  const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, grid, area, vol, line, cand, cx1, cx2);
   const ylab = h('div', { class: 'ylab' }), xlab = h('div', { class: 'xlab' });
   const mhi = h('div', { class: 'mark' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot' }), tip = h('div', { class: 'ctip' });
   const msg = h('div', { class: 'cmsg' }, 'Loading…');
@@ -20,7 +23,7 @@ export function mount(body, { cfg, panel, save }) {
   const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
   body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));
   let rows = [], sym, lo, hi, vmax, seq = 0, hover = -1;
-  const sx = i => i * W / Math.max(1, rows.length - 1);
+  const sx = i => cfg.chartStyle === 'candles' ? (i + 0.5) * W / rows.length : i * W / Math.max(1, rows.length - 1);
   const sy = v => TOP + (hi - v) / (hi - lo || 1) * (H - TOP - BOT);
   function pct(el, x, y) { el.style.left = (x / W * 100) + '%'; el.style.top = (y / H * 100) + '%'; }
   function draw() {
@@ -29,12 +32,25 @@ export function mount(body, { cfg, panel, save }) {
     lo = Math.min(...rows.map(r => r.l)); hi = Math.max(...rows.map(r => r.h)); vmax = Math.max(...rows.map(r => r.v)) || 1;
     const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
     const pts = closes.map((c, i) => `${sx(i).toFixed(1)},${sy(c).toFixed(1)}`).join(' ');
-    line.setAttribute('points', pts); area.setAttribute('points', `0,${H} ${pts} ${W},${H}`);
+    const candles = cfg.chartStyle === 'candles';
+    line.setAttribute('points', candles ? '' : pts); area.setAttribute('points', candles ? '' : `0,${H} ${pts} ${W},${H}`);
+    if (candles) {
+      const slot = W / rows.length, bw = Math.max(1, slot * 0.62);
+      cand.replaceChildren(...rows.map((r, i) => {
+        const x = (i + 0.5) * slot, up = r.c >= r.o;
+        const yo = sy(r.o), yc = sy(r.c), top = Math.min(yo, yc), bh = Math.max(0.8, Math.abs(yo - yc));
+        return h('svg:g', { class: up ? 'up' : 'dn' },
+          h('svg:line', { class: 'wick', x1: x.toFixed(1), x2: x.toFixed(1), y1: sy(r.h).toFixed(1), y2: sy(r.l).toFixed(1) }),
+          h('svg:rect', { class: 'body', x: (x - bw / 2).toFixed(1), y: top.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1) }));
+      }));
+    } else cand.replaceChildren();
     const bw = Math.max(0.8, W / rows.length * 0.6);
     vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
     // grid + labels: 4 nice price levels
     const step = nice((hi - lo) / 4); const lines = [], labs = [];
+    let lastY = -1e9; const yh = ylab.clientHeight || 1; const minGap = Math.max(14, parseFloat(getComputedStyle(ylab).fontSize) * 1.6) * (H / yh);
     for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
+      const ypx = sy(v); if (Math.abs(ypx - lastY) < minGap) continue; lastY = ypx;
       lines.push(h('svg:line', { x1: 0, x2: W, y1: sy(v).toFixed(1), y2: sy(v).toFixed(1) }));
       const s = h('span', null, fmtAxis(v)); s.style.top = (sy(v) / H * 100) + '%'; labs.push(s);
     }
@@ -70,6 +86,13 @@ export function mount(body, { cfg, panel, save }) {
   async function load() {
     const pair = pairOf(); const my = ++seq;
     if (!pair) { msg.textContent = 'No symbols · press E'; return; }
+    const sel = cfg.symbols.find(s => s.pair === pair);
+    if (sel?.src === 'finnhub') {
+      rows = []; line.setAttribute('points', ''); area.setAttribute('points', ''); cand.replaceChildren(); vol.replaceChildren();
+      ttl.textContent = 'Chart · ' + sel.sym;
+      msg.textContent = getFinnhubKey() ? `${sel.sym} · Finnhub free plan has no chart candles (price shows in Markets)` : `${sel.sym} · needs data key · add your free Finnhub key in build mode (E)`;
+      setChip(st, 'off', 'No candles'); return;
+    }
     sym = pair.split('/')[0].replace(/x$/, ''); ttl.textContent = 'Chart · ' + pair.replace('x/', ' x / ').replace('/', ' / ');
     const [iv, n] = RANGES[cfg.chartRange];
     setChip(st, 'connecting', 'OHLC');
