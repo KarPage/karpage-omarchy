@@ -29,11 +29,11 @@ export function mount(body, { cfg, panel, save, toast }) {
   // otherwise the last row's tiles stretch to fill it (e.g. 12 tickers + Add symbol → 4 + 4 + 5).
   const baseCols = n <= 4 ? n : [4, 3, 5, 6].find(c => n % c === 0 && Math.ceil(n / c) <= 4) || 4;
   let cols = baseCols;
-  // centre tile: a tile narrower than ~440 px (330 px for 3 columns) cannot hold symbol + price + sparkline, so use fewer columns
+  // centre tile: a tile narrower than ~440 px cannot hold symbol + price + sparkline, so use fewer columns (never fewer than 3; a very narrow tile drops its sparkline instead)
   // (the last row stretches to fill) until the window is wide enough for 4 or more.
   const setCols = () => {
     let c = baseCols; const w = body.clientWidth;
-    if (document.documentElement.dataset.layout === 'center' && n > 4 && w > 0) while (c > 2 && w / c < (c > 3 ? 440 : 330)) c--;
+    if (document.documentElement.dataset.layout === 'center' && n > 4 && w > 0) while (c > 3 && w / c < 440) c--;
     if (c === cols && body.dataset.rows) return false;
     cols = c; body.style.setProperty('--mcols', String(Math.max(1, cols))); body.dataset.rows = String(Math.ceil(n / cols));
     for (const ch of body.children) ch.style.gridColumn = '';
@@ -45,7 +45,10 @@ export function mount(body, { cfg, panel, save, toast }) {
   setCols();
   const fit = () => { const t = body.querySelector('.tile:not(.addtile)'); if (!t) return;
     const pr = t.querySelector('.price'); pr.style.fontSize = '';
-    const cs = getComputedStyle(t); const avail = t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - t.querySelector('.t-top').offsetWidth - (t.querySelector('.spark')?.offsetWidth || 0) - 2 * 16;
+    const cs = getComputedStyle(t);
+    const room = () => t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - t.querySelector('.t-top').offsetWidth - (t.querySelector('.spark')?.offsetWidth || 0) - 2 * 16;
+    body.classList.remove('nospark'); let avail = room();
+    if (avail <= 40) { body.classList.add('nospark'); avail = room(); }   // very narrow tile: drop the sparkline so the price keeps its room
     const base = parseFloat(getComputedStyle(pr).fontSize); let mx = 0;
     for (const p of body.querySelectorAll('.tile .price')) mx = Math.max(mx, p.scrollWidth);
     if (mx > avail && avail > 40) pr.parentElement && body.style.setProperty('--pfs', (base * avail / mx * 0.96).toFixed(2) + 'px'); else body.style.removeProperty('--pfs');
