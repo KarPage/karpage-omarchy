@@ -80,10 +80,10 @@ const ctl = h('section', { class: 'p w-ctl', 'aria-label': 'Deck controls' },
 const ctlBtns = h('div', { class: 'ctl-btns' });
 const ctlSrc = h('div', { class: 'ctl-src' }, h('span', { class: 'ctl-lab' }, 'Source status'));
 const wideMQ = matchMedia('(orientation:landscape)');
-// Side-by-side X | Kar Page (clock group + hero chart): ≥ 2048 CSS px, or a physically large screen (≥ 4400 device px across) at ≥ 1600 CSS px.
+// Side-by-side X | Kar Page (clock group + hero chart): ≥ 2200 CSS px, or a high-density screen (≥ 2800 device px across) at ≥ 1560 CSS px.
 // The XDR (5120 px, scale 2) with the XPS GNOME text-scaling-factor 1.3636 gives Chromium ~1877 CSS px, so CSS width alone said "stacked".
-// 0.3.9: the XPS laptop fullscreen (2880x1800 at scale 1.333 = 2160 CSS px) now qualifies too; 1920 x 1080 stays stacked.
-const sideOn = () => innerWidth >= 2048 || (innerWidth >= 1600 && innerWidth * (devicePixelRatio || 1) >= 4400);
+// 0.3.9: the XPS laptop fullscreen (2880 px, scale 1.333 x text scale 1.3636 = ~1584 CSS px) now qualifies too; a plain 1920 x 1080 (1920 device px) stays stacked.
+const sideOn = () => innerWidth >= 2200 || (innerWidth >= 1560 && innerWidth * (devicePixelRatio || 1) >= 2800);
 // mode: 'panel' = controls panel (with source-status lamps) under the shortened Kar Page (side-by-side) · 'slim' = controls-only panel under Kar Page (stacked) · 'header' = original
 function placeControls() {
   const wide = root.dataset.layout === 'standard' && wideMQ.matches;
