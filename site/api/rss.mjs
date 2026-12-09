@@ -1,6 +1,6 @@
 // OmaKarDeck news proxy. Vercel-style Node function: GET /api/rss?f=bbc,ars
 // Not an open proxy: callers pass feed IDs, never URLs. Only hosts in FEEDS are fetched.
-// Returns { items:[{s,t,l,d}], errors:[id] } with titles/links/dates only (no HTML).
+// Returns { items:[{s,t,l,d,m?}], errors:[id] } with titles/links/dates and the feed's own plain-text summary (m); no HTML, no page scraping.
 
 export const FEEDS = {
   'bbc':        { tag: 'WORLD',   name: 'BBC',          url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
@@ -50,7 +50,10 @@ export function parseFeed(xml, id) {
     l = safeLink(l.replace(/&amp;/g, '&'));
     const ds = tag(b, 'pubDate') || tag(b, 'updated') || tag(b, 'published') || tag(b, 'dc:date');
     const d = Date.parse(ds) || 0;
-    if (t && l) out.push({ s: id, t, l, d });
+    // Reader mode: the feed's own description / summary as plain text (no page scraping). Skipped when it only repeats the title or is a stub.
+    let m = (tag(b, 'description') || tag(b, 'summary') || tag(b, 'content')).slice(0, 700);
+    if (m.length < 30 || m.toLowerCase().startsWith(t.slice(0, 40).toLowerCase())) m = '';
+    if (t && l) out.push(m ? { s: id, t, l, d, m } : { s: id, t, l, d });
   }
   return out;
 }

@@ -13,6 +13,8 @@ function loadWidgets() {
 export function mount(body, { cfg, panel, save }) {
   const st = panel.querySelector('.chip-st');
   const handle = cfg.x.handle;
+  // x.com forbids framing, so the signed-in X (home feed, reply, post) lives in its own small window; it keeps this browser profile's X login.
+  const openXWin = () => window.open('https://x.com/home', 'omakardeck-x', 'popup=yes,width=520,height=940,noopener,noreferrer');
   const openX = () => window.open('https://x.com/' + encodeURIComponent(handle), '_blank', 'noopener,noreferrer');
   if (!cfg.x.enabled) {
     setChip(st, 'off', 'Off · opt-in');
@@ -27,7 +29,7 @@ export function mount(body, { cfg, panel, save }) {
   }
   setChip(st, 'connecting', 'Loading X');
   const host = h('div', { class: 'xhost' });
-  body.append(host, h('div', { class: 'xfoot' }, h('span', null, 'X embed · third-party · opt-in'), h('button', { onclick: () => { cfg.x.enabled = false; save(true); } }, 'Turn off')));
+  body.append(host, h('div', { class: 'xfoot' }, h('span', null, 'X embed · third-party · opt-in'), h('button', { title: 'x.com cannot be embedded (X-Frame-Options: SAMEORIGIN). Opens a small X window that uses this browser profile, so you stay signed in there.', onclick: openXWin }, 'Open X window'), h('button', { onclick: () => { cfg.x.enabled = false; save(true); } }, 'Turn off')));
   host.append(h('a', { class: 'twitter-timeline', href: 'https://twitter.com/' + handle, 'data-theme': 'dark', 'data-chrome': 'noheader nofooter noborders transparent', 'data-dnt': 'true' }, 'Posts by @' + handle));
   let done = false;
   loadWidgets().then(tw => tw?.widgets?.load(host)).catch(() => {});

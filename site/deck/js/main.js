@@ -14,7 +14,7 @@ import * as x from './widgets/x.js';
 import * as frame from './widgets/frame.js';
 import { openYear, yearKey } from './year.js';
 
-export const VERSION = '0.3.5';
+export const VERSION = '0.3.8';
 export const WIDGETS = { clock, world, markets, chart, news, golf, x, frame };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
@@ -36,18 +36,17 @@ const header = h('header', { class: 'hd' },
   h('span', { class: 'brand' }, 'OMAKAR', h('em', null, 'DECK')),
   h('span', { class: 'sub' }, 'KAR PAGE APPS · ', h('b', null, 'KD-0001'), h('br'), 'PERSONAL HOME DASHBOARD · LOCAL ONLY'),
   h('span', { class: 'sp' }),
-  hbtn('01', 'Layout', 'E', () => edit()), hbtn('02', 'Theme', 'T', () => cycleTheme()), hbtn('03', 'Fullscreen', 'F', () => fullscreen(), 'opt-l'), live);
+  hbtn('01', 'Edit', 'E', () => setEdit(!root.dataset.edit)), hbtn('+', 'Build mode', '', () => build(), 'bld'), hbtn('02', 'Theme', 'T', () => cycleTheme()), hbtn('03', 'Fullscreen', 'F', () => fullscreen(), 'opt-l'), live);
 const src = {};
 const srcEl = (k, label) => (src[k] = h('span', { class: 'src', 'data-st': 'connecting' }, h('i', { class: 'lamp' }), label));
 const footer = h('footer', { class: 'ft' },
   h('span', { class: 'k' }, h('span', { class: 'kc sm' }, '←'), h('span', { class: 'kc sm' }, '→'), h('span', { class: 'kc sm' }, '↑'), h('span', { class: 'kc sm' }, '↓'), 'Move'),
   h('span', { class: 'k' }, h('span', { class: 'kc sm' }, 'Enter'), 'Select'),
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'Space'), 'Play'),
-  h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'P'), 'Pop out'),
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'N'), 'News'),
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'Y'), 'Oma Year'),
   h('span', { class: "k tap-hint" }, 'Tap a world clock to put that city on the main clock · tap the clock for Oma Year'),
-  h('span', { class: 'k ctr-only' }, h('span', { class: 'kc sm' }, 'G'), 'Golf'),
+  h('span', { class: 'k ctr-only' }, h('span', { class: 'kc sm' }, 'G'), 'Music station'),
   h('span', { class: 'k ctr-only' }, h('span', { class: 'kc sm' }, 'X'), 'X · Kar Page'),
   h('span', { class: 'sp' }),
   srcEl('kraken', 'Kraken WS'), srcEl('news', 'News'), srcEl('bridge', 'Raptor'), srcEl('year', 'Oma Year'), srcEl('wake', 'Awake'),
@@ -139,7 +138,7 @@ function render() {
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawBoard(board, grid); bus.emit('layout'); }, 120); });
 
-// Centre tile: Golf collapses to a slim transport strip (expand on demand); X / Kar Page become a slim tab strip
+// Centre tile: Music station (golf) collapses to a slim transport strip (expand on demand); X / Kar Page become a slim tab strip
 // when they are off / link-only. Expanding keeps the widget mounted (the YouTube player is never torn down).
 function applyCollapse() {
   const center = ['center', 'mobile'].includes(root.dataset.layout);
@@ -180,6 +179,7 @@ function pickLayout() {
   const center = !mobile && (mode === 'center' || (mode === 'auto' && ar > 0.78 && ar <= 1.25 && w >= 900));
   root.dataset.layout = mobile ? 'mobile' : center ? 'center' : 'standard';
   root.dataset.side = sideOn() ? '1' : '0';
+  root.dataset.mk = new URLSearchParams(location.search).get('markets') === 'spark' ? 'spark' : 'compact';   // ?markets=spark (B, wider sparkline) is an opt-in; compact (A) is the default
   // Fluid type from the container: centre tile scales with the smaller side so a square window isn't tiny.
   if (mobile) root.style.fontSize = Math.max(16, Math.min(w / 24.5, 18)) + 'px';
   else if (center) root.style.fontSize = Math.max(13, Math.min(w / 72, hgt / 72, 30)) + 'px';
@@ -188,9 +188,33 @@ function pickLayout() {
 }
 addEventListener('resize', pickLayout);
 
+// 0.3.7: colon blink in time with the wall-clock seconds (skipped for reduced motion).
+// Main clock: lit 0–499 ms, dim 500–999 ms of every second (html.cdim).
+// World clocks: the blink travels down the list in visible order once per second: with N clocks, clock k is dim during ms [k·1000/N, (k+1)·1000/N) (html[data-wslot]).
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+function colonPhase() {
+  const ms = Date.now() % 1000, dim = ms >= 500;
+  const n = Math.max(1, document.querySelectorAll('.w-world .body > .wtile').length), slot = 1000 / n, k = Math.min(n - 1, Math.floor(ms / slot));
+  root.classList.toggle('cdim', dim && !calm.matches);
+  if (calm.matches) delete root.dataset.wslot; else root.dataset.wslot = String(k);
+  const toHalf = (dim ? 1000 - ms : 500 - ms), toSlot = (k + 1) * slot - ms;
+  setTimeout(colonPhase, Math.max(1, Math.min(toHalf, toSlot)) + 1);
+}
+colonPhase();
+
 function cycleTheme() { cfg.theme = THEMES[(THEMES.indexOf(cfg.theme) + 1) % THEMES.length]; root.dataset.theme = cfg.theme; save(); toast('Theme · ' + (cfg.theme === 'amber' ? 'orange' : cfg.theme)); }
 function fullscreen() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen not allowed here')); }
-function edit() { document.body.classList.add('editing'); openEditor(cfg, next => { cfg = next; save(true); }, () => document.body.classList.remove('editing'), toast); }
+// 0.3.7: Edit (key E, was Layout) puts the World clocks and Markets panels into an editable state in place:
+// remove (×) on each clock / ticker, add clock / add symbol from the panel. Changes save like the rest of the config (localStorage).
+// The old Build mode dialog (layout · zones · symbols · news · links · system) is the "Build mode" button that appears next to Edit while editing.
+function setEdit(on) {
+  if (on) root.dataset.edit = '1'; else delete root.dataset.edit;
+  for (const e of [...document.querySelectorAll('.hbtn[aria-keyshortcuts="E"]')]) { e.setAttribute('aria-pressed', String(!!on)); e.firstChild.nextSibling.textContent = on ? 'Done' : 'Edit'; }
+  for (const r of document.querySelectorAll('.rm')) r.tabIndex = on ? 0 : -1;
+  toast(on ? 'Edit mode · × removes · + adds · E or Esc to finish' : 'Edit mode off');
+  bus.emit('layout');
+}
+function build() { setEdit(false); document.body.classList.add('editing'); openEditor(cfg, next => { cfg = next; save(true); }, () => document.body.classList.remove('editing'), toast); }
 
 // ---------- keyboard: spatial arrows, dead-end flash, hotkeys ----------
 const FOCUSABLE = 'button:not([disabled]):not([hidden]),a[href],input,select,textarea,[tabindex="0"]';
@@ -225,12 +249,12 @@ addEventListener('keydown', e => {
   if (typing || $('dialog[open]')) return;
   const k = e.key.toLowerCase();
   if (k === ' ' && !t.matches('button,a,[role=slider]')) { e.preventDefault(); bus.emit('key:play'); }
-  else if (k === 'e') edit(); else if (k === 't') cycleTheme(); else if (k === 'f') fullscreen();
-  else if (k === 'p') bus.emit('key:pop'); else if (k === 'n') bus.emit('key:news');
+  else if (k === 'e') setEdit(!root.dataset.edit); else if (k === 't') cycleTheme(); else if (k === 'f') fullscreen();
+  else if (k === 'n') bus.emit('key:news');
   else if (k === 'y') bus.emit('year:open');
   else if (k === 'g' && root.dataset.layout === 'center') togglePanel('.w-golf');
   else if (k === 'x' && root.dataset.layout === 'center') { togglePanel('.w-x'); togglePanel('.w-frame', $('.grid > .w-x')?.classList.contains('expanded')); }
-  else if (e.key === 'Escape') { bus.emit('world:local'); return; }
+  else if (e.key === 'Escape') { if (root.dataset.edit) setEdit(false); else bus.emit('world:local'); return; }
   else return;
   const cap = $$('.kc.sm').find(c => c.textContent.toLowerCase() === (k === ' ' ? 'space' : k));
   if (cap) { cap.classList.add('press'); setTimeout(() => cap.classList.remove('press'), 120); }
@@ -250,4 +274,4 @@ wake();
 pickLayout();
 render();
 pickLayout();
-if (new URLSearchParams(location.search).has('edit')) setTimeout(edit, 300);
+if (new URLSearchParams(location.search).has('edit')) setTimeout(build, 300);

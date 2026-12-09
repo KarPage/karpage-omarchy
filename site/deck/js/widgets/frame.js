@@ -15,7 +15,7 @@ export function mount(body, { cfg, panel }) {
   if (!u || !ALLOW.includes(u.host)) { setChip(st, 'off', 'Link only'); card(cfg.frame.label, 'This site is not on the frame allowlist (CSP frame-src), so it opens in a new tab.'); return {}; }
   const anc = ANCESTORS[u.host];
   if (anc && !anc.includes(location.origin)) { setChip(st, 'off', 'Link only'); card(cfg.frame.label, `${u.host} only allows being embedded on ${anc.join(', ')}. On this copy the panel opens it in a new tab instead.`); return {}; }
-  setChip(st, 'live', 'Embed');
+  setChip(st, 'live', 'Embed'); panel.classList.add('embedded');   // 0.3.6: app fills the panel edge to edge, no header / gutters
   body.append(h('div', { class: 'framebox' }, h('iframe', { src: u.href, title: cfg.frame.label, loading: 'lazy', referrerpolicy: 'strict-origin-when-cross-origin', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox' })));
   return {};
 }

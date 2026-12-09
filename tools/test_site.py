@@ -121,7 +121,7 @@ class SiteTests(unittest.TestCase):
         for shot in app["shots"]:
             for ext in (".png", ".webp", ".avif", "-2x.webp", "-2x.avif"):
                 self.assertTrue((ROOT / "site/img" / (shot["id"] + ext)).is_file())
-        for f in ("index.html", "bridge.json", "js/main.js", "css/deck.css", "fonts/DSEG7ClassicMini-Light.woff2", "LICENSE"):
+        for f in ("index.html", "bridge.json", "js/main.js", "css/deck.css", "fonts/DSEG7SquareColon-Light.woff2", "LICENSE"):
             self.assertTrue((ROOT / "site/deck" / f).is_file(), f)
         self.assertTrue((ROOT / "site/api/rss.mjs").is_file())
         home = (ROOT / "site/index.html").read_text()

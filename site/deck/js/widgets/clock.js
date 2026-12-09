@@ -1,7 +1,7 @@
 import { h, pad, setChip, bus } from '../util.js';
 import { topo } from '../art.js';
 import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
-import { selection, cityFor, diffHours, dayDelta, sunMoon } from './world.js';
+import { selection, cityFor, diffHours, dayDelta, sunMoon, hmNodes } from './world.js';
 
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -23,14 +23,14 @@ function utcOff(tz, ms) { const o = offsetMin(tz, ms) / 60; return 'UTC' + (o >=
 
 export const meta = { title: 'Clock', serial: 'CLK-0001', chip: true };
 export function mount(body, { cfg, panel }) {
-  setChip(panel.querySelector('.chip-st'), 'live', 'System time');
   body.append(topo(70, 22, 3, 22, 2.4, 0.7));
   const dow = h('span', { class: 'dow' }), dm = h('span', { class: 'dm' });
   const wk = h('b'), dmeta2 = h('span'), dmeta1 = h('span');
   const hm = h('span', { class: 'live' }), ss = h('span', { class: 'live' });
   const lab = h('div', { class: 'tzlab' });
+  const ttl = panel.querySelector('.ttl'), chipSt = panel.querySelector('.chip-st');   // header answers: which city is this clock showing?
   const apEl = h('span', { class: 'lcd-ap', hidden: !cfg.clock.hour12 });
-  const big = h('div', { class: 'seg7 digits dseg' + (cfg.clock.blink ? ' blink' : '') }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88:88'), hm);
+  const big = h('div', { class: 'seg7 digits dseg' + (cfg.clock.blink ? ' blink' : '') }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, ...hmNodes('88:88')), hm);
   const sec = h('div', { class: 'seg7 secs dseg' }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88'), ss);
   // The main card is one keyboard stop: Enter / Space opens the in-deck Oma Year view (a Y key cap shows it).
   const card = h('div', { class: 'wrap clk-card', role: 'button', tabindex: '0', 'aria-label': 'Clock · open Oma Year', 'aria-keyshortcuts': 'Y Enter' },
@@ -61,7 +61,7 @@ export function mount(body, { cfg, panel }) {
     const z = zoned(tz, ms);
     let H = z.hh; const ap = H >= 12 ? 'PM' : 'AM';
     if (cfg.clock.hour12) H = H % 12 || 12;
-    hm.replaceChildren(pad(H), h('span', { class: 'colon' }, ':'), pad(z.mm));
+    hm.replaceChildren(...hmNodes(pad(H) + ':' + pad(z.mm)));
     ss.textContent = pad(z.ss);
     apEl.textContent = ap;
     const dayKey = `${z.y}-${z.m}-${z.d}|${sel ? sel.z.label + sel.z.tz : 'local'}`;
@@ -82,12 +82,15 @@ export function mount(body, { cfg, panel }) {
     }
     if (sel) {
       const c = sel.city || cityFor(sel.z);
-      lab.replaceChildren(h('b', null, sel.z.label.toUpperCase()), h('br'), h('span', null, diffHours(tz, ms, lz.tz) + ' vs LOCAL'), h('br'), h('span', null, cfg.clock.hour12 ? '12H · ' + ap : '24H'));
+      const hrs = cfg.clock.hour12 ? '12H · ' + ap : '24H', vs = diffHours(tz, ms, lz.tz) + ' vs LOCAL';
+      lab.replaceChildren(h('b', null, sel.z.label.toUpperCase()), h('br'), h('span', null, vs), h('br'), h('span', null, hrs));
+      ttl.textContent = 'Clock · ' + sel.z.label; setChip(chipSt, 'live', vs.toUpperCase() + ' · ' + hrs.split(' ')[0]); panel.classList.add('citysel');
       paintInfo(c, ms, tz);
       strip.hidden = false; info.hidden = false; localBtn.hidden = false;
       body.classList.add('city-mode');
     } else {
-      lab.replaceChildren(h('b', null, 'LOCAL'), h('br'), h('span', null, (cfg.clock.hour12 ? '12H · ' + ap : '24H') + (cfg.clock.seconds ? ' · SECONDS ON' : '')), h('br'), h('span', null, 'SYSTEM CLOCK'));
+      lab.replaceChildren(h('b', null, 'LOCAL'), h('br'), h('span', null, lz.city), h('br'), h('span', null, (cfg.clock.hour12 ? '12H · ' + ap : '24H') + (cfg.clock.seconds ? ' · SECONDS ON' : '')));
+      ttl.textContent = 'Clock · Local'; setChip(chipSt, 'live', 'System time'); panel.classList.remove('citysel');
       strip.hidden = true; info.hidden = true; localBtn.hidden = true;
       body.classList.remove('city-mode');
     }

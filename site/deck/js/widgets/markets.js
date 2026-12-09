@@ -14,9 +14,12 @@ export function mount(body, { cfg, panel, save, toast }) {
     const price = h('div', { class: 'price' }, '—'), chg = h('div', { class: 'chg' }), poly = h('svg:polyline');
     const spark = h('svg:svg', { class: 'spark', viewBox: '0 0 100 30', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, poly);
     const stale = h('span', { class: 'stale' });
+    const rm = h('span', { class: 'rm', role: 'button', tabindex: document.documentElement.dataset.edit ? '0' : '-1', 'aria-label': `Remove ${s.sym}`, title: 'Remove' }, '×');
+    rm.addEventListener('click', e => { e.stopPropagation(); removeSymbol(i); });
+    rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeSymbol(i); } });
     const el = h('button', { class: 'tile', 'aria-pressed': String(cfg.selected === s.sym), 'aria-label': `${s.sym} ${s.name}`, onclick: () => select(s.sym) },
       h('div', { class: 't-top' }, h('span', { class: 'sym', text: s.sym }), s.stock ? h('span', { class: 'xtag', title: 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote' }, 'x') : null, h('span', { class: 'tidx' }, '.' + String(i + 1).padStart(2, '0'))),
-      h('div', { class: 'tname', text: s.name || s.pair }), price, chg, spark, stale);
+      h('div', { class: 'tname', text: s.name || s.pair }), price, chg, spark, stale, rm);
     body.append(el);
     tiles.set(s.pair, { s, el, price, chg, poly, spark, stale, hist: [], dirty: true, lastPx: null, ohlcLast: null });
   });
@@ -88,6 +91,15 @@ export function mount(body, { cfg, panel, save, toast }) {
     if (cfg.symbols.length >= 16) { toast?.('16 symbols max'); return; }
     cfg.symbols.push({ sym: d.sym, name: d.name || (d.stock ? d.sym + ' xStock' : d.sym), pair: d.pair, stock: !!d.stock, src: d.src });
     cfg.selected = d.sym; save(true);
+  }
+  // 0.3.7 edit mode: × on every ticker. Keeps at least one symbol (the chart follows the selection).
+  function removeSymbol(i) {
+    if (cfg.symbols.length <= 1) { toast?.('Keep at least one symbol'); return; }
+    const [gone] = cfg.symbols.splice(i, 1);
+    if (cfg.selected === gone.sym) cfg.selected = cfg.symbols[0].sym;
+    save(true);
+    toast?.('Removed · ' + gone.sym);
+    const rms = document.querySelectorAll('.w-markets .tile .rm'); (rms[Math.min(i, rms.length - 1)])?.focus();
   }
   function select(sym) {
     cfg.selected = sym; save();
