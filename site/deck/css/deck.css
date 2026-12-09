@@ -1429,3 +1429,37 @@ html[data-layout=standard][data-side="1"] .w-world .body>.wtile:nth-child(n+2){p
 html[data-layout=standard][data-side="1"] .w-world .body>.wtile:nth-child(n+2) .wtime{font-size:1.15rem}
 html[data-layout=standard][data-side="1"] .w-world .body>.wtile:nth-child(1) .daybar{flex:none}
 html[data-layout=standard][data-side="1"] .w-world .body>.wtile:nth-child(1) .whint{line-height:1.15;padding:0;margin:0}
+
+/* 0.3.9 · side-by-side below 1800 CSS px (XPS laptop fullscreen, ~1584 px): Music Station uses the same head-unit layout
+   as the wide deck (it was gated to ≥1800 px), with a 250 x 204 well (YouTube needs a 200 x 200 player) and a little height moved from the chart rows. */
+@media (orientation:landscape) and (max-width:1799.98px){
+html[data-layout=standard][data-side="1"] .grid{grid-template-rows:48.25fr 48.25fr 62.25fr 62.25fr 67.7fr 67.7fr 67.7fr 67.7fr 55.45fr 55.45fr 55.45fr 55.45fr}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf{--ww:250px}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .body{display:grid;grid-template-columns:var(--ww) minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;column-gap:.9rem;row-gap:.45rem;padding:.7rem .85rem;align-items:stretch}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .well{width:var(--ww);grid-column:1;grid-row:1 / 4;align-self:center;display:block}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .vwell{width:var(--ww);height:204px;min-height:0;flex:none}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .wellcap{display:none}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .gctl,html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .hu,html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .hl{display:contents}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .linkin{grid-column:2 / 4;grid-row:1}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .lcdwin{grid-column:2;grid-row:2;grid-template-rows:auto auto minmax(0,1fr) auto;gap:.25rem .6rem;padding:.45rem .65rem .4rem;min-height:0}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .np>div:first-child{grid-row:1}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .np .m{grid-column:1;grid-row:2;flex-direction:row;align-items:center;align-self:start;justify-content:flex-start;gap:.3rem;margin:0}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .np .m .tog{padding:.1rem .35rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .sndrow{grid-column:1 / -1;grid-row:3;min-height:0}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .ruler{grid-column:1 / -1;grid-row:4;height:1rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .ruler .rl{display:none}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .clk{grid-column:2;grid-row:2;width:auto;align-self:center;text-align:right}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .clk .r{display:none}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .clk .e{font-size:1.25rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .linkin{height:1.5rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .spec .vt{top:auto;bottom:0;right:auto;left:0;font-size:.36rem;padding:.04rem .25rem;opacity:.85}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .trans{grid-column:2;grid-row:3;gap:.35rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .trans>.kc{flex:1 1 0;min-width:0;max-width:none;height:1.9rem;padding:0 .2rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .trans>.kc:nth-child(4){flex:1.35 1 0;max-width:none;font-size:.5rem;padding:0 .2rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .trans>.kc::before{font-size:.34rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .knobcol{grid-column:3;grid-row:2 / 4;padding:0 .2rem 0 .1rem;gap:.3rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .knob{width:5rem;height:5rem;margin:.6rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .kdial::before{inset:.5rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .kdial::after{inset:1.4rem}
+html[data-layout=standard][data-side="1"] .grid>.w-golf.w-golf .kval{font-size:1rem}
+}
