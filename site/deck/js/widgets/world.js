@@ -12,6 +12,8 @@ export function cityFor(z) {
   const hit = CITIES.find(c => c[2] === z?.tz && c[0].toLowerCase() === lab) || CITIES.find(c => c[0].toLowerCase() === lab) || CITIES.find(c => c[2] === z?.tz);
   return hit ? { name: z.label || hit[0], country: hit[1], tz: z.tz, lat: hit[3], lon: hit[4] } : null;
 }
+// 0.3.7: the colon is its own element so it can be drawn as two small square dots and blink with the seconds (see .colon in deck.css)
+export const hmNodes = str => { const [a, b] = str.split(':'); return [a, h('span', { class: 'colon' }, ':'), b]; };
 export const fmtHM12 = (tz, ms) => { const z = zoned(tz, ms); return { hm: `${z.hh % 12 || 12}:${String(z.mm).padStart(2, '0')}`, ap: z.hh >= 12 ? 'PM' : 'AM', z }; };
 export const fmtHM24 = (tz, ms) => { const z = zoned(tz, ms); return `${String(z.hh).padStart(2, '0')}:${String(z.mm).padStart(2, '0')}`; };
 export function diffHours(tz, ms, localTz) {
@@ -24,12 +26,13 @@ export function dayDelta(tz, ms, localTz) {
 }
 // Crisp line icons (sun / moon), inline SVG, no emoji.
 export function sunMoon(kind) {
-  const s = h('svg:svg', { class: 'sm-ic ' + kind, viewBox: '0 0 16 16', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.3' });
+  // 0.3.6: fine hairline marks (1 px strokes, sharp joins): a small sun with short rays, a slim crescent with one star.
+  const s = h('svg:svg', { class: 'sm-ic ' + kind, viewBox: '0 0 16 16', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1', 'stroke-linejoin': 'miter', 'stroke-linecap': 'butt' });
   if (kind === 'day') {
-    s.append(h('svg:circle', { cx: 8, cy: 8, r: 3.1 }));
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), n = Math.sin(a); s.append(h('svg:line', { x1: (8 + c * 5).toFixed(2), y1: (8 + n * 5).toFixed(2), x2: (8 + c * 7).toFixed(2), y2: (8 + n * 7).toFixed(2) })); }
+    s.append(h('svg:circle', { cx: 8, cy: 8, r: 2.4 }));
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), n = Math.sin(a), r0 = i % 2 ? 4.6 : 4.4, r1 = i % 2 ? 5.8 : 6.6; s.append(h('svg:line', { x1: (8 + c * r0).toFixed(2), y1: (8 + n * r0).toFixed(2), x2: (8 + c * r1).toFixed(2), y2: (8 + n * r1).toFixed(2) })); }
   } else {
-    s.append(h('svg:path', { d: 'M10.6 2.2a6 6 0 1 0 3.2 10.4A6.6 6.6 0 0 1 10.6 2.2z' }));
+    s.append(h('svg:path', { d: 'M8.6 2.6A5.4 5.4 0 1 0 13.4 9.4 4.4 4.4 0 0 1 8.6 2.6Z' }), h('svg:path', { d: 'M12.2 3.4v2M11.2 4.4h2', 'stroke-width': '.8' }));
   }
   return s;
 }
@@ -43,11 +46,35 @@ export function mount(body, { cfg, panel, save, toast }) {
   const zones = cfg.zones;
   panel.querySelector('.ser').textContent = `TZ · ${zones.length} / 12 SLOTS`;
   body.style.setProperty('--cols', zones.length <= 4 ? 2 : 3);
-  if (!zones.length) { body.append(h('div', { class: 'cmsg' }, 'No zones · press E to add')); return {}; }
+  // 0.3.7 edit mode: "+ Add clock" sits in the panel header (only visible while editing); each clock gets a × (below).
+  const addBtn = h('button', { class: 'kc sm wadd', type: 'button', 'aria-label': 'Add a world clock' }, '+ Add clock');
+  panel.querySelector('.ph .sp')?.after(addBtn);
+  addBtn.addEventListener('click', () => {
+    if (zones.length >= 12) { toast('12 clocks max'); return; }
+    openSearch(panel, {
+      items: SEARCH_ITEMS, placeholder: 'City or country…', label: 'Add clock',
+      onPick: r => {
+        const c = r.data;
+        if (zones.some(z => z.label === c[0] && z.tz === c[2])) { toast('Already on the board · ' + c[0]); return; }
+        zones.push({ label: c[0], tz: c[2], friend: false, country: c[1], lat: c[3], lon: c[4] });
+        save(true); toast('Added · ' + c[0]);
+        document.querySelector('.w-world .wadd')?.focus();
+      },
+      onClose: () => addBtn.focus(),
+    });
+    panel.querySelector('.tsrch')?.classList.remove('ts-drop');
+  });
+  function removeZone(i) {
+    const [gone] = zones.splice(i, 1);
+    if (selection.idx !== -1) { selection.idx = -1; selection.tile = null; bus.emit('world:select', null); }
+    save(true); toast('Removed · ' + gone.label);
+    const rms = document.querySelectorAll('.w-world .wtile .rm'); (rms[Math.min(i, rms.length - 1)] || document.querySelector('.w-world .wadd'))?.focus();
+  }
+  if (!zones.length) { body.append(h('div', { class: 'cmsg' }, 'No clocks · press E, then + Add clock')); return {}; }
   if (selection.idx >= zones.length) selection.idx = -1;
   const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const tiles = zones.map((z, i) => {
-    const live = h('span', { class: 'live' }), ghost = h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88:88'), time = h('span', { class: 'dseg wtime' }, ghost, live), ap = h('span', { class: 'wap' }), day = h('span', { class: 'wday' }), code = h('div', { class: 'wcode' });
+    const live = h('span', { class: 'live' }), ghost = h('span', { class: 'ghost', 'aria-hidden': 'true' }, ...hmNodes('88:88')), time = h('span', { class: 'dseg wtime' + (cfg.clock.blink ? ' blink' : '') }, ghost, live), ap = h('span', { class: 'wap' }), day = h('span', { class: 'wday' }), code = h('div', { class: 'wcode' });
     const ic = h('span', { class: 'wic' });
     const segs = Array.from({ length: 24 }, () => h('i'));
     const code2 = h('span', { class: 'wcode2', 'aria-hidden': 'true' });
@@ -56,6 +83,10 @@ export function mount(body, { cfg, panel, save, toast }) {
       h('div', { class: 'w-row' }, h('div', null, h('div', { class: 'w-top' }, h('span', { class: 'city', text: z.label }), z.friend ? h('span', { class: 'ftag' }, 'FRIEND') : null), h('div', { class: 'w-sub' }, ic, code, code2)),
         h('div', { class: 'w-r' }, time, h('span', { class: 'wside' }, ap, day))),
       h('div', { class: 'daybar', 'aria-hidden': 'true' }, segs), h('span', { class: 'tidx wi' }, '.' + String(i + 1).padStart(2, '0')), hint);
+    const rm = h('span', { class: 'rm', role: 'button', tabindex: document.documentElement.dataset.edit ? '0' : '-1', 'aria-label': `Remove ${z.label}`, title: 'Remove' }, '×');
+    rm.addEventListener('click', e => { e.stopPropagation(); removeZone(tiles.indexOf(t)); });
+    rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeZone(tiles.indexOf(t)); } });
+    el.append(rm);
     body.append(el);
     const t = { z, el, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
     el.addEventListener('click', () => select(selection.idx === i ? -1 : i));
@@ -99,9 +130,9 @@ export function mount(body, { cfg, panel, save, toast }) {
       if (kind !== t.kind) { t.kind = kind; t.ic.replaceChildren(sunMoon(kind)); t.ic.title = kind === 'day' ? 'Daytime there now' : 'Night there now'; t.el.classList.toggle('night', kind === 'night'); }
       if (s === t.last) continue;
       t.last = s;
-      t.live.textContent = hm;
+      t.live.replaceChildren(...hmNodes(hm));
       // ghost = unlit segments behind the live digits, same digit count, so a 1-digit hour leaves no empty leading slot
-      const g = hm.replace(/\d/g, '8'); if (t.ghost.textContent !== g) t.ghost.textContent = g; t.ap.textContent = ap;
+      const g = hm.replace(/\d/g, '8'); if (t.gtxt !== g) { t.gtxt = g; t.ghost.replaceChildren(...hmNodes(g)); } t.ap.textContent = ap;
       t.day.textContent = z.wd.toUpperCase();
       const dd = dayDelta(t.z.tz, now, localTz);
       t.code.replaceChildren(h('span', null, `${z.abbr} · ${diffHours(t.z.tz, now, localTz)} vs local`), ...(dd ? [h('span', { class: 'dd' }, dd > 0 ? 'tomorrow' : 'yesterday')] : []));

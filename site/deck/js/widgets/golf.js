@@ -1,10 +1,10 @@
-// Golf player: YouTube (official IFrame API, visible player >= 200x200), plain audio links,
+// Music station (internal id golf): YouTube (official IFrame API, visible player >= 200x200), plain audio links,
 // or OmaRaptor through the optional local bridge. LED spectrum + per-track TIME ruler.
 import { h, bus, clamp, setChip } from '../util.js';
 import { topo } from '../art.js';
 import * as bridge from '../bridge.js';
 
-export const meta = { title: 'Golf · player', serial: 'GLF-0002', chip: true };
+export const meta = { title: 'Music station', serial: 'MUS-0002', chip: true };
 const VIZ = ['bars', 'mirror', 'scope'];
 const VIZ_LABEL = { bars: 'LED bars', mirror: 'Mirror VU', scope: 'Scope line' };
 const MAX_DUR = 24 * 3600;      // longer (or forged) durations are treated as a live stream
@@ -52,7 +52,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   const go = h('button', { class: 'kc sm', onclick: () => loadInput() }, 'Enter');
   const title = h('div', { class: 't' }, 'Nothing playing'), sub = h('div', { class: 'a' }, 'YouTube · audio URL · queue');
   const mYT = h('span', { class: 'tog' }, 'YT'), mAU = h('span', { class: 'tog' }, 'Audio URL'), mRP = h('button', { class: 'tog', title: 'Control OmaRaptor on this desktop (bridge)', hidden: true, onclick: () => setBridge(!useBridge) }, 'Raptor');
-  const loop = h('button', { class: 'tog', 'aria-pressed': String(g.loop), onclick: () => { g.loop = !g.loop; loop.setAttribute('aria-pressed', String(g.loop)); save(); } }, 'Loop');
+  const loop = h('button', { class: 'kc', 'aria-label': 'Loop', 'aria-pressed': String(g.loop), onclick: () => { g.loop = !g.loop; loop.setAttribute('aria-pressed', String(g.loop)); save(); } }, 'Loop');
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const vt = h('span', { class: 'vt' });
   const spec = h('button', { class: 'spec', title: 'Click to change the visualizer style', 'aria-label': 'Visualizer style', onclick: () => { g.viz = VIZ[(VIZ.indexOf(g.viz) + 1) % VIZ.length]; save(); label(); draw(true); } }, canvas, vt);
@@ -80,7 +80,8 @@ export function mount(body, { cfg, panel, save, toast }) {
     S('polygon', { class: 'kc-tri', points: '50,29 46.6,35 53.4,35' }));
   const kdial = h('div', { class: 'kdial', 'aria-hidden': 'true' }, kcap);
   const kval = h('span', { class: 'kval dseg' }, '70');
-  const knob = h('div', { class: 'knob', role: 'slider', tabindex: '0', 'aria-label': 'Volume knob (drag, wheel or arrow keys)', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-keyshortcuts': 'ArrowUp ArrowDown ArrowLeft ArrowRight' }, h('i', { class: 'kscale', 'aria-hidden': 'true' }), kdial);
+  const kscale = h('i', { class: 'kscale', 'aria-hidden': 'true' });   // level meter: amber fill behind the ticks follows the volume
+  const knob = h('div', { class: 'knob', role: 'slider', tabindex: '0', 'aria-label': 'Volume knob (drag, wheel or arrow keys)', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-keyshortcuts': 'ArrowUp ArrowDown ArrowLeft ArrowRight' }, kscale, kdial);
   const knobCol = h('div', { class: 'knobcol' }, h('span', { class: 'klab' }, 'VOL'), knob, h('span', { class: 'kread' }, kval));
   body.append(topo(20, 26, 3, 20, 2.6, 2.2, 'lime'),
     h('div', { class: 'well' }, vwell, wellcap),
@@ -88,10 +89,10 @@ export function mount(body, { cfg, panel, save, toast }) {
       h('div', { class: 'linkin' }, h('b', null, '▸'), input, go),
       // LCD window: track readout + source tags, spectrum, seek scale and elapsed time share one recessed display.
       h('div', { class: 'hu' }, h('div', { class: 'hl' }, h('div', { class: 'lcdwin' },
-        h('div', { class: 'np' }, h('div', null, title, sub), h('div', { class: 'm' }, mRP, mYT, mAU, loop)),
+        h('div', { class: 'np' }, h('div', null, title, sub), h('div', { class: 'm' }, mRP, mYT, mAU)),
         h('div', { class: 'sndrow' }, h('div', { class: 'vlab' }, h('span', null, 'SOUND')), spec),
         h('div', { class: 'timerow' }, h('div', { class: 'vlab' }, h('span', null, 'TIME')), ruler, h('div', { class: 'clk' }, el, er))),
-        h('div', { class: 'trans' }, bPrev, bPlay, bNext, bPop, h('span', { class: 'vol' }, 'VOL', volEl))), knobCol)));
+        h('div', { class: 'trans' }, bPrev, bPlay, bNext, loop, h('span', { class: 'vol' }, 'VOL', volEl))), knobCol)));
 
   // ---------- floating / docked video window (lives outside the grid, never re-parented) ----------
   const scr = h('div', { class: 'scr' });
@@ -238,11 +239,11 @@ export function mount(body, { cfg, panel, save, toast }) {
   }
   function setVol(v) {
     v = clamp(Math.round(v), 0, 100); if (v === g.vol) return;
-    g.vol = v; save(); knob.classList.remove('det'); void knob.offsetWidth; knob.classList.add('det');   // detent click flash
+    g.vol = v; save();
     if (mode === 'yt' && ytReady) yt.setVolume(g.vol); if (audio) audio.volume = g.vol / 100; if (mode === 'raptor') rp('volume', { value: g.vol });
     paintVol();
   }
-  function paintVol() { segs.forEach((s, i) => s.classList.toggle('on', i < Math.round(g.vol / 10))); volEl.setAttribute('aria-valuenow', g.vol); knob.setAttribute('aria-valuenow', g.vol); kdial.style.setProperty('--a', (-135 + g.vol * 2.7) + 'deg'); kval.textContent = String(g.vol); }
+  function paintVol() { segs.forEach((s, i) => s.classList.toggle('on', i < Math.round(g.vol / 10))); volEl.setAttribute('aria-valuenow', g.vol); knob.setAttribute('aria-valuenow', g.vol); kdial.style.setProperty('--a', (-135 + g.vol * 2.7) + 'deg'); kval.textContent = String(g.vol); kscale.style.setProperty('--f', (g.vol * 2.7) + 'deg'); }
   { let d0 = null;
     // 1 % detents with friction (Nik, Dec 8): nothing moves until the pointer travels DEAD px, then one click per STEP px.
     const DEAD = 6, STEP = 4;
@@ -398,7 +399,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   const kickIv = setInterval(() => { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }, 500);
   label(); paintVol(); buildRuler(); requestAnimationFrame(() => draw(true));
 
-  const offs = [bus.on('key:play', toggle), bus.on('key:pop', () => setFloat(!floating)), bus.on('layout', place)];
+  const offs = [bus.on('key:play', toggle), bus.on('layout', place)];
   // demo hook: ?cue=<https link> loads a link paused (never autoplays), ?float pops the video out
   const qs = new URLSearchParams(location.search), q = qs.get('cue');
   if (q && /^https:\/\//.test(q)) setTimeout(() => !useBridge && loadUrl(q, false), 50);

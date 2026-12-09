@@ -3,7 +3,7 @@ import { h, $$, bus } from './util.js';
 import { TYPES, DEFAULTS, THEMES, sanitize, exportJSON, importJSON, getFinnhubKey, setFinnhubKey } from './config.js';
 import { FEED_TAGS } from './widgets/news.js';
 
-const NAMES = { clock: ['Clock', 'Digital · date'], world: ['World clocks', 'Any IANA zone'], markets: ['Ticker tiles', 'Crypto · xStocks'], chart: ['Chart', 'Follows selection'], news: ['News ticker', 'Allowlisted feeds'], golf: ['Golf player', 'YouTube · audio · Raptor'], x: ['X feed', 'Embed · opt-in'], frame: ['Link frame', 'Kar Page'] };
+const NAMES = { clock: ['Clock', 'Digital · date'], world: ['World clocks', 'Any IANA zone'], markets: ['Ticker tiles', 'Crypto · xStocks'], chart: ['Chart', 'Follows selection'], news: ['News ticker', 'Allowlisted feeds'], golf: ['Music station', 'YouTube · audio · Raptor'], x: ['X feed', 'Embed · opt-in'], frame: ['Link frame', 'Kar Page'] };
 const FEED_NAMES = { bbc: 'BBC World', nyt: 'NYT World', guardian: 'Guardian World', aljazeera: 'Al Jazeera', npr: 'NPR', ars: 'Ars Technica', verge: 'The Verge', hn: 'Hacker News', techcrunch: 'TechCrunch', coindesk: 'CoinDesk', cointelegraph: 'Cointelegraph' };
 
 export function openEditor(cfg0, apply, onClose, toast) {
