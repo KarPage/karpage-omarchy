@@ -14,7 +14,7 @@ import * as x from './widgets/x.js';
 import * as frame from './widgets/frame.js';
 import { openYear, yearKey } from './year.js';
 
-export const VERSION = '0.3.8';
+export const VERSION = '0.3.9';
 export const WIDGETS = { clock, world, markets, chart, news, golf, x, frame };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
@@ -80,13 +80,14 @@ const ctl = h('section', { class: 'p w-ctl', 'aria-label': 'Deck controls' },
 const ctlBtns = h('div', { class: 'ctl-btns' });
 const ctlSrc = h('div', { class: 'ctl-src' }, h('span', { class: 'ctl-lab' }, 'Source status'));
 const wideMQ = matchMedia('(orientation:landscape)');
-// Side-by-side X | Kar Page: ≥ 2200 CSS px, or a physically large screen (≥ 4400 device px across) at ≥ 1600 CSS px.
+// Side-by-side X | Kar Page (clock group + hero chart): ≥ 2048 CSS px, or a physically large screen (≥ 4400 device px across) at ≥ 1600 CSS px.
 // The XDR (5120 px, scale 2) with the XPS GNOME text-scaling-factor 1.3636 gives Chromium ~1877 CSS px, so CSS width alone said "stacked".
-const sideOn = () => innerWidth >= 2200 || (innerWidth >= 1600 && innerWidth * (devicePixelRatio || 1) >= 4400);
-// mode: 'panel' = controls panel (with source-status lamps) under the shortened Kar Page (≥2200 px) · 'slim' = controls-only panel under Kar Page (<2200 px) · 'header' = original
+// 0.3.9: the XPS laptop fullscreen (2880x1800 at scale 1.333 = 2160 CSS px) now qualifies too; 1920 x 1080 stays stacked.
+const sideOn = () => innerWidth >= 2048 || (innerWidth >= 1600 && innerWidth * (devicePixelRatio || 1) >= 4400);
+// mode: 'panel' = controls panel (with source-status lamps) under the shortened Kar Page (side-by-side) · 'slim' = controls-only panel under Kar Page (stacked) · 'header' = original
 function placeControls() {
   const wide = root.dataset.layout === 'standard' && wideMQ.matches;
-  // <2200 px: Nik's stacked X-over-Kar Page stays; the controls still leave the header and go into a slim panel under Kar Page
+  // Stacked (data-side 0): Nik's stacked X-over-Kar Page stays; the controls still leave the header and go into a slim panel under Kar Page
   // (source-status lamps stay in the footer there, because that panel is too short for them).
   const mode = !wide ? 'header' : sideOn() ? 'panel' : 'slim';
   root.dataset.ctl = mode;
