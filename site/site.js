@@ -606,7 +606,7 @@
   /* Screenshot lightbox: a real <a href> to the full image stays as the no-JS fallback; with JS a click opens
      the shot in a see-through glass overlay. Esc, the X, a click outside or a vertical swipe closes; Left/Right or a sideways swipe step through. */
   var shotLinks = Array.prototype.filter.call(document.querySelectorAll("figure.frame > a[href]"), function (a) {
-    return a.querySelector("img");
+    return a.querySelector("img") && a.getAttribute("target") !== "_blank";   // launch links (new tab) are not viewer shots
   });
   if (shotLinks.length) {
     var lb = document.createElement("div");
@@ -656,6 +656,7 @@
     };
     shotLinks.forEach(function (a, i) {
       a.addEventListener("click", function (ev) {
+        if (a.getAttribute("target") === "_blank") return;   // a detail page's screenshot launches the app in a new tab
         if (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
         lbOpen(i);
@@ -2144,4 +2145,103 @@
   if (cur && cur.g === "stat") lastStat = cur;
   place();
   window.requestAnimationFrame(function () { box.classList.add("go"); });
+})();
+
+/* Home screen: app icons on a motherboard panel. Add an app by adding one line to HOME_APPS.
+   icon: home-screen icon -> detail page (same tab). Detail pages launch the app itself in a new tab. */
+(function () {
+  var PLANE = '<path d="M21 15.5v-2l-7.5-4.6V4.2a1.5 1.5 0 0 0-3 0v4.7L3 13.5v2l7.5-2.3v5.1l-2.3 1.6v1.6l3.8-1.1 3.8 1.1v-1.6l-2.3-1.6v-5.1z"/>';
+  var BOARD = '<rect x="3" y="4" width="18" height="16" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18M11 9v11M11 14h10" fill="none" stroke="currentColor" stroke-width="1.6"/>';
+  var HOME_APPS = [
+    { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png" },
+    { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: PLANE },
+    { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: BOARD }
+  ];
+  function glyph(app) {
+    var box = document.createElement("span");
+    box.className = "hs-ico";
+    box.setAttribute("aria-hidden", "true");
+    if (app.img) {
+      var im = document.createElement("img");
+      im.src = app.img; im.alt = ""; im.decoding = "async";
+      box.appendChild(im);
+    } else {
+      box.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" fill="currentColor">' + app.svg + "</svg>";
+    }
+    return box;
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+
+  // PCB traces: from each icon tile down to a bus line, with solder-pad dots and vias.
+  function traces(sec, grid) {
+    var old = sec.querySelector(".hs-pcb"); if (old) old.remove();
+    var sb = sec.getBoundingClientRect();
+    var svg = svgEl("svg", { "class": "hs-pcb", "aria-hidden": "true", focusable: "false", width: sb.width, height: sb.height, viewBox: "0 0 " + sb.width + " " + sb.height });
+    var tiles = [].map.call(grid.querySelectorAll(".hs-ico"), function (t) { var b = t.getBoundingClientRect(); return { x: b.left - sb.left, y: b.top - sb.top, w: b.width, h: b.height, cx: b.left - sb.left + b.width / 2, b: b.bottom - sb.top }; });
+    if (!tiles.length) return;
+    var busY = Math.round(sb.height - 12), left = 10, right = sb.width - 10;
+    var bus = "M" + left + " " + busY + "H" + right;
+    svg.appendChild(svgEl("path", { d: bus, "class": "pcb-trace" }));
+    [left, right].forEach(function (x) { svg.appendChild(svgEl("rect", { x: x - 3, y: busY - 3, width: 6, height: 6, "class": "pcb-pad" })); });
+    tiles.forEach(function (t, i) {
+      var cx = Math.round(t.cx), y0 = Math.round(t.b), bend = y0 + 12 + (i % 2) * 8;
+      var dir = i === 0 ? 1 : i === tiles.length - 1 ? -1 : 0;
+      var d = "M" + cx + " " + y0 + "V" + bend + (dir ? "l" + 10 * dir + " 10V" + busY : "V" + busY);
+      svg.appendChild(svgEl("path", { d: d, "class": "pcb-trace" }));
+      svg.appendChild(svgEl("rect", { x: cx - 3, y: y0 - 1, width: 6, height: 4, "class": "pcb-pad" }));
+      var vx = cx + (dir ? 10 * dir : 0);
+      svg.appendChild(svgEl("rect", { x: vx - 3.5, y: busY - 3.5, width: 7, height: 7, "class": "pcb-via" }));
+      // side traces off the tile edges
+      var sy = Math.round(t.y + t.h / 2);
+      if (i === 0) { svg.appendChild(svgEl("path", { d: "M" + Math.round(t.x) + " " + sy + "H" + left + "V" + (sy + 18), "class": "pcb-trace dim" })); svg.appendChild(svgEl("rect", { x: left - 3, y: sy + 16, width: 6, height: 6, "class": "pcb-pad" })); }
+      if (i === tiles.length - 1) { svg.appendChild(svgEl("path", { d: "M" + Math.round(t.x + t.w) + " " + sy + "H" + right + "V" + (sy + 18), "class": "pcb-trace dim" })); svg.appendChild(svgEl("rect", { x: right - 3, y: sy + 16, width: 6, height: 6, "class": "pcb-pad" })); }
+    });
+    sec.insertBefore(svg, sec.firstChild);
+  }
+
+  var sec = document.getElementById("home-screen"), grid = document.getElementById("hs-grid");
+  if (sec && grid) {
+    HOME_APPS.forEach(function (app, i) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.className = "hs-app";
+      a.href = app.detail;
+      a.title = app.name + ": details";
+      a.setAttribute("aria-label", app.name + ": open details");
+      a.appendChild(glyph(app));
+      var lab = document.createElement("span");
+      lab.className = "hs-label";
+      lab.textContent = app.label;
+      var ref = document.createElement("span");
+      ref.className = "hs-pin"; ref.setAttribute("aria-hidden", "true");
+      ref.textContent = "J" + (i + 1);
+      a.appendChild(lab); a.appendChild(ref);
+      li.appendChild(a); grid.appendChild(li);
+    });
+    var draw = function () { traces(sec, grid); };
+    draw();
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(sec); else addEventListener("resize", draw);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  }
+
+  // Detail pages: prominent app icon; icon, LAUNCH and screenshot/loop open the app in a new tab.
+  var here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
+  HOME_APPS.forEach(function (app) {
+    if (here !== app.detail) return;
+    var row = document.querySelector("main .title-row");
+    if (row && !document.querySelector(".app-launch-ico")) {
+      var a = document.createElement("a");
+      a.className = "app-launch-ico";
+      row.parentNode.classList.add("has-launch-ico");
+      a.href = app.app; a.target = "_blank"; a.rel = "noopener";
+      a.title = "Launch " + app.name;
+      a.setAttribute("aria-label", "Launch " + app.name + " in a new tab");
+      a.appendChild(glyph(app));
+      row.parentNode.insertBefore(a, row);
+    }
+    document.querySelectorAll('main .acts a.act, main .hero-shot > a, main .live-open').forEach(function (l) {
+      l.href = app.app; l.target = "_blank"; l.rel = "noopener";
+    });
+  });
 })();
