@@ -15,7 +15,7 @@ import * as todo from './widgets/todo.js';
 import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 
-export const VERSION = '0.6.10';
+export const VERSION = '0.6.12';
 export const WIDGETS = { clock, world, markets, chart, news, golf, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
@@ -95,6 +95,13 @@ const footer = h('footer', { class: 'ft' },
   h('span', { class: 'src', 'data-st': 'live' }, h('i', { class: 'lamp' }), 'Config local'),
   h('span', { class: 'ver' }, 'KD-0001 · V' + VERSION));
 document.body.append(h('div', { class: 'dotgrid' }), board, h('div', { class: 'app' }, header, grid, footer), toastEl);
+// 0.6.12: the footer never clips: key hints drop from the right end until everything fits
+const fitFt = () => {
+  const ks = [...footer.querySelectorAll('.k')]; ks.forEach(k => k.classList.remove('ft-off'));
+  if (document.documentElement.dataset.layout === 'mobile') return;
+  for (let i = ks.length - 1; i > 0 && footer.scrollWidth > footer.clientWidth + 1; i--) if (getComputedStyle(ks[i]).display !== 'none') ks[i].classList.add('ft-off');
+};
+new ResizeObserver(fitFt).observe(footer); bus.on('layoutmode', () => requestAnimationFrame(fitFt)); document.fonts?.ready.then(() => requestAnimationFrame(fitFt)); requestAnimationFrame(fitFt);
 src.bridge.dataset.st = 'off';
 src.year.dataset.st = 'off';
 bus.on('year:open', () => openYear());
