@@ -13,6 +13,7 @@ import { halving } from './halving.js';
 import { tickers } from './kraken.js';
 import { nextEvents, countdown } from './macro.js';
 import { clFront } from './cl-front.js';
+import { futSession, ptStamp } from './session.js';
 import { num, sgn, fin, REGIONAL, STATE_COLOR, SOON_MS, slots, marketInfo, cd, yahooSym, wantY, itemKeys, toggleSym, focusCells } from './focus.js';
 
 const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 30, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY', 'CL', 'ES', 'NQ'], ORDER = [...KEYS.filter(k => k !== 'ES' && k !== 'NQ'), 'BTC'];   // 0.6.7 (Nik): tape 30 px/s, ~2.3x slower than the 70 px/s header news ticker, not an exact multiple so the two never lock in step
@@ -154,6 +155,20 @@ export function createTape(getCfg) {
   }
   const frameEl = h('div', { class: 'tp-frame' },
     ...['m-l', 'm-t', 'm-b', 'a-t', 'a-r', 'b-r', 'b-b'].map(k => h('i', { class: 'tp-fs tp-fs-' + k, 'data-s': k[0], 'aria-hidden': 'true' })), ...SLOTS.map(k => pins[k].e));
+  // 0.7.1: thin secondary frame for the CME Globex futures session, floating next to the NYSE block (the tape scrolls under it like under the right-end tags).
+  // Rules in New York time (js/session.js), shown in the deck's local zone (PT). Not a focus target: it is information only.
+  const fl = { cd: h('b', { class: 'tf-cd' }), hr: h('span', { class: 'tf-hr' }), st: h('i', { class: 'tf-st' }), dot: h('i', { class: 'tf-d', 'aria-hidden': 'true' }) };
+  const futEl = h('div', { class: 'tp-gx', role: 'group', 'aria-label': 'CME Globex futures session' },
+    h('div', { class: 'tf-1' }, h('em', { class: 'tf-tag' }, 'FUT'), h('span', { class: 'tf-nm' }, 'CME GLOBEX'), fl.hr), h('div', { class: 'tf-2' }, fl.dot, fl.st, fl.cd));
+  frameEl.append(futEl);
+  let fut = null;
+  const hmsT = ms => { const t = Math.ceil(ms / 1000), m = Math.floor(t / 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  function tickFut(now) { if (!fut) return; const left = fut.end - now; if (left <= 0) { updateFut(now); return; } fl.cd.textContent = fut.verb + ' ' + hmsT(left); futEl.classList.toggle('tf-soon', left <= SOON_MS); }
+  function updateFut(now) {
+    fut = futSession(now); futEl.dataset.st = fut.state; fl.hr.textContent = fut.hours.startsWith(fut.word + ' ') ? fut.hours.slice(fut.word.length + 1) : fut.hours; fl.st.textContent = fut.word;
+    futEl.title = 'CME Globex futures (equity index, energy) · ' + fut.hours; futEl.setAttribute('aria-label', 'CME Globex futures: ' + fut.hours.toLowerCase().replace(' pt', ' Pacific time') + ', ' + fut.verb.toLowerCase());
+    tickFut(now);
+  }
   el.append(frameEl);
   frameEl.addEventListener('click', e => { const t = e.target.closest('[data-s]'); if (t && t.dataset.s !== 'm') setMkt(slots(view())[t.dataset.s]); });
   frameEl.addEventListener('keydown', e => {   // arrows hop between the pinned blocks (main <-> tags); everything else keeps the deck's spatial navigation
@@ -169,16 +184,17 @@ export function createTape(getCfg) {
       p.e.dataset.tone = i.tone; p.e.classList.toggle('tp-tr', i.tone === 'pre' || i.tone === 'after' || i.tone === 'lunch');
       p.e.style.setProperty('--pn', STATE_COLOR[i.next] || c);
       for (const g of SEG[k]) { const seg = frameEl.querySelector('.tp-fs-' + g); seg.dataset.tone = i.tone; seg.classList.toggle('tp-tr', i.tone === 'pre' || i.tone === 'after' || i.tone === 'lunch'); seg.style.setProperty('--pn', STATE_COLOR[i.next] || c); }
-      p.l.textContent = k === 'm' ? i.name : i.tag; p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' ' + (k === 'm' ? i.full : i.short + ' · ' + i.verb.replace(/ IN$/, ''))); p.v.textContent = k === 'm' ? i.verb : '';
+      p.l.textContent = k === 'm' ? i.name : i.tag; p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' ' + (k === 'm' ? i.full : i.short + ' · ' + i.verb.replace(/ IN$/, ''))); p.v.textContent = k === 'm' ? i.verb.replace(/ IN$/, '') + ' ' + ptStamp(i.end, now) + ' PT' : '';
       p.e.title = FULL[i.m] + ' · ' + i.full;
       p.e.setAttribute('aria-label', (k === 'm' ? FULL[i.m] + ' markets, focused, ' : 'Focus the bar on ' + FULL[i.m] + ', ') + i.full.toLowerCase());
       p.e.setAttribute('aria-pressed', String(k === 'm'));
     }
     el.dataset.focus = fsym ? fsym.sym : mkt;
+    updateFut(now);
     tickPins();
   }
   function tickPins() {   // every second: only the countdown text; the next change re-reads the sessions
-    const now = Date.now();
+    const now = Date.now(); tickFut(now);
     for (const k of SLOTS) { const i = infos[k]; if (!i) continue; const left = i.end - now; if (left <= 0) { updateSession(); return; } pins[k].c.textContent = cd(left, k === 'm');
       const soon = left <= SOON_MS; pins[k].e.classList.toggle('tp-soon', soon); for (const g of SEG[k]) frameEl.querySelector('.tp-fs-' + g).classList.toggle('tp-soon', soon); }
   }
