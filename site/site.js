@@ -2299,6 +2299,57 @@
   });
 })();
 
+/* OmaRaptor skin picker: F-22 / 300ZX / GOLF II board-switch tabs over one fixed 16:9 shot.
+   The shot link stays the same element, so the image viewer keeps working on whichever skin is shown.
+   The other skins live in <template> elements, so their images load only when first selected. */
+(function () {
+  var pick = document.getElementById("skinpick");
+  if (!pick) return;
+  var tabs = [].slice.call(pick.querySelectorAll('[role="tab"]'));
+  var panel = document.getElementById("skin-panel");
+  var link = panel.querySelector(":scope > a");
+  var cache = { f22: { a: link.getAttribute("href"), pic: link.firstElementChild.cloneNode(true), cap: panel.querySelector("figcaption").cloneNode(true) } };
+  function data(id) {
+    if (!cache[id]) {
+      var t = document.getElementById("skin-tpl-" + id);
+      if (!t) return null;
+      var f = t.content;
+      cache[id] = { a: f.querySelector("a").getAttribute("href"), pic: f.querySelector("picture").cloneNode(true), cap: f.querySelector("figcaption").cloneNode(true) };
+    }
+    return cache[id];
+  }
+  function show(i, focus) {
+    var tab = tabs[i], d = data(tab.getAttribute("data-skin"));
+    if (!d) return;
+    tabs.forEach(function (t, k) {
+      t.setAttribute("aria-selected", k === i ? "true" : "false");
+      t.tabIndex = k === i ? 0 : -1;
+    });
+    link.setAttribute("href", d.a);
+    link.replaceChild(d.pic.cloneNode(true), link.firstElementChild);
+    var old = panel.querySelector("figcaption");
+    panel.replaceChild(d.cap.cloneNode(true), old);
+    panel.setAttribute("aria-labelledby", tab.id);
+    if (focus) tab.focus({ preventScroll: true });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { show(i, false); });
+  });
+  pick.querySelector('[role="tablist"]').addEventListener("keydown", function (ev) {
+    var i = tabs.indexOf(document.activeElement);
+    if (i < 0 || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var n = null;
+    if (ev.key === "ArrowRight") n = (i + 1) % tabs.length;
+    else if (ev.key === "ArrowLeft") n = (i + tabs.length - 1) % tabs.length;
+    else if (ev.key === "Home") n = 0;
+    else if (ev.key === "End") n = tabs.length - 1;
+    if (n === null) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    show(n, true);
+  }, true);
+})();
+
 /* Link rule (site-wide): a link that leaves this site, or launches an app (/deck), opens in a new tab with
    rel="noopener noreferrer". Same tab: in-page anchors (#...), the back/home arrow, links to other pages of
    this site (home tiles, home-screen icons -> detail pages, MORE APPS), screenshot links (image viewer), mailto:.
