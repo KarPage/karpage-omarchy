@@ -7,8 +7,11 @@
 // 0.6.5: GET /api/markets?y=^FTSE,^GDAXI (max 3 Yahoo symbols, validated, cached 4 minutes, 40 kept) returns { x:{SYM:{q:{p,pct,t},s:{ma,maKind,ath,hi52,lo52}}}, at } from one daily-history call per symbol
 // (the tape's regional indices and the symbol-focus stats for the 04 MARKETS rows).
 
-const QUOTES = { SPX: '^GSPC', IXIC: '^IXIC', GOLD: 'GC=F', DXY: 'DX-Y.NYB' };
-const HIST = { SPX: '^GSPC', IXIC: '^IXIC', GOLD: 'GC=F', DXY: 'DX-Y.NYB', BTC: 'BTC-USD' };
+const QUOTES = { SPX: '^GSPC', IXIC: '^IXIC', GOLD: 'GC=F', DXY: 'DX-Y.NYB', CL: 'CL=F' };   // 0.6.7: crude oil (WTI front-month future)
+// 0.6.7: world-clock FX. Allowlisted "local currency per 1 USD" pairs; EUR is USDEUR=X. Returned as q.FX_<CUR> next to the usual quotes.
+const FX = ['EUR', 'GBP', 'GIP', 'CHF', 'DKK', 'NOK', 'SEK', 'ISK', 'PLN', 'CZK', 'HUF', 'RON', 'RSD', 'BAM', 'MKD', 'ALL', 'MDL', 'UAH', 'BYN', 'RUB', 'TRY', 'JPY', 'CNY', 'HKD', 'MOP', 'TWD', 'KRW', 'INR', 'PKR', 'BDT', 'LKR', 'NPR', 'BTN', 'PHP', 'IDR', 'MYR', 'SGD', 'BND', 'THB', 'VND', 'KHR', 'LAK', 'MMK', 'MNT', 'AUD', 'NZD', 'CAD', 'MXN', 'BRL', 'ARS', 'CLP', 'COP', 'PEN', 'UYU', 'PYG', 'BOB', 'VES', 'ZAR', 'EGP', 'MAD', 'TND', 'DZD', 'NGN', 'KES', 'GHS', 'ETB', 'TZS', 'UGX', 'AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'ILS', 'LBP', 'IQD', 'IRR', 'KZT', 'UZS', 'AZN', 'GEL', 'AMD', 'AFN', 'FJD', 'PGK', 'MUR', 'SCR', 'MVR', 'JMD', 'TTD', 'BSD', 'BBD', 'DOP', 'CRC', 'GTQ', 'HNL', 'NIO', 'CUP', 'HTG', 'XPF', 'XOF', 'XAF'];
+const fxcache = new Map();   // CUR -> { at, v }
+const HIST = { SPX: '^GSPC', IXIC: '^IXIC', GOLD: 'GC=F', DXY: 'DX-Y.NYB', CL: 'CL=F', BTC: 'BTC-USD' };
 const TTL_MS = 4 * 60_000, STATS_TTL_MS = 6 * 3600_000, TIMEOUT_MS = 8000, MAX_BYTES = 4_000_000;
 const UA = 'Mozilla/5.0 (compatible; OmaKarDeck-tape/0.6; +https://apps.karpage.com)';
 let cache = null, stats = null, statsAt = 0, statsJob = null;
@@ -87,7 +90,9 @@ export default async function handler(req, res) {
     res.end(JSON.stringify(obj));
   };
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { error: 'method' });
-  const ys = ySymbols(new URL(req.url, 'http://x').searchParams.get('y'));
+  const url = new URL(req.url, 'http://x');
+  const ys = ySymbols(url.searchParams.get('y'));
+  const fx = [...new Set(String(url.searchParams.get('fx') || '').toUpperCase().split(',').filter(c => FX.includes(c)))].slice(0, 12);
   if (ys.length) {
     const x = {};
     await Promise.all(ys.map(async y => {
@@ -108,6 +113,14 @@ export default async function handler(req, res) {
     }
     await Promise.race([statsFresh(), new Promise(r => setTimeout(r, 9000))]);
     if (!cache && !stats) return send(502, { error: 'upstream' });
-    send(200, { q: cache?.q || {}, s: stats || {}, at: cache?.at || 0, sat: statsAt });
+    const q = { ...(cache?.q || {}) };
+    if (fx.length) await Promise.all(fx.map(async c => {
+      const hit = fxcache.get(c);
+      try {
+        if (hit && Date.now() - hit.at < TTL_MS) q['FX_' + c] = hit.v;
+        else { const v = await quote('USD' + c + '=X'); fxcache.set(c, { at: Date.now(), v }); q['FX_' + c] = v; }
+      } catch { if (hit) q['FX_' + c] = hit.v; }
+    }));
+    send(200, { q, s: stats || {}, at: cache?.at || 0, sat: statsAt });
   } catch { cache || stats ? send(200, { q: cache?.q || {}, s: stats || {}, at: cache?.at || 0, sat: statsAt }) : send(502, { error: 'upstream' }); }
 }
