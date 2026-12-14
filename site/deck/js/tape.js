@@ -14,13 +14,13 @@ import { tickers } from './kraken.js';
 import { nextEvents, countdown } from './macro.js';
 import { num, sgn, fin, REGIONAL, STATE_COLOR, SOON_MS, slots, marketInfo, cd, yahooSym, wantY, itemKeys, toggleSym, focusCells } from './focus.js';
 
-const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 30, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY', 'CL'], ORDER = [...KEYS, 'BTC'];   // 0.6.7 (Nik): tape 30 px/s, ~2.3x slower than the 70 px/s header news ticker, not an exact multiple so the two never lock in step
+const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 30, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY', 'CL', 'ES', 'NQ'], ORDER = [...KEYS.filter(k => k !== 'ES' && k !== 'NQ'), 'BTC'];   // 0.6.7 (Nik): tape 30 px/s, ~2.3x slower than the 70 px/s header news ticker, not an exact multiple so the two never lock in step
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const mobq = matchMedia('(max-width: 760px)');   // web mobile: the tape is a static swipe row under a sticky session strip
 const pctTxt = sgn;
 const dirOf = p => p == null || !isFinite(p) ? 'na' : p > 0.004 ? 'up' : p < -0.004 ? 'dn' : 'flat';
-const NAMES = { SPX: 'S&P 500', IXIC: 'NASDAQ', GOLD: 'GOLD', DXY: 'DXY', CL: 'CRUDE', BTC: 'BITCOIN', FTSE: 'FTSE 100', DAX: 'DAX', HSI: 'HANG SENG' };
+const NAMES = { SPX: 'S&P 500', IXIC: 'NASDAQ', GOLD: 'GOLD', DXY: 'DXY', CL: 'CRUDE', ES: 'ES', NQ: 'NQ', BTC: 'BITCOIN', FTSE: 'FTSE 100', DAX: 'DAX', HSI: 'HANG SENG' };
 const FKEY = 'omakardeck.tape.focus.v1', XKEY = 'omakardeck.tape.x.v1', FULL = { NY: 'New York', EU: 'Europe', HK: 'Hong Kong' };
 
 export function createTape(getCfg) {
@@ -62,7 +62,14 @@ export function createTape(getCfg) {
     } else if (k === 'GOLD' || k === 'CL') {   // 0.6.7: crude gets gold's cells
       ma('200D MA'); ath();
       if (maPct != null) out.push({ lab: 'TREND', val: maPct >= 0 ? 'UP' : 'DOWN', tone: maPct >= 0 ? 'up' : 'dn' });
-    } else if (k === 'SPX' || k === 'IXIC' || REGIONAL[k]) {
+    } else if (k === 'SPX' || k === 'IXIC') {   // 0.6.9 (Nik): indices drop 200D MA / ATH / REGIME; day stats instead
+      const d = data?.q?.[k] || {}, px = v => num(v, v >= 1000 ? 0 : 2);
+      if (fin(d.o)) out.push({ lab: 'OPEN', val: px(d.o), tone: 'dim' });
+      if (fin(d.hi)) out.push({ lab: 'HIGH', val: px(d.hi), tone: 'dim' });
+      if (fin(d.lo)) out.push({ lab: 'LOW', val: px(d.lo), tone: 'dim' });
+      if (fin(d.pc)) out.push({ lab: 'PREV CLOSE', val: px(d.pc), tone: 'dim' });
+      if (fin(d.v) && d.v > 0) out.push({ lab: 'VOL', val: fmtVol(d.v), tone: 'dim' });
+    } else if (REGIONAL[k]) {
       ma('200D MA'); ath();
       if (athPct != null) out.push({ lab: 'REGIME', val: athPct > -10 ? 'BULL' : athPct > -20 ? 'CORRECTION' : 'BEAR', tone: athPct > -10 ? 'up' : athPct > -20 ? 'warn' : 'dn' });
     } else if (k === 'DXY') {
@@ -108,7 +115,15 @@ export function createTape(getCfg) {
       h('span', { class: 'tp-c dseg' }, dir === 'up' || dir === 'dn' ? tri() : null, pctTxt(v?.pct)),
       h('small', { class: 'tp-d' }, v?.d || (k === 'BTC' ? '24H' : '1D')));
     const cs = cells(k, v?.p, s);
-    return [q, ...(cs.length ? [h('span', { class: 'tp-cells' }, ...cs.map(cellEl))] : []), ...(isBtc(k) ? halvingCells() : [])];
+    const fut = FUT[k] && data?.q?.[FUT[k]];   // 0.6.9 (Nik): ES after the S&P 500, NQ after the NASDAQ
+    return [q, ...(fut ? futNodes(FUT[k], fut) : []), ...(cs.length ? [h('span', { class: 'tp-cells' }, ...cs.map(cellEl))] : []), ...(isBtc(k) ? halvingCells() : [])];
+  }
+  const FUT = { SPX: 'ES', IXIC: 'NQ' };
+  const fmtVol = v => v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : String(Math.round(v));
+  function futNodes(k, v) {
+    const dir = dirOf(v.pct);
+    return [h('span', { class: 'tp-q tp-fut', 'data-k': k, 'data-dir': dir }, h('b', { class: 'tp-l' }, NAMES[k]), h('span', { class: 'tp-p dseg' }, num(v.p, 0)),
+      h('span', { class: 'tp-c dseg' }, dir === 'up' || dir === 'dn' ? tri() : null, pctTxt(v.pct)), h('small', { class: 'tp-d' }, 'FUT'))];
   }
   function macro() {
     const ev = nextEvents(4); if (!ev.length) return [];
@@ -161,14 +176,14 @@ export function createTape(getCfg) {
       const soon = left <= SOON_MS; pins[k].e.classList.toggle('tp-soon', soon); for (const g of SEG[k]) frameEl.querySelector('.tp-fs-' + g).classList.toggle('tp-soon', soon); }
   }
   function sectionNodes() {
-    const P = prices(), out = [];
+    const P = prices(), out = [h('i', { class: 'tp-lead', 'aria-hidden': 'true' })];   // 0.6.9 (Nik): lead-in gap so each loop starts clear of the NYSE tab
     if (fsym) { if (P['@']) out.push(...quote('@', P['@'], statOf('@')), sep()); if (!fsym.stock) out.push(...always(), sep()); return out; }
     for (const k of itemKeys(mkt, null, ORDER)) { if (!P[k]) continue; out.push(...quote(k, P[k], statOf(k)), sep()); }
     const m = macro(); if (m.length) out.push(...m, sep());
     return out.length ? out : [h('span', { class: 'tp-q' }, h('b', { class: 'tp-l' }, 'MARKETS'))];
   }
   // structure changes (stats arriving, calendar day rolling over) rebuild; price ticks update in place
-  const structure = () => { const P = prices(); return chainSig() + '|' + mkt + (fsym?.sym || '') + itemKeys(mkt, fsym, ORDER).map(k => k + (P[k] ? ':' + cells(k, P[k].p, statOf(k)).length : '')).join('|') + '#' + nextEvents(4).map(e => e.k + e.date + e.days).join(','); };
+  const structure = () => { const P = prices(); return chainSig() + '|' + ['ES', 'NQ'].map(k => data?.q?.[k] ? 1 : 0).join('') + ['SPX', 'IXIC'].map(k => { const d = data?.q?.[k] || {}; return ['o', 'hi', 'lo', 'pc', 'v'].map(f => d[f] != null ? 1 : 0).join(''); }).join('') + '|' + mkt + (fsym?.sym || '') + itemKeys(mkt, fsym, ORDER).map(k => k + (P[k] ? ':' + cells(k, P[k].p, statOf(k)).length : '')).join('|') + '#' + nextEvents(4).map(e => e.k + e.date + e.days).join(','); };
   function paint() {
     sig = structure(); updateSession();   // frame colours follow NYSE / EU / HK
     const g1 = h('div', { class: 'tp-g' }, ...sectionNodes());

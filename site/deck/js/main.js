@@ -15,7 +15,7 @@ import * as todo from './widgets/todo.js';
 import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 
-export const VERSION = '0.6.8';
+export const VERSION = '0.6.10';
 export const WIDGETS = { clock, world, markets, chart, news, golf, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();

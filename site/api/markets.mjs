@@ -7,7 +7,8 @@
 // 0.6.5: GET /api/markets?y=^FTSE,^GDAXI (max 3 Yahoo symbols, validated, cached 4 minutes, 40 kept) returns { x:{SYM:{q:{p,pct,t},s:{ma,maKind,ath,hi52,lo52}}}, at } from one daily-history call per symbol
 // (the tape's regional indices and the symbol-focus stats for the 04 MARKETS rows).
 
-const QUOTES = { SPX: '^GSPC', IXIC: '^IXIC', GOLD: 'GC=F', DXY: 'DX-Y.NYB', CL: 'CL=F' };   // 0.6.7: crude oil (WTI front-month future)
+const QUOTES = { SPX: '^GSPC', IXIC: '^IXIC', GOLD: 'GC=F', DXY: 'DX-Y.NYB', CL: 'CL=F', ES: 'ES=F', NQ: 'NQ=F' };   // 0.6.7: crude oil (WTI front-month future); 0.6.9: E-mini S&P 500 / Nasdaq 100 futures shown after the indices
+const DAY = new Set(['SPX', 'IXIC']);   // 0.6.9: index day stats OPEN / HIGH / LOW / PREV CLOSE / VOLUME
 // 0.6.7: world-clock FX. Allowlisted "local currency per 1 USD" pairs; EUR is USDEUR=X. Returned as q.FX_<CUR> next to the usual quotes.
 const FX = ['EUR', 'GBP', 'GIP', 'CHF', 'DKK', 'NOK', 'SEK', 'ISK', 'PLN', 'CZK', 'HUF', 'RON', 'RSD', 'BAM', 'MKD', 'ALL', 'MDL', 'UAH', 'BYN', 'RUB', 'TRY', 'JPY', 'CNY', 'HKD', 'MOP', 'TWD', 'KRW', 'INR', 'PKR', 'BDT', 'LKR', 'NPR', 'BTN', 'PHP', 'IDR', 'MYR', 'SGD', 'BND', 'THB', 'VND', 'KHR', 'LAK', 'MMK', 'MNT', 'AUD', 'NZD', 'CAD', 'MXN', 'BRL', 'ARS', 'CLP', 'COP', 'PEN', 'UYU', 'PYG', 'BOB', 'VES', 'ZAR', 'EGP', 'MAD', 'TND', 'DZD', 'NGN', 'KES', 'GHS', 'ETB', 'TZS', 'UGX', 'AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'ILS', 'LBP', 'IQD', 'IRR', 'KZT', 'UZS', 'AZN', 'GEL', 'AMD', 'AFN', 'FJD', 'PGK', 'MUR', 'SCR', 'MVR', 'JMD', 'TTD', 'BSD', 'BBD', 'DOP', 'CRC', 'GTQ', 'HNL', 'NIO', 'CUP', 'HTG', 'XPF', 'XOF', 'XAF'];
 const fxcache = new Map();   // CUR -> { at, v }
@@ -30,12 +31,26 @@ async function getJSON(url) {
   } finally { clearTimeout(tm); }
 }
 const yurl = (sym, q) => 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?' + q;
-async function quote(sym) {
-  const m = (await getJSON(yurl(sym, 'interval=1d&range=5d')))?.chart?.result?.[0]?.meta; if (!m) throw new Error('no meta');
+async function quote(sym, day = false) {
+  const res = (await getJSON(yurl(sym, 'interval=1d&range=5d')))?.chart?.result?.[0], m = res?.meta; if (!m) throw new Error('no meta');
   const p = num(m.regularMarketPrice); if (p == null) throw new Error('no price');
   let pct = num(m.regularMarketChangePercent);
   if (pct == null) { const c = num(m.chartPreviousClose); if (c) pct = (p - c) / c * 100; }
-  return { p, pct: pct == null ? null : +pct.toFixed(3), t: (num(m.regularMarketTime) || 0) * 1000 };
+  const out = { p, pct: pct == null ? null : +pct.toFixed(3), t: (num(m.regularMarketTime) || 0) * 1000 };
+  if (day) Object.assign(out, dayStats(res, m));
+  return out;
+}
+// 0.6.9: the latest session's open / high / low / volume from the daily bars, previous close = the close of the session before it
+async function quoteDay(sym) { return quote(sym, true); }
+function dayStats(res, m) {
+  const ts = res.timestamp || [], Q = res.indicators?.quote?.[0] || {};
+  let i = ts.length - 1; while (i >= 0 && num(Q.close?.[i]) == null) i--;
+  if (i < 0) return {};
+  const d = {}, o = num(Q.open?.[i]), hi = num(Q.high?.[i]) ?? num(m.regularMarketDayHigh), lo = num(Q.low?.[i]) ?? num(m.regularMarketDayLow), v = num(Q.volume?.[i]) ?? num(m.regularMarketVolume);
+  let j = i - 1; while (j >= 0 && num(Q.close?.[j]) == null) j--;
+  const pc = j >= 0 ? num(Q.close[j]) : null;
+  if (o != null) d.o = r2(o); if (hi != null) d.hi = r2(hi); if (lo != null) d.lo = r2(lo); if (pc != null) d.pc = r2(pc); if (v != null && v > 0) d.v = v;
+  return d;
 }
 async function series(sym) {
   const res = (await getJSON(yurl(sym, 'interval=1d&range=10y')))?.chart?.result?.[0]; if (!res) throw new Error('no history');
@@ -107,7 +122,7 @@ export default async function handler(req, res) {
   try {
     if (!(cache && Date.now() - cache.at < TTL_MS)) {
       const keys = Object.keys(QUOTES);
-      const qs = await Promise.allSettled(keys.map(k => quote(QUOTES[k])));
+      const qs = await Promise.allSettled(keys.map(k => DAY.has(k) ? quoteDay(QUOTES[k]) : quote(QUOTES[k])));
       const q = {}; keys.forEach((k, i) => { if (qs[i].status === 'fulfilled') q[k] = qs[i].value; else if (cache?.q[k]) q[k] = cache.q[k]; });
       if (Object.keys(q).length) cache = { q, at: Date.now() };
     }
