@@ -9,16 +9,16 @@ import * as world from './widgets/world.js';
 import * as markets from './widgets/markets.js';
 import * as chart from './widgets/chart.js';
 import * as news from './widgets/news.js';
-import * as golf from './widgets/golf.js';
+import * as radio from './widgets/radio.js';
 import * as frame from './widgets/frame.js';
 import * as todo from './widgets/todo.js';
 import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
 
-export const VERSION = '0.6.20';
-export const WIDGETS = { clock, world, markets, chart, news, golf, frame, todo };
-const CHIPPED = new Set(['clock', 'markets', 'golf']);
+export const VERSION = '0.7.0';
+export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
+const CHIPPED = new Set(['clock', 'markets', 'radio']);
 let cfg = load();
 const root = document.documentElement;
 const mounted = [];
@@ -90,9 +90,8 @@ const footer = h('footer', { class: 'ft' },
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'R'), 'Timer'),
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'L'), 'Tape'),
   h('span', { class: "k tap-hint" }, 'Tap a world clock to put that city on the main clock · tap the clock for Oma Year'),
-  h('span', { class: 'k ctr-only' }, h('span', { class: 'kc sm' }, 'G'), 'Music station'),
   h('span', { class: 'sp' }),
-  srcEl('kraken', 'Kraken WS'), srcEl('news', 'News'), srcEl('bridge', 'Raptor'), srcEl('year', 'Oma Year'), srcEl('wake', 'Awake'),
+  srcEl('kraken', 'Kraken WS'), srcEl('news', 'News'), srcEl('year', 'Oma Year'), srcEl('wake', 'Awake'),
   h('span', { class: 'src', 'data-st': 'live' }, h('i', { class: 'lamp' }), 'Config local'),
   h('span', { class: 'ver' }, 'KD-0001 · V' + VERSION));
 document.body.append(h('div', { class: 'dotgrid' }), board, h('div', { class: 'app' }, header, grid, footer), toastEl);
@@ -103,7 +102,6 @@ const fitFt = () => {
   for (let i = ks.length - 1; i > 0 && footer.scrollWidth > footer.clientWidth + 1; i--) if (getComputedStyle(ks[i]).display !== 'none') ks[i].classList.add('ft-off');
 };
 new ResizeObserver(fitFt).observe(footer); bus.on('layoutmode', () => requestAnimationFrame(fitFt)); document.fonts?.ready.then(() => requestAnimationFrame(fitFt)); requestAnimationFrame(fitFt);
-src.bridge.dataset.st = 'off';
 src.year.dataset.st = 'off';
 bus.on('year:open', () => openYear());
 const setSrc = (k, s) => { if (src[k]) src[k].dataset.st = s; };
@@ -196,22 +194,19 @@ function render() {
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawBoard(board, grid); bus.emit('layout'); }, 120); });
 
-// Centre tile: Music station (golf) collapses to a slim transport strip (expand on demand); X / Kar Page become a slim tab strip
-// when they are off / link-only. Expanding keeps the widget mounted (the YouTube player is never torn down).
+// Centre tile: X / Kar Page collapse to a slim tab strip while they are off (expand on demand). Expanding keeps the widget mounted.
 function applyCollapse() {
   const center = ['center', 'mobile'].includes(root.dataset.layout);
   for (const p of $$('.grid > .p')) {
     const t = [...p.classList].find(c => c.startsWith('w-'))?.slice(2);
-    if (!['golf', 'x', 'frame'].includes(t)) continue;
+    if (!['x', 'frame'].includes(t)) continue;
     if (!p.querySelector('.ph .pexp')) {
       const b = h('button', { class: 'kc sm pexp', type: 'button', 'aria-pressed': 'false' }, 'Expand');
       b.addEventListener('click', () => { const on = !p.classList.contains('expanded'); p.classList.toggle('expanded', on); for (const x of p.querySelectorAll('.pexp')) { x.setAttribute('aria-pressed', String(on)); x.textContent = on ? 'Collapse' : 'Expand'; } });
       p.querySelector('.ph .sp').after(b);
-      if (t === 'golf') { const g = h('button', { class: 'kc sm pexp pexp2', type: 'button' }, 'Expand'); g.addEventListener('click', () => b.click()); p.querySelector('.body').append(g); }
     }
     const chip = p.querySelector('.chip-st');
-    const idle = t === 'golf' ? !p.querySelector('.np .t')?.textContent || /nothing playing|not running/i.test(p.querySelector('.np .t')?.textContent || '') : (chip?.dataset.st === 'off');
-    if (center && t === 'golf' && !idle && !p.dataset.autoexp) { p.dataset.autoexp = '1'; p.classList.add('expanded'); for (const x of p.querySelectorAll('.pexp')) { x.setAttribute('aria-pressed', 'true'); x.textContent = 'Collapse'; } }
+    const idle = chip?.dataset.st === 'off';
     p.classList.toggle('collapsible', center);
     p.dataset.idle = idle ? '1' : '0';
   }
@@ -321,7 +316,6 @@ addEventListener('keydown', e => {
   else if (k === 'k' && root.dataset.pro === '1') openKarPage();
   else if (k === 'r' && root.dataset.pro === '1') bus.emit('key:timer');
   else if (k === 'l' && root.dataset.pro === '1') bus.emit('key:tape');
-  else if (k === 'g' && root.dataset.layout === 'center') togglePanel('.w-golf');
   else if (e.key === 'Escape') { if (root.dataset.edit) setEdit(false); else bus.emit('world:local'); return; }
   else return;
   const cap = $$('.kc.sm').find(c => c.textContent.toLowerCase() === (k === ' ' ? 'space' : k));
