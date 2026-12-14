@@ -787,6 +787,16 @@
         lbOpen(i);
       });
     });
+    /* Skin picker "INSPIRED BY" dash insets are added later from <template>s, so they join the viewer on click. */
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("figure.dash-ref > a[href]");
+      if (!a || a.getAttribute("target") === "_blank") return;
+      if (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      ev.preventDefault();
+      var i = shotLinks.indexOf(a);
+      if (i < 0) { shotLinks.push(a); i = shotLinks.length - 1; lbPrev.hidden = lbNext.hidden = false; }
+      lbOpen(i);
+    });
     lbX.addEventListener("click", lbClose);
     lbPrev.addEventListener("click", function () { lbShow(lbAt - 1); });
     lbNext.addEventListener("click", function () { lbShow(lbAt + 1); });
@@ -2318,6 +2328,20 @@
     }
     return cache[id];
   }
+  /* "INSPIRED BY · REAL DASH" inset: the real cluster behind the 300ZX / Golf II skins, kept in <template>s
+     so it loads only when that skin is first selected. F-22 has none; the slot keeps its place so nothing jumps. */
+  var slot = document.getElementById("dash-slot");
+  var dashes = {};
+  function dash(id) {
+    if (!slot) return;
+    var cur = slot.querySelector(".dash-ref");
+    if (cur) cur.remove();
+    var t = document.getElementById("dash-tpl-" + id);
+    if (!t) { slot.removeAttribute("data-on"); return; }
+    if (!dashes[id]) dashes[id] = t.content.querySelector(".dash-ref").cloneNode(true);
+    slot.appendChild(dashes[id].cloneNode(true));
+    slot.setAttribute("data-on", id);
+  }
   function show(i, focus) {
     var tab = tabs[i], d = data(tab.getAttribute("data-skin"));
     if (!d) return;
@@ -2330,6 +2354,7 @@
     var old = panel.querySelector("figcaption");
     panel.replaceChild(d.cap.cloneNode(true), old);
     panel.setAttribute("aria-labelledby", tab.id);
+    dash(tab.getAttribute("data-skin"));
     if (focus) tab.focus({ preventScroll: true });
   }
   tabs.forEach(function (t, i) {

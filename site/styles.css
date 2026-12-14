@@ -807,6 +807,23 @@ a.act:hover { color: var(--fg); border-color: var(--jade-hi); box-shadow: var(--
 .skin-shot figcaption { min-height: 82px; box-sizing: border-box; }
 .skin-cred { display: block; margin-top: 4px; font-size: 11px; letter-spacing: 0.04em; line-height: 1.5; }
 .skin-cred a { color: var(--jade-hi); }
+/* "INSPIRED BY · REAL DASH" inset: the real cluster behind the 300ZX / Golf II skins.
+   Desktop: framed card overlapping the bottom-right corner of the 16:9 shot. Mobile: stacked under the shot.
+   The slot keeps a fixed height on mobile and F-22 leaves it empty, so switching skins never moves the page. */
+.skin-stage { position: relative; }
+.dash-slot { position: absolute; right: 18px; bottom: 100px; z-index: 2; width: 31%; min-width: 250px; max-width: 360px; }
+.dash-ref { background: var(--well); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.55), var(--glow); }
+.dash-ref > a { display: block; }
+.dash-ref img { display: block; width: 100%; height: auto; aspect-ratio: 360 / 223; object-fit: contain; background: #050505; }
+.dash-ref figcaption { padding: 7px 9px 8px; border-top: 1px solid var(--line-dim); background: var(--well); color: var(--muted); font-size: 11px; letter-spacing: 0.04em; line-height: 1.45; }
+.dash-lbl { display: block; margin-bottom: 3px; color: var(--jade-hi); font-weight: 400; font-size: 11px; letter-spacing: 0.16em; }
+.dash-ref figcaption .skin-cred { margin-top: 0; font-size: 10px; }
+.dash-ref a:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: -2px; }
+@media (max-width: 720px) {
+  .dash-slot { position: static; width: auto; min-width: 0; max-width: none; height: 372px; margin-top: 14px; }
+  .dash-ref { box-shadow: var(--glow); }
+  .dash-ref img { aspect-ratio: auto; max-height: 230px; object-fit: contain; }
+}
 @media (max-width: 720px) {
   .why { padding: 12px 14px; } .why p { font-size: 13px; } .skin-cred { font-size: 10px; }
   .skin-tab { min-height: 44px; gap: 7px; padding: 0 6px; font-size: 11px; letter-spacing: 0.1em; }
