@@ -25,7 +25,7 @@ const ICO = {
 // ---- focus pulse while a countdown runs: every interval one slow WAVE plays, with an optional soft OM sound.
 const PKEY = 'omakardeck.timer.pulse.v1', IVS = [[0, 'OFF'], [5, '5S'], [15, '15S'], [30, '30S'], [60, '1M']];
 let AC = null;
-const deckVol = () => { const v = parseFloat(document.querySelector('.w-golf .kval')?.textContent); return isFinite(v) ? Math.min(1, Math.max(0, v / 100)) : 0.7; };
+const deckVol = () => { const v = parseFloat(document.querySelector('.w-radio .rd-vread .kval')?.textContent); return isFinite(v) ? Math.min(1, Math.max(0, v / 100)) : 0.7; };
 function unlockAudio() { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch {} }
 let verb = null;
 function reverb(ac) {   // generated impulse response (created once): soft decaying stereo noise, ~2.6 s

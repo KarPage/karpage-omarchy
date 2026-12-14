@@ -3,7 +3,7 @@ import { h, $$, bus } from './util.js';
 import { TYPES, DEFAULTS, THEMES, sanitize, exportJSON, importJSON, getFinnhubKey, setFinnhubKey } from './config.js';
 import { FEED_TAGS } from './widgets/news.js';
 
-const NAMES = { clock: ['Clock', 'Digital · date'], world: ['World clocks', 'Any IANA zone'], markets: ['Ticker tiles', 'Crypto · xStocks'], chart: ['Chart', 'Follows selection'], news: ['News ticker', 'Allowlisted feeds'], golf: ['Music station', 'YouTube · audio · Raptor'], x: ['X feed', 'Embed · opt-in'], frame: ['Link frame', 'Kar Page'], todo: ['Oma Year checks', 'Read-only reminders'] };
+const NAMES = { clock: ['Clock', 'Digital · date'], world: ['World clocks', 'Any IANA zone'], markets: ['Ticker tiles', 'Crypto · xStocks'], chart: ['Chart', 'Follows selection'], news: ['News ticker', 'Allowlisted feeds'], radio: ['World radio', 'Radio Browser · HTTPS streams'], x: ['X feed', 'Embed · opt-in'], frame: ['Link frame', 'Kar Page'], todo: ['Oma Year checks', 'Read-only reminders'] };
 const FEED_NAMES = { bbc: 'BBC World', nyt: 'NYT World', guardian: 'Guardian World', aljazeera: 'Al Jazeera', npr: 'NPR', ars: 'Ars Technica', verge: 'The Verge', hn: 'Hacker News', techcrunch: 'TechCrunch', coindesk: 'CoinDesk', cointelegraph: 'Cointelegraph' };
 
 export function openEditor(cfg0, apply, onClose, toast) {
@@ -75,12 +75,7 @@ export function openEditor(cfg0, apply, onClose, toast) {
         h('p', { class: 'note' }, 'Default /api/rss (same site). Self-hosters can point this at their own copy of api/rss.js.'));
     } else if (tab === 'Links') {
       pane.replaceChildren(h('h4', null, 'Link frame'),
-        h('div', { class: 'frow', style: { gridTemplateColumns: '10rem 1fr 1fr' } }, h('span', { class: 'note' }, 'Label · URL'), field(cfg.frame.label, v => cfg.frame.label = v, { maxlength: 24 }), field(cfg.frame.url, v => cfg.frame.url = v.trim(), { 'aria-label': 'Frame URL' })),
-        h('h4', null, 'OmaRaptor bridge (Omarchy package only)'),
-        h('div', { class: 'frow', style: { gridTemplateColumns: '10rem auto 1fr 1fr' } }, h('span', { class: 'note' }, 'Bridge'),
-          h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: cfg.bridge.mode !== 'off', onchange: e => cfg.bridge.mode = e.target.checked ? 'auto' : 'off' }), 'Auto-detect'),
-          field(cfg.bridge.url, v => cfg.bridge.url = v.trim(), { placeholder: 'http://127.0.0.1:5179 (hosted deck only)' }), field(cfg.bridge.token, v => cfg.bridge.token = v.trim(), { placeholder: 'Token (hosted deck only)', type: 'password' })),
-        h('p', { class: 'note' }, 'The local package finds the bridge by itself. Only the hosted apps.karpage.com deck needs the URL and token from ~/.config/omakardeck/bridge.token.'));
+        h('div', { class: 'frow', style: { gridTemplateColumns: '10rem 1fr 1fr' } }, h('span', { class: 'note' }, 'Label · URL'), field(cfg.frame.label, v => cfg.frame.label = v, { maxlength: 24 }), field(cfg.frame.url, v => cfg.frame.url = v.trim(), { 'aria-label': 'Frame URL' })));
     } else {
       pane.replaceChildren(h('h4', null, 'Theme'), h('div', { class: 'optin row', style: { padding: 0, margin: 0, maxWidth: 'none', flexDirection: 'row' } }, THEMES.map(t => h('button', { class: 'kc', 'aria-pressed': String(cfg.theme === t), onclick: () => { cfg.theme = t; document.documentElement.dataset.theme = t; draw(); } }, t))),
         h('h4', null, 'Clock'),
@@ -90,7 +85,7 @@ export function openEditor(cfg0, apply, onClose, toast) {
           h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: cfg.clock.blink, onchange: e => cfg.clock.blink = e.target.checked }), 'Blink colon'),
           h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: cfg.wakeLock, onchange: e => cfg.wakeLock = e.target.checked }), 'Keep screen awake')),
         h('h4', null, 'Data sources'),
-        h('p', { class: 'note' }, 'Kraken public WebSocket + OHLC (prices, no key) · your news proxy (headlines) · YouTube (only when you play a YouTube link) · X (only if you enable it) · OmaRaptor bridge (127.0.0.1, package only). Nothing else. No analytics.'));
+        h('p', { class: 'note' }, 'Kraken public WebSocket + OHLC (prices, no key) · your news proxy (headlines) · Radio Browser station directory + the station stream itself (only when you use the radio) · X (only if you enable it). Nothing else. No analytics.'));
     }
     if (keepFocus) $$('[data-k]', pane).find(b => b.dataset.k === keepFocus && !b.disabled)?.focus();
   }

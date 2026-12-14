@@ -51,7 +51,8 @@ export function mount(body, { cfg, panel, save, toast }) {
   const fit = () => { const t = body.querySelector('.tile:not(.addtile)'); if (!t) return;
     const pr = t.querySelector('.price'); pr.style.fontSize = '';
     const cs = getComputedStyle(t);
-    const room = () => t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - t.querySelector('.t-top').offsetWidth - (t.querySelector('.spark')?.offsetWidth || 0) - 2 * 16;
+    const tiled = getComputedStyle(body).gridTemplateColumns.split(' ').length > 1 && document.documentElement.dataset.pro === '1';   // 0.7.0 square tiles: the price has its own row
+    const room = () => tiled ? t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4 : t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - t.querySelector('.t-top').offsetWidth - (t.querySelector('.spark')?.offsetWidth || 0) - 2 * 16;
     body.classList.remove('nospark'); let avail = room();
     if (avail <= 40) { body.classList.add('nospark'); avail = room(); }   // very narrow tile: drop the sparkline so the price keeps its room
     const base = parseFloat(getComputedStyle(pr).fontSize); let mx = 0;
@@ -68,7 +69,8 @@ export function mount(body, { cfg, panel, save, toast }) {
     const t0 = tl[0], keep = body.style.gridAutoRows;   // natural row height: squeeze the row to 1 px and read what the tile's own content needs (so its text is never squashed)
     if (t0) body.style.gridAutoRows = '1px';
     const row = t0 ? Math.max(t0.scrollHeight + 1, 3.2 * rem) : 3.9 * rem; if (t0) body.style.gridAutoRows = keep;
-    if (room > 0) tl.slice(Math.max(1, Math.floor((room + gap) / (row + gap)))).forEach(t => t.classList.add('mk-off'));
+    const cols = cs.gridTemplateColumns.split(' ').length || 1;   // 0.7.0: tile grid, whole rows only
+    if (room > 0) tl.slice(Math.max(1, Math.floor((room + gap) / (row + gap))) * cols).forEach(t => t.classList.add('mk-off'));
   };
   document.fonts?.ready.then(() => requestAnimationFrame(fit));   // refit once the webfont has loaded (it is wider than the fallback)
   requestAnimationFrame(() => { setCols(); prune(); fit(); }); new ResizeObserver(() => { setCols(); prune(); fit(); }).observe(body);

@@ -13,7 +13,7 @@
   html[data-layout] .hd>:not(.brand):not(.hbtn:has(.lamp)){display:none!important}
   html[data-layout] .hd .hbtn:has(.lamp){min-height:0;pointer-events:none}
   html[data-layout] .ft{display:none}
-  html[data-layout] .grid>.w-news,html[data-layout] .grid>.w-golf,html[data-layout] .grid>.w-frame,html[data-layout] .grid>.w-todo,html[data-layout] .grid>.w-x{display:none!important}
+  html[data-layout] .grid>.w-news,html[data-layout] .grid>.w-frame,html[data-layout] .grid>.w-todo,html[data-layout] .grid>.w-x{display:none!important}
 
   /* 1 · sticky session strip (the tape's pinned NYSE / LDN·FRA / HK blocks, laid out in a row) */
   html[data-layout] .grid>.tape{display:flex;flex-direction:column;order:1;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
@@ -234,3 +234,10 @@
 @media (max-width: 760px) {
   html[data-layout] .w-timer .tg-sty{align-self:stretch;width:100%}
 }
+
+/* 0.7.0 World radio: last on phones, after the timer; 44 px targets (radio.css) */
+@media (max-width:760px){
+  html[data-layout] .grid>.w-radio{display:flex!important;order:7;flex-direction:column}
+  html[data-layout] .w-radio .body{height:auto;overflow:visible}
+}
+

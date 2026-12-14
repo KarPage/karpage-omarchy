@@ -1,7 +1,7 @@
 // One JSON config in localStorage. Validated on load and import; unknown fields dropped.
 const KEY = 'omakardeck.config.v1';
 export const THEMES = ['jade', 'clear', 'amber', 'red', 'purple'];
-export const TYPES = ['clock', 'world', 'markets', 'chart', 'news', 'golf', 'x', 'frame', 'todo'];
+export const TYPES = ['clock', 'world', 'markets', 'chart', 'news', 'radio', 'x', 'frame', 'todo'];
 export const DEFAULT_FEEDS = ['bbc', 'nyt', 'ars', 'verge', 'coindesk', 'hn'];
 
 export const DEFAULTS = {
@@ -32,18 +32,16 @@ export const DEFAULTS = {
   chartStyle: 'line',   // 'line' | 'candles'
   feeds: DEFAULT_FEEDS,
   newsProxy: '/api/rss',
-  golf: { queue: [], viz: 'bars', vol: 70, loop: false, float: { x: null, y: null, w: 480 } },
   x: { enabled: false, handle: 'XDevelopers' },
   frame: { url: 'https://karpage.app', label: 'Kar Page' },
   finnhubKey: '',   // reserved slot (v1.1); never exported
-  bridge: { mode: 'auto', url: '', token: '' },   // OmaRaptor bridge (Omarchy package); token never exported
   layout: [
     { t: 'clock',   w: 5,  h: 4, pw: 12, ph: 5 },
     { t: 'world',   w: 7,  h: 4, pw: 12, ph: 5 },
     { t: 'chart',   w: 5,  h: 5, pw: 12, ph: 5 },
     { t: 'markets', w: 7,  h: 5, pw: 12, ph: 5 },
     { t: 'news',    w: 12, h: 1, pw: 12, ph: 1 },
-    { t: 'golf',    w: 5,  h: 6, pw: 12, ph: 6 },
+    { t: 'radio',   w: 5,  h: 6, pw: 12, ph: 6 },
     { t: 'x',       w: 4,  h: 6, pw: 6,  ph: 5 },
     { t: 'frame',   w: 3,  h: 6, pw: 6,  ph: 5 },
     { t: 'todo',    w: 4,  h: 3, pw: 12, ph: 4 },
@@ -82,18 +80,10 @@ export function sanitize(c) {
   o.chartStyle = c.chartStyle === 'candles' ? 'candles' : 'line';
   o.feeds = Array.isArray(c.feeds) ? c.feeds.filter(f => typeof f === 'string' && /^[a-z0-9-]{1,24}$/.test(f)).slice(0, 8) : d.feeds;
   o.newsProxy = typeof c.newsProxy === 'string' && (/^\/[\w/.-]*$/.test(c.newsProxy) || https(c.newsProxy)) ? c.newsProxy : d.newsProxy;
-  const g = c.golf || {};
-  o.golf = {
-    queue: Array.isArray(g.queue) ? g.queue.map(https).filter(Boolean).slice(0, 50) : [],
-    viz: ['bars', 'mirror', 'scope'].includes(g.viz) ? g.viz : 'bars',
-    vol: int(g.vol, 0, 100, 70), loop: !!g.loop,
-    float: { x: Number.isFinite(g.float?.x) ? g.float.x : null, y: Number.isFinite(g.float?.y) ? g.float.y : null, w: int(g.float?.w, 220, 1600, 480) },
-  };
   o.x = { enabled: !!c.x?.enabled, handle: /^\w{1,15}$/.test(c.x?.handle || '') ? c.x.handle : d.x.handle };
   o.frame = { url: https(c.frame?.url) || d.frame.url, label: str(c.frame?.label, 24) || d.frame.label };
   o.finnhubKey = '';
-  o.bridge = { mode: c.bridge?.mode === 'off' ? 'off' : 'auto', url: /^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(c.bridge?.url || '') ? c.bridge.url : '', token: /^[A-Za-z0-9_-]{16,128}$/.test(c.bridge?.token || '') ? c.bridge.token : '' };
-  o.layout = Array.isArray(c.layout) ? c.layout.filter(l => l && TYPES.includes(l.t)).slice(0, 16).map(l => ({
+  o.layout = Array.isArray(c.layout) ? c.layout.map(l => l?.t === 'golf' ? { ...l, t: 'radio' } : l).filter(l => l && TYPES.includes(l.t)).slice(0, 16).map(l => ({
     t: l.t, w: int(l.w, 2, 12, 4), h: int(l.h, 1, 10, 4), pw: int(l.pw, 3, 12, 12), ph: int(l.ph, 1, 10, 4) })) : d.layout;
   // 0.4.0: the Oma Year checklist panel is added once to an existing saved layout (and stays removable in build mode).
   o.evaTodo = 1;
@@ -116,7 +106,6 @@ export function save(cfg) {
 }
 export function exportJSON(cfg) {
   const { finnhubKey, ...pub } = cfg;   // keys never leave the device
-  pub.bridge = { ...cfg.bridge, token: '' };
   const blob = new Blob([JSON.stringify(pub, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'omakardeck-config.json'; a.click();
