@@ -2150,11 +2150,12 @@
 /* Home screen: app icons on a motherboard panel. Add an app by adding one line to HOME_APPS.
    icon: home-screen icon -> detail page (same tab). Detail pages launch the app itself in a new tab. */
 (function () {
-  var PLANE = '<path d="M21 15.5v-2l-7.5-4.6V4.2a1.5 1.5 0 0 0-3 0v4.7L3 13.5v2l7.5-2.3v5.1l-2.3 1.6v1.6l3.8-1.1 3.8 1.1v-1.6l-2.3-1.6v-5.1z"/>';
+  // SkyMap logo: the mcholev.com/sky mast mark (jade-framed radar, sweep, amber blip), copied as-is.
+  var SKYLOGO = "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 46 46\" fill=\"none\" aria-hidden=\"true\"><path d=\"M0 0H46V46H0Z\" fill=\"#040e0b\"/><path d=\"M0 0H46V46H0ZM1.64 1.64H44.36V44.36H1.64Z\" fill=\"#3fd8a4\" fill-rule=\"evenodd\"/><path fill=\"#3fd8a4\" d=\"M22 2.64h1.64v3h-1.64zM22 40.36h1.64v3h-1.64zM2.64 22h3v1.64h-3zM40.36 22h3v1.64h-3zM25 2.64h0.82v1h-0.82zM25 42.36h0.82v1h-0.82zM2.64 25h1v0.82h-1zM42.36 25h1v0.82h-1zM20.18 2.64h0.82v1h-0.82zM20.18 42.36h0.82v1h-0.82zM2.64 20.18h1v0.82h-1zM42.36 20.18h1v0.82h-1zM28 2.64h0.82v1h-0.82zM28 42.36h0.82v1h-0.82zM2.64 28h1v0.82h-1zM42.36 28h1v0.82h-1zM17.18 2.64h0.82v1h-0.82zM17.18 42.36h0.82v1h-0.82zM2.64 17.18h1v0.82h-1zM42.36 17.18h1v0.82h-1zM31 2.64h0.82v2h-0.82zM31 41.36h0.82v2h-0.82zM2.64 31h2v0.82h-2zM41.36 31h2v0.82h-2zM14.18 2.64h0.82v2h-0.82zM14.18 41.36h0.82v2h-0.82zM2.64 14.18h2v0.82h-2zM41.36 14.18h2v0.82h-2zM34 2.64h0.82v1h-0.82zM34 42.36h0.82v1h-0.82zM2.64 34h1v0.82h-1zM42.36 34h1v0.82h-1zM11.18 2.64h0.82v1h-0.82zM11.18 42.36h0.82v1h-0.82zM2.64 11.18h1v0.82h-1zM42.36 11.18h1v0.82h-1zM36 2.64h0.82v1h-0.82zM36 42.36h0.82v1h-0.82zM2.64 36h1v0.82h-1zM42.36 36h1v0.82h-1zM9.18 2.64h0.82v1h-0.82zM9.18 42.36h0.82v1h-0.82zM2.64 9.18h1v0.82h-1zM42.36 9.18h1v0.82h-1z\"/><circle cx=\"23\" cy=\"23\" r=\"4.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.26\"/><circle cx=\"23\" cy=\"23\" r=\"8.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.36\"/><circle cx=\"23\" cy=\"23\" r=\"12.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.5\"/><circle cx=\"23\" cy=\"23\" r=\"17.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.88\"/><path fill=\"#3fd8a4\" fill-opacity=\"0.42\" d=\"M6 22.59h35v0.82h-35zM22.59 6h0.82v35h-0.82z\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 13.35 8.7Z\" fill=\"#3fd8a4\" fill-opacity=\"0.02\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 17.67 6.59Z\" fill=\"#3fd8a4\" fill-opacity=\"0.028\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 21.8 5.79Z\" fill=\"#3fd8a4\" fill-opacity=\"0.04\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 25.4 5.92Z\" fill=\"#3fd8a4\" fill-opacity=\"0.055\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 28.33 6.59Z\" fill=\"#3fd8a4\" fill-opacity=\"0.07\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 30.56 7.5Z\" fill=\"#3fd8a4\" fill-opacity=\"0.09\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 32.14 8.37Z\" fill=\"#3fd8a4\" fill-opacity=\"0.11\"/><path d=\"M23 23L33.62 9.41\" stroke=\"#8ff5d2\" stroke-width=\"0.82\" stroke-linecap=\"butt\" fill=\"none\"/><circle cx=\"23\" cy=\"23\" r=\"1.4\" fill=\"#8ff5d2\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"5.06\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"4.34\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"3.61\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"2.89\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"2.17\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"1.45\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"0.72\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"1.7\" fill=\"#ffc247\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"0.8\" fill=\"#fff3c9\"/></svg>";
   var BOARD = '<rect x="3" y="4" width="18" height="16" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18M11 9v11M11 14h10" fill="none" stroke="currentColor" stroke-width="1.6"/>';
   var HOME_APPS = [
     { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png" },
-    { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: PLANE },
+    { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true },
     { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: BOARD }
   ];
   function glyph(app) {
@@ -2166,7 +2167,8 @@
       im.src = app.img; im.alt = ""; im.decoding = "async";
       box.appendChild(im);
     } else {
-      box.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" fill="currentColor">' + app.svg + "</svg>";
+      if (app.full) { box.innerHTML = app.svg; box.classList.add("hs-ico-full"); }   // a full-colour logo that fills its tile
+      else box.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" fill="currentColor">' + app.svg + "</svg>";
     }
     return box;
   }
@@ -2244,4 +2246,37 @@
       l.href = app.app; l.target = "_blank"; l.rel = "noopener";
     });
   });
+})();
+
+/* Link rule (site-wide): a link that leaves this site, or launches an app (/deck), opens in a new tab with
+   rel="noopener noreferrer". Same tab: in-page anchors (#...), the back/home arrow, links to other pages of
+   this site (home tiles, home-screen icons -> detail pages, MORE APPS), screenshot links (image viewer), mailto:.
+   Runs on load and on DOM changes, so links built by scripts follow it too. tools/check-links.mjs verifies it. */
+(function () {
+  var REL = "noopener noreferrer";
+  function leaves(a) {
+    var h = a.getAttribute("href");
+    if (!h || h.charAt(0) === "#" || /^(mailto|tel|javascript):/i.test(h)) return false;
+    var u; try { u = new URL(h, location.href); } catch (e) { return false; }
+    if (u.origin !== location.origin) return u.protocol === "http:" || u.protocol === "https:";
+    if (a.hasAttribute("download")) return true;
+    return /^\/deck(\/|$)/.test(u.pathname) && !/^\/deck(\/|$)/.test(location.pathname);
+  }
+  function apply(root) {
+    var list = root.querySelectorAll ? root.querySelectorAll("a[href]") : [];
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (!leaves(a)) continue;
+      if (a.getAttribute("target") !== "_blank") a.setAttribute("target", "_blank");
+      var rel = (a.getAttribute("rel") || "").split(/\s+/).filter(Boolean);
+      if (rel.indexOf("noopener") < 0 || rel.indexOf("noreferrer") < 0) a.setAttribute("rel", REL);
+    }
+  }
+  apply(document);
+  new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) {
+      if (ms[i].type === "attributes") { if (ms[i].target.tagName === "A") apply(document); continue; }
+      for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1) { if (n.tagName === "A") apply(document); else apply(n); } }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "target"] });
 })();
