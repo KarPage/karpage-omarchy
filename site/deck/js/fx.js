@@ -1,4 +1,4 @@
-// OmaKarDeck 0.6.7 (Nik) · world clocks: each non-US clock shows "$1 = <local currency>" with its 1D change.
+// OmaKarDeck 0.6.7 (Nik) · world clocks: each non-US clock shows "1 USD = <rate> <ISO code>" with its 1D change.
 // Yahoo USDXXX=X via /api/markets (q['FX_XXX'], already "local currency per 1 USD"). Euro-area clocks, incl. Sofia (Bulgaria uses the euro), use USDEUR=X.
 export const CUR = {
   EUR: ['Andorra', 'Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Estonia', 'Finland', 'France', 'French Guiana', 'Germany', 'Greece', 'Guadeloupe', 'Holy See (Vatican City State)', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Martinique', 'Mayotte', 'Monaco', 'Montenegro', 'Netherlands', 'Portugal', 'Réunion', 'Saint Barthélemy', 'Saint Martin (French part)', 'Saint Pierre and Miquelon', 'San Marino', 'Slovakia', 'Slovenia', 'Spain', 'Åland Islands'],
@@ -18,8 +18,6 @@ export const CUR = {
 const USD = ['USA', 'Puerto Rico', 'Guam', 'Virgin Islands, U.S.', 'American Samoa', 'Northern Mariana Islands', 'United States Minor Outlying Islands', 'Ecuador', 'El Salvador', 'Timor-Leste', 'Marshall Islands', 'Micronesia', 'Palau', 'Panama', 'Bonaire, Sint Eustatius and Saba'];
 const BY_COUNTRY = {}; for (const [c, list] of Object.entries(CUR)) for (const n of list) BY_COUNTRY[n] = c;
 export const currencyOf = (country, tz = '') => USD.includes(country) || (!country && /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise)|Pacific\/Honolulu|America\/Indiana|America\/Kentucky)/.test(tz)) ? null : BY_COUNTRY[country] || null;
-const SYM = { EUR: '€', GBP: '£', JPY: '¥', CNY: '¥', INR: '₹', KRW: '₩', PHP: '₱', THB: '฿', ILS: '₪', TRY: '₺', RUB: '₽', UAH: '₴', VND: '₫', NGN: '₦', CHF: 'Fr ', PLN: 'zł ', SEK: 'kr ', NOK: 'kr ', DKK: 'kr ', ISK: 'kr ', CZK: 'Kč ', HUF: 'Ft ', HKD: 'HK$', SGD: 'S$', AUD: 'A$', NZD: 'NZ$', CAD: 'C$', TWD: 'NT$', MXN: 'MX$', BRL: 'R$', ZAR: 'R ' };
-export const symOf = c => SYM[c] || c + ' ';
 export const fmtRate = v => v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 100 ? v.toFixed(2) : v >= 10 ? v.toFixed(3) : v.toFixed(4);
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m + 'm ago'; };
 
@@ -34,8 +32,8 @@ export function startFx(tiles, need = []) {
       const pc = q.pct, dir = pc == null ? 'na' : pc > 0.004 ? 'up' : pc < -0.004 ? 'dn' : 'flat';
       t.line.hidden = false; t.line.dataset.dir = dir;
       t.line.replaceChildren(...[
-        Object.assign(document.createElement('span'), { className: 'fx-l', textContent: '$1 = ' }),
-        Object.assign(document.createElement('span'), { className: 'fx-r', textContent: symOf(t.cur) + fmtRate(q.p) }),
+        Object.assign(document.createElement('span'), { className: 'fx-l', textContent: '1 USD = ' }),   // 0.6.11 (Nik): ISO codes instead of symbols
+        Object.assign(document.createElement('span'), { className: 'fx-r', textContent: fmtRate(q.p) + ' ' + t.cur }),
         ...(dir === 'up' || dir === 'dn' ? [Object.assign(document.createElement('i'), { className: 'fx-tri' })] : []),
         ...(pc == null ? [] : [Object.assign(document.createElement('span'), { className: 'fx-c', textContent: (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc).toFixed(2) + '%' })]),
       ]);

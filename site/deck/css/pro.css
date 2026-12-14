@@ -161,7 +161,7 @@ html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .sndrow{min-height
 }
 @media (orientation:landscape) and (min-width:1800px){
 html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .body{row-gap:.3rem!important}
-html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .lcdwin{padding:.3rem .65rem .3rem!important;gap:.15rem .6rem!important;grid-template-rows:auto minmax(2rem,1fr) auto!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .lcdwin{padding:.3rem .65rem .3rem!important;gap:.15rem .6rem!important;grid-template-rows:auto minmax(calc(var(--lab) * 3.7 + 2px),1fr) auto!important}
 html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np .t{font-size:1.05rem!important}
 html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .sndrow{min-height:0!important}
 html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .clk .e{font-size:1.25rem!important}
@@ -462,3 +462,40 @@ html[data-pro="1"] .tp-lead{flex:none;display:block;width:11rem;height:1px}
 html[data-pro="1"] .tp-fut{margin-left:1.6rem;gap:.8rem}
 html[data-pro="1"] .tp-fut .tp-l{font-size:1.7rem}
 html[data-pro="1"] .tp-fut .tp-p{font-size:1.9rem;color:#fff;text-shadow:0 0 .3rem rgba(255,255,255,.9),0 0 .9rem rgba(200,255,235,.55)}   /* 0.6.10 (Nik): futures price = same size + brightness as its change, a step under the index price */
+
+/* --- 0.6.11 (Nik): clock FX line moves to its own third row at the bottom of the text block (below TOMORROW, or below the GMT/offset row), centred, above the SR/SS day bar; ISO codes; change coloured (the 0.6.7 colours used --tp-up/--tp-dn, which only exist on the tape, so they never applied) --- */
+html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) .w-sub{order:3}
+html[data-pro="1"][data-layout=standard] .wtile .wfx{order:4;margin:.15rem 0 .1rem;--fx-up:#2dff7a;--fx-dn:#ff3b30}
+html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) .daybar{order:5}
+html[data-pro="1"] .wtile .wfx[data-dir=up] .fx-c,html[data-pro="1"] .wtile .wfx[data-dir=up] .fx-tri{color:var(--fx-up,#2dff7a)}
+html[data-pro="1"] .wtile .wfx[data-dir=dn] .fx-c,html[data-pro="1"] .wtile .wfx[data-dir=dn] .fx-tri{color:var(--fx-dn,#ff3b30)}
+html[data-pro="1"] .wtile .wfx[data-dir=flat] .fx-c,html[data-pro="1"] .wtile .wfx[data-dir=na] .fx-c{color:var(--mut)}
+
+/* --- 0.6.12 (Nik, full-screen fix): height-aware PRO board. One shared layout for the XPS deck and the web deck.
+   The root size follows the viewport HEIGHT as well as the width (the board needs about 71 rem of height), the grid rows have rem minimums so
+   no panel can be squashed (the chart is the flexible one), the markets list shows fewer rows instead of half rows, and the tape tags are opaque. --- */
+html[data-pro="1"][data-layout=standard]{font-size:min(calc(100vw / 120),calc(100vh / var(--hr,71)))}
+html[data-pro="1"][data-layout=standard] .grid{grid-template-rows:repeat(4,minmax(var(--rt,5.7rem),1fr)) 4.6rem repeat(5,minmax(var(--rc,2.5rem),.93fr)) repeat(3,minmax(var(--rm,3.9rem),.783fr))!important}
+/* tape tags and the NYSE tab sit above the sliding tape, opaque */
+html[data-pro="1"] .tape .tp-pin{z-index:6}
+html[data-pro="1"] .tape .tp-track{z-index:1}
+/* markets: fixed minimum row height, rows that do not fit are hidden by markets.js (never half rows) */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body .tile.mk-off:not(.addtile):not(.x){display:none!important}
+/* music: the knob is a circle at any panel height (it was squashed by the flex column) */
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .knobcol{min-height:0;justify-content:center}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .knob{flex:none;aspect-ratio:1/1;width:5rem;height:5rem;margin:.5rem}
+/* short laptop windows: the px floors for the micro labels come down so the board still fits (tiled and tall windows keep 12.5 px) */
+@media (max-height:940px),(min-aspect-ratio:169/100){html[data-pro="1"][data-layout=standard]{--lab:max(10.5px,.8rem);--lab2:max(11px,.86rem);--val:max(13px,1rem)}}
+/* world clock sub-line: never wider than its tile */
+html[data-pro="1"][data-layout=standard] .wtile .w-sub .wcode,html[data-pro="1"][data-layout=standard] .wtile .w-sub .wcode2{font-size:min(var(--lab),1rem)!important;letter-spacing:.03em!important}
+/* chart price axis keeps room for its labels at any label size */
+html[data-pro="1"][data-layout=standard] .w-chart .chart-wrap{margin-right:max(2.9rem,calc(var(--lab) * 4.6))}
+/* footer: key hints that do not fit are dropped by main.js, never clipped */
+.ft .k.ft-off{display:none!important}
+@media (max-height:940px),(min-aspect-ratio:169/100){
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .knob{width:4.2rem;height:4.2rem;margin:.4rem}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .kdial::before{inset:.42rem}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .kval{font-size:.9rem}
+}
+/* WebKit/Safari: deck.css sets the spark height as a % (55% / 62%) with higher specificity than the rem height above; Safari resolves that % against the content and blows the row up, so pin it in rem */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .spark{height:2.2rem!important;max-height:2.2rem;min-height:0;align-self:center}

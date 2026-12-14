@@ -58,9 +58,21 @@ export function mount(body, { cfg, panel, save, toast }) {
     for (const p of body.querySelectorAll('.tile .price')) mx = Math.max(mx, p.scrollWidth);
     if (mx > avail && avail > 40) pr.parentElement && body.style.setProperty('--pfs', (base * avail / mx * 0.96).toFixed(2) + 'px'); else body.style.removeProperty('--pfs');
   };
+  // 0.6.12: PRO board keeps a fixed minimum row height; rows that do not fit are hidden (fewer rows, never half rows)
+  const prune = () => {
+    const root = document.documentElement, tl = [...body.querySelectorAll('.tile:not(.addtile)')];
+    tl.forEach(t => t.classList.remove('mk-off'));
+    if (root.dataset.pro !== '1' || root.dataset.layout !== 'standard') return;
+    const cs = getComputedStyle(body), rem = parseFloat(getComputedStyle(root).fontSize) || 16, gap = parseFloat(cs.rowGap) || 0;
+    const room = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const t0 = tl[0], keep = body.style.gridAutoRows;   // natural row height: squeeze the row to 1 px and read what the tile's own content needs (so its text is never squashed)
+    if (t0) body.style.gridAutoRows = '1px';
+    const row = t0 ? Math.max(t0.scrollHeight + 1, 3.2 * rem) : 3.9 * rem; if (t0) body.style.gridAutoRows = keep;
+    if (room > 0) tl.slice(Math.max(1, Math.floor((room + gap) / (row + gap)))).forEach(t => t.classList.add('mk-off'));
+  };
   document.fonts?.ready.then(() => requestAnimationFrame(fit));   // refit once the webfont has loaded (it is wider than the fallback)
-  requestAnimationFrame(() => { setCols(); fit(); }); new ResizeObserver(() => { setCols(); fit(); }).observe(body);
-  bus.on('layout', () => requestAnimationFrame(() => { setCols(); fit(); }));
+  requestAnimationFrame(() => { setCols(); prune(); fit(); }); new ResizeObserver(() => { setCols(); prune(); fit(); }).observe(body);
+  bus.on('layout', () => requestAnimationFrame(() => { setCols(); prune(); fit(); }));
   const items = XSTOCKS.map(t => ({ label: t, sub: 'Kraken xStock · keyless', keys: [t, t + 'x'], data: { src: 'kraken', sym: t, pair: t + 'x/USD', stock: true } }));
   const CRYPTO = [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['XRP', 'XRP'], ['DOGE', 'Dogecoin'], ['ADA', 'Cardano'], ['LINK', 'Chainlink'], ['DOT', 'Polkadot'], ['AVAX', 'Avalanche'], ['LTC', 'Litecoin'], ['BNB', 'BNB'], ['TRX', 'TRON'], ['SUI', 'Sui'], ['TON', 'Toncoin'], ['SHIB', 'Shiba Inu'], ['PEPE', 'Pepe'], ['HBAR', 'Hedera'], ['XLM', 'Stellar'], ['BCH', 'Bitcoin Cash'], ['UNI', 'Uniswap'], ['AAVE', 'Aave'], ['NEAR', 'NEAR'], ['APT', 'Aptos'], ['ATOM', 'Cosmos'], ['XMR', 'Monero'], ['ETC', 'Ethereum Classic'], ['FIL', 'Filecoin'], ['ARB', 'Arbitrum'], ['OP', 'Optimism'], ['INJ', 'Injective'], ['RENDER', 'Render'], ['TAO', 'Bittensor'], ['POL', 'Polygon']];
   for (const [t, n] of CRYPTO) items.push({ label: t, sub: n + ' · Kraken · keyless', keys: [t, n], data: { src: 'kraken', sym: t, pair: t + '/USD', stock: false } });

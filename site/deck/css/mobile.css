@@ -156,6 +156,8 @@
   /* mobile FX line must fit a half-width tile at 390px (the 0.6.8 size clipped the 1D change) */
   html[data-layout] .wtile .wfx{font-size:.8rem;gap:.28rem;letter-spacing:.02em}
   html[data-layout] .wtile .wfx .fx-tri{width:.42rem;height:.36rem}
+  /* 0.6.12: the ISO form (1 USD = 92.323 INR +0.01%) is longer than the old $1 = form: scale with the screen width and wrap instead of clipping the change */
+  html[data-layout] .wtile .wfx{font-size:min(.8rem,2.6vw);flex-wrap:wrap;justify-content:flex-start;row-gap:0;white-space:normal}
   /* read-only glance: no "add symbol" tile on mobile */
   html[data-layout] .w-markets .tile.addtile{display:none!important}
 
