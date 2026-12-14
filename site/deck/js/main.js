@@ -10,14 +10,13 @@ import * as markets from './widgets/markets.js';
 import * as chart from './widgets/chart.js';
 import * as news from './widgets/news.js';
 import * as golf from './widgets/golf.js';
-import * as x from './widgets/x.js';
 import * as frame from './widgets/frame.js';
 import * as todo from './widgets/todo.js';
 import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 
-export const VERSION = '0.6.6';
-export const WIDGETS = { clock, world, markets, chart, news, golf, x, frame, todo };
+export const VERSION = '0.6.8';
+export const WIDGETS = { clock, world, markets, chart, news, golf, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
 const root = document.documentElement;
@@ -91,7 +90,6 @@ const footer = h('footer', { class: 'ft' },
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'L'), 'Tape'),
   h('span', { class: "k tap-hint" }, 'Tap a world clock to put that city on the main clock · tap the clock for Oma Year'),
   h('span', { class: 'k ctr-only' }, h('span', { class: 'kc sm' }, 'G'), 'Music station'),
-  h('span', { class: 'k ctr-only' }, h('span', { class: 'kc sm' }, 'X'), 'X · Kar Page'),
   h('span', { class: 'sp' }),
   srcEl('kraken', 'Kraken WS'), srcEl('news', 'News'), srcEl('bridge', 'Raptor'), srcEl('year', 'Oma Year'), srcEl('wake', 'Awake'),
   h('span', { class: 'src', 'data-st': 'live' }, h('i', { class: 'lamp' }), 'Config local'),
@@ -166,7 +164,7 @@ function render() {
   pickLayout();
   while (mounted.length) { try { mounted.pop().unmount?.(); } catch (e) { console.error(e); } }
   root.dataset.theme = cfg.theme;
-  const kids = cfg.layout.map((l, i) => {
+  const kids = cfg.layout.map((l, i) => [l, i]).filter(([l]) => l.t !== 'x').map(([l, i]) => {   // web: no X panel
     const W = WIDGETS[l.t]; const ix = String(i + 1).padStart(2, '0');
     const body = h('div', { class: 'body' });
     const panel = h('section', { class: `p w-${l.t}` + (CHIPPED.has(l.t) ? ' chip' : ''), 'data-ix': ix, 'aria-label': W.meta.title },
@@ -222,14 +220,14 @@ function pickLayout() {
   const mode = cfg.layoutMode || 'auto';
   // Phone: the shorter side is phone-sized (portrait 393×852, landscape 852×393). Tablets / centre tiles stay centre or standard.
   const mobile = mode === 'mobile' || (mode === 'auto' && Math.min(w, hgt) <= 520);
-  const xw = new URLSearchParams(location.search).get('xwin') === '1';   // 0.5.0: docked beside the X window, the deck is narrower but stays on the PRO board
+  const xw = true;   // web: always the installed deck's docked layout (no X column)   // 0.5.0: docked beside the X window, the deck is narrower but stays on the PRO board
   const center = !mobile && !xw && (mode === 'center' || (mode === 'auto' && ar > 0.78 && ar <= 1.25 && w >= 900));
   root.dataset.layout = mobile ? 'mobile' : center ? 'center' : 'standard';
   root.dataset.side = sideOn() ? '1' : '0';
   // 0.5.0: PRO board on wide landscape screens (?classic keeps the 0.4 layout). ?xwin=1: the X Home window is docked beside the deck by Hyprland.
   const qs = new URLSearchParams(location.search);
   root.dataset.pro = !mobile && !center && !qs.has('classic') && (xw ? w >= 1000 : w >= 1200 && ar >= 1.3) ? '1' : '0';
-  root.dataset.xwin = qs.get('xwin') === '1' ? '1' : '0';
+  root.dataset.xwin = '1';
   if (root.dataset.pro === '1') root.dataset.side = '0';   // PRO board: one deterministic layout on every screen (no 0.4 side/stacked overrides)
   root.dataset.mk = new URLSearchParams(location.search).get('markets') === 'spark' ? 'spark' : 'compact';   // ?markets=spark (B, wider sparkline) is an opt-in; compact (A) is the default
   // Fluid type from the container: centre tile scales with the smaller side so a square window isn't tiny.
@@ -310,7 +308,6 @@ addEventListener('keydown', e => {
   else if (k === 'r' && root.dataset.pro === '1') bus.emit('key:timer');
   else if (k === 'l' && root.dataset.pro === '1') bus.emit('key:tape');
   else if (k === 'g' && root.dataset.layout === 'center') togglePanel('.w-golf');
-  else if (k === 'x' && root.dataset.layout === 'center') { togglePanel('.w-x'); togglePanel('.w-frame', $('.grid > .w-x')?.classList.contains('expanded')); }
   else if (e.key === 'Escape') { if (root.dataset.edit) setEdit(false); else bus.emit('world:local'); return; }
   else return;
   const cap = $$('.kc.sm').find(c => c.textContent.toLowerCase() === (k === ' ' ? 'space' : k));

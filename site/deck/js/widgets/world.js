@@ -1,6 +1,7 @@
 import { h, bus, setChip } from '../util.js';
 import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
 import { CITIES } from '../cities.js';
+import { currencyOf, startFx } from '../fx.js';
 import { openSearch } from '../search.js';
 
 export const meta = { title: 'World clocks', serial: 'TZ', chip: true };
@@ -91,6 +92,8 @@ export function mount(body, { cfg, panel, save, toast }) {
     el.append(rm);
     body.append(el);
     const t = { z, el, bar, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
+    t.cur = currencyOf(z.country || t.city?.country || '', z.tz);
+    if (t.cur) { t.fx = h('span', { class: 'wfx', hidden: true }); el.append(t.fx); }   // 0.6.7 (Nik): "$1 = <local currency>" line, non-US clocks only
     el.addEventListener('click', () => select(selection.idx === i ? -1 : i));
     el.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target !== el) return;   // typing inside the search box stays in the box
@@ -154,5 +157,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   }
   tick();
   const iv = setInterval(tick, 1000);
-  return { unmount() { clearInterval(iv); offClear(); } };
+  const need = [...new Set(tiles.map(t => t.cur).filter(Boolean))];
+  const stopFx = startFx(tiles.filter(t => t.fx).map(t => ({ line: t.fx, cur: t.cur })), need);
+  return { unmount() { clearInterval(iv); offClear(); stopFx(); } };
 }

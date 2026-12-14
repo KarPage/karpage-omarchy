@@ -14,12 +14,13 @@ import { tickers } from './kraken.js';
 import { nextEvents, countdown } from './macro.js';
 import { num, sgn, fin, REGIONAL, STATE_COLOR, SOON_MS, slots, marketInfo, cd, yahooSym, wantY, itemKeys, toggleSym, focusCells } from './focus.js';
 
-const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 56, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY'], ORDER = [...KEYS, 'BTC'];
+const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 30, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY', 'CL'], ORDER = [...KEYS, 'BTC'];   // 0.6.7 (Nik): tape 30 px/s, ~2.3x slower than the 70 px/s header news ticker, not an exact multiple so the two never lock in step
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const mobq = matchMedia('(max-width: 760px)');   // web mobile: the tape is a static swipe row under a sticky session strip
 const pctTxt = sgn;
 const dirOf = p => p == null || !isFinite(p) ? 'na' : p > 0.004 ? 'up' : p < -0.004 ? 'dn' : 'flat';
-const NAMES = { SPX: 'S&P 500', IXIC: 'NASDAQ', GOLD: 'GOLD', DXY: 'DXY', BTC: 'BITCOIN', FTSE: 'FTSE 100', DAX: 'DAX', HSI: 'HANG SENG' };
+const NAMES = { SPX: 'S&P 500', IXIC: 'NASDAQ', GOLD: 'GOLD', DXY: 'DXY', CL: 'CRUDE', BTC: 'BITCOIN', FTSE: 'FTSE 100', DAX: 'DAX', HSI: 'HANG SENG' };
 const FKEY = 'omakardeck.tape.focus.v1', XKEY = 'omakardeck.tape.x.v1', FULL = { NY: 'New York', EU: 'Europe', HK: 'Hong Kong' };
 
 export function createTape(getCfg) {
@@ -58,7 +59,7 @@ export function createTape(getCfg) {
       ma('200W MA'); ath();
       if (athPct != null && athPct >= -5) out.push({ lab: 'CYCLE', val: 'ATH ZONE', tone: 'hot' });
       else if (maPct != null) out.push({ lab: 'CYCLE', val: maPct < 0 ? 'BEAR' : 'BULL', tone: maPct < 0 ? 'dn' : 'up' });
-    } else if (k === 'GOLD') {
+    } else if (k === 'GOLD' || k === 'CL') {   // 0.6.7: crude gets gold's cells
       ma('200D MA'); ath();
       if (maPct != null) out.push({ lab: 'TREND', val: maPct >= 0 ? 'UP' : 'DOWN', tone: maPct >= 0 ? 'up' : 'dn' });
     } else if (k === 'SPX' || k === 'IXIC' || REGIONAL[k]) {
@@ -257,7 +258,7 @@ export function createTape(getCfg) {
   // ---------- scrolling ----------
   function frame(t) {
     const dt = Math.min(0.1, (t - last) / 1000); last = t;
-    if (active && half > 0) {
+    if (active && half > 0 && !mobq.matches) {
       if (!hold && !paused && !reduce.matches) x -= SPEED * dt;
       x = ((x % half) - half) % half;
       run.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
@@ -271,7 +272,7 @@ export function createTape(getCfg) {
   el.addEventListener('pointerleave', () => { hold = false; });
   // 0.6.6 (Nik): scrub the tape while hovered: click-drag, or mouse wheel / trackpad. A drag past 4 px is not a click, so the frame / tag targets keep working.
   let drag = null, blockClick = false;
-  el.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = { id: e.pointerId, x0: e.clientX, last: e.clientX, moved: false }; });
+  el.addEventListener('pointerdown', e => { if (e.button !== 0 || mobq.matches) return; drag = { id: e.pointerId, x0: e.clientX, last: e.clientX, moved: false }; });
   el.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved && Math.abs(e.clientX - drag.x0) > 4) { drag.moved = true; el.setPointerCapture?.(e.pointerId); el.classList.add('scrub'); }
@@ -299,12 +300,13 @@ export function createTape(getCfg) {
 
   // PRO board only: start / stop with the layout mode (classic and the other layouts never fetch or animate)
   function sync() {
-    const on = root.dataset.pro === '1' && root.dataset.layout === 'standard';
+    const on = (root.dataset.pro === '1' && root.dataset.layout === 'standard') || mobq.matches;
     if (on === active) return;
     active = on;
     if (on) { last = performance.now(); paint(); load(); loadTip(); raf = requestAnimationFrame(frame); calTimer = setInterval(refresh, 15 * 60000); sesTimer = setInterval(tickPins, 1000); }
     else { clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); run.style.transform = ''; }
   }
   const offMode = bus.on('layoutmode', sync);
+  mobq.addEventListener('change', () => { sync(); if (active) paint(); });
   return { el, sync, toggle, destroy() { offTick(); offKey(); offMode(); offSym(); document.removeEventListener('keydown', onEsc); ro.disconnect(); clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); } };
 }

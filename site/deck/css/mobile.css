@@ -1,0 +1,160 @@
+/* OmaKarDeck web · mobile glance layout (max-width 760px). Single column, read-only information, most important first:
+   sticky session strip · swipe tape · BTC price + chart + halving · markets rows · world clocks · local clock. Desktop is untouched (everything here is inside the media query). */
+@media (max-width: 760px) {
+  html[data-layout] body{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+  html[data-layout] .app{height:auto;min-height:100dvh;display:flex;flex-direction:column;gap:.6rem;
+    padding:env(safe-area-inset-top,0px) calc(.6rem + env(safe-area-inset-right,0px)) calc(1rem + env(safe-area-inset-bottom,0px)) calc(.6rem + env(safe-area-inset-left,0px))}
+  html[data-layout] .grid{display:flex;flex-direction:column;gap:.6rem;flex:none}
+  html[data-layout] .grid>.p{width:100%;max-width:none;margin:0;flex:none;height:auto}
+
+  /* header: small brand + live lamp only; no news ticker, no edit/theme/menu controls */
+  html[data-layout] .hd{height:2.6rem;min-height:0;flex-wrap:nowrap;justify-content:space-between;align-items:center;padding:0 .2rem;gap:.5rem}
+  html[data-layout] .hd .brand{flex:none;font-size:1.15rem;text-align:left}
+  html[data-layout] .hd>:not(.brand):not(.hbtn:has(.lamp)){display:none!important}
+  html[data-layout] .hd .hbtn:has(.lamp){min-height:0;pointer-events:none}
+  html[data-layout] .ft{display:none}
+  html[data-layout] .grid>.w-news,html[data-layout] .grid>.w-golf,html[data-layout] .grid>.w-frame,html[data-layout] .grid>.w-todo,html[data-layout] .grid>.w-x{display:none!important}
+
+  /* 1 · sticky session strip (the tape's pinned NYSE / LDN·FRA / HK blocks, laid out in a row) */
+  html[data-layout] .grid>.tape{display:flex;flex-direction:column;order:1;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+    width:100%;height:auto;overflow:visible;border:1px solid var(--line2);background:#010403;--tp-up:#2dff7a;--tp-dn:#ff3b30}
+  html[data-layout] .tape::after{display:none}
+  html[data-layout] .tape .tp-frame{position:static;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto;gap:1px;background:var(--line);pointer-events:auto;inset:auto}
+  html[data-layout] .tape .tp-fs{display:none}
+  html[data-layout] .tape .tp-pin{position:static;inset:auto;width:auto;height:auto;min-height:44px;background:#010403;isolation:auto;padding:.3rem .55rem;display:flex;align-items:center;gap:.45rem;overflow:hidden}
+  html[data-layout] .tape .tp-pin::before,html[data-layout] .tape .tp-pin::after{display:none}
+  html[data-layout] .tape .tp-pin{border-left:3px solid var(--pc)}
+  html[data-layout] .tape .tp-pin-m{grid-column:1;grid-row:1 / 3;align-items:center}
+  html[data-layout] .tape .tp-pin-m .tp-pl{font-size:1.25rem}
+  html[data-layout] .tape .tp-pin-m .tp-ps{font-size:.62rem}
+  html[data-layout] .tape .tp-pin-m .tp-pv{display:none}
+  html[data-layout] .tape .tp-pin-m .tp-pc{font-size:1.2rem}
+  html[data-layout] .tape .tp-pin-a,html[data-layout] .tape .tp-pin-b{grid-column:2;font-size:.64rem;min-height:44px;flex-wrap:wrap;row-gap:.1rem;color:var(--ink)}
+  html[data-layout] .tape .tp-pin-a{grid-row:1}
+  html[data-layout] .tape .tp-pin-b{grid-row:2}
+  html[data-layout] .tape .tp-pin-a .tp-pl,html[data-layout] .tape .tp-pin-b .tp-pl{color:var(--pc)}
+  html[data-layout] .tape .tp-pin-a .tp-ps,html[data-layout] .tape .tp-pin-b .tp-ps{text-align:left;flex:1 1 auto}
+  html[data-layout] .tape .tp-pin-a .tp-pc,html[data-layout] .tape .tp-pin-b .tp-pc{margin-left:auto;color:var(--pc)}
+
+  /* 2 · market tape: a static row you swipe sideways (no auto-scroll on a phone) */
+  html[data-layout] .tape .tp-track{flex:none;height:3.6rem;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;cursor:default;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-top:1px solid var(--line);
+    mask-image:linear-gradient(90deg,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
+  html[data-layout] .tape .tp-track::-webkit-scrollbar{display:none}
+  html[data-layout] .tape .tp-run{transform:none!important;height:100%}
+  html[data-layout] .tape .tp-run>.tp-g[aria-hidden=true]{display:none}
+  html[data-layout] .tape .tp-l{font-size:1.25rem}
+  html[data-layout] .tape .tp-p{font-size:1.45rem}
+  html[data-layout] .tape .tp-c{font-size:1.15rem}
+  html[data-layout] .tape .tp-q{gap:.55rem}
+  html[data-layout] .tape .tp-sep{margin:0 .9rem;width:.4rem;height:.4rem}
+  html[data-layout] .tape .tp-tri{width:.8rem;height:.7rem}
+  html[data-layout] .tape .tp-cell small,html[data-layout] .tape .tp-cl{font-size:.6rem}
+  html[data-layout] .tape .tp-cv{font-size:.95rem}
+
+  /* 3 · chart: BTC price big on top, then the chart with tappable ranges, then the stats + halving */
+  html[data-layout] .grid>.w-chart{order:2;display:flex;flex-direction:column}
+  html[data-layout] .w-chart .ph{height:auto;min-height:2.6rem;flex-wrap:wrap;row-gap:.2rem;padding:.3rem .6rem}
+  html[data-layout] .w-chart .ph .ser,html[data-layout] .w-chart .ph .chip-st{display:none}
+  html[data-layout] .w-chart .range button,html[data-layout] .w-chart .kc{min-height:44px;min-width:44px;font-size:.8rem}
+  html[data-layout] .w-chart .body{display:flex;flex-direction:column;height:auto}
+  html[data-layout] .w-chart .chart-wrap{flex:none;height:15rem;margin:.4rem 2.4rem 1.4rem .2rem}
+  html[data-layout] .w-chart .sk-bar{display:none}
+  html[data-layout] .w-chart .stats{order:5;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;padding:0 .5rem .5rem}
+  html[data-layout] .w-chart .stats .stat:first-child{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem;padding:.4rem .3rem .2rem;border-bottom:1px solid var(--line)}
+  html[data-layout] .w-chart .stats .stat:first-child b{font-size:2.6rem;line-height:1.05}
+  html[data-layout] .w-chart .stats .stat:first-child label{font-size:.8rem}
+  html[data-layout] .w-chart .stats .stat b{font-size:1rem}
+  html[data-layout] .w-chart .m-chg{font-family:var(--tape);font-weight:600;font-size:1.25rem;color:var(--mut)}
+  html[data-layout] .w-chart .m-chg[data-dir=up]{color:#2dff7a}
+  html[data-layout] .w-chart .m-chg[data-dir=dn]{color:#ff3b30}
+  html[data-layout] .w-chart .m-hero{order:-1}
+  html[data-layout] .w-chart .m-halv{order:6;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.15rem .8rem;margin:.2rem .5rem .6rem;padding:.5rem .6rem;border:1px solid var(--line2);font-family:var(--mono);text-transform:uppercase}
+  html[data-layout] .w-chart .m-halv b{font-family:var(--tape);font-size:1.3rem;color:var(--amber);grid-row:1 / 3;align-self:center;white-space:nowrap}
+  html[data-layout] .w-chart .m-halv span{font-size:.72rem;letter-spacing:.1em;color:var(--ink)}
+  html[data-layout] .w-chart .m-halv small{font-size:.66rem;letter-spacing:.08em;color:var(--mut)}
+
+  /* 4 · markets: full-width rows with sparklines; tap a row to put it on the chart */
+  html[data-layout] .grid>.w-markets{order:3}
+  html[data-layout] .w-markets .body{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto;gap:.35rem;padding:.5rem;max-height:none;overflow:visible}
+  html[data-layout] .w-markets .tile{display:grid!important;grid-template-columns:minmax(4.6rem,auto) minmax(0,1fr) auto!important;grid-template-rows:auto auto;column-gap:.7rem;align-items:center;min-height:3.6rem;padding:.4rem .7rem;width:100%}
+  html[data-layout] .w-markets .tile .t-top{grid-column:1;grid-row:1;display:flex;align-items:center;gap:.35rem}
+  html[data-layout] .w-markets .tile .tname{grid-column:1;grid-row:2;margin:0;font-size:.66rem}
+  html[data-layout] .w-markets .body.nospark .tile .spark,html[data-layout] .w-markets .tile .spark{display:block!important;grid-column:2;grid-row:1 / 3;position:static!important;width:100%;height:2.2rem}
+  html[data-layout] .w-markets .tile .price{grid-column:3;grid-row:1;justify-self:end;margin:0;font-size:1.35rem}
+  html[data-layout] .w-markets .tile .chg{grid-column:3;grid-row:2;justify-self:end;margin:0;font-size:.8rem}
+  html[data-layout] .w-markets .tile .mvm{display:none}
+  html[data-layout] .w-markets .tile .rm{display:none!important}
+  html[data-layout] .w-markets .tile.addtile{min-height:44px}
+
+  /* 5 · world clocks: compact 2-column grid */
+  html[data-layout] .grid>.w-world{order:4}
+  html[data-layout] .w-world .body{--cols:2!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.45rem;padding:.5rem}
+  html[data-layout] .w-world .wtile{min-height:0;padding:.45rem .55rem}
+  html[data-layout] .w-world .wtile .wtime{font-size:2.1rem}
+  html[data-layout] .w-world .wtile .daybar{display:none}
+
+  /* 6 · local clock + date, last */
+  html[data-layout] .grid>.w-clock{order:5}
+  html[data-layout] .w-clock .tmr{display:none!important}
+  html[data-layout] .w-clock .digits{font-size:4rem}
+  html[data-layout] .w-clock .yhint{display:none}
+
+  html[data-layout] .p .ph .ser{display:none}
+  html[data-layout] .w-chart .m-hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem;padding:.55rem .7rem .45rem;border-bottom:1px solid var(--line)}
+  html[data-layout] .w-chart .m-hero .m-sym{flex:1 0 100%;font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+  html[data-layout] .w-chart .m-hero .m-px{font-family:var(--tape);font-weight:600;font-size:2.7rem;line-height:1.05;color:var(--ink)}
+  html[data-layout] .w-chart .stats .stat:first-child{display:none}
+  html[data-layout] .w-chart .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+  /* 0.6.7 FX lines on world clocks (desktop scopes them to the PRO board) */
+  html[data-layout] .wtile .wfx{display:inline-flex;align-items:center;gap:.25rem;margin-top:.2rem;font-family:var(--mono);font-size:.66rem;letter-spacing:.04em;line-height:1.1;white-space:nowrap;color:var(--mut)}
+  html[data-layout] .wtile .wfx[hidden]{display:none}
+  html[data-layout] .wtile .wfx .fx-r{color:var(--gold,#f5b544)}
+  html[data-layout] .wtile .wfx .fx-tri{display:block;width:.4rem;height:.34rem;background:currentColor}
+  html[data-layout] .wtile .wfx[data-dir=up] .fx-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+  html[data-layout] .wtile .wfx[data-dir=dn] .fx-tri{clip-path:polygon(0 0,100% 0,50% 100%)}
+  html[data-layout] .wtile .wfx[data-dir=up] .fx-c,html[data-layout] .wtile .wfx[data-dir=up] .fx-tri{color:#2dff7a}
+  html[data-layout] .wtile .wfx[data-dir=dn] .fx-c,html[data-layout] .wtile .wfx[data-dir=dn] .fx-tri{color:#ff3b30}
+
+  /* fixes after first mobile render */
+  html[data-layout] .tape .tp-frame{order:-1}
+  html[data-layout] .w-chart>.ph{display:flex!important;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:.3rem .4rem;height:auto;padding:.35rem .6rem}
+  html[data-layout] .w-chart>.ph .ix{order:0}
+  html[data-layout] .w-chart>.ph .ttl{order:1;margin-right:auto}
+  html[data-layout] .w-chart>.ph .range{order:2}
+  html[data-layout] .w-chart>.ph .sp{display:none}
+  html[data-layout] .w-chart .m-chg .g,html[data-layout] .w-chart .m-chg{white-space:pre}
+  html[data-layout] .tape .tp-pin-a,html[data-layout] .tape .tp-pin-b{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:.4rem;font-size:.7rem}
+  html[data-layout] .tape .tp-pin-a .tp-ps,html[data-layout] .tape .tp-pin-b .tp-ps{font-size:.62rem;overflow:hidden;text-overflow:ellipsis}
+  html[data-layout] .tape .tp-pin-m .tp-pc{font-size:1.35rem}
+
+  /* session strip: NYSE on the left; LDN·FRA and HK stacked on the right, each on two lines so nothing is cut */
+  html[data-layout] .tape .tp-frame{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+  html[data-layout] .tape .tp-pin-a,html[data-layout] .tape .tp-pin-b{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:.2rem;padding:.3rem .5rem}
+  html[data-layout] .tape .tp-pin-a .tp-pl,html[data-layout] .tape .tp-pin-b .tp-pl{grid-column:1;grid-row:1;font-size:.78rem}
+  html[data-layout] .tape .tp-pin-a .tp-pc,html[data-layout] .tape .tp-pin-b .tp-pc{grid-column:2;grid-row:1;margin-left:0;font-size:.78rem}
+  html[data-layout] .tape .tp-pin-a .tp-ps,html[data-layout] .tape .tp-pin-b .tp-ps{grid-column:1 / -1;grid-row:2;font-size:.62rem;text-align:left;overflow:visible;white-space:nowrap}
+
+  /* fixes 2 */
+  html[data-layout] .tape .tp-frame{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+  html[data-layout] .tape .tp-pin-m{gap:.35rem;padding:.3rem .4rem}
+  html[data-layout] .tape .tp-pin-m .tp-pl{font-size:1.1rem}
+  html[data-layout] .tape .tp-pin-m .tp-pc{font-size:1.15rem}
+  html[data-layout] .tape .tp-pin-a .tp-pl,html[data-layout] .tape .tp-pin-b .tp-pl{text-align:left}
+  html[data-layout] .tape .tp-pin-a .tp-ps,html[data-layout] .tape .tp-pin-b .tp-ps{text-align:left}
+  html[data-layout] .wtile .wfx{order:9}
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  html[data-layout] *,html[data-layout] *::before,html[data-layout] *::after{animation:none!important;transition:none!important}
+}
+
+  /* 0.6.8 clock FX line on mobile: bigger and brighter, its own row at the bottom of the tile */
+  html[data-layout] .wtile .wfx{gap:.35rem;margin-top:.25rem;font-size:.95rem;letter-spacing:.04em;color:var(--ink)}
+  html[data-layout] .wtile .wfx .fx-r{color:var(--ink);font-weight:600}
+  html[data-layout] .wtile .wfx .fx-tri{width:.5rem;height:.42rem}
+
+  /* mobile FX line must fit a half-width tile at 390px (the 0.6.8 size clipped the 1D change) */
+  html[data-layout] .wtile .wfx{font-size:.8rem;gap:.28rem;letter-spacing:.02em}
+  html[data-layout] .wtile .wfx .fx-tri{width:.42rem;height:.36rem}
+  /* read-only glance: no "add symbol" tile on mobile */
+  html[data-layout] .w-markets .tile.addtile{display:none!important}

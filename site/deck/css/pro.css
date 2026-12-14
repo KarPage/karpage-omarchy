@@ -74,13 +74,7 @@ html[data-pro="1"][data-layout=standard] .np .t{font-size:1.35rem}
 /* 09 Oma Year: a small status tile */
 html[data-pro="1"][data-layout=standard] .chk-t{font-size:var(--val)}
 
-/* 07 X Home slot (placeholder until the docked X window covers it) */
-.xslot{flex:1;display:flex;flex-direction:column;gap:1rem;justify-content:center;padding:1.6rem;position:relative;
   background:repeating-linear-gradient(0deg,transparent 0 3.2rem,color-mix(in srgb,var(--acc) 6%,transparent) 3.2rem calc(3.2rem + 1px))}
-.xslot .xs-k{font-family:BSS,var(--sans);font-weight:700;font-size:3rem;letter-spacing:.1em;color:var(--acc)}
-.xslot .xs-t{font-family:var(--mono);font-size:var(--lab2,.86rem);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);line-height:1.7}
-.xslot .xs-f{font-family:var(--mono);font-size:var(--lab,.8rem);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
-.xslot ol{margin:0;padding-left:1.4rem;font-family:var(--mono);font-size:var(--lab,.8rem);letter-spacing:.08em;color:var(--mut);line-height:1.9;text-transform:uppercase}
 /* fixes after first render */
 html[data-pro="1"][data-layout=standard] .grid>.p.w-todo{display:flex!important}
 html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .body>.well{display:none!important}
@@ -445,3 +439,20 @@ html[data-pro="1"][data-layout=standard] .p>.ph .ser{font-size:calc(var(--lab) *
 /* 0.6.6: drag-scrub on the tape */
 .tp-track{cursor:grab;touch-action:pan-y}
 .tape.scrub .tp-track,.tape.scrub .tp-fs{cursor:grabbing}
+/* --- 0.6.7 (Nik): world clocks, "$1 = <local currency>" + 1D change on non-US clocks; absolute, so tile size and layout never change --- */
+html[data-pro="1"] .wtile .wfx{position:absolute;right:.8rem;bottom:1.15rem;display:inline-flex;align-items:center;gap:.25rem;font-family:var(--mono);font-size:.56rem;letter-spacing:.06em;line-height:1;white-space:nowrap;color:var(--mut)}
+html[data-pro="1"] .wtile .wfx[hidden]{display:none}
+html[data-pro="1"] .wtile .wfx .fx-r{color:var(--gold, #f5b544)}
+html[data-pro="1"] .wtile .wfx .fx-tri{display:block;width:.4rem;height:.34rem;background:currentColor}
+html[data-pro="1"] .wtile .wfx[data-dir=up] .fx-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+html[data-pro="1"] .wtile .wfx[data-dir=dn] .fx-tri{clip-path:polygon(0 0,100% 0,50% 100%)}
+html[data-pro="1"] .wtile .wfx[data-dir=up] .fx-c,html[data-pro="1"] .wtile .wfx[data-dir=up] .fx-tri{color:var(--tp-up)}
+html[data-pro="1"] .wtile .wfx[data-dir=dn] .fx-c,html[data-pro="1"] .wtile .wfx[data-dir=dn] .fx-tri{color:var(--tp-dn)}
+/* --- 0.6.8 (Nik): clock FX line bigger and brighter, its own row under the time. Only tiles that carry a line tighten their spacing, so the tile size and the time digits stay the same --- */
+html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx){gap:0}
+html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) .w-r{padding-top:.15rem;padding-bottom:.15rem}
+html[data-pro="1"][data-layout=standard] .wtile .wfx{position:static;order:3;align-self:stretch;justify-content:center;gap:.4rem;margin:.1rem 0 0;font-size:1.05rem;letter-spacing:.04em;color:var(--ink)}
+html[data-pro="1"][data-layout=standard] .wtile .wfx .fx-r{color:var(--ink);font-weight:600}
+html[data-pro="1"][data-layout=standard] .wtile .wfx .fx-tri{width:.55rem;height:.46rem}
+html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) .w-sub{order:4}
+html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) .daybar{order:5;margin-top:0}

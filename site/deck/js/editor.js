@@ -76,8 +76,6 @@ export function openEditor(cfg0, apply, onClose, toast) {
     } else if (tab === 'Links') {
       pane.replaceChildren(h('h4', null, 'Link frame'),
         h('div', { class: 'frow', style: { gridTemplateColumns: '10rem 1fr 1fr' } }, h('span', { class: 'note' }, 'Label · URL'), field(cfg.frame.label, v => cfg.frame.label = v, { maxlength: 24 }), field(cfg.frame.url, v => cfg.frame.url = v.trim(), { 'aria-label': 'Frame URL' })),
-        h('h4', null, 'X feed (third-party, opt-in)'),
-        h('div', { class: 'frow', style: { gridTemplateColumns: '10rem 1fr auto' } }, h('span', { class: 'note' }, 'Account @'), field(cfg.x.handle, v => cfg.x.handle = v.replace(/^@/, '').trim(), { maxlength: 15 }), h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: cfg.x.enabled, onchange: e => cfg.x.enabled = e.target.checked }), 'Load X widget')),
         h('h4', null, 'OmaRaptor bridge (Omarchy package only)'),
         h('div', { class: 'frow', style: { gridTemplateColumns: '10rem auto 1fr 1fr' } }, h('span', { class: 'note' }, 'Bridge'),
           h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: cfg.bridge.mode !== 'off', onchange: e => cfg.bridge.mode = e.target.checked ? 'auto' : 'off' }), 'Auto-detect'),
