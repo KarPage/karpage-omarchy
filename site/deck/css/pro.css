@@ -456,3 +456,9 @@ html[data-pro="1"][data-layout=standard] .wtile .wfx .fx-r{color:var(--ink);font
 html[data-pro="1"][data-layout=standard] .wtile .wfx .fx-tri{width:.55rem;height:.46rem}
 html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) .w-sub{order:4}
 html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) .daybar{order:5;margin-top:0}
+/* --- 0.6.9 (Nik): lead-in gap at the start of every tape loop, as wide as the NYSE tab + a small margin, so labels start clear of the tab and emerge from under it cleanly --- */
+html[data-pro="1"] .tp-lead{flex:none;display:block;width:11rem;height:1px}
+/* 0.6.9: index futures (ES / NQ) right after the index quote, same quote style, slightly smaller */
+html[data-pro="1"] .tp-fut{margin-left:1.6rem;gap:.8rem}
+html[data-pro="1"] .tp-fut .tp-l{font-size:1.7rem}
+html[data-pro="1"] .tp-fut .tp-p{font-size:1.9rem;color:#fff;text-shadow:0 0 .3rem rgba(255,255,255,.9),0 0 .9rem rgba(200,255,235,.55)}   /* 0.6.10 (Nik): futures price = same size + brightness as its change, a step under the index price */

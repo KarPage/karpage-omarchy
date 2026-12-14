@@ -191,4 +191,9 @@
 
   /* sparklines are clipped by design inside their svg; never widen the page */
   html[data-layout] body{overflow-x:clip}
+  /* 0.6.10: no NYSE overlay tab on mobile (sessions are a separate strip), so no lead-in gap; futures price matches its change size */
+  html[data-layout] .tape .tp-lead{display:none}
+  html[data-layout] .tape .tp-fut{margin-left:.8rem;gap:.45rem}
+  html[data-layout] .tape .tp-fut .tp-l{font-size:1rem}
+  html[data-layout] .tape .tp-fut .tp-p{font-size:1.15rem;color:#fff}
 }
