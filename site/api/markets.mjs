@@ -1,0 +1,113 @@
+// OmaKarDeck market-tape proxy (0.6.2: quotes + context stats). Vercel-style Node function: GET /api/markets
+// Keyless and allowlisted: callers pass nothing (or, since 0.6.5, up to 3 validated Yahoo symbols in ?y=), so there is no URL to abuse.
+// Quotes: S&P 500, NASDAQ, gold, dollar index from Yahoo Finance's public chart endpoint, cached 4 minutes.
+// Stats (cached 6 hours, they barely move): 200-day MA, all-time high and 52-week high/low from Yahoo daily history (range=10y, interval=1d);
+// Bitcoin 200-week MA from Kraken weekly OHLC (the same source and formula as the chart panel's 200W MA) and BTC all-time high from Yahoo BTC-USD daily history.
+// Returns { q:{SPX,IXIC,GOLD,DXY:{p,pct,t}}, s:{SPX,IXIC,GOLD,DXY,BTC:{ma,maKind,ath,hi52,lo52}}, at, sat }. Missing stats are simply absent.
+// 0.6.5: GET /api/markets?y=^FTSE,^GDAXI (max 3 Yahoo symbols, validated, cached 4 minutes, 40 kept) returns { x:{SYM:{q:{p,pct,t},s:{ma,maKind,ath,hi52,lo52}}}, at } from one daily-history call per symbol
+// (the tape's regional indices and the symbol-focus stats for the 04 MARKETS rows).
+
+const QUOTES = { SPX: '^GSPC', IXIC: '^IXIC', GOLD: 'GC=F', DXY: 'DX-Y.NYB' };
+const HIST = { SPX: '^GSPC', IXIC: '^IXIC', GOLD: 'GC=F', DXY: 'DX-Y.NYB', BTC: 'BTC-USD' };
+const TTL_MS = 4 * 60_000, STATS_TTL_MS = 6 * 3600_000, TIMEOUT_MS = 8000, MAX_BYTES = 4_000_000;
+const UA = 'Mozilla/5.0 (compatible; OmaKarDeck-tape/0.6; +https://apps.karpage.com)';
+let cache = null, stats = null, statsAt = 0, statsJob = null;
+const xcache = new Map();   // Yahoo symbol -> { at, v }, newest 40 kept
+
+const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+const r2 = v => Math.round(v * 100) / 100;
+export const ySymbols = s => [...new Set(String(s || '').toUpperCase().split(',').filter(t => /^[\^A-Z0-9.=-]{1,12}$/.test(t)))].slice(0, 3);
+async function getJSON(url) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, redirect: 'follow', headers: { 'user-agent': UA, accept: 'application/json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const txt = await r.text(); if (txt.length > MAX_BYTES) throw new Error('too large');
+    return JSON.parse(txt);
+  } finally { clearTimeout(tm); }
+}
+const yurl = (sym, q) => 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?' + q;
+async function quote(sym) {
+  const m = (await getJSON(yurl(sym, 'interval=1d&range=5d')))?.chart?.result?.[0]?.meta; if (!m) throw new Error('no meta');
+  const p = num(m.regularMarketPrice); if (p == null) throw new Error('no price');
+  let pct = num(m.regularMarketChangePercent);
+  if (pct == null) { const c = num(m.chartPreviousClose); if (c) pct = (p - c) / c * 100; }
+  return { p, pct: pct == null ? null : +pct.toFixed(3), t: (num(m.regularMarketTime) || 0) * 1000 };
+}
+async function series(sym) {
+  const res = (await getJSON(yurl(sym, 'interval=1d&range=10y')))?.chart?.result?.[0]; if (!res) throw new Error('no history');
+  const ts = res.timestamp || [], Q = res.indicators?.quote?.[0] || {};
+  const rows = ts.map((t, i) => ({ t: t * 1000, c: num(Q.close?.[i]), h: num(Q.high?.[i]), l: num(Q.low?.[i]) })).filter(r => r.c != null);
+  if (rows.length < 200) throw new Error('short history');
+  return { rows, meta: res.meta || {} };
+}
+function statsOf(rows, withMa = true) {
+  const out = {};
+  if (withMa) { const c = rows.slice(-200).map(r => r.c); out.ma = r2(c.reduce((a, b) => a + b, 0) / 200); out.maKind = '200D'; }
+  out.ath = r2(Math.max(...rows.map(r => r.h ?? r.c)));
+  const cut = Date.now() - 365 * 86400_000, yr = rows.filter(r => r.t >= cut);
+  if (yr.length > 200) { out.hi52 = r2(Math.max(...yr.map(r => r.h ?? r.c))); out.lo52 = r2(Math.min(...yr.map(r => r.l ?? r.c))); }
+  return out;
+}
+const hist = async (k) => statsOf((await series(HIST[k])).rows, k !== 'BTC');
+// any one Yahoo symbol: quote (price from the chart meta, day change vs the previous daily close) + the same stats
+async function xsym(sym) {
+  const { rows, meta } = await series(sym);
+  const p = num(meta.regularMarketPrice) ?? rows.at(-1).c, prev = rows.at(-2)?.c;
+  return { q: { p, pct: prev ? +((p - prev) / prev * 100).toFixed(3) : null, t: (num(meta.regularMarketTime) || 0) * 1000 }, s: statsOf(rows) };
+}
+async function btcMa() {
+  const j = await getJSON('https://api.kraken.com/0/public/OHLC?pair=BTC/USD&interval=10080');
+  const k = Object.keys(j.result || {}).find(k => k !== 'last'); const rows = k ? j.result[k] : [];
+  if (rows.length < 200) throw new Error('short history');
+  const c = rows.slice(-200).map(r => +r[4]);
+  return r2(c.reduce((a, b) => a + b, 0) / 200);
+}
+async function buildStats() {
+  const keys = Object.keys(HIST);
+  const res = await Promise.allSettled(keys.map(hist));
+  const s = {};
+  keys.forEach((k, i) => { if (res[i].status === 'fulfilled') s[k] = res[i].value; else if (stats?.[k]) s[k] = stats[k]; });
+  try { const ma = await btcMa(); s.BTC = { ...(s.BTC || {}), ma, maKind: '200W' }; }
+  catch { if (stats?.BTC?.ma) s.BTC = { ...(s.BTC || {}), ma: stats.BTC.ma, maKind: '200W' }; }
+  if (Object.keys(s).length) { stats = s; statsAt = Date.now(); }
+}
+function statsFresh() {
+  if (Date.now() - statsAt < STATS_TTL_MS && stats) return Promise.resolve();
+  if (!statsJob) statsJob = buildStats().catch(() => {}).finally(() => { statsJob = null; });
+  return stats ? Promise.resolve() : statsJob;   // first load waits for the stats; later refreshes run in the background
+}
+
+export default async function handler(req, res) {
+  const send = (code, obj) => {
+    res.statusCode = code;
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('cache-control', code === 200 ? 'public, max-age=60, s-maxage=240, stale-while-revalidate=600' : 'no-store');
+    res.end(JSON.stringify(obj));
+  };
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { error: 'method' });
+  const ys = ySymbols(new URL(req.url, 'http://x').searchParams.get('y'));
+  if (ys.length) {
+    const x = {};
+    await Promise.all(ys.map(async y => {
+      const hit = xcache.get(y);
+      try {
+        if (hit && Date.now() - hit.at < TTL_MS) x[y] = hit.v;
+        else { const v = await xsym(y); xcache.delete(y); xcache.set(y, { at: Date.now(), v }); x[y] = v; if (xcache.size > 40) xcache.delete(xcache.keys().next().value); }
+      } catch { if (hit) x[y] = hit.v; }
+    }));
+    return Object.keys(x).length ? send(200, { x, at: Date.now() }) : send(502, { error: 'upstream' });
+  }
+  try {
+    if (!(cache && Date.now() - cache.at < TTL_MS)) {
+      const keys = Object.keys(QUOTES);
+      const qs = await Promise.allSettled(keys.map(k => quote(QUOTES[k])));
+      const q = {}; keys.forEach((k, i) => { if (qs[i].status === 'fulfilled') q[k] = qs[i].value; else if (cache?.q[k]) q[k] = cache.q[k]; });
+      if (Object.keys(q).length) cache = { q, at: Date.now() };
+    }
+    await Promise.race([statsFresh(), new Promise(r => setTimeout(r, 9000))]);
+    if (!cache && !stats) return send(502, { error: 'upstream' });
+    send(200, { q: cache?.q || {}, s: stats || {}, at: cache?.at || 0, sat: statsAt });
+  } catch { cache || stats ? send(200, { q: cache?.q || {}, s: stats || {}, at: cache?.at || 0, sat: statsAt }) : send(502, { error: 'upstream' }); }
+}

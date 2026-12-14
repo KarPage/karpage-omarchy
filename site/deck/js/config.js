@@ -1,7 +1,7 @@
 // One JSON config in localStorage. Validated on load and import; unknown fields dropped.
 const KEY = 'omakardeck.config.v1';
 export const THEMES = ['jade', 'clear', 'amber', 'red', 'purple'];
-export const TYPES = ['clock', 'world', 'markets', 'chart', 'news', 'golf', 'x', 'frame'];
+export const TYPES = ['clock', 'world', 'markets', 'chart', 'news', 'golf', 'x', 'frame', 'todo'];
 export const DEFAULT_FEEDS = ['bbc', 'nyt', 'ars', 'verge', 'coindesk', 'hn'];
 
 export const DEFAULTS = {
@@ -46,6 +46,7 @@ export const DEFAULTS = {
     { t: 'golf',    w: 5,  h: 6, pw: 12, ph: 6 },
     { t: 'x',       w: 4,  h: 6, pw: 6,  ph: 5 },
     { t: 'frame',   w: 3,  h: 6, pw: 6,  ph: 5 },
+    { t: 'todo',    w: 4,  h: 3, pw: 12, ph: 4 },
   ],
 };
 
@@ -94,6 +95,9 @@ export function sanitize(c) {
   o.bridge = { mode: c.bridge?.mode === 'off' ? 'off' : 'auto', url: /^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(c.bridge?.url || '') ? c.bridge.url : '', token: /^[A-Za-z0-9_-]{16,128}$/.test(c.bridge?.token || '') ? c.bridge.token : '' };
   o.layout = Array.isArray(c.layout) ? c.layout.filter(l => l && TYPES.includes(l.t)).slice(0, 16).map(l => ({
     t: l.t, w: int(l.w, 2, 12, 4), h: int(l.h, 1, 10, 4), pw: int(l.pw, 3, 12, 12), ph: int(l.ph, 1, 10, 4) })) : d.layout;
+  // 0.4.0: the Oma Year checklist panel is added once to an existing saved layout (and stays removable in build mode).
+  o.evaTodo = 1;
+  if (c.evaTodo !== 1 && !o.layout.some(l => l.t === 'todo') && o.layout.length < 16) o.layout.push({ t: 'todo', w: 4, h: 3, pw: 12, ph: 4 });
   return o;
 }
 

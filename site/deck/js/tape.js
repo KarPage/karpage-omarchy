@@ -1,0 +1,310 @@
+// OmaKarDeck 0.6.6 · market tape: one edge-to-edge LED bar between the clock band and the chart row (PRO board only).
+// Loop: for each of S&P 500 · NASDAQ · GOLD · DXY (Yahoo via /api/markets) and BITCOIN (the deck's Kraken feed): symbol, price, ▲/▼, day change and a tiny 1D tag (24H for BTC),
+// then 2–3 compact two-line stat cells (200D / 200W MA, % from ATH, regime / cycle / trend tag, DXY 52W range); then one MACRO CALENDAR section (next 4 events, js/macro.js).
+// The bar frame shows the sessions: NYSE colour on the left edge + left/middle top and bottom lines, EU (LSE/XETRA) and HK segments around the right end, and the sessions are PINNED (never scroll):
+// a NYSE block at the left end, LDN·FRA / HK tags notched into the top / bottom lines at the right end, live countdowns every second (js/session.js, js/focus.js).
+// 0.6.5: clickable frame segments, pinned blocks and tags (and Esc to reset) refocus the bar on NY, EU or HK (regional indices first, js/focus.js); a click on a 04 MARKETS row refocuses the whole bar on that symbol (second click or Esc returns).
+// Stats come from /api/markets (history computed server-side, cached hours) and are kept in localStorage. A stat that is missing hides its cell.
+// Scrolls right to left with requestAnimationFrame + transform; pauses on hover / focus; L (or Enter / Space on the tape) pauses it.
+// Last good quotes and stats are painted at once on load, so numbers show immediately while fresh data is fetched.
+import { h, bus } from './util.js';
+import { loadChain, fmtHash } from './btc.js';
+import { halving } from './halving.js';
+import { tickers } from './kraken.js';
+import { nextEvents, countdown } from './macro.js';
+import { num, sgn, fin, REGIONAL, STATE_COLOR, SOON_MS, slots, marketInfo, cd, yahooSym, wantY, itemKeys, toggleSym, focusCells } from './focus.js';
+
+const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 56, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY'], ORDER = [...KEYS, 'BTC'];
+const root = document.documentElement;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const pctTxt = sgn;
+const dirOf = p => p == null || !isFinite(p) ? 'na' : p > 0.004 ? 'up' : p < -0.004 ? 'dn' : 'flat';
+const NAMES = { SPX: 'S&P 500', IXIC: 'NASDAQ', GOLD: 'GOLD', DXY: 'DXY', BTC: 'BITCOIN', FTSE: 'FTSE 100', DAX: 'DAX', HSI: 'HANG SENG' };
+const FKEY = 'omakardeck.tape.focus.v1', XKEY = 'omakardeck.tape.x.v1', FULL = { NY: 'New York', EU: 'Europe', HK: 'Hong Kong' };
+
+export function createTape(getCfg) {
+  const run = h('div', { class: 'tp-run' });
+  const track = h('div', { class: 'tp-track' }, run);
+  const el = h('section', { class: 'tape', tabindex: '0', role: 'region', 'aria-label': 'Market tape. L or Enter pauses and resumes it.', 'aria-keyshortcuts': 'L' }, track);
+  let data = null, timer = 0, calTimer = 0, sesTimer = 0, active = false, paused = false, hold = false, ok = false;
+  let x = 0, half = 0, last = performance.now(), raf = 0, sig = '';
+  let mkt = 'NY', fsym = null, xd = {};   // market focus (light localStorage preference), symbol focus (never persisted), Yahoo extras by symbol
+  try { const j = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (j && (j.q || j.s)) data = { q: j.q || {}, s: j.s || {}, at: j.at || 0 }; } catch {}
+  try { const f = localStorage.getItem(FKEY); if (f === 'EU' || f === 'HK') mkt = f; xd = JSON.parse(localStorage.getItem(XKEY) || '{}') || {}; } catch {}
+
+  // ---------- values ----------
+  const tri = () => h('i', { class: 'tp-tri', 'aria-hidden': 'true' });
+  const sep = () => h('i', { class: 'tp-sep', 'aria-hidden': 'true' });
+  function prices() {
+    const q = data?.q || {}, out = {};
+    for (const k of KEYS) if (q[k]) out[k] = { p: q[k].p, pct: q[k].pct };
+    const b = tickers.get('BTC/USD') || tickers.get('XBT/USD');
+    if (b) out.BTC = { p: b.last, pct: b.pct };
+    for (const k in REGIONAL) { const x = xd[REGIONAL[k]]?.q; if (x) out[k] = { p: x.p, pct: x.pct }; }
+    if (fsym) { const t = fsym.pair && tickers.get(fsym.pair), x = xd[fsym.y]?.q;   // same Kraken price as the row and the chart; Yahoo only when Kraken has none
+      if (t && t.last > 0) out['@'] = { p: t.last, pct: t.pct, d: '24H' }; else if (x) out['@'] = { p: x.p, pct: x.pct }; }
+    return out;
+  }
+  const statOf = k => k === '@' ? (fsym?.sym === 'BTC' ? data?.s?.BTC : xd[fsym?.y]?.s) : REGIONAL[k] ? xd[REGIONAL[k]]?.s : data?.s?.[k];
+  // stat cells for one symbol from its price and server stats: [{ lab, val, tone, kind }]
+  function cells(k, p, s) {
+    if (k === '@') return focusCells(p, s, !fsym.stock);
+    const out = []; if (!fin(p)) return out;
+    const maPct = s && fin(s.ma) && s.ma > 0 ? (p / s.ma - 1) * 100 : null;
+    const athPct = s && fin(s.ath) && s.ath > 0 ? (p / s.ath - 1) * 100 : null;
+    const ma = lab => { if (maPct == null) return; out.push({ lab, val: num(s.ma, k === 'DXY' ? 2 : p >= 10000 ? 0 : p >= 1000 ? 0 : 2) + ' ' + sgn(maPct), tone: maPct >= 0 ? 'up' : 'dn' }); };
+    const ath = () => { if (athPct == null) return; out.push({ lab: 'ATH ' + num(s.ath, 0), val: athPct > -0.05 ? '0.00%' : sgn(athPct), tone: athPct > -0.05 ? 'hot' : athPct > -10 ? 'up' : athPct > -20 ? 'warn' : 'dn' }); };
+    if (k === 'BTC') {
+      ma('200W MA'); ath();
+      if (athPct != null && athPct >= -5) out.push({ lab: 'CYCLE', val: 'ATH ZONE', tone: 'hot' });
+      else if (maPct != null) out.push({ lab: 'CYCLE', val: maPct < 0 ? 'BEAR' : 'BULL', tone: maPct < 0 ? 'dn' : 'up' });
+    } else if (k === 'GOLD') {
+      ma('200D MA'); ath();
+      if (maPct != null) out.push({ lab: 'TREND', val: maPct >= 0 ? 'UP' : 'DOWN', tone: maPct >= 0 ? 'up' : 'dn' });
+    } else if (k === 'SPX' || k === 'IXIC' || REGIONAL[k]) {
+      ma('200D MA'); ath();
+      if (athPct != null) out.push({ lab: 'REGIME', val: athPct > -10 ? 'BULL' : athPct > -20 ? 'CORRECTION' : 'BEAR', tone: athPct > -10 ? 'up' : athPct > -20 ? 'warn' : 'dn' });
+    } else if (k === 'DXY') {
+      ma('200D MA');
+      if (s && fin(s.hi52) && fin(s.lo52) && s.hi52 > s.lo52) {
+        const pos = Math.max(0, Math.min(100, (p - s.lo52) / (s.hi52 - s.lo52) * 100));
+        out.push({ lab: '52W RANGE', val: num(s.lo52) + '–' + num(s.hi52), tone: 'dim' });
+        out.push({ lab: '52W POS', val: Math.round(pos) + '%', tone: pos >= 50 ? 'up' : 'dn' });
+      }
+    }
+    return out;
+  }
+  function cellEl(c) {
+    return h('span', { class: 'tp-cell', 'data-tone': c.tone }, h('small', { class: 'tp-cl' }, c.lab), h('span', { class: 'tp-cv' + (/[A-Z]{2,}/.test(c.val) ? '' : ' dseg') }, c.val));
+  }
+  // 0.6.6: Bitcoin chain cells at the end of the BTC section (mixed bar) and of the BTC focus bar: BLOCK, HASH EH/S, DIFF ADJ (moved from the chart's BTC row) and the halving countdown
+  let chain = {};
+  const isBtc = k => k === 'BTC' || (k === '@' && fsym?.sym === 'BTC');
+  const hc = (lab, val, title, tone = 'warn') => { const c = h('span', { class: 'tp-cell tp-hv', 'data-tone': tone }, h('small', { class: 'tp-cl' }, lab), h('span', { class: 'tp-cv' }, val)); if (title) c.title = title; return c; };
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
+  const src = (e, name) => (e?.stale ? 'stale · ' : '') + name + (e?.at ? ' · fetched ' + ago(e.at) : '');
+  function halvingCells() {
+    const out = [], H = chain.height, R = chain.hash, A = chain.adj;
+    if (H?.v) out.push(hc('BLOCK', H.v.toLocaleString('en-US') + ' TIP', src(H, 'mempool.space'), 'dim'));
+    if (R?.v) out.push(hc('HASH EH/S · 1W AVG', fmtHash(R.v.hr), src(R, 'mempool.space'), 'dim'));
+    if (A?.v) out.push(hc('DIFF ADJ · ' + A.v.left + ' LEFT', (A.v.pct >= 0 ? '+' : '−') + Math.abs(A.v.pct).toFixed(2) + '%', src(A, 'mempool.space · estimate'), 'dim'));
+    const v = halving(H?.v); if (!v) return out;
+    const ht = src(H, 'mempool.space · block height') + ' · 10 min blocks';
+    return [...out, hc('NEXT HALVING −' + v.days + 'D', v.date + ' · ' + v.left.toLocaleString('en-US') + ' BLK', ht), hc('HALVING #' + v.idx + '/33 · ' + v.remaining + ' LEFT', v.from + ' → ' + v.to + ' BTC', ht),
+      hc('NEXT: ' + v.dates.join(' · '), v.subsidies.join(' → ') + ' BTC', ht), hc('LAST ' + v.last, '21M CAP', ht)];
+  }
+  const chainSig = () => [chain.height?.v || 0, chain.hash?.v ? 1 : 0, chain.adj?.v ? chain.adj.v.left : ''].join(',');
+  async function loadTip() {
+    if (!active) return;
+    try { const d = await loadChain(), before = chainSig(); chain = { ...chain, ...Object.fromEntries(Object.entries(d).filter(([, e]) => e?.v)) }; if (chainSig() !== before) refresh(); } catch {}
+    setTimeout(loadTip, 5 * 60000);
+  }
+  function quote(k, v, s) {
+    const dir = dirOf(v?.pct);
+    const q = h('span', { class: 'tp-q', 'data-k': k, 'data-dir': dir, 'data-big': v?.pct != null && Math.abs(v.pct) >= BIG_PCT ? '1' : '0' },
+      h('b', { class: 'tp-l' }, k === '@' ? fsym.name : NAMES[k]),
+      h('span', { class: 'tp-p dseg' }, num(v?.p)),
+      h('span', { class: 'tp-c dseg' }, dir === 'up' || dir === 'dn' ? tri() : null, pctTxt(v?.pct)),
+      h('small', { class: 'tp-d' }, v?.d || (k === 'BTC' ? '24H' : '1D')));
+    const cs = cells(k, v?.p, s);
+    return [q, ...(cs.length ? [h('span', { class: 'tp-cells' }, ...cs.map(cellEl))] : []), ...(isBtc(k) ? halvingCells() : [])];
+  }
+  function macro() {
+    const ev = nextEvents(4); if (!ev.length) return [];
+    return [h('span', { class: 'tp-q tp-mac' }, h('b', { class: 'tp-l tp-macro' }, 'MACRO')),
+      h('span', { class: 'tp-cells' }, ...ev.map(e => h('span', { class: 'tp-cell tp-ev', 'data-imp': e.impact, 'data-today': e.days <= 0 ? '1' : '0' },
+        h('small', { class: 'tp-cl' }, h('b', null, e.k), ' ' + e.label),
+        h('span', { class: 'tp-cv' + (e.days > 1 ? ' dseg' : '') }, countdown(e.days), h('em', { class: 'tp-imp' }, e.impact)))))];
+  }
+  // crypto trades around the clock: its own cell in the symbol-focus loop (a stock's session is the pinned NYSE block)
+  const always = () => [h('span', { class: 'tp-q' }, h('b', { class: 'tp-l tp-sl' }, 'CRYPTO')),
+    h('span', { class: 'tp-cells' }, h('span', { class: 'tp-cell tp-ses', 'data-st': 'open' }, h('small', { class: 'tp-cl' }, 'OPEN · 24/7'), h('span', { class: 'tp-cv' }, 'NEVER CLOSES')))];
+  // Frame + pinned session blocks (they never scroll). The focused market (NYSE by default) owns the left block and the left ~2/3 of the frame (slot m);
+  // the other two sit on the right end as tags notched into the top (a) and bottom (b) lines. Blocks, tags and frame segments are the click / Enter targets for the market focus.
+  const FULL = { NY: 'New York', EU: 'Europe', HK: 'Hong Kong' }, SLOTS = ['m', 'a', 'b'];
+  const view = () => fsym?.stock ? 'NY' : mkt;   // a stock's session is NYSE
+  const pins = {}, infos = {};
+  const SEG = { m: ['m-l', 'm-t', 'm-b'], a: ['a-t', 'a-r'], b: ['b-r', 'b-b'] };
+  for (const k of SLOTS) {
+    const e = h('button', { class: 'tp-pin tp-pin-' + k, type: 'button', 'data-s': k }, h('b', { class: 'tp-pl' }), h('span', { class: 'tp-pt' }, h('small', { class: 'tp-ps' }, h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' '), h('span', { class: 'tp-pw' }, h('i', { class: 'tp-pv' }), h('span', { class: 'tp-pc' + (k === 'm' ? ' dseg' : '') }))));
+    pins[k] = { e, l: e.querySelector('.tp-pl'), s: e.querySelector('.tp-ps'), v: e.querySelector('.tp-pv'), c: e.querySelector('.tp-pc') };
+  }
+  const frameEl = h('div', { class: 'tp-frame' },
+    ...['m-l', 'm-t', 'm-b', 'a-t', 'a-r', 'b-r', 'b-b'].map(k => h('i', { class: 'tp-fs tp-fs-' + k, 'data-s': k[0], 'aria-hidden': 'true' })), ...SLOTS.map(k => pins[k].e));
+  el.append(frameEl);
+  frameEl.addEventListener('click', e => { const t = e.target.closest('[data-s]'); if (t && t.dataset.s !== 'm') setMkt(slots(view())[t.dataset.s]); });
+  frameEl.addEventListener('keydown', e => {   // arrows hop between the pinned blocks (main <-> tags); everything else keeps the deck's spatial navigation
+    const t = e.target.closest?.('.tp-pin'), i = t ? SLOTS.indexOf(t.dataset.s) : -1, j = e.key === 'ArrowRight' ? Math.min(i + 1, 2) : e.key === 'ArrowLeft' ? Math.max(i - 1, 0) : i;
+    if (i < 0 || j === i || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    e.preventDefault(); e.stopPropagation(); pins[SLOTS[j]].e.focus();
+  });
+  function updateSession() {   // states, colours and labels (on every change and focus switch); tickPins then fills the live countdowns
+    const sl = slots(view()), now = Date.now();
+    for (const k of SLOTS) {
+      const i = infos[k] = marketInfo(sl[k], now), p = pins[k], c = STATE_COLOR[i.tone];
+      el.style.setProperty('--f' + k, c); p.e.style.setProperty('--pc', c); p.e.dataset.st = i.tone;
+      p.e.dataset.tone = i.tone; p.e.classList.toggle('tp-tr', i.tone === 'pre' || i.tone === 'after' || i.tone === 'lunch');
+      p.e.style.setProperty('--pn', STATE_COLOR[i.next] || c);
+      for (const g of SEG[k]) { const seg = frameEl.querySelector('.tp-fs-' + g); seg.dataset.tone = i.tone; seg.classList.toggle('tp-tr', i.tone === 'pre' || i.tone === 'after' || i.tone === 'lunch'); seg.style.setProperty('--pn', STATE_COLOR[i.next] || c); }
+      p.l.textContent = k === 'm' ? i.name : i.tag; p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' ' + (k === 'm' ? i.full : i.short + ' · ' + i.verb.replace(/ IN$/, ''))); p.v.textContent = k === 'm' ? i.verb : '';
+      p.e.title = FULL[i.m] + ' · ' + i.full;
+      p.e.setAttribute('aria-label', (k === 'm' ? FULL[i.m] + ' markets, focused, ' : 'Focus the bar on ' + FULL[i.m] + ', ') + i.full.toLowerCase());
+      p.e.setAttribute('aria-pressed', String(k === 'm'));
+    }
+    el.dataset.focus = fsym ? fsym.sym : mkt;
+    tickPins();
+  }
+  function tickPins() {   // every second: only the countdown text; the next change re-reads the sessions
+    const now = Date.now();
+    for (const k of SLOTS) { const i = infos[k]; if (!i) continue; const left = i.end - now; if (left <= 0) { updateSession(); return; } pins[k].c.textContent = cd(left, k === 'm');
+      const soon = left <= SOON_MS; pins[k].e.classList.toggle('tp-soon', soon); for (const g of SEG[k]) frameEl.querySelector('.tp-fs-' + g).classList.toggle('tp-soon', soon); }
+  }
+  function sectionNodes() {
+    const P = prices(), out = [];
+    if (fsym) { if (P['@']) out.push(...quote('@', P['@'], statOf('@')), sep()); if (!fsym.stock) out.push(...always(), sep()); return out; }
+    for (const k of itemKeys(mkt, null, ORDER)) { if (!P[k]) continue; out.push(...quote(k, P[k], statOf(k)), sep()); }
+    const m = macro(); if (m.length) out.push(...m, sep());
+    return out.length ? out : [h('span', { class: 'tp-q' }, h('b', { class: 'tp-l' }, 'MARKETS'))];
+  }
+  // structure changes (stats arriving, calendar day rolling over) rebuild; price ticks update in place
+  const structure = () => { const P = prices(); return chainSig() + '|' + mkt + (fsym?.sym || '') + itemKeys(mkt, fsym, ORDER).map(k => k + (P[k] ? ':' + cells(k, P[k].p, statOf(k)).length : '')).join('|') + '#' + nextEvents(4).map(e => e.k + e.date + e.days).join(','); };
+  function paint() {
+    sig = structure(); updateSession();   // frame colours follow NYSE / EU / HK
+    const g1 = h('div', { class: 'tp-g' }, ...sectionNodes());
+    run.replaceChildren(g1);
+    const w = track.clientWidth || 1; let n = 0;
+    while (g1.getBoundingClientRect().width < w && n++ < 8) g1.append(...sectionNodes());
+    const g2 = g1.cloneNode(true); g2.setAttribute('aria-hidden', 'true');
+    run.append(g2);
+    requestAnimationFrame(measure);
+  }
+  function measure() {
+    const g = run.firstElementChild; half = g ? g.getBoundingClientRect().width : 0;
+    if (half > 0 && half < track.clientWidth) paint();   // window grew: refill
+  }
+  function refresh() { if (!active) return; if (structure() !== sig) { paint(); return; } updatePrices(); }
+  // update prices and stat values in place (no rebuild) so the scroll never jumps
+  function updatePrices() {
+    const P = prices();
+    for (const q of run.querySelectorAll('.tp-q[data-k]')) {
+      const k = q.dataset.k, v = P[k]; if (!v) continue;
+      const dir = dirOf(v.pct);
+      q.querySelector('.tp-p').textContent = num(v.p);
+      q.querySelector('.tp-c').replaceChildren(...(dir === 'up' || dir === 'dn' ? [tri()] : []), pctTxt(v.pct));
+      q.dataset.dir = dir; q.dataset.big = v.pct != null && Math.abs(v.pct) >= BIG_PCT ? '1' : '0';
+      const box = q.nextElementSibling; if (!box || !box.classList.contains('tp-cells')) continue;
+      const cs = cells(k, v.p, statOf(k)), els = box.children;
+      cs.forEach((c, i) => { const e = els[i]; if (!e) return; e.dataset.tone = c.tone; e.firstElementChild.textContent = c.lab; e.lastElementChild.textContent = c.val; });
+    }
+  }
+  let bt = 0; const offTick = bus.on('tick', ({ pair }) => { if (!active || !(fsym ? pair === fsym.pair : /^(BTC|XBT)\/USD$/.test(pair)) || bt) return; bt = setTimeout(() => { bt = 0; refresh(); }, 1000); });
+
+  // ---------- focus ----------
+  // Regional indices and the stats of a focused symbol come from /api/markets?y=... (one Yahoo daily-history call per symbol, cached 4 min server side, kept in localStorage)
+  async function loadX() {
+    const need = wantY(mkt, fsym).filter(y => !(xd[y] && Date.now() - xd[y].at < EVERY)); if (!active || !need.length) return;
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
+      const r = await fetch(proxy() + '?y=' + encodeURIComponent(need.join(',')), { signal: ctl.signal }).finally(() => clearTimeout(tm));
+      const j = r.ok ? await r.json() : null; if (!j?.x) return;
+      for (const y of Object.keys(j.x)) xd[y] = { ...j.x[y], at: Date.now() };
+      xd = Object.fromEntries(Object.entries(xd).sort((a, b) => b[1].at - a[1].at).slice(0, 12));
+      try { localStorage.setItem(XKEY, JSON.stringify(xd)); } catch {}
+      refresh();
+    } catch {}
+  }
+  function swap() {   // instant content swap + short crossfade; the scroll position is kept
+    if (!active) { updateSession(); return; }
+    sig = ''; paint(); loadX();
+    if (!reduce.matches) run.animate({ opacity: [0.15, 1] }, { duration: 200, easing: 'ease-out' });
+  }
+  function setMkt(m) {
+    if (m === mkt && !fsym) return;
+    mkt = m; fsym = null;
+    try { m === 'NY' ? localStorage.removeItem(FKEY) : localStorage.setItem(FKEY, m); } catch {}
+    swap();
+  }
+  const setSym = f => { fsym = toggleSym(fsym, f); swap(); };
+  function reset() { mkt = 'NY'; fsym = null; try { localStorage.removeItem(FKEY); } catch {} swap(); }
+  const offSym = bus.on('tape:sym', f => { if (active) setSym({ ...f, y: yahooSym(f) }); });
+  const onEsc = e => { if (e.key === 'Escape' && active && (mkt !== 'NY' || fsym) && !e.defaultPrevented && !document.querySelector('dialog[open]')) { e.preventDefault(); reset(); } };
+  document.addEventListener('keydown', onEsc);
+
+  // ---------- data ----------
+  const proxy = () => (getCfg().newsProxy || '/api/rss').replace(/[^/]*$/, 'markets');
+  let tries = 0;
+  async function load() {
+    clearTimeout(timer); if (!active) return;
+    ok = false; loadX();
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
+      const r = await fetch(proxy(), { signal: ctl.signal, cache: 'no-cache' }).finally(() => clearTimeout(tm));
+      if (r.ok) {
+        const j = await r.json();
+        if (j && (j.q || j.s)) {
+          const q = { ...(data?.q || {}) }; for (const k of KEYS) if (j.q?.[k]) q[k] = j.q[k];   // keep the last good value of any quote that failed this round
+          const s = { ...(data?.s || {}) }; for (const k of ORDER) if (j.s?.[k]) s[k] = { ...(s[k] || {}), ...j.s[k] };
+          data = { q, s, at: j.at || Date.now() }; ok = KEYS.some(k => j.q?.[k]);
+          try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch {}
+        }
+      }
+    } catch {}
+    refresh();
+    tries = ok ? 0 : tries + 1;
+    timer = setTimeout(load, ok ? EVERY : Math.min(60000, 5000 * tries));   // retry soon after a failed fetch
+  }
+
+  // ---------- scrolling ----------
+  function frame(t) {
+    const dt = Math.min(0.1, (t - last) / 1000); last = t;
+    if (active && half > 0) {
+      if (!hold && !paused && !reduce.matches) x -= SPEED * dt;
+      x = ((x % half) - half) % half;
+      run.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  const shift = d => { if (half > 0) { x = (((x + d) % half) - half) % half; run.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)'; } };
+  function setPaused(p) { paused = p; el.classList.toggle('paused', p); el.setAttribute('data-paused', p ? '1' : '0'); }
+  const toggle = () => setPaused(!paused);
+  el.addEventListener('pointerenter', () => { hold = true; });
+  el.addEventListener('pointerleave', () => { hold = false; });
+  // 0.6.6 (Nik): scrub the tape while hovered: click-drag, or mouse wheel / trackpad. A drag past 4 px is not a click, so the frame / tag targets keep working.
+  let drag = null, blockClick = false;
+  el.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = { id: e.pointerId, x0: e.clientX, last: e.clientX, moved: false }; });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.x0) > 4) { drag.moved = true; el.setPointerCapture?.(e.pointerId); el.classList.add('scrub'); }
+    if (drag.moved) { shift(e.clientX - drag.last); drag.last = e.clientX; }
+  });
+  const endDrag = e => { if (!drag || (e && e.pointerId !== drag.id)) return; blockClick = drag.moved; drag = null; el.classList.remove('scrub'); };
+  el.addEventListener('pointerup', endDrag); el.addEventListener('pointercancel', endDrag);
+  el.addEventListener('click', e => { if (blockClick) { blockClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  el.addEventListener('dragstart', e => e.preventDefault());
+  el.addEventListener('wheel', e => {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d || !active) return;
+    e.preventDefault(); shift(-d * (e.deltaMode === 1 ? 16 : 1));
+  }, { passive: false });
+  el.addEventListener('focusin', () => { hold = true; });
+  el.addEventListener('focusout', () => { hold = false; });
+  el.addEventListener('keydown', e => {
+    if (e.target !== el) return;   // the frame buttons keep Enter and the deck's arrow navigation
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); shift((e.key === 'ArrowRight' ? 1 : -1) * 240); }
+  });
+  const offKey = bus.on('key:tape', toggle);
+  const ro = new ResizeObserver(() => measure()); ro.observe(track);
+  document.fonts?.ready.then(measure);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && active) { last = performance.now(); if (!ok) load(); } });
+
+  // PRO board only: start / stop with the layout mode (classic and the other layouts never fetch or animate)
+  function sync() {
+    const on = root.dataset.pro === '1' && root.dataset.layout === 'standard';
+    if (on === active) return;
+    active = on;
+    if (on) { last = performance.now(); paint(); load(); loadTip(); raf = requestAnimationFrame(frame); calTimer = setInterval(refresh, 15 * 60000); sesTimer = setInterval(tickPins, 1000); }
+    else { clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); run.style.transform = ''; }
+  }
+  const offMode = bus.on('layoutmode', sync);
+  return { el, sync, toggle, destroy() { offTick(); offKey(); offMode(); offSym(); document.removeEventListener('keydown', onEsc); ro.disconnect(); clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); } };
+}

@@ -4,6 +4,7 @@ import { openSearch } from '../search.js';
 import { getFinnhubKey } from '../config.js';
 import { quote as fhQuote } from '../finnhub.js';
 import { tickers, feed, watch, ohlc } from '../kraken.js';
+import { moveMeter } from '../eva.js';
 
 export const meta = { title: 'Markets', serial: 'MKT-0001', chip: true };
 export function mount(body, { cfg, panel, save, toast }) {
@@ -14,14 +15,15 @@ export function mount(body, { cfg, panel, save, toast }) {
     const price = h('div', { class: 'price' }, '—'), chg = h('div', { class: 'chg' }), poly = h('svg:polyline');
     const spark = h('svg:svg', { class: 'spark', viewBox: '0 0 100 30', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, poly);
     const stale = h('span', { class: 'stale' });
+    const mm = moveMeter();   // 0.4.0: square-segment 24 h move meter with a ±2 % reference line
     const rm = h('span', { class: 'rm', role: 'button', tabindex: document.documentElement.dataset.edit ? '0' : '-1', 'aria-label': `Remove ${s.sym}`, title: 'Remove' }, '×');
     rm.addEventListener('click', e => { e.stopPropagation(); removeSymbol(i); });
     rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeSymbol(i); } });
     const el = h('button', { class: 'tile', 'aria-pressed': String(cfg.selected === s.sym), 'aria-label': `${s.sym} ${s.name}`, onclick: () => select(s.sym) },
       h('div', { class: 't-top' }, h('span', { class: 'sym', text: s.sym }), s.stock ? h('span', { class: 'xtag', title: 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote' }, 'x') : null, h('span', { class: 'tidx' }, '.' + String(i + 1).padStart(2, '0'))),
-      h('div', { class: 'tname', text: s.name || s.pair }), price, chg, spark, stale, rm);
+      h('div', { class: 'tname', text: s.name || s.pair }), price, chg, spark, stale, rm, mm.el);
     body.append(el);
-    tiles.set(s.pair, { s, el, price, chg, poly, spark, stale, hist: [], dirty: true, lastPx: null, ohlcLast: null });
+    tiles.set(s.pair, { s, el, price, chg, poly, spark, stale, mm, hist: [], dirty: true, lastPx: null, ohlcLast: null });
   });
   // Add-symbol tile: same type-to-search flow as the world-clock city swap.
   const add = h('button', { class: 'tile addtile', type: 'button', 'aria-keyshortcuts': '/', 'aria-label': 'Add a symbol' },
@@ -84,7 +86,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   add.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target !== add) return;
     if (e.key === '/') { e.preventDefault(); addSearch(''); }
-    else if (/^[a-z0-9]$/i.test(e.key) && !'ETFPNYGX'.includes(e.key.toUpperCase())) { e.preventDefault(); addSearch(e.key); }
+    else if (/^[a-z0-9]$/i.test(e.key) && !'ETFPNYGXRL'.includes(e.key.toUpperCase())) { e.preventDefault(); addSearch(e.key); }
   });
   function addSymbol(d) {
     if (cfg.symbols.some(s => s.pair === d.pair)) { toast?.('Already on the board · ' + d.sym); return; }
@@ -105,6 +107,8 @@ export function mount(body, { cfg, panel, save, toast }) {
     cfg.selected = sym; save();
     for (const t of tiles.values()) t.el.setAttribute('aria-pressed', String(t.s.sym === sym));
     bus.emit('select', sym);
+    const r = cfg.symbols.find(s => s.sym === sym);   // 0.6.5: the market bar refocuses on this row (second click or Esc returns it to the mixed bar)
+    if (r) bus.emit('tape:sym', { sym, name: (r.name || r.sym).toUpperCase(), pair: r.pair, stock: !!r.stock, src: r.src });
   }
   function paint(t) {
     if (t.s.src === 'finnhub') return paintFH(t);
@@ -115,6 +119,7 @@ export function mount(body, { cfg, panel, save, toast }) {
       return;
     }
     const up = (k.pct ?? 0) >= 0;
+    t.mm.set(k.pct);
     if (t.lastPx != null && k.last !== t.lastPx) {
       const cls = k.last > t.lastPx ? 'f-up' : 'f-dn';
       t.price.classList.add(cls); setTimeout(() => t.price.classList.remove(cls), 450);
@@ -141,6 +146,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     t.el.classList.remove('nokey');
     t.price.textContent = fmtPrice(q.c);
     const up = (q.dp ?? 0) >= 0;
+    t.mm.set(q.dp);
     t.chg.className = 'chg ' + (up ? 'up' : 'dn');
     t.chg.replaceChildren(h('i', { class: 'tri' }), (up ? '+' : '−') + Math.abs(q.dp ?? 0).toFixed(2) + '%', h('span', { class: 'g' }, 'DAY'));
     t.stale.textContent = 'FINNHUB';

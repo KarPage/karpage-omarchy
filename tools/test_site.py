@@ -124,6 +124,7 @@ class SiteTests(unittest.TestCase):
         for f in ("index.html", "bridge.json", "js/main.js", "css/deck.css", "fonts/DSEG7SquareColon-Light.woff2", "LICENSE"):
             self.assertTrue((ROOT / "site/deck" / f).is_file(), f)
         self.assertTrue((ROOT / "site/api/rss.mjs").is_file())
+        self.assertTrue((ROOT / "site/api/markets.mjs").is_file())
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('href="/omakardeck"', home)
         self.assertLess(home.index('href="/omakardeck"'), home.index('href="/mcholev"'))
