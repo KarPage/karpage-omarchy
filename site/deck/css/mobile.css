@@ -158,3 +158,37 @@
   html[data-layout] .wtile .wfx .fx-tri{width:.42rem;height:.36rem}
   /* read-only glance: no "add symbol" tile on mobile */
   html[data-layout] .w-markets .tile.addtile{display:none!important}
+
+/* polish round (PR #83) */
+@media (max-width: 760px) {
+  /* 1 · wordmark: clear the header's jade accent bar, plus the side safe-area insets */
+  html[data-layout] .hd{padding-left:calc(.7rem + env(safe-area-inset-left,0px));padding-right:calc(.6rem + env(safe-area-inset-right,0px))}
+
+  /* 3 · chart panel order: title · big price + 24h change · ONE row of controls · chart · stats · halving */
+  html[data-layout] .w-chart{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:.4rem}
+  html[data-layout] .w-chart>.ph,html[data-layout] .w-chart>.body{display:contents!important}
+  html[data-layout] .w-chart>.ph>.ix{grid-column:1;grid-row:1;margin-left:.6rem}
+  html[data-layout] .w-chart>.ph>.ttl{grid-column:2 / -1;grid-row:1;margin-right:.6rem;padding:.35rem 0}
+  html[data-layout] .w-chart .m-hero{grid-column:1 / -1;grid-row:2}
+  html[data-layout] .w-chart>.ph>.range.styles{grid-column:1 / 3;grid-row:3;justify-self:start;margin-left:.6rem;padding:.3rem 0;border-top:0}
+  html[data-layout] .w-chart>.ph>.range:not(.styles){grid-column:3 / 5;grid-row:3;justify-self:end;margin-right:.6rem;padding:.3rem 0;border-top:0;overflow:visible}
+  html[data-layout] .w-chart>.ph>.chip-st,html[data-layout] .w-chart>.ph>.ser,html[data-layout] .w-chart>.ph>.sp{display:none!important}
+  html[data-layout] .w-chart .range button,html[data-layout] .w-chart .kc{min-height:44px;min-width:44px;padding-left:.4rem;padding-right:.4rem}
+  html[data-layout] .w-chart .chart-wrap{grid-column:1 / -1;grid-row:4}
+
+  /* 2 · stats: OPEN / HIGH on one row, LOW / VOLUME on the next; every value fully visible */
+  html[data-layout] .w-chart .stats{grid-column:1 / -1;grid-row:5;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.35rem;padding:0 .5rem .5rem}
+  html[data-layout] .w-chart .stats .stat{min-width:0;overflow:visible}
+  html[data-layout] .w-chart .stats .stat b{font-size:1.2rem;overflow:visible}
+  html[data-layout] .w-chart .m-halv{grid-column:1 / -1;grid-row:6}
+  /* controls row must fit 390px: tighter gaps and side padding, buttons stay >= 44px */
+  html[data-layout] .w-chart .range{gap:.2rem}
+  html[data-layout] .w-chart .range button,html[data-layout] .w-chart .kc{padding-left:.3rem;padding-right:.3rem;letter-spacing:.04em}
+  html[data-layout] .w-chart>.ph>.range.styles{margin-left:.45rem}
+  html[data-layout] .w-chart>.ph>.range:not(.styles){margin-right:.45rem}
+  /* halving title on one line at 390px */
+  html[data-layout] .w-chart .m-halv span{letter-spacing:.04em;font-size:.68rem}
+
+  /* sparklines are clipped by design inside their svg; never widen the page */
+  html[data-layout] body{overflow-x:clip}
+}
