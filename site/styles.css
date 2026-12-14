@@ -1615,15 +1615,38 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
   .rain-loop .rain-toggle { display: none !important; }
 }
 
-/* OmaKarDeck launcher on the home board */
-.deck-launch { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; padding: 12px 16px; min-height: 48px; border: 1px solid var(--jade); background: linear-gradient(90deg, rgba(63, 224, 164, 0.10), rgba(63, 224, 164, 0.02)); color: var(--fg); text-decoration: none; font-family: var(--mono); }
-.deck-launch:hover, .deck-launch:focus-visible { border-color: var(--jade-hi); color: var(--fg); }
-.deck-launch:focus-visible, .tile[href="/deck"]:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
-.dl-k { color: var(--jade-hi); font-size: 14px; }
-.dl-t { flex: 1; min-width: 0; font-size: 14px; letter-spacing: 0.06em; }
-.dl-t b { font-weight: 400; color: var(--jade-hi); letter-spacing: 0.14em; }
-.dl-v { color: var(--muted); }
-.dl-go, .deck-go { border: 1px solid var(--jade); padding: 7px 12px; color: var(--jade-hi); letter-spacing: 0.14em; font-size: 12px; white-space: nowrap; }
-.deck-go { padding: 5px 9px; bottom: 10px; }
-.deck-launch:hover .dl-go, .tile:hover .deck-go, .tile:focus-visible .deck-go { background: var(--jade-hi); color: #000; }
-@media (max-width: 760px) { .deck-launch { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; } .dl-d { display: none; } .dl-go { margin-left: auto; } }
+
+/* Home screen: motherboard panel with app icons */
+.home-screen { position: relative; margin: 14px 0 6px; padding: 12px 14px 26px; border: 1px solid var(--line); background: radial-gradient(rgba(63, 224, 164, 0.05) 1px, transparent 1px) 0 0 / 12px 12px, #010604; overflow: hidden; }
+.hs-pcb { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.pcb-trace { fill: none; stroke: rgba(63, 224, 164, 0.55); stroke-width: 1.5; }
+.pcb-trace.dim { stroke: rgba(63, 224, 164, 0.28); }
+.pcb-pad { fill: #020805; stroke: rgba(184, 135, 74, 0.9); stroke-width: 1.2; }
+.pcb-via { fill: #020805; stroke: rgba(63, 224, 164, 0.8); stroke-width: 1.2; }
+.hs-head { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-family: var(--mono); }
+.hs-head h2 { margin: 0; font-size: 13px; font-weight: 400; letter-spacing: 0.18em; color: var(--fg); }
+.hs-ref { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
+.hs-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+.hs-grid { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 112px)); gap: 14px 18px; }
+.hs-app { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 0 2px; color: var(--fg); text-decoration: none; position: relative; }
+.hs-ico { display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid var(--line); background: #000; color: var(--jade-hi); box-shadow: inset 0 0 0 3px #020805, inset 0 0 0 4px rgba(63, 224, 164, 0.18); }
+.hs-ico svg { width: 38px; height: 38px; display: block; }
+.hs-ico img { width: auto; height: 50px; display: block; }
+.hs-label { font: 11px var(--mono); letter-spacing: 0.16em; color: var(--fg); text-align: center; }
+.hs-pin { position: absolute; top: 3px; left: calc(50% - 33px); font: 9px var(--mono); color: var(--muted); letter-spacing: 0.08em; }
+.hs-app:hover .hs-ico, .hs-app:focus-visible .hs-ico { border-color: var(--jade-hi); }
+.hs-app:hover .hs-label, .hs-app:focus-visible .hs-label { color: var(--jade-hi); }
+.hs-app:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
+@media (max-width: 760px) { .hs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; } .hs-ico { width: 64px; height: 64px; } .hs-ico img { height: 44px; } .hs-sub { display: none; } }
+
+/* Detail pages: prominent app icon that launches the app in a new tab */
+.app-launch-ico { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 0 14px; border: 1px solid var(--line); background: #000; color: var(--jade-hi); box-shadow: inset 0 0 0 3px #020805, inset 0 0 0 4px rgba(63, 224, 164, 0.18); }
+.app-launch-ico .hs-ico { width: 100%; height: 100%; border: 0; box-shadow: none; background: transparent; }
+.app-launch-ico .hs-ico svg { width: 46px; height: 46px; }
+.app-launch-ico .hs-ico img { height: 60px; }
+.has-launch-ico .title-row > .mark { display: none; }   /* the prominent launch icon replaces the small title mark */
+.app-launch-ico:hover, .app-launch-ico:focus-visible { border-color: var(--jade-hi); }
+.app-launch-ico:focus-visible, .deck-launch-btn:focus-visible, .hero-shot a:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
+
+/* OmaKarDeck details: launch button */
+.deck-launch-btn .act-k { color: var(--jade-hi); }
