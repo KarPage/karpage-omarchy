@@ -14,8 +14,9 @@ import * as frame from './widgets/frame.js';
 import * as todo from './widgets/todo.js';
 import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
+import { mountTimer } from './timer.js';
 
-export const VERSION = '0.6.12';
+export const VERSION = '0.6.19';
 export const WIDGETS = { clock, world, markets, chart, news, golf, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
@@ -184,6 +185,12 @@ function render() {
     try { mounted.push(W.mount(body, { cfg, panel, save, toast }) || {}); }
     catch (e) { console.error(e); body.replaceChildren(h('div', { class: 'cmsg' }, 'Widget failed to load')); }
   }
+  // 0.6.17: the TIMER is its own deck panel (PRO board only; hidden elsewhere by CSS), no longer inside the clock panel
+  const tBody = h('div', { class: 'body' });
+  const tPanel = h('section', { class: 'p w-timer', 'data-ix': '05', 'aria-label': 'Timer' },
+    h('div', { class: 'ph' }, h('span', { class: 'ix' }, '05'), h('span', { class: 'ttl' }, 'Timer'), h('span', { class: 'sp' }), h('span', { class: 'ser' }, 'TMR-0005')), tBody);
+  grid.append(tPanel);
+  try { mounted.push(mountTimer(tBody)); } catch (e) { console.error(e); }
   newsPh = null; placeNews(); placeControls(); tape.sync();
   requestAnimationFrame(() => { drawBoard(board, grid); bus.emit('layout'); });
 }

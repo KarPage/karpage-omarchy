@@ -3,7 +3,6 @@ import { topo } from '../art.js';
 import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
 import { sessionStrip } from '../eva.js';
 import { selection, cityFor, diffHours, dayDelta, sunMoon, hmNodes } from './world.js';
-import { mountTimer } from '../timer.js';
 
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -47,7 +46,6 @@ export function mount(body, { cfg, panel }) {
   const strip = h('div', { class: 'cstrip', hidden: true }, info, localBtn);
   card.append(strip, yHint);
   body.append(card);
-  const tmr = mountTimer(body, card);   // 0.6.0 focus timer strip under the big clock (PRO board; hidden elsewhere by CSS)
   localBtn.hidden = true;
 
   let sel = selection.tile;   // selected world zone {z, city}; in-memory only, LOCAL again after reload
@@ -119,5 +117,5 @@ export function mount(body, { cfg, panel }) {
   }
   tick();
   let iv; const t0 = setTimeout(() => { tick(); iv = setInterval(tick, 1000); }, 1000 - Date.now() % 1000);
-  return { unmount() { clearTimeout(t0); clearInterval(iv); offSel(); tmr.unmount(); } };
+  return { unmount() { clearTimeout(t0); clearInterval(iv); offSel(); } };
 }

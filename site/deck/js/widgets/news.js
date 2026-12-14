@@ -1,4 +1,4 @@
-import { h, bus, setChip } from '../util.js';
+import { h, bus, setChip, alertLane } from '../util.js';
 
 export const meta = { title: 'News feed', serial: 'NWS-0001', chip: false };
 const CACHE = 'omakardeck.news.v1';
@@ -82,7 +82,31 @@ export function mount(body, { cfg, panel }) {
   }
   run.addEventListener('click', e => { const b = e.target.closest?.('.nitem'); if (!b) return; e.preventDefault(); if (moved) { moved = false; return; } openReader(+b.dataset.i); });
   try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c?.items) { items = c.items; at = c.at; } } catch {}
+  // 0.6.13 timer alert: the lane shows the note instead of the headlines; the headline nodes are kept detached and put back exactly (same nodes, same scroll offset)
+  let AL = null;
+  function fillAlert() {
+    const w = track.clientWidth || 1; let n = 0;
+    while (AL.g.scrollWidth < w && n++ < 40) AL.g.append(AL.item());
+    run.replaceChildren(AL.g, AL.clone());
+    half = run.scrollWidth / 2;
+  }
+  function setAlert(on, text) {
+    if (flat()) return;   // phones: the news list is a static column, leave it
+    if (on) {
+      if (AL && AL.text === text) return;
+      if (!AL) AL = { kids: [...run.childNodes], x, half, text };
+      AL.text = text; const L = alertLane(text, 'ta-row'); AL.g = L.g; AL.item = L.item; AL.clone = L.clone;
+      x = 0; run.replaceChildren(AL.g); fillAlert(); panel.classList.add('tm-alert');
+    } else if (AL) {
+      const a = AL; AL = null; run.replaceChildren(...a.kids); x = a.x; half = a.half; panel.classList.remove('tm-alert');
+      run.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`; if (a.dirty) render(); else half = run.scrollWidth / 2;
+    }
+  }
+  bus.on('timer:alert', ({ on, text }) => setAlert(on, text));
+  bus.emit('timer:alert?');
+
   function render() {
+    if (AL) { AL.dirty = true; return; }
     if (!items.length) { run.replaceChildren(h('span', { class: 'nempty' }, cfg.feeds.length ? 'Waiting for headlines…' : 'No feeds selected · press E → NEWS')); return; }
     // Headlines are buttons: click / Enter opens the in-deck reader, never a new tab. The row is doubled so the strip loops both ways.
     const row = () => items.slice(0, 30).flatMap((it, i) => [h('button', { class: 'nitem', type: 'button', 'data-i': i }, h('b', null, FEED_TAGS[it.s] || it.s.toUpperCase()), it.t, it.d ? h('time', null, ago(it.d)) : null), h('i', { class: 'nsep' })]);

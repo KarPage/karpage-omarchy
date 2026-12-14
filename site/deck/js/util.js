@@ -56,3 +56,14 @@ export function pathPoints(vals, w, h, padY = 2, lo, hi) {
 
 // Backoff helper: 1s, 2s, 4s … capped
 export function backoff(n, cap = 60000) { return Math.min(cap, 1000 * 2 ** n) * (0.8 + Math.random() * 0.4); }
+
+// 0.6.13 (Nik): timer alert lane. The note (or TIMER DONE) repeated, each repeat led by a small yellow hazard triangle, repeats divided by a short
+// yellow-and-black 45° hazard-tape block. Two identical halves let the lane's own scroller loop it seamlessly. Text goes through textContent.
+export function alertLane(text, groupClass) {
+  const tri = () => h('svg:svg', { class: 'ta-tri', viewBox: '0 0 20 18', 'aria-hidden': 'true', focusable: 'false' },
+    h('svg:path', { d: 'M10 1.2 19 16.8H1Z', fill: '#f5c518' }),
+    h('svg:rect', { x: 9.1, y: 6, width: 1.8, height: 5.4, fill: '#111' }), h('svg:rect', { x: 9.1, y: 12.6, width: 1.8, height: 1.9, fill: '#111' }));
+  const item = () => h('span', { class: 'ta-item' }, tri(), h('b', { class: 'ta-txt' }, text), h('i', { class: 'ta-hz', 'aria-hidden': 'true' }));
+  const g = h('div', { class: groupClass + ' ta-g' }, item());
+  return { g, item, clone: () => { const c = g.cloneNode(true); c.setAttribute('aria-hidden', 'true'); return c; } };
+}
