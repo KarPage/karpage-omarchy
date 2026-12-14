@@ -1,0 +1,447 @@
+/* OmaKarDeck 0.5.0 · PRO board. Full-screen 16:10 landscape: one strict grid, no dead panels, desk-distance type.
+   Active on html[data-pro="1"][data-layout=standard] (standard landscape, >= 1200 CSS px wide); ?classic keeps the 0.4 layout. Loaded last; additive only. */
+html[data-pro="1"][data-layout=standard]{--lab:max(12.5px,.8rem);--lab2:max(13px,.86rem);--val:max(15px,1rem)}
+html[data-pro="1"][data-layout=standard] .grid{gap:.8rem;grid-auto-flow:row;
+  grid-template-columns:repeat(9,minmax(0,1fr)) minmax(26rem,27%)!important;
+  grid-template-rows:repeat(12,minmax(0,1fr))!important;
+  grid-template-areas:
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "mus mus mus mus oy  oy  mkt mkt mkt xh"
+    "mus mus mus mus oy  oy  mkt mkt mkt xh"
+    "mus mus mus mus oy  oy  mkt mkt mkt xh"!important}
+/* ?xwin=1 (launcher): the real X Home window is tiled to the right of the deck by Hyprland, so the deck drops its X column */
+html[data-pro="1"][data-layout=standard][data-xwin="1"] .grid{grid-template-columns:repeat(9,minmax(0,1fr)) 0!important;column-gap:.8rem}
+html[data-pro="1"][data-layout=standard][data-xwin="1"] .grid>.p.w-x{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-clock{grid-area:clk!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-world{grid-area:wld!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-chart{grid-area:cht!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-markets{grid-area:mkt!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-golf{grid-area:mus!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-todo{grid-area:oy!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-x{grid-area:xh!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-frame,html[data-pro="1"][data-layout=standard] .grid>.p.w-ctl{display:none!important}   /* Kar Page = header launcher (K); controls live in the header */
+html[data-pro="1"][data-layout=standard] .hbtn.pro-only{display:flex}
+.hbtn.pro-only{display:none}
+
+/* desk-distance type: every micro label >= 12.5 px, values bigger */
+html[data-pro="1"][data-layout=standard] :is(.ph,.ser,.chip-st,.tidx,.hbtn,.ft,.dmeta,.tzlab,.wcode,.wcode2,.wday,.tname,.chg .g,.stale,.ylab,.xlab,.mark,.stat label,.ci label,.wap,.ss-top,.ss-c,.xfoot,.optin .fine,.wellcap,.vl,.vmsg,.tog,.vlab span,.spec .vt,.ruler .rl,.clk .r,.trans .vol,.raptor,.kc,.kc.sm,.klab,.kread,.ftag,.xtag,.dflag,.chk-src,.chk-m,.chk-foot,.chk-cnt,.nitem time,.nitem b,.w-news .nr,.hd .sub,.np .a,.cmsg){font-size:var(--lab)!important;letter-spacing:.1em}
+html[data-pro="1"][data-layout=standard] .ph{height:2.5rem;font-size:var(--lab2)!important}
+html[data-pro="1"][data-layout=standard] .p>.ph .ttl{color:var(--ink);letter-spacing:.16em}
+html[data-pro="1"][data-layout=standard] .whint,html[data-pro="1"][data-layout=standard] .yhint,html[data-pro="1"][data-layout=standard] .tile[aria-pressed=true]::after,html[data-pro="1"][data-layout=standard] .wtile[aria-pressed=true]::after{display:none}
+html[data-pro="1"][data-layout=standard] .hd .sub{display:none}
+
+/* 01 hero clock */
+html[data-pro="1"][data-layout=standard] .w-clock .digits{font-size:9.4rem}
+html[data-pro="1"][data-layout=standard] .w-clock .secs{font-size:3.6rem}
+html[data-pro="1"][data-layout=standard] .dow,html[data-pro="1"][data-layout=standard] .dm{font-size:2.3rem}
+html[data-pro="1"][data-layout=standard] .ci b{font-size:var(--val)}
+html[data-pro="1"][data-layout=standard] .w-clock .sess{display:none}
+
+/* 02 world clocks: one readable band, 3 x 2 cards */
+html[data-pro="1"][data-layout=standard] .w-world .body{--cols:3!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:minmax(0,1fr)!important;overflow:hidden!important;gap:.6rem;padding:.6rem}
+html[data-pro="1"][data-layout=standard] .city{font-size:1.25rem}
+html[data-pro="1"][data-layout=standard] .wtime{font-size:3.1rem}
+
+/* 03 chart: big; stats row readable */
+html[data-pro="1"][data-layout=standard] .stat b{font-size:1.15rem}
+
+/* 04 markets: a clean table, one row per symbol */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:minmax(0,1fr);gap:.35rem;padding:.5rem}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x){display:grid!important;grid-template-columns:minmax(5.6rem,auto) minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;grid-template-rows:auto auto;column-gap:.9rem;align-items:center;padding:.35rem .8rem;min-height:0}
+html[data-pro="1"][data-layout=standard] .w-markets .tile .t-top{grid-column:1;grid-row:1;display:flex;align-items:center;gap:.4rem}
+html[data-pro="1"][data-layout=standard] .w-markets .tile .tname{grid-column:1;grid-row:2;margin:0}
+html[data-pro="1"][data-layout=standard] .w-markets .tile .spark{grid-column:2;grid-row:1 / span 2;width:100%;height:2.2rem;position:static!important}
+html[data-pro="1"][data-layout=standard] .w-markets .tile .price{grid-column:3;grid-row:1;justify-self:end;font-size:1.7rem;margin:0}
+html[data-pro="1"][data-layout=standard] .w-markets .tile .chg{grid-column:3;grid-row:2;justify-self:end;margin:0;font-size:var(--lab2)}
+html[data-pro="1"][data-layout=standard] .w-markets .tile .tidx{display:none}
+html[data-pro="1"][data-layout=standard] .w-markets .sym{font-size:1.25rem}
+html[data-pro="1"][data-layout=standard] .w-markets .tile>:not(.t-top,.tname,.spark,.price,.chg){display:none}
+html[data-pro="1"][data-layout=standard] .w-markets .addtile{display:none}
+
+/* 06 music: compact transport + now playing (video pops out with P) */
+html[data-pro="1"][data-layout=standard] .w-golf .well{display:none}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .body{grid-template-columns:minmax(0,1fr) auto!important;padding:.6rem .8rem;gap:.7rem}
+html[data-pro="1"][data-layout=standard] .np .t{font-size:1.35rem}
+
+/* 09 Oma Year: a small status tile */
+html[data-pro="1"][data-layout=standard] .chk-t{font-size:var(--val)}
+
+/* 07 X Home slot (placeholder until the docked X window covers it) */
+.xslot{flex:1;display:flex;flex-direction:column;gap:1rem;justify-content:center;padding:1.6rem;position:relative;
+  background:repeating-linear-gradient(0deg,transparent 0 3.2rem,color-mix(in srgb,var(--acc) 6%,transparent) 3.2rem calc(3.2rem + 1px))}
+.xslot .xs-k{font-family:BSS,var(--sans);font-weight:700;font-size:3rem;letter-spacing:.1em;color:var(--acc)}
+.xslot .xs-t{font-family:var(--mono);font-size:var(--lab2,.86rem);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);line-height:1.7}
+.xslot .xs-f{font-family:var(--mono);font-size:var(--lab,.8rem);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.xslot ol{margin:0;padding-left:1.4rem;font-family:var(--mono);font-size:var(--lab,.8rem);letter-spacing:.08em;color:var(--mut);line-height:1.9;text-transform:uppercase}
+/* fixes after first render */
+html[data-pro="1"][data-layout=standard] .grid>.p.w-todo{display:flex!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .body>.well{display:none!important}
+html[data-pro="1"][data-layout=standard] .w-chart .bx *{font-size:var(--lab)!important;letter-spacing:.06em}
+html[data-pro="1"][data-layout=standard] .w-chart .bx b{font-size:var(--val)!important}
+html[data-pro="1"][data-layout=standard] .w-world .body{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+html[data-pro="1"][data-layout=standard] .w-world .body>.wtile{grid-column:span 2}
+html[data-pro="1"][data-layout=standard] .w-world .body>.wtile:nth-child(4):nth-last-child(2),html[data-pro="1"][data-layout=standard] .w-world .body>.wtile:nth-child(5):nth-last-child(1){grid-column:span 3}
+html[data-pro="1"][data-layout=standard] .w-todo .chk-s{display:none}
+html[data-pro="1"][data-layout=standard] .w-todo .chk-t{white-space:normal;overflow:visible;line-height:1.2}
+html[data-pro="1"][data-layout=standard] .w-todo .ph .ser{display:none}
+/* 0.5.0 fixes: no clipped timezone label beside the clock (docked view); chart stats on 2 rows so labels are never cut */
+html[data-pro="1"][data-layout=standard] .w-clock .tzlab{display:none}
+html[data-pro="1"][data-layout=standard] .w-chart .bx{grid-template-columns:repeat(5,minmax(0,1fr))}
+html[data-pro="1"][data-layout=standard] .w-chart .bx-c label{letter-spacing:.04em}
+html[data-pro="1"][data-layout=standard] .w-chart .bx-c small{letter-spacing:.02em}
+
+/* 0.5.1 header menu: square MENU button + sharp jade dropdown (PRO board only) */
+.menu-btn{display:flex;align-items:center;gap:.45rem;height:2.1rem;padding:0 .7rem;border:1px solid var(--acc-d);background:#050c0a;color:var(--ink);cursor:pointer;border-radius:0}
+.menu-btn .menu-ic{font-size:1.15rem;line-height:1;color:var(--acc)}
+.menu-btn:hover,.menu-btn[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+.menu-btn:focus-visible,.hd-menu .hbtn:focus-visible{outline:1px solid var(--acc);outline-offset:2px}
+.hd-menu{position:absolute;right:1.1rem;top:calc(100% + .35rem);z-index:80;display:flex;flex-direction:column;gap:.3rem;min-width:15rem;padding:.4rem;border:1px solid var(--acc);background:#04100c;box-shadow:0 0 0 1px #000,0 .6rem 1.4rem rgba(0,0,0,.6);border-radius:0}
+.hd-menu[hidden]{display:none}
+.hd-menu .hbtn{display:flex;justify-content:flex-start;gap:.6rem;width:100%;height:2.2rem;padding:0 .7rem;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;border-radius:0}
+.hd-menu .hbtn:hover,.hd-menu .hbtn:focus-visible{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--panel2))}
+.hd-menu .hbtn .kc{margin-left:auto}
+.hd-menu .hbtn.bld{display:none}
+html[data-edit] .hd-menu .hbtn.bld{display:flex}
+
+
+/* 0.5.3 chart: BTC dashboard as one sideways-scrolling row on the PRO board (rows 2+3 merged), chart gets the freed height */
+.bx-ind{display:none}
+html[data-pro="1"][data-layout=standard] .w-chart .bx{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-behavior:auto}
+html[data-pro="1"][data-layout=standard] .w-chart .bx[hidden]{display:none}
+html[data-pro="1"][data-layout=standard] .w-chart .bx::-webkit-scrollbar{display:none}
+html[data-pro="1"][data-layout=standard] .w-chart .bx>.bx-c{flex:0 0 calc((100% - 1.4rem) / 5);min-width:0}
+html[data-pro="1"][data-layout=standard] .w-chart .bx:focus-visible{outline:1px solid var(--acc);outline-offset:2px}
+html[data-pro="1"][data-layout=standard] .w-chart .bx.more-r{mask-image:linear-gradient(90deg,#000 calc(100% - 2.2rem),transparent)}
+html[data-pro="1"][data-layout=standard] .w-chart .bx.more-l{mask-image:linear-gradient(90deg,transparent,#000 2.2rem)}
+html[data-pro="1"][data-layout=standard] .w-chart .bx.more-l.more-r{mask-image:linear-gradient(90deg,transparent,#000 2.2rem,#000 calc(100% - 2.2rem),transparent)}
+html[data-pro="1"][data-layout=standard] .w-chart .bx-ind{display:block;flex:none;height:3px;margin-top:3px;background:var(--line);border-radius:0}
+html[data-pro="1"][data-layout=standard] .w-chart .bx-ind[hidden]{display:none}
+html[data-pro="1"][data-layout=standard] .w-chart .bx-ind i{display:block;height:3px;background:var(--acc);border-radius:0}
+
+/* 0.5.4 (Nik): Oma Year checks off the PRO board (widget code kept for classic + settings); Music Station takes its space */
+html[data-pro="1"][data-layout=standard] .grid{grid-template-areas:
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "mus mus mus mus mus mus mkt mkt mkt xh"
+    "mus mus mus mus mus mus mkt mkt mkt xh"
+    "mus mus mus mus mus mus mkt mkt mkt xh"!important}
+html[data-pro="1"][data-layout=standard] .grid>.p.w-todo{display:none!important}
+/* Music Station: source buttons on the middle row, timer (elapsed + END) on its own row under them, progress bar beside it */
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .lcdwin{grid-template-rows:auto minmax(0,1fr) auto!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np .m{grid-column:2;grid-row:2;align-self:start}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .sndrow{grid-row:2}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .ruler{grid-column:1;grid-row:3;height:2.1rem!important;align-self:end}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .clk{grid-column:2;grid-row:3;align-self:end;text-align:right;min-width:6.2rem}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .clk .r{display:block!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .clk .e{font-size:1.6rem}
+
+/* 0.5.4: wide screens (>=1800 px) flatten the Music body into a grid; keep the docked pro arrangement: no well column, controls left, knob right */
+@media (orientation:landscape) and (min-width:1800px){
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .body{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto minmax(0,1fr) auto!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .well{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .linkin{grid-column:1;grid-row:1}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .lcdwin{grid-column:1;grid-row:2}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .trans{grid-column:1;grid-row:3}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .knobcol{grid-column:2;grid-row:1 / 4}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .sndrow{grid-column:1;grid-row:2}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np .m{grid-column:2;grid-row:2;flex-direction:column;align-items:stretch}
+}
+@media (orientation:landscape) and (min-width:1800px){
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .lcdwin{grid-template-rows:auto minmax(3.3rem,1fr) auto!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .sndrow{min-height:2rem}
+}
+@media (orientation:landscape) and (min-width:1800px){
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .body{row-gap:.3rem!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .lcdwin{padding:.3rem .65rem .3rem!important;gap:.15rem .6rem!important;grid-template-rows:auto minmax(2rem,1fr) auto!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np .t{font-size:1.05rem!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .sndrow{min-height:0!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .clk .e{font-size:1.25rem!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .ruler{height:1.4rem!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .trans>.kc{height:1.6rem!important}
+}
+@media (orientation:landscape) and (min-width:1800px){
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np .m{flex-direction:row;align-items:center;align-self:center;gap:.3rem}
+}
+
+/* 0.5.5 (Nik): Music Station: elapsed timer on its own spot at the top of the
+   source column, RAPTOR / YT / AUDIO URL stacked clear below it; the duplicate END time under the timer is dropped (END stays on the ruler) */
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np>div:first-child{grid-column:1}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .clk{grid-column:2;grid-row:1;align-self:center;justify-content:center;text-align:right;min-width:6.2rem}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .clk .r{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np .m{grid-column:2;grid-row:2 / 4;align-self:end;flex-direction:column;align-items:stretch}
+
+/* 0.5.5 (Nik): header: feed status shrinks to its status lamp + the N pause key; LIVE moves into the menu; the ticker takes all freed width */
+html[data-pro="1"][data-layout=standard] .hd .w-news .nr{padding:0 .45rem;gap:.4rem}
+html[data-pro="1"][data-layout=standard] .hd .w-news .nr>span:not(.chip-st){display:none}
+html[data-pro="1"][data-layout=standard] .hd .w-news .nr .chip-st{font-size:0!important;gap:0;padding:.2rem;border-color:transparent}
+html[data-pro="1"][data-layout=standard] .hd-menu>.hbtn:not(button){display:flex;align-items:center;gap:.5rem;justify-content:flex-start;height:1.8rem;padding:0 .7rem;border:0;border-top:1px solid var(--line);background:none;cursor:default}
+
+/* 0.5.6 (Nik): visualizer label moved off the LED bars onto the source line, right after the source text (small, dim tag), so the bars span
+   the whole meter area again. The label element is moved there on the PRO board only (golf.js); classic keeps it on the visualizer. */
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np .a{display:flex;align-items:center;gap:.6rem}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .np .a>.vt{position:static;flex:none;white-space:nowrap;font-size:.62rem!important;padding:.02rem .3rem;opacity:.6;border-color:#1a2823;color:var(--mut2)}
+
+/* ===== 0.6.0 / 0.6.1 (Nik): market tape row between the top band and the chart / markets row, plus the focus timer under the big clock ===== */
+html[data-pro="1"][data-layout=standard] .grid{grid-template-rows:repeat(4,minmax(0,1fr)) 4.6rem repeat(5,minmax(0,.8fr)) repeat(3,minmax(0,1fr))!important;
+  grid-template-areas:
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "clk clk clk clk wld wld wld wld wld xh"
+    "tpe tpe tpe tpe tpe tpe tpe tpe tpe xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "cht cht cht cht cht cht mkt mkt mkt xh"
+    "mus mus mus mus mus mus mkt mkt mkt xh"
+    "mus mus mus mus mus mus mkt mkt mkt xh"
+    "mus mus mus mus mus mus mkt mkt mkt xh"!important}
+.tape{display:none}
+
+/* --- 0.6.1 (Nik): market tape = one edge-to-edge LED bar, numbers and symbols only, nothing static --- */
+html[data-pro="1"][data-layout=standard] .grid>.tape{display:flex;grid-area:tpe;position:relative;align-items:stretch;min-width:0;min-height:0;overflow:hidden;
+  border:1px solid var(--line2);background:#010403;
+  box-shadow:inset 0 0 0 .14rem #030807,inset 0 0 0 calc(.14rem + 1px) var(--line),inset 0 0 1.6rem rgba(0,0,0,.9);
+  --tp-up:#2dff7a;--tp-dn:#ff3b30}
+/* LED dot matrix over the lit digits */
+html[data-pro="1"][data-layout=standard] .tape::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 .2rem,rgba(1,3,2,.38) .22rem .26rem),repeating-linear-gradient(0deg,transparent 0 .22rem,rgba(1,3,2,.38) .22rem .26rem)}
+.tape:focus-visible{outline:1px solid var(--amber);outline-offset:2px}
+.tp-track{flex:1;min-width:0;overflow:hidden;position:relative;display:flex;align-items:center}
+.tp-run{display:flex;align-items:center;width:max-content;height:100%;will-change:transform}
+.tp-g{display:flex;align-items:center;flex:none;height:100%}
+.tp-sep{flex:none;width:.55rem;height:.55rem;margin:0 2.4rem;background:var(--amber);box-shadow:0 0 .5rem rgba(245,181,68,.7)}
+.tp-q{display:flex;align-items:center;gap:1.1rem;white-space:nowrap}
+.tp-l{font-family:BSS,var(--sans);font-weight:700;font-size:2.3rem;letter-spacing:.12em;line-height:1;color:var(--amber);text-shadow:0 0 .6rem rgba(245,181,68,.55)}
+.tp-p{font-size:2.3rem;line-height:1.25;color:#ffffff;letter-spacing:.04em;text-shadow:0 0 .3rem rgba(255,255,255,.9),0 0 .9rem rgba(200,255,235,.55)}
+.tp-c{display:flex;align-items:center;gap:.5rem;font-size:1.9rem;line-height:1.25;color:var(--mut);letter-spacing:.04em;text-shadow:0 0 .4rem color-mix(in srgb,currentColor 70%,transparent),0 0 1.1rem color-mix(in srgb,currentColor 40%,transparent)}
+.tp-q[data-dir=up] .tp-c{color:var(--tp-up)}
+.tp-q[data-dir=dn] .tp-c{color:var(--tp-dn)}
+.tp-tri{display:block;width:1.25rem;height:1.05rem;align-self:center;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 .35rem currentColor)}
+.tp-q[data-dir=dn] .tp-tri{clip-path:polygon(0 0,100% 0,50% 100%)}
+.tp-q[data-big="1"] .tp-c{animation:tpbig 1s steps(2) infinite}
+.tp-q[data-big="1"]{outline:1px solid currentColor;outline-offset:.35rem}
+.tp-q[data-big="1"][data-dir=up]{color:var(--tp-up)}
+.tp-q[data-big="1"][data-dir=dn]{color:var(--tp-dn)}
+@keyframes tpbig{50%{opacity:.35}}
+.tape.paused .tp-sep{background:var(--mut2);box-shadow:none}
+@media (prefers-reduced-motion:reduce){.tp-q[data-big="1"] .tp-c{animation:none}}
+
+/* --- 0.6.1 (Nik): focus timer framed as its own module --- */
+.tmr,.tm-alarm{display:none}
+
+/* --- focus timer module: thin sharp frame, small TIMER tag on the top edge; two tidy rows: mode · readout · ± · START / RESET, then presets · NOTE slot --- */
+html[data-pro="1"][data-layout=standard] .w-clock .tmr{display:flex;flex:none;flex-direction:column;gap:.35rem;position:relative;margin-top:.8rem;padding:.55rem .6rem .45rem;border:1px solid var(--line2);background:color-mix(in srgb,var(--panel2) 55%,transparent);font-family:var(--mono);text-transform:uppercase}
+.tmr{--tm:var(--acc)}
+.tmr [hidden]{display:none!important}
+.tm-tag{position:absolute;left:.7rem;top:0;transform:translateY(-50%);padding:0 .4rem;background:var(--panel);font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.2em;color:var(--amber);line-height:1.2}
+.tm-row{display:flex;align-items:center;gap:.4rem;min-width:0}
+.tm-row .sp{flex:1}
+.tm-b{font-family:var(--mono);font-size:var(--lab,.8rem);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);height:2rem;padding:0 .6rem;cursor:pointer;border-radius:0;white-space:nowrap}
+.tm-b:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.tm-b:focus-visible{outline:1px solid var(--amber);outline-offset:2px}
+.tm-b:disabled{opacity:.4;cursor:default}
+.tm-mode{color:var(--amber);border-color:var(--amber-d);min-width:6.6rem;font-weight:700}
+.tm-mode:disabled{opacity:1;cursor:default}
+.tm-lcd{flex:none;display:flex;align-items:center;height:2rem;padding:0 .6rem;background:linear-gradient(180deg,#02070a,#061311);border:1px solid var(--line2);box-shadow:inset 0 0 .6rem rgba(0,0,0,.7)}
+.tm-dig{font-size:1.55rem;line-height:1;color:var(--tm);text-shadow:0 0 .5rem color-mix(in srgb,var(--tm) 45%,transparent)}
+.tm-dig .ghost{color:color-mix(in srgb,var(--tm) 11%,#000)}
+.tmr[data-st=warn]{--tm:var(--amber)}
+.tmr[data-st=crit]{--tm:#ff5547}
+.tmr[data-st=crit] .tm-dig .live{animation:tmblink 1s steps(2) infinite}
+.tmr[data-st=done]{--tm:var(--amber)}
+@keyframes tmblink{50%{opacity:.18}}
+.tm-adjs{display:flex;gap:.25rem}
+.tm-adj{width:2rem;padding:0;font-size:1.15rem;font-weight:700}
+.tm-pre{display:flex;align-items:center;gap:.2rem}
+.tm-pre::after{content:"MIN";font-size:.66rem;letter-spacing:.14em;color:var(--mut2);margin-left:.2rem}
+.tm-p{width:1.9rem;padding:0;font-weight:700}
+.tm-r2{gap:.5rem}
+.tm-noteslot{display:flex;align-items:center;flex:0 1 12rem;min-width:5.5rem;height:2rem;border:1px solid var(--line);background:#04100c;}
+.tm-notelab{flex:none;padding:0 .45rem;border-right:1px solid var(--line);font-size:.66rem;letter-spacing:.16em;color:var(--amber);line-height:2rem;cursor:text}
+.tm-note{flex:1;min-width:0;height:100%;padding:0 .45rem;font-family:var(--mono);font-size:var(--lab,.8rem);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:transparent;border:0;border-radius:0}
+.tm-note::placeholder{color:var(--mut2)}
+.tm-noteslot:focus-within{outline:1px solid var(--amber);outline-offset:1px;border-color:var(--amber-d)}
+.tm-go,.tm-rst,.tm-lap{height:1.7rem;padding:0 .55rem;font-size:.72rem;letter-spacing:.1em}
+.tm-go{min-width:4.2rem;background:var(--acc);color:var(--acc-ink);border-color:var(--acc-d);font-weight:700}
+.tm-go:hover{background:color-mix(in srgb,var(--acc) 85%,#fff);color:var(--acc-ink)}
+.tmr[data-run="1"] .tm-go{background:transparent;color:var(--amber);border-color:var(--amber)}
+.tm-laps{flex:none;font-size:.72rem;letter-spacing:.1em;color:var(--amber);white-space:nowrap}
+html[data-pro="1"][data-layout=standard] .lcd>.tm-alarm:not([hidden]){display:flex}
+.tm-alarm{position:absolute;inset:-1px;z-index:6;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;padding:.5rem 1.5rem;border:0;border-radius:0;cursor:pointer;text-align:center;text-transform:uppercase;animation:tmflash .8s steps(2) infinite}
+.tm-al-k{font-family:var(--mono);font-size:.8rem;letter-spacing:.22em}
+.tm-al-n{font-family:BSS,var(--sans);font-weight:700;font-size:3.6rem;line-height:1;letter-spacing:.04em;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+@keyframes tmflash{0%,49%{background:var(--amber);color:#1a1205}50%,100%{background:#0b0702;color:var(--amber)}}
+@media (prefers-reduced-motion:reduce){.tm-alarm{animation:none;background:var(--amber);color:#1a1205}.tmr[data-st=crit] .tm-dig .live{animation:none}}
+
+/* the clock digits scale with the panel height so the timer module always fits (full size on the 1845 x ~1340 deck window; smaller on short screens) */
+html[data-pro="1"][data-layout=standard] .w-clock{container-type:size;container-name:clk}
+html[data-pro="1"][data-layout=standard] .w-clock .digits{font-size:clamp(4.2rem,calc(100cqh - 16.8rem),9.4rem)}
+html[data-pro="1"][data-layout=standard] .w-clock .secs{font-size:clamp(1.6rem,calc((100cqh - 16.8rem) * .383),3.6rem)}
+@container clk (max-height:24rem){
+  html[data-pro="1"][data-layout=standard] .w-clock .digits{font-size:clamp(3.4rem,calc(100cqh - 20.4rem),9.4rem)}
+  html[data-pro="1"][data-layout=standard] .w-clock .secs{font-size:clamp(1.4rem,calc((100cqh - 20.4rem) * .383),3.6rem)}
+}
+@container clk (max-width:46rem){
+  .tm-row{gap:.3rem}.tm-mode{min-width:5.8rem;padding:0 .45rem}.tm-lcd{padding:0 .45rem}.tm-dig{font-size:1.35rem}.tm-adj{width:1.8rem}.tm-p{width:1.7rem}
+  .tm-noteslot{flex-basis:9rem}.tm-b{padding:0 .4rem}
+}
+html[data-pro="1"][data-layout=standard] .w-clock .bigclock{grid-template-columns:minmax(0,1fr)}
+
+/* --- 0.6.2 (Nik): 1D / 24H tags, compact two-line context stat cells per symbol, MACRO CALENDAR section --- */
+.tp-d{align-self:flex-start;margin:.15rem 0 0 -.6rem;font-family:var(--mono);font-size:.85rem;font-weight:700;letter-spacing:.08em;line-height:1;color:var(--mut);opacity:.85}
+.tp-cells{display:flex;align-items:center;gap:.55rem;margin-left:1.3rem;flex:none}
+.tp-cell{display:flex;flex-direction:column;justify-content:center;gap:.22rem;flex:none;padding:.28rem .6rem .3rem;border:1px solid var(--line2);background:rgba(6,16,12,.6);white-space:nowrap}
+.tp-cl{font-family:var(--mono);font-size:.82rem;font-weight:700;letter-spacing:.1em;line-height:1;color:var(--mut);text-transform:uppercase}
+.tp-cv{font-family:BSS,var(--sans);font-weight:700;font-size:1.55rem;line-height:1.2;letter-spacing:.04em;color:#cfe3d8;text-shadow:0 0 .35rem currentColor}
+.tp-cell[data-tone=up] .tp-cv{color:var(--tp-up)}
+.tp-cell[data-tone=dn] .tp-cv{color:var(--tp-dn)}
+.tp-cell[data-tone=warn] .tp-cv{color:#ffc23a}
+.tp-cell[data-tone=hot] .tp-cv{color:var(--amber)}
+.tp-cell[data-tone=dim] .tp-cv{color:#9fb3a8}
+.tp-cell[data-tone=warn]{border-color:rgba(255,194,58,.45)}
+.tp-cell[data-tone=hot]{border-color:rgba(245,181,68,.5)}
+.tp-macro{font-family:Archivo,var(--sans);font-weight:700;letter-spacing:.12em}
+.tp-ev .tp-cl{display:flex;gap:.45rem}
+.tp-ev .tp-cl b{color:#e8f0ea;font-weight:700}
+.tp-ev .tp-cv{display:flex;align-items:baseline;gap:.5rem;color:#fff}
+.tp-imp{font-family:var(--mono);font-style:normal;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-shadow:none}
+.tp-ev[data-imp=HIGH] .tp-imp{color:#ff4a3d}
+.tp-ev[data-imp=MED] .tp-imp{color:#ffc23a}
+.tp-ev[data-imp=HIGH]{border-color:rgba(255,74,61,.45)}
+.tp-ev[data-imp=MED]{border-color:rgba(255,194,58,.4)}
+.tp-ev[data-today="1"]{animation:tptoday 1.2s steps(2) infinite;border-color:var(--amber);box-shadow:0 0 .9rem rgba(245,181,68,.55),inset 0 0 .6rem rgba(245,181,68,.25)}
+@keyframes tptoday{50%{background:rgba(245,181,68,.28)}}
+@media (prefers-reduced-motion:reduce){.tp-ev[data-today="1"]{animation:none;background:rgba(245,181,68,.22)}}
+
+/* --- 0.6.3 (Nik): NYSE session section on the market tape (state + countdown; green open, amber pre / after, dim red closed) --- */
+.tp-ses .tp-cl{color:#cfe3d8}
+.tp-ses[data-st=open]{border-color:rgba(45,255,122,.45)}
+.tp-ses[data-st=open] .tp-cl{color:var(--tp-up);text-shadow:0 0 .4rem rgba(45,255,122,.5)}
+.tp-ses[data-st=pre],.tp-ses[data-st=after]{border-color:rgba(255,194,58,.45)}
+.tp-ses[data-st=pre] .tp-cl,.tp-ses[data-st=after] .tp-cl{color:#ffc23a;text-shadow:0 0 .4rem rgba(255,194,58,.5)}
+.tp-ses[data-st=closed]{border-color:rgba(200,80,72,.4)}
+.tp-ses[data-st=closed] .tp-cl{color:#c8584e;text-shadow:0 0 .4rem rgba(200,88,78,.4)}
+
+/* --- 0.6.3 (Nik): Music Station shorter: the full-width transport + LOOP row goes; prev / play / next / LOOP become a compact 2 x 2 cluster
+   on the right, left of the VOL knob. The freed height goes to the chart. Same buttons, same keys. PRO board only. --- */
+html[data-pro="1"][data-layout=standard] .grid{grid-template-rows:repeat(4,minmax(0,1fr)) 4.6rem repeat(5,minmax(0,.93fr)) repeat(3,minmax(0,.783fr))!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .hu{grid-template-columns:minmax(0,1fr) auto auto!important;column-gap:.55rem}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .hl{display:contents!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .lcdwin{grid-column:1;grid-row:1}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .knobcol{grid-column:3;grid-row:1}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .trans{grid-column:2;grid-row:1;display:grid!important;grid-template-columns:repeat(2,2.7rem);grid-auto-rows:1.9rem;gap:.3rem;align-content:center;align-self:center}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .trans>.kc{width:auto!important;min-width:0!important;max-width:none!important;height:1.9rem!important;padding:0 .2rem!important;flex:none}
+@media (orientation:landscape) and (min-width:1800px){
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .body{grid-template-columns:minmax(0,1fr) auto auto!important;grid-template-rows:auto minmax(0,1fr)!important}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .linkin{grid-column:1;grid-row:1}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .lcdwin{grid-column:1;grid-row:2}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .trans{grid-column:2;grid-row:1 / 3}
+html[data-pro="1"][data-layout=standard] .grid>.w-golf.w-golf .knobcol{grid-column:3;grid-row:1 / 3}
+}
+
+/* --- 0.6.3 (Nik): panel header status labels (NOMINAL / ALERT tag, status chip, OMARAPTOR BRIDGE, panel IDs) smaller, dimmer and secondary:
+   ~78% size, no filled blocks; the small state lamp stays as the colour accent, ALERT keeps a thin amber outline --- */
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st{font-size:calc(var(--lab) * .78)!important;padding:0 .3rem 0 0;gap:.28rem;border-color:color-mix(in srgb,var(--acc-d) 55%,transparent);color:color-mix(in srgb,var(--acc) 62%,var(--mut));background:transparent}
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st::before{background:transparent;color:color-mix(in srgb,var(--acc) 58%,var(--mut));font-weight:600;padding:0 .28rem;margin-right:0;border-right:1px solid color-mix(in srgb,var(--acc-d) 55%,transparent);letter-spacing:.1em}
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st .lamp{width:.26rem;height:.26rem;box-shadow:none;opacity:.8}
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=stale],html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=sim]{border-color:color-mix(in srgb,var(--amber) 55%,transparent);color:color-mix(in srgb,var(--amber) 78%,var(--mut))}
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=stale]::before,html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=sim]::before{background:transparent;color:var(--amber);border-right-color:color-mix(in srgb,var(--amber) 55%,transparent)}
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=stale] .lamp,html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=sim] .lamp{opacity:1;box-shadow:0 0 .25rem rgba(245,181,68,.55)}
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=offline],html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=error]{border-color:color-mix(in srgb,var(--rust) 60%,transparent);color:var(--rust)}
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=offline]::before,html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=error]::before{background:transparent;color:var(--rust)}
+html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=connecting]::before,html[data-pro="1"][data-layout=standard] .p>.ph .chip-st[data-st=off]::before{background:transparent;color:var(--mut)}
+html[data-pro="1"][data-layout=standard] .p>.ph .raptor{font-size:calc(var(--lab) * .78)!important;background:transparent;color:color-mix(in srgb,var(--acc) 62%,var(--mut));border:1px solid color-mix(in srgb,var(--acc-d) 55%,transparent);padding:.04rem .28rem}
+html[data-pro="1"][data-layout=standard] .p>.ph .ser{font-size:calc(var(--lab) * .78)!important;color:var(--mut2);opacity:.85}
+
+/* --- 0.6.4 / 0.6.5 (Nik): bar frame = session indicator. Slot m (the focused market, NYSE by default): left edge + top/bottom lines over the left ~2/3; slots a / b: right end (top / bottom half).
+   Sessions are PINNED, never scroll: a block at the left end (slot m) and tags notched into the top (a) and bottom (b) lines at the right end. Sharp corners, subtle glow, no height change. --- */
+.tape{--fm:#c8584e;--fa:#c8584e;--fb:#c8584e}
+.tp-frame{position:absolute;inset:0;z-index:5;pointer-events:none}
+.tp-fs{position:absolute;display:block;pointer-events:auto;cursor:pointer}
+.tp-fs::before{content:"";position:absolute;inset:-4px}
+.tp-fs-m-l{left:0;top:0;bottom:0;width:2px;background:var(--fm);box-shadow:0 0 .5rem var(--fm),inset 0 0 .9rem color-mix(in srgb,var(--fm) 35%,transparent)}
+.tp-fs-m-t,.tp-fs-m-b{left:0;width:66.67%;height:2px;background:linear-gradient(90deg,var(--fm),color-mix(in srgb,var(--fm) 70%,transparent));box-shadow:0 0 .5rem color-mix(in srgb,var(--fm) 80%,transparent)}
+.tp-fs-m-t{top:0}.tp-fs-m-b{bottom:0}
+.tp-fs-a-t{left:66.67%;right:0;top:0;height:2px;background:var(--fa);box-shadow:0 0 .45rem var(--fa)}
+.tp-fs-a-r{right:0;top:0;height:50%;width:2px;background:var(--fa);box-shadow:0 0 .45rem var(--fa)}
+.tp-fs-b-r{right:0;top:50%;bottom:0;width:2px;background:var(--fb);box-shadow:0 0 .45rem var(--fb)}
+.tp-fs-b-b{left:66.67%;right:0;bottom:0;height:2px;background:var(--fb);box-shadow:0 0 .45rem var(--fb)}
+
+/* 0.6.6 (Nik): the tape scrolls the full bar width; the pinned NYSE block and the two right-end tags float over it as sharp angled tabs (clip-path), so the scroll stays visible around and between them */
+.tp-track{margin:0}
+.tp-pin{--pc:#c8584e;position:absolute;pointer-events:auto;cursor:pointer;margin:0;border:0;border-radius:0;background:#010403;font-family:var(--mono);text-transform:uppercase;white-space:nowrap;color:var(--pc)}
+.tp-pin:focus-visible{outline:1px solid var(--amber);outline-offset:-3px}
+.tp-pin small{font-size:inherit}
+.tp-pin-m{left:3px;top:3px;height:2.75rem;width:10.2rem;display:flex;align-items:flex-start;gap:.4rem;padding:.22rem .7rem .22rem .5rem;background:transparent;isolation:isolate}
+.tp-pin-m::before,.tp-pin-m::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(0 0,100% 0,100% calc(100% - .8rem),calc(100% - .8rem) 100%,0 100%)}
+.tp-pin-m::before{background:color-mix(in srgb,var(--pc) 80%,#000)}
+.tp-pin-m::after{inset:1px;background:#010403;clip-path:polygon(0 0,100% 0,100% calc(100% - .76rem),calc(100% - .76rem) 100%,0 100%)}
+.tp-pin-m .tp-pl{flex:none;align-self:center;font-family:BSS,var(--sans);font-weight:700;font-size:1.35rem;letter-spacing:.08em;line-height:1;color:var(--amber);text-shadow:0 0 .6rem rgba(245,181,68,.55)}
+.tp-pin-m .tp-pt{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;align-self:stretch;gap:.14rem;min-width:0;flex:1}
+.tp-pin-m .tp-ps{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:.58rem;letter-spacing:.14em;line-height:1;text-shadow:0 0 .4rem color-mix(in srgb,var(--pc) 60%,transparent)}
+.tp-pin-m .tp-pw{display:flex;flex-direction:column;align-items:flex-start;gap:.14rem;line-height:1}
+.tp-pin-m .tp-pv{font-style:normal;font-size:.5rem;letter-spacing:.1em;opacity:.8}
+.tp-pin-m .tp-pc{font-size:1.05rem;letter-spacing:.03em;text-shadow:0 0 .4rem color-mix(in srgb,var(--pc) 70%,transparent),0 0 1rem color-mix(in srgb,var(--pc) 35%,transparent)}
+.tp-pin-a,.tp-pin-b{right:3px;width:14.3rem;height:1.55rem;display:flex;align-items:center;gap:.4rem;padding:0 .6rem;font-size:.6rem;letter-spacing:.08em;line-height:1;background:transparent;isolation:isolate;color:color-mix(in srgb,var(--pc) 82%,#000)}
+.tp-pin-a::before,.tp-pin-a::after,.tp-pin-b::before,.tp-pin-b::after{content:"";position:absolute;inset:0;z-index:-1}
+.tp-pin-a::before,.tp-pin-b::before{background:color-mix(in srgb,var(--pc) 80%,#000)}
+.tp-pin-a::after,.tp-pin-b::after{inset:1px;background:#010403}
+.tp-pin-a::before{clip-path:polygon(0 0,100% 0,100% 100%,.6rem 100%,0 calc(100% - .6rem))}
+.tp-pin-a::after{clip-path:polygon(0 0,100% 0,100% 100%,.62rem 100%,0 calc(100% - .58rem))}
+.tp-pin-b::before{clip-path:polygon(0 0,.6rem 0,0 .6rem,0 100%,100% 100%,100% 0)}
+.tp-pin-b::after{clip-path:polygon(0 0,.58rem 0,0 .62rem,0 100%,100% 100%,100% 0)}
+.tp-pin-a{top:2px}
+.tp-pin-b{bottom:2px}
+.tp-pin-a .tp-pt,.tp-pin-b .tp-pt,.tp-pin-a .tp-pw,.tp-pin-b .tp-pw{display:contents}
+.tp-pin-a .tp-pl,.tp-pin-b .tp-pl{flex:none;color:var(--pc);font-weight:700}
+.tp-pin-a .tp-ps,.tp-pin-b .tp-ps{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.tp-pin-a .tp-pv,.tp-pin-b .tp-pv{display:none}
+.tp-pin-a .tp-pc,.tp-pin-b .tp-pc{flex:none}
+.tp-pin-a:hover,.tp-pin-b:hover,.tp-pin-a:focus-visible,.tp-pin-b:focus-visible{color:var(--pc)}
+/* 0.6.6: the BTC HALVING cell is a little wider than the other BTC row cells so its countdown fits (the row already scrolls sideways) */
+/* 0.6.6: T-minus sign in the big NYSE block: DSEG7 has no minus glyph, so draw the LED bar (same weight as a segment) */
+.tp-pin-m .tp-pc::first-letter{color:transparent}
+.tp-pin-m .tp-pc{position:relative}
+.tp-pin-m .tp-pc::before{content:"";position:absolute;left:.08em;top:50%;width:.5em;height:max(2px,.1em);margin-top:calc(max(2px,.1em) / -2);background:currentColor;box-shadow:0 0 .4rem color-mix(in srgb,var(--pc) 70%,transparent)}
+/* 0.6.6 (Nik): transitional states (pre-market, after-hours, pre-open, lunch) draw the frame segment and the tab outline as a subtle, dim broken hazard line,
+   with a small square state dot that breathes; the final 5 min before a change crossfade softly between the current and the next state colour, then ease into the new steady colour.
+   Calm, never an alarm. Classes are set by the 1 s tick. */
+@property --hz{syntax:"<color>";inherits:false;initial-value:#ffc23a}
+.tp-pd{display:none;width:.34rem;height:.34rem;background:currentColor;vertical-align:.02rem;margin-right:.12rem}
+.tp-pin.tp-tr .tp-pd{display:inline-block;animation:tpbreathe 2.8s ease-in-out infinite}
+.tp-pin-m .tp-pd{width:.3rem;height:.3rem}
+@keyframes tpbreathe{0%,100%{opacity:.6}50%{opacity:1}}
+.tp-fs{transition:background 1s ease,opacity 1s ease}
+.tp-fs-m-l.tp-tr,.tp-fs-a-r.tp-tr,.tp-fs-b-r.tp-tr{background:repeating-linear-gradient(0deg,rgba(255,194,58,.62) 0 .28rem,rgba(255,194,58,.12) .28rem .5rem)!important;box-shadow:none}
+.tp-fs-m-t.tp-tr,.tp-fs-m-b.tp-tr,.tp-fs-a-t.tp-tr,.tp-fs-b-b.tp-tr{background:repeating-linear-gradient(90deg,rgba(255,194,58,.62) 0 .28rem,rgba(255,194,58,.12) .28rem .5rem)!important;box-shadow:none}
+.tp-pin-m::before,.tp-pin-a::before,.tp-pin-b::before{transition:background 1s ease}
+.tp-pin-m.tp-tr::before,.tp-pin-a.tp-tr::before,.tp-pin-b.tp-tr::before{background:repeating-linear-gradient(135deg,rgba(255,194,58,.6) 0 .2rem,rgba(255,194,58,.14) .2rem .38rem),#010403}
+.tp-fs::after{content:"";position:absolute;inset:0;background:var(--pn);opacity:0;transition:opacity 1s ease;pointer-events:none}
+.tp-fs.tp-soon::after{animation:tpxfade 2.8s ease-in-out infinite alternate}
+.tp-pin-m.tp-soon::before,.tp-pin-a.tp-soon::before,.tp-pin-b.tp-soon::before{animation:tpxcol 2.8s ease-in-out infinite alternate}
+@keyframes tpxfade{to{opacity:.9}}
+@keyframes tpxcol{to{background:var(--pn)}}
+.tp-fs.tp-soon{animation:tpunder 2.8s ease-in-out infinite}
+.tp-pin.tp-soon::before{animation-duration:2.8s}
+@keyframes tpunder{0%,100%{filter:brightness(1)}50%{filter:brightness(.82)}}
+@media (prefers-reduced-motion:reduce){.tp-fs.tp-soon::after,.tp-pin.tp-soon::before,.tp-fs.tp-soon,.tp-pin.tp-tr .tp-pd{animation:none}.tp-fs,.tp-fs::after,.tp-pin-m::before,.tp-pin-a::before,.tp-pin-b::before{transition:none}}
+/* 0.6.6: drag-scrub on the tape */
+.tp-track{cursor:grab;touch-action:pan-y}
+.tape.scrub .tp-track,.tape.scrub .tp-fs{cursor:grabbing}

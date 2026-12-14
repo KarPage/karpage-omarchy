@@ -1,9 +1,9 @@
-import { h, bus } from '../util.js';
+import { h, bus, setChip } from '../util.js';
 import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
 import { CITIES } from '../cities.js';
 import { openSearch } from '../search.js';
 
-export const meta = { title: 'World clocks', serial: 'TZ', chip: false };
+export const meta = { title: 'World clocks', serial: 'TZ', chip: true };
 
 // City lookup: exact label + zone, then zone (for zones typed in build mode without coordinates).
 export function cityFor(z) {
@@ -44,6 +44,7 @@ const SEARCH_ITEMS = CITIES.map(c => ({ label: c[0], sub: c[1], keys: [c[0], ...
 
 export function mount(body, { cfg, panel, save, toast }) {
   const zones = cfg.zones;
+  setChip(panel.querySelector('.chip-st'), 'live', 'System time');
   panel.querySelector('.ser').textContent = `TZ · ${zones.length} / 12 SLOTS`;
   body.style.setProperty('--cols', zones.length <= 4 ? 2 : 3);
   // 0.3.7 edit mode: "+ Add clock" sits in the panel header (only visible while editing); each clock gets a × (below).
@@ -79,16 +80,17 @@ export function mount(body, { cfg, panel, save, toast }) {
     const segs = Array.from({ length: 24 }, () => h('i'));
     const code2 = h('span', { class: 'wcode2', 'aria-hidden': 'true' });
     const hint = h('span', { class: 'whint', 'aria-hidden': 'true' }, h('span', { class: 'kc sm' }, '/'), ' Swap city');
+    const bar = h('div', { class: 'daybar', 'aria-hidden': 'true' }, segs);
     const el = h('button', { class: 'wtile', type: 'button', 'aria-pressed': String(selection.idx === i), 'aria-keyshortcuts': '/', 'aria-label': `${z.label} world clock` },
       h('div', { class: 'w-row' }, h('div', null, h('div', { class: 'w-top' }, h('span', { class: 'city', text: z.label }), z.friend ? h('span', { class: 'ftag' }, 'FRIEND') : null), h('div', { class: 'w-sub' }, ic, code, code2)),
         h('div', { class: 'w-r' }, time, h('span', { class: 'wside' }, ap, day))),
-      h('div', { class: 'daybar', 'aria-hidden': 'true' }, segs), h('span', { class: 'tidx wi' }, '.' + String(i + 1).padStart(2, '0')), hint);
+      bar, h('span', { class: 'tidx wi' }, '.' + String(i + 1).padStart(2, '0')), hint);
     const rm = h('span', { class: 'rm', role: 'button', tabindex: document.documentElement.dataset.edit ? '0' : '-1', 'aria-label': `Remove ${z.label}`, title: 'Remove' }, '×');
     rm.addEventListener('click', e => { e.stopPropagation(); removeZone(tiles.indexOf(t)); });
     rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeZone(tiles.indexOf(t)); } });
     el.append(rm);
     body.append(el);
-    const t = { z, el, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
+    const t = { z, el, bar, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
     el.addEventListener('click', () => select(selection.idx === i ? -1 : i));
     el.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target !== el) return;   // typing inside the search box stays in the box
@@ -138,13 +140,15 @@ export function mount(body, { cfg, panel, save, toast }) {
       t.code.replaceChildren(h('span', null, `${z.abbr} · ${diffHours(t.z.tz, now, localTz)} vs local`), ...(dd ? [h('span', { class: 'dd' }, dd > 0 ? 'tomorrow' : 'yesterday')] : []));
       if (t.code2) t.code2.replaceChildren(h('span', null, z.abbr), h('span', null, `${diffHours(t.z.tz, now, localTz)} vs local`), ...(dd ? [h('span', { class: 'dd' }, dd > 0 ? 'tomorrow' : 'yesterday')] : []));
       // day bar: daylight segments from real sunrise/sunset in that city
-      let riseH = 7, setH = 19;
+      let riseH = 7, setH = 19, polar = !c;
       if (c) {
         const st = sunTimes(c.tz, c.lat, c.lon, now);
         if (st.rise != null) { const r = zoned(c.tz, st.rise); riseH = r.hh + r.mm / 60; }
         if (st.set != null) { const q = zoned(c.tz, st.set); setH = q.hh + q.mm / 60; }
-        if (st.polar) { riseH = st.polar === 'day' ? 0 : 24; setH = st.polar === 'day' ? 24 : 0; }
+        if (st.polar) { polar = true; riseH = st.polar === 'day' ? 0 : 24; setH = st.polar === 'day' ? 24 : 0; }
       }
+      { const f = v => { const m = Math.round(v * 60) % 1440, H = Math.floor(m / 60); return (H % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (H >= 12 ? 'P' : 'A'); };
+        t.bar.dataset.sr = polar ? '—' : f(riseH); t.bar.dataset.ss = polar ? '—' : f(setH); }   // 0.4.0: sunrise / sunset caption on the day bar
       t.segs.forEach((g, k) => { const mid = k + 0.5; g.className = (mid >= riseH && mid < setH ? 'day' : '') + (k === z.hh ? ' now' : ''); });
     }
   }

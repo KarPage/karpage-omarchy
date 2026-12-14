@@ -16,6 +16,20 @@ export function mount(body, { cfg, panel, save }) {
   // x.com forbids framing, so the signed-in X (home feed, reply, post) lives in its own small window; it keeps this browser profile's X login.
   const openXWin = () => window.open('https://x.com/home', 'omakardeck-x', 'popup=yes,width=520,height=940,noopener,noreferrer');
   const openX = () => window.open('https://x.com/' + encodeURIComponent(handle), '_blank', 'noopener,noreferrer');
+  // 0.5.0 PRO board: this column is the slot for the real, signed-in x.com/home window (its own profile, docked by Hyprland).
+  // Nothing from X loads inside the deck here.
+  const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+  if (document.documentElement.dataset.pro === '1') {
+    panel.querySelector('.ttl').textContent = 'X · Home';
+    setChip(st, 'off', 'Docked window');
+    body.append(h('div', { class: 'xslot' },
+      h('div', { class: 'xs-k' }, 'X · HOME'),
+      h('div', { class: 'xs-t' }, local ? 'Live: your signed-in x.com/home timeline (For you · Following) docks in this column as its own window.' : 'Your signed-in x.com/home timeline (For you · Following) opens in its own small window.'),
+      h('ol', null, h('li', null, 'Own browser profile · own login'), h('li', null, local ? 'CSS-only clean-up: no nav, no trends, no promos' : 'Nothing from X loads inside this page'), h('li', null, 'Scroll, post and reply as usual')),
+      h('button', { class: 'kc', onclick: openXWin }, 'Open X Home ↗'),
+      h('span', { class: 'xs-f' }, local ? 'Preview placeholder · the window covers this slot' : 'Opens x.com in a separate window')));
+    return {};
+  }
   if (!cfg.x.enabled) {
     setChip(st, 'off', 'Off · opt-in');
     body.append(h('div', { class: 'optin' },

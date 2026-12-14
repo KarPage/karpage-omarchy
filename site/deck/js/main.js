@@ -12,14 +12,17 @@ import * as news from './widgets/news.js';
 import * as golf from './widgets/golf.js';
 import * as x from './widgets/x.js';
 import * as frame from './widgets/frame.js';
+import * as todo from './widgets/todo.js';
 import { openYear, yearKey } from './year.js';
+import { createTape } from './tape.js';
 
-export const VERSION = '0.3.9';
-export const WIDGETS = { clock, world, markets, chart, news, golf, x, frame };
+export const VERSION = '0.6.6';
+export const WIDGETS = { clock, world, markets, chart, news, golf, x, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'golf']);
 let cfg = load();
 const root = document.documentElement;
 const mounted = [];
+const tape = createTape(() => cfg);   // 0.6.0 market tape (PRO board only); the element is re-attached after every render
 
 const toastEl = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite' });
 let toastT;
@@ -36,7 +39,46 @@ const header = h('header', { class: 'hd' },
   h('span', { class: 'brand' }, 'OMAKAR', h('em', null, 'DECK')),
   h('span', { class: 'sub' }, 'KAR PAGE APPS · ', h('b', null, 'KD-0001'), h('br'), 'PERSONAL HOME DASHBOARD · LOCAL ONLY'),
   h('span', { class: 'sp' }),
-  hbtn('01', 'Edit', 'E', () => setEdit(!root.dataset.edit)), hbtn('+', 'Build mode', '', () => build(), 'bld'), hbtn('02', 'Theme', 'T', () => cycleTheme()), hbtn('03', 'Fullscreen', 'F', () => fullscreen(), 'opt-l'), live);
+  hbtn('01', 'Edit', 'E', () => setEdit(!root.dataset.edit)), hbtn('+', 'Build mode', '', () => build(), 'bld'), hbtn('02', 'Theme', 'T', () => cycleTheme()), hbtn('03', 'Fullscreen', 'F', () => fullscreen(), 'opt-l'), hbtn('04', 'Kar Page ↗', 'K', () => openKarPage(), 'pro-only'), live);
+// 0.5.0 PRO board: Kar Page is a header launcher (K) instead of a dead panel.
+const openKarPage = () => window.open(cfg.frame.url, '_blank', 'noopener,noreferrer');
+// 0.5.1 header menu (Nik, Dec 12): on the PRO board the header controls (Edit · Build mode · Theme · Fullscreen · Kar Page) move into a
+// compact square MENU button at the far right, so the news ticker runs across most of the header. Same elements, moved, never copied.
+const menuBtn = h('button', { class: 'hbtn menu-btn', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'hd-menu', 'aria-keyshortcuts': 'M', 'aria-label': 'Menu' },
+  h('span', { class: 'menu-ic', 'aria-hidden': 'true' }, '≡'), 'Menu', h('span', { class: 'kc sm' }, 'M'));
+const menu = h('div', { class: 'hd-menu', id: 'hd-menu', role: 'menu', 'aria-label': 'Deck menu', hidden: true });
+const menuItems = () => [...menu.querySelectorAll('button.hbtn')].filter(b => b.getClientRects().length);
+function setMenu(on, focusFirst = true) {
+  if (on && root.dataset.pro !== '1') return;
+  menu.hidden = !on; if (!on && menu.contains(document.activeElement)) menuBtn.focus(); menuBtn.setAttribute('aria-expanded', String(on));
+  if (on && focusFirst) menuItems()[0]?.focus();
+}
+function placeMenu() {
+  if (root.dataset.pro === '1') {
+    if (menuBtn.parentElement !== header) header.append(menuBtn, menu);
+    const btns = [...header.querySelectorAll(':scope > button.hbtn')].filter(b => b !== menuBtn);
+    menu.append(...btns);
+    for (const b of menu.querySelectorAll('button.hbtn')) b.setAttribute('role', 'menuitem');
+    if (live.parentElement !== menu) menu.append(live);   // 0.5.5 (Nik): header shows only MENU; the LIVE status sits inside the menu
+  } else if (menuBtn.isConnected) {
+    setMenu(false);
+    header.append(...menu.querySelectorAll('.hbtn'));
+    menuBtn.remove(); menu.remove();
+  }
+}
+menuBtn.addEventListener('click', () => { const open = menu.hidden; setMenu(open); });
+menu.addEventListener('click', e => { if (e.target.closest('button')) { setMenu(false); menuBtn.focus(); } });
+document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false); });
+menuBtn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); setMenu(true); } });
+menu.addEventListener('keydown', e => {
+  if (menu.hidden) return;
+  const items = menuItems(), i = items.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMenu(false); menuBtn.focus(); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus(); }
+  else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); e.stopPropagation(); items[e.key === 'Home' ? 0 : items.length - 1]?.focus(); }
+  else if (e.key === 'Tab') setMenu(false);
+});
+if (new URLSearchParams(location.search).get('menu') === '1') requestAnimationFrame(() => setMenu(true, false));   // screenshots only
 const src = {};
 const srcEl = (k, label) => (src[k] = h('span', { class: 'src', 'data-st': 'connecting' }, h('i', { class: 'lamp' }), label));
 const footer = h('footer', { class: 'ft' },
@@ -45,6 +87,8 @@ const footer = h('footer', { class: 'ft' },
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'Space'), 'Play'),
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'N'), 'News'),
   h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'Y'), 'Oma Year'),
+  h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'R'), 'Timer'),
+  h('span', { class: 'k opt-l' }, h('span', { class: 'kc sm' }, 'L'), 'Tape'),
   h('span', { class: "k tap-hint" }, 'Tap a world clock to put that city on the main clock · tap the clock for Oma Year'),
   h('span', { class: 'k ctr-only' }, h('span', { class: 'kc sm' }, 'G'), 'Music station'),
   h('span', { class: 'k ctr-only' }, h('span', { class: 'kc sm' }, 'X'), 'X · Kar Page'),
@@ -89,7 +133,7 @@ function placeControls() {
   const wide = root.dataset.layout === 'standard' && wideMQ.matches;
   // Stacked (data-side 0): Nik's stacked X-over-Kar Page stays; the controls still leave the header and go into a slim panel under Kar Page
   // (source-status lamps stay in the footer there, because that panel is too short for them).
-  const mode = !wide ? 'header' : sideOn() ? 'panel' : 'slim';
+  const mode = !wide || root.dataset.pro === '1' ? 'header' : sideOn() ? 'panel' : 'slim';
   root.dataset.ctl = mode;
   const all = [...ctlBtns.children, ...header.querySelectorAll(':scope > .hbtn')];
   const btns = [...new Set(all)];
@@ -111,6 +155,7 @@ function placeControls() {
     header.append(...btns);
     ver.before(...srcs);
   }
+  placeMenu();
   requestAnimationFrame(() => drawBoard(board, grid));
 }
 bus.on('layoutmode', placeControls);
@@ -129,12 +174,12 @@ function render() {
     for (const [k, v] of [['--w', l.w], ['--h', l.h], ['--pw', l.pw], ['--ph', l.ph]]) panel.style.setProperty(k, v);
     return [panel, body, W, l];
   });
-  grid.replaceChildren(...kids.map(k => k[0]));
+  grid.replaceChildren(...kids.map(k => k[0]), tape.el);
   for (const [panel, body, W] of kids) {
     try { mounted.push(W.mount(body, { cfg, panel, save, toast }) || {}); }
     catch (e) { console.error(e); body.replaceChildren(h('div', { class: 'cmsg' }, 'Widget failed to load')); }
   }
-  newsPh = null; placeNews(); placeControls();
+  newsPh = null; placeNews(); placeControls(); tape.sync();
   requestAnimationFrame(() => { drawBoard(board, grid); bus.emit('layout'); });
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawBoard(board, grid); bus.emit('layout'); }, 120); });
@@ -177,9 +222,15 @@ function pickLayout() {
   const mode = cfg.layoutMode || 'auto';
   // Phone: the shorter side is phone-sized (portrait 393×852, landscape 852×393). Tablets / centre tiles stay centre or standard.
   const mobile = mode === 'mobile' || (mode === 'auto' && Math.min(w, hgt) <= 520);
-  const center = !mobile && (mode === 'center' || (mode === 'auto' && ar > 0.78 && ar <= 1.25 && w >= 900));
+  const xw = new URLSearchParams(location.search).get('xwin') === '1';   // 0.5.0: docked beside the X window, the deck is narrower but stays on the PRO board
+  const center = !mobile && !xw && (mode === 'center' || (mode === 'auto' && ar > 0.78 && ar <= 1.25 && w >= 900));
   root.dataset.layout = mobile ? 'mobile' : center ? 'center' : 'standard';
   root.dataset.side = sideOn() ? '1' : '0';
+  // 0.5.0: PRO board on wide landscape screens (?classic keeps the 0.4 layout). ?xwin=1: the X Home window is docked beside the deck by Hyprland.
+  const qs = new URLSearchParams(location.search);
+  root.dataset.pro = !mobile && !center && !qs.has('classic') && (xw ? w >= 1000 : w >= 1200 && ar >= 1.3) ? '1' : '0';
+  root.dataset.xwin = qs.get('xwin') === '1' ? '1' : '0';
+  if (root.dataset.pro === '1') root.dataset.side = '0';   // PRO board: one deterministic layout on every screen (no 0.4 side/stacked overrides)
   root.dataset.mk = new URLSearchParams(location.search).get('markets') === 'spark' ? 'spark' : 'compact';   // ?markets=spark (B, wider sparkline) is an opt-in; compact (A) is the default
   // Fluid type from the container: centre tile scales with the smaller side so a square window isn't tiny.
   if (mobile) root.style.fontSize = Math.max(16, Math.min(w / 24.5, 18)) + 'px';
@@ -245,6 +296,7 @@ addEventListener('keydown', e => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target, typing = t.matches?.('input,textarea,select');
   if (yearKey(e)) return;
+  if (!menu.hidden && e.key.startsWith('Arrow')) return;   // 0.5.1: arrows move inside the open header menu
   const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
   if (dir) { if (typing && (dir === 'left' || dir === 'right')) return; e.preventDefault(); move(dir); return; }
   if (typing || $('dialog[open]')) return;
@@ -253,6 +305,10 @@ addEventListener('keydown', e => {
   else if (k === 'e') setEdit(!root.dataset.edit); else if (k === 't') cycleTheme(); else if (k === 'f') fullscreen();
   else if (k === 'n') bus.emit('key:news');
   else if (k === 'y') bus.emit('year:open');
+  else if (k === 'm' && root.dataset.pro === '1') setMenu(menu.hidden);
+  else if (k === 'k' && root.dataset.pro === '1') openKarPage();
+  else if (k === 'r' && root.dataset.pro === '1') bus.emit('key:timer');
+  else if (k === 'l' && root.dataset.pro === '1') bus.emit('key:tape');
   else if (k === 'g' && root.dataset.layout === 'center') togglePanel('.w-golf');
   else if (k === 'x' && root.dataset.layout === 'center') { togglePanel('.w-x'); togglePanel('.w-frame', $('.grid > .w-x')?.classList.contains('expanded')); }
   else if (e.key === 'Escape') { if (root.dataset.edit) setEdit(false); else bus.emit('world:local'); return; }

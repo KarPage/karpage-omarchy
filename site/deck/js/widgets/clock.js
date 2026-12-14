@@ -1,7 +1,9 @@
 import { h, pad, setChip, bus } from '../util.js';
 import { topo } from '../art.js';
 import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
+import { sessionStrip } from '../eva.js';
 import { selection, cityFor, diffHours, dayDelta, sunMoon, hmNodes } from './world.js';
+import { mountTimer } from '../timer.js';
 
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -31,11 +33,12 @@ export function mount(body, { cfg, panel }) {
   const ttl = panel.querySelector('.ttl'), chipSt = panel.querySelector('.chip-st');   // header answers: which city is this clock showing?
   const apEl = h('span', { class: 'lcd-ap', hidden: !cfg.clock.hour12 });
   const big = h('div', { class: 'seg7 digits dseg' + (cfg.clock.blink ? ' blink' : '') }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, ...hmNodes('88:88')), hm);
+  const sess = sessionStrip();   // 0.4.0 EVA session strip (US market session, lit from real time)
   const sec = h('div', { class: 'seg7 secs dseg' }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88'), ss);
   // The main card is one keyboard stop: Enter / Space opens the in-deck Oma Year view (a Y key cap shows it).
   const card = h('div', { class: 'wrap clk-card', role: 'button', tabindex: '0', 'aria-label': 'Clock · open Oma Year', 'aria-keyshortcuts': 'Y Enter' },
     h('div', { class: 'dateline' }, dow, dm, h('div', { class: 'dmeta' }, wk, dmeta1, h('br'), dmeta2)),
-    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, big, cfg.clock.seconds ? sec : null, apEl), lab));
+    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, big, cfg.clock.seconds ? sec : null, apEl), lab, sess.el));
   // City info block (only when a world-clock tile is selected)
   const info = h('div', { class: 'cinfo', hidden: true });
   const localBtn = h('button', { class: 'kc sm clocal', type: 'button', title: 'Back to local time (Esc)' }, h('span', { class: 'kc sm' }, 'Esc'), ' Local');
@@ -44,6 +47,7 @@ export function mount(body, { cfg, panel }) {
   const strip = h('div', { class: 'cstrip', hidden: true }, info, localBtn);
   card.append(strip, yHint);
   body.append(card);
+  const tmr = mountTimer(body, card);   // 0.6.0 focus timer strip under the big clock (PRO board; hidden elsewhere by CSS)
   localBtn.hidden = true;
 
   let sel = selection.tile;   // selected world zone {z, city}; in-memory only, LOCAL again after reload
@@ -56,6 +60,7 @@ export function mount(body, { cfg, panel }) {
   let lastDay = '';
   function tick() {
     const ms = Date.now();
+    sess.update(ms);
     const lz = localZone();
     const tz = sel ? sel.z.tz : lz.tz;
     const z = zoned(tz, ms);
@@ -114,5 +119,5 @@ export function mount(body, { cfg, panel }) {
   }
   tick();
   let iv; const t0 = setTimeout(() => { tick(); iv = setInterval(tick, 1000); }, 1000 - Date.now() % 1000);
-  return { unmount() { clearTimeout(t0); clearInterval(iv); offSel(); } };
+  return { unmount() { clearTimeout(t0); clearInterval(iv); offSel(); tmr.unmount(); } };
 }

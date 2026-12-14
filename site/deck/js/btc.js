@@ -1,6 +1,7 @@
 // BTC dashboard data (chart panel, BTC only). Public, keyless, CORS-enabled APIs; every value is real or shown as unavailable.
 // Cached in localStorage with a per-source TTL, so a reload never hammers anyone. No polling faster than the TTLs below.
 import { ohlc } from './kraken.js';
+import { bus } from './util.js';
 
 const KEY = 'omakardeck.btc.v1';
 const MIN = 60000;
@@ -30,9 +31,16 @@ const SRC = {
   dom: [30 * MIN, async () => { const j = await getJSON('https://api.coingecko.com/api/v3/global'); const v = j.data?.market_cap_percentage?.btc; if (!isFinite(v)) throw 0; return { v }; }],
   ma: [6 * 60 * MIN, async () => { const rows = await ohlc('BTC/USD', 10080); if (rows.length < 200) throw 0; const c = rows.slice(-200).map(r => r.c); return { ma: c.reduce((a, b) => a + b, 0) / 200, weeks: 200, t: rows.at(-1).t }; }],
 };
+// 0.6.6: the Bitcoin chain stats for the tape (block height, hash rate, difficulty adjustment), same cached mempool.space sources and TTLs the chart row used
+export async function loadChain() {
+  const out = {};
+  await Promise.all(['height', 'hash', 'adj'].map(async k => { out[k] = await cached(k, ...SRC[k]); }));
+  return out;
+}
 export async function load() {
   const out = {};
   await Promise.all(Object.entries(SRC).map(async ([k, [ttl, fn]]) => { out[k] = await cached(k, ttl, fn); }));
+  bus.emit('btc:data', out);
   return out;
 }
 export const fmtHash = h => !isFinite(h) ? '—' : Math.round(h / 1e18).toLocaleString('en-US');   // EH/s

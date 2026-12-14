@@ -3,6 +3,7 @@
 import { h, bus, clamp, setChip } from '../util.js';
 import { topo } from '../art.js';
 import * as bridge from '../bridge.js';
+import { waveFx } from '../eva-wave.js';
 
 export const meta = { title: 'Music station', serial: 'MUS-0002', chip: true };
 const VIZ = ['bars', 'mirror', 'scope'];
@@ -47,6 +48,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   panel.querySelector('.ph .sp').after(h('span', { class: 'raptor' }, 'OMARAPTOR BRIDGE'));
   // ---------- DOM ----------
   const vwell = h('div', { class: 'vwell' }, topo(62, 20, 2, 14, 2.6, 1.0, 'lime'), h('span', { class: 'vl' }, 'VIDEO'), h('span', { class: 'vmsg' }, 'Paste a link to start'));
+  const wavefx = waveFx(vwell);   // 0.4.0
   const wellcap = h('div', { class: 'wellcap' }, 'YouTube player stays visible · 200×200 min');
   const input = h('input', { type: 'url', placeholder: 'Paste YouTube or audio link …', 'aria-label': 'YouTube or audio link', spellcheck: 'false', autocomplete: 'off', maxlength: 2048 });
   const go = h('button', { class: 'kc sm', onclick: () => loadInput() }, 'Enter');
@@ -318,12 +320,14 @@ export function mount(body, { cfg, panel, save, toast }) {
     const endl = h('span', { class: 'endl' }, 'END ' + fmt(dur)); endl.style.left = '100%'; labs.push(endl);
     ticks.replaceChildren(...L); rl.replaceChildren(...labs);
   }
-  let litTo = -1;
+  let litTo = -1, rw = 0, unitPx = 0;
+  const rro = new ResizeObserver(() => { rw = ruler.clientWidth; unitPx = 0; paintTime(); }); rro.observe(ruler);
   function paintTime() {
     const live = !isFinite(dur) || dur <= 0 || dur > MAX_DUR;
     el.textContent = fmt(pos);
     const f = live ? 0 : clamp(pos / dur, 0, 1);
-    prog.style.width = f * 100 + '%'; head.style.left = f * 100 + '%';
+    if (!unitPx) unitPx = .42 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    prog.style.width = (rw ? Math.floor(f * rw / unitPx) * unitPx : 0) + 'px'; head.style.left = f * 100 + '%';   // 0.4.0: progress in whole square segments
     ruler.setAttribute('aria-valuenow', String(Math.round(pos)));
     const lt = Math.floor(pos);
     if (lt !== litTo) { litTo = lt; for (const l of ticks.children) l.classList.toggle('lit', +l.dataset.s <= pos); }
@@ -338,6 +342,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   const COLS = 44, ROWS = 12; const lv = new Float32Array(COLS), pk = new Float32Array(COLS), pkt = new Float32Array(COLS);
   const fft = new Uint8Array(128), wave = new Uint8Array(256);
   let raf = 0, lastFrame = 0, seed = 1;
+  let painted = false;   // 0.5.5: LED graphic held while paused
   function target(now) {
     const out = new Float32Array(COLS);
     if (analyser) {
@@ -357,10 +362,13 @@ export function mount(body, { cfg, panel, save, toast }) {
     const W = canvas.clientWidth, H = canvas.clientHeight;
     if (!W || !H) return;
     const dpr = devicePixelRatio || 1;
+    // 0.5.5 (Nik): while playback is paused the LED graphic holds its last frame (no decay, no simulated movement); a style change or resize repaints it frozen.
+    const held = !playing && mode !== 'idle';
+    if (held && painted && !force && canvas.width === Math.round(W * dpr) && canvas.height === Math.round(H * dpr)) return;
     if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-    const tg = target(now); const dt = Math.min(0.1, (now - lastFrame) / 1000 || 0.016); lastFrame = now;
-    for (let i = 0; i < COLS; i++) {
+    const tg = held && painted ? null : target(now); const dt = Math.min(0.1, (now - lastFrame) / 1000 || 0.016); lastFrame = now;
+    for (let i = 0; tg && i < COLS; i++) {
       lv[i] = tg[i] > lv[i] ? tg[i] : Math.max(tg[i], lv[i] - dt * 1.4);
       if (lv[i] >= pk[i]) { pk[i] = lv[i]; pkt[i] = now; } else if (now - pkt[i] > 600) pk[i] = Math.max(lv[i], pk[i] - dt * 0.9);
     }
@@ -384,6 +392,8 @@ export function mount(body, { cfg, panel, save, toast }) {
         }
       }
     }
+    wavefx.draw(now, lv, playing || lv.some(v => v > 0.01), mode !== 'yt');   // 0.4.0 phase-harmonics waveform in the video well (same levels)
+    painted = true;
     void force;
   }
   function frame() {
@@ -398,6 +408,9 @@ export function mount(body, { cfg, panel, save, toast }) {
   let lastPaint = 0; const now = () => performance.now();
   const kickIv = setInterval(() => { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }, 500);
   label(); paintVol(); buildRuler(); requestAnimationFrame(() => draw(true));
+  // 0.5.6 (Nik): PRO board shows the visualizer label as a tag on the source line; elsewhere it stays on the visualizer. Same element, moved, never copied.
+  const rootEl = document.documentElement, placeVt = () => { const to = rootEl.dataset.pro === '1' ? sub : spec; if (vt.parentElement !== to) to.append(vt); };
+  const proMo = new MutationObserver(placeVt); proMo.observe(rootEl, { attributes: true, attributeFilter: ['data-pro'] }); proMo.observe(sub, { childList: true }); placeVt();   // sub.textContent updates drop the tag; re-place it
 
   const offs = [bus.on('key:play', toggle), bus.on('layout', place)];
   // demo hook: ?cue=<https link> loads a link paused (never autoplays), ?float pops the video out
@@ -424,7 +437,7 @@ export function mount(body, { cfg, panel, save, toast }) {
 
   return {
     unmount() {
-      offs.forEach(f => f()); removeEventListener('dragover', noNav); removeEventListener('drop', noNav); clearInterval(kickIv); clearTimeout(rpTimer); cancelAnimationFrame(raf);
+      offs.forEach(f => f()); wavefx.destroy(); rro.disconnect(); proMo.disconnect(); removeEventListener('dragover', noNav); removeEventListener('drop', noNav); clearInterval(kickIv); clearTimeout(rpTimer); cancelAnimationFrame(raf);
       ro.disconnect(); removeEventListener('resize', place); stopAudio(); try { yt?.destroy(); } catch {} vwin.remove();
     },
   };
