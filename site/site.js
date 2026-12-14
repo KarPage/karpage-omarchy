@@ -787,16 +787,6 @@
         lbOpen(i);
       });
     });
-    /* Skin picker "INSPIRED BY" dash insets are added later from <template>s, so they join the viewer on click. */
-    document.addEventListener("click", function (ev) {
-      var a = ev.target.closest && ev.target.closest("figure.dash-ref > a[href]");
-      if (!a || a.getAttribute("target") === "_blank") return;
-      if (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-      ev.preventDefault();
-      var i = shotLinks.indexOf(a);
-      if (i < 0) { shotLinks.push(a); i = shotLinks.length - 1; lbPrev.hidden = lbNext.hidden = false; }
-      lbOpen(i);
-    });
     lbX.addEventListener("click", lbClose);
     lbPrev.addEventListener("click", function () { lbShow(lbAt - 1); });
     lbNext.addEventListener("click", function () { lbShow(lbAt + 1); });
@@ -2307,72 +2297,6 @@
       l.href = app.app; l.target = "_blank"; l.rel = "noopener";
     });
   });
-})();
-
-/* OmaRaptor skin picker: F-22 / 300ZX / GOLF II board-switch tabs over one fixed 16:9 shot.
-   The shot link stays the same element, so the image viewer keeps working on whichever skin is shown.
-   The other skins live in <template> elements, so their images load only when first selected. */
-(function () {
-  var pick = document.getElementById("skinpick");
-  if (!pick) return;
-  var tabs = [].slice.call(pick.querySelectorAll('[role="tab"]'));
-  var panel = document.getElementById("skin-panel");
-  var link = panel.querySelector(":scope > a");
-  var cache = { f22: { a: link.getAttribute("href"), pic: link.firstElementChild.cloneNode(true), cap: panel.querySelector("figcaption").cloneNode(true) } };
-  function data(id) {
-    if (!cache[id]) {
-      var t = document.getElementById("skin-tpl-" + id);
-      if (!t) return null;
-      var f = t.content;
-      cache[id] = { a: f.querySelector("a").getAttribute("href"), pic: f.querySelector("picture").cloneNode(true), cap: f.querySelector("figcaption").cloneNode(true) };
-    }
-    return cache[id];
-  }
-  /* "INSPIRED BY · REAL DASH" inset: the real cluster behind the 300ZX / Golf II skins, kept in <template>s
-     so it loads only when that skin is first selected. F-22 has none; the slot keeps its place so nothing jumps. */
-  var slot = document.getElementById("dash-slot");
-  var dashes = {};
-  function dash(id) {
-    if (!slot) return;
-    var cur = slot.querySelector(".dash-ref");
-    if (cur) cur.remove();
-    var t = document.getElementById("dash-tpl-" + id);
-    if (!t) { slot.removeAttribute("data-on"); return; }
-    if (!dashes[id]) dashes[id] = t.content.querySelector(".dash-ref").cloneNode(true);
-    slot.appendChild(dashes[id].cloneNode(true));
-    slot.setAttribute("data-on", id);
-  }
-  function show(i, focus) {
-    var tab = tabs[i], d = data(tab.getAttribute("data-skin"));
-    if (!d) return;
-    tabs.forEach(function (t, k) {
-      t.setAttribute("aria-selected", k === i ? "true" : "false");
-      t.tabIndex = k === i ? 0 : -1;
-    });
-    link.setAttribute("href", d.a);
-    link.replaceChild(d.pic.cloneNode(true), link.firstElementChild);
-    var old = panel.querySelector("figcaption");
-    panel.replaceChild(d.cap.cloneNode(true), old);
-    panel.setAttribute("aria-labelledby", tab.id);
-    dash(tab.getAttribute("data-skin"));
-    if (focus) tab.focus({ preventScroll: true });
-  }
-  tabs.forEach(function (t, i) {
-    t.addEventListener("click", function () { show(i, false); });
-  });
-  pick.querySelector('[role="tablist"]').addEventListener("keydown", function (ev) {
-    var i = tabs.indexOf(document.activeElement);
-    if (i < 0 || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-    var n = null;
-    if (ev.key === "ArrowRight") n = (i + 1) % tabs.length;
-    else if (ev.key === "ArrowLeft") n = (i + tabs.length - 1) % tabs.length;
-    else if (ev.key === "Home") n = 0;
-    else if (ev.key === "End") n = tabs.length - 1;
-    if (n === null) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    show(n, true);
-  }, true);
 })();
 
 /* Link rule (site-wide): a link that leaves this site, or launches an app (/deck), opens in a new tab with
