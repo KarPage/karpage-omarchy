@@ -7,7 +7,9 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const pwPath = process.env.PLAYWRIGHT_PATH || "/usr/local/lib/pnpm/5/.pnpm/playwright@1.63.0-alpha-2026-08-31/node_modules/playwright";
 const { chromium } = require(pwPath);
-const base = (process.argv[2] || "http://127.0.0.1:8091").replace(/\/$/, "");
+const arg = process.argv[2] || "http://127.0.0.1:8091";
+const SHARE = arg.includes("?") ? arg.slice(arg.indexOf("?") + 1) : "";   // Vercel preview share query
+const base = arg.split("?")[0].replace(/\/$/, "");
 const local = /127\.0\.0\.1|localhost/.test(base);
 const pages = ["/", "/omaraptor", "/kar-page", "/oma-year", "/jade-rain-matrix", "/launcher", "/omakardash", "/omakardeck", "/mcholev", "/sky"];
 const SITE = "apps.karpage.com";
@@ -22,7 +24,7 @@ function expectNewTab(href, pageUrl) {
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome" });
 let bad = 0, newOk = 0, sameOk = 0, total = 0;
 for (const p of pages) {
-  const url = base + (local ? (p === "/" ? "/index.html" : p + ".html") : p);
+  const url = base + (local ? (p === "/" ? "/index.html" : p + ".html") : p) + (SHARE ? "?" + SHARE : "");
   const pg = await b.newPage({ viewport: { width: 1440, height: 820 } });
   await pg.goto(url, { waitUntil: "load" });
   await pg.waitForTimeout(1500);
