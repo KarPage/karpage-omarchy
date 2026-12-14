@@ -199,3 +199,12 @@
   html[data-layout] .tape .tp-fut .tp-l{font-size:1rem}
   html[data-layout] .tape .tp-fut .tp-p{font-size:1.15rem;color:#fff}
 }
+
+/* web mobile: local clock first, then world clocks, then the rest in its old order (NYSE status + tape, charts, markets) */
+@media (max-width: 760px) {
+  html[data-layout] .grid>.w-clock{order:1}
+  html[data-layout] .grid>.w-world{order:2}
+  html[data-layout] .grid>.tape{order:3}
+  html[data-layout] .grid>.w-chart{order:4}
+  html[data-layout] .grid>.w-markets{order:5}
+}
