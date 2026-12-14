@@ -1,0 +1,2 @@
+Flags: flag-icons 7.8.0 (MIT, https://github.com/lipis/flag-icons), minified with svgo; the 34 most detailed ones are 96x72 PNGs.
+countries.json: capital, IANA zone, main language per ISO code, from mledoze/countries (ODbL) and tzdata zone.tab.

@@ -1,4 +1,4 @@
-import { h, bus, chip, setChip, fmtPrice, pathPoints } from '../util.js';
+import { h, bus, chip, setChip, fmtPrice, pathPoints, clamp } from '../util.js';
 import { XSTOCKS } from '../xstocks.js';
 import { openSearch } from '../search.js';
 import { getFinnhubKey } from '../config.js';
@@ -7,23 +7,34 @@ import { tickers, feed, watch, ohlc } from '../kraken.js';
 import { moveMeter } from '../eva.js';
 
 export const meta = { title: 'Markets', serial: 'MKT-0001', chip: true };
+const nf = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+// footer H / L: whole numbers from 1,000 up, 2-4 decimals below; the compact form (47.9K) is swapped in by a container query on narrow tiles
+const fmtTile = v => v >= 10000 ? nf(v, 0) : fmtPrice(v);   // the hero price drops the cents from 10,000 up so it can be bigger
+const fmtHL = v => !isFinite(v) ? '—' : v >= 1000 ? nf(v, 0) : v >= 10 ? nf(v, 2) : v >= 1 ? nf(v, 3) : nf(v, 4);
+const fmtK = v => !isFinite(v) ? '—' : v >= 1e6 ? nf(v / 1e6, 2) + 'M' : v >= 1e4 ? nf(v / 1e3, 1) + 'K' : v >= 1000 ? nf(v / 1e3, 2) + 'K' : v >= 100 ? nf(v, 0) : v >= 10 ? nf(v, 1) : v >= 1 ? nf(v, 2) : nf(v, 3);
+const nyOpen = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value])); const m = +p.hour * 60 + +p.minute; return !/Sat|Sun/.test(p.weekday) && m >= 570 && m < 960; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 export function mount(body, { cfg, panel, save, toast }) {
   const st = panel.querySelector('.chip-st');
   setChip(st, feed.state === 'live' ? 'live' : feed.state, 'Kraken · ' + (feed.state === 'live' ? 'WS live' : feed.state));
   const tiles = new Map();
   cfg.symbols.forEach((s, i) => {
     const price = h('div', { class: 'price' }, '—'), chg = h('div', { class: 'chg' }), poly = h('svg:polyline');
-    const spark = h('svg:svg', { class: 'spark', viewBox: '0 0 100 30', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, poly);
+    // 0.7.1: every tile draws its own sparkline: gradient fill, line, faint H / L rails and a last-price dot (the dot is HTML so it stays round)
+    const fill = h('svg:path', { class: 'sfill' }), hiL = h('svg:line', { class: 'srail', x1: 0, x2: 100, y1: 3, y2: 3 }), loL = h('svg:line', { class: 'srail', x1: 0, x2: 100, y1: 27, y2: 27 });
+    const spark = h('svg:svg', { class: 'spark', viewBox: '0 0 100 30', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, fill, hiL, loL, poly);
+    const sdot = h('i', { class: 'sdot', 'aria-hidden': 'true' }), sw = h('span', { class: 'sw' }, spark, sdot);
+    const hlF = h('span', { class: 'hlf' }), hlC = h('span', { class: 'hlc' }), hl = h('span', { class: 'hl', 'aria-hidden': 'true' }, hlF, hlC);
     const stale = h('span', { class: 'stale' });
     const mm = moveMeter();   // 0.4.0: square-segment 24 h move meter with a ±2 % reference line
     const rm = h('span', { class: 'rm', role: 'button', tabindex: document.documentElement.dataset.edit ? '0' : '-1', 'aria-label': `Remove ${s.sym}`, title: 'Remove' }, '×');
     rm.addEventListener('click', e => { e.stopPropagation(); removeSymbol(i); });
     rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeSymbol(i); } });
     const el = h('button', { class: 'tile', 'aria-pressed': String(cfg.selected === s.sym), 'aria-label': `${s.sym} ${s.name}`, onclick: () => select(s.sym) },
-      h('div', { class: 't-top' }, h('span', { class: 'sym', text: s.sym }), s.stock ? h('span', { class: 'xtag', title: 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote' }, 'x') : null, h('span', { class: 'tidx' }, '.' + String(i + 1).padStart(2, '0'))),
-      h('div', { class: 'tname', text: s.name || s.pair }), price, chg, spark, stale, rm, mm.el);
+      h('div', { class: 't-top' }, h('span', { class: 'sym', text: s.sym }), s.stock ? h('span', { class: 'xtag', title: 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote' }, 'x') : null, h('span', { class: 'mtag', title: s.stock ? (s.src === 'finnhub' ? 'US stock (Finnhub quote)' : 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote') : 'Crypto pair on Kraken' }, s.stock ? (s.src === 'finnhub' ? 'STOCK' : 'xSTOCK') : 'CRYPTO'), h('span', { class: 'tidx' }, '.' + String(i + 1).padStart(2, '0'))),
+      h('div', { class: 'tname', text: s.name || s.pair }), price, chg, sw, hl, stale, rm, mm.el);
     body.append(el);
-    tiles.set(s.pair, { s, el, price, chg, poly, spark, stale, mm, hist: [], dirty: true, lastPx: null, ohlcLast: null });
+    tiles.set(s.pair, { s, el, price, chg, poly, fill, spark, sdot, hlF, hlC, stale, mm, hist: [], hl24: null, live: [], liveAt: 0, open: null, dirty: true, lastPx: null, ohlcLast: null });
   });
   // Add-symbol tile: same type-to-search flow as the world-clock city swap.
   const add = h('button', { class: 'tile addtile', type: 'button', 'aria-keyshortcuts': '/', 'aria-label': 'Add a symbol' },
@@ -48,6 +59,26 @@ export function mount(body, { cfg, panel, save, toast }) {
     return true;
   };
   setCols();
+  // 0.7.1 MARKET SUMMARY: fills the free cell of the 4 x 2 board (never a new ticker): up / down count, feed status, last update
+  const suUp = h('b', null, '0'), suDn = h('b', null, '0'), suFeed = h('span', { class: 'su-f' }), suStk = h('span', { class: 'su-f' }), suUpd = h('span', { class: 'su-u' });
+  const sum = h('div', { class: 'msum', role: 'group', 'aria-label': 'Market summary', hidden: true },
+    h('div', { class: 't-top' }, h('span', { class: 'sym' }, 'SUMMARY'), h('span', { class: 'mtag' }, 'MARKETS')),
+    h('div', { class: 'su-blk' }, h('span', { class: 'su up' }, '▲ ', suUp), h('span', { class: 'su dn' }, '▼ ', suDn)), h('div', { class: 'su-feed' }, suFeed, suStk), h('div', { class: 'su-upd' }, suUpd));
+  const grad = (id, c) => h('svg:linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, h('svg:stop', { offset: '0', 'stop-color': c, 'stop-opacity': '.42' }), h('svg:stop', { offset: '1', 'stop-color': c, 'stop-opacity': '0' }));
+  body.append(sum, h('svg:svg', { width: 0, height: 0, style: { position: 'absolute' }, 'aria-hidden': 'true', focusable: 'false' }, h('svg:defs', null, grad('mk-gu', '#3fd8a4'), grad('mk-gd', '#ff6a4a'))));
+  const paintSum = () => {
+    let up = 0, dn = 0, at = 0, stocks = 0, fh = 0;
+    for (const t of tiles.values()) {
+      const k = t.s.src === 'finnhub' ? null : tickers.get(t.s.pair), pct = k ? k.pct : t.fh?.dp;
+      if (Number.isFinite(pct)) (pct >= 0 ? up++ : dn++);
+      if (k?.at > at && !k.stale) at = k.at;
+      if (t.s.stock) { stocks++; if (t.s.src === 'finnhub') fh++; }
+    }
+    suUp.textContent = String(up); suDn.textContent = String(dn);
+    suFeed.textContent = 'KRAKEN ' + ({ live: 'WS LIVE', stale: 'STALE', offline: 'OFFLINE', connecting: 'CONNECTING' }[feed.state] || feed.state.toUpperCase()); suFeed.dataset.st = feed.state;
+    suStk.textContent = stocks ? 'STOCKS · ' + (nyOpen() ? 'OPEN' : 'CLOSED') + (fh ? ' · DELAYED' : '') : ''; suStk.hidden = !stocks;
+    suUpd.textContent = at ? 'UPD ' + new Date(at).toLocaleTimeString('en-US') : 'WAITING FOR DATA';
+  };
   const fit = () => { const t = body.querySelector('.tile:not(.addtile)'); if (!t) return;
     const pr = t.querySelector('.price'); pr.style.fontSize = '';
     const cs = getComputedStyle(t);
@@ -55,6 +86,12 @@ export function mount(body, { cfg, panel, save, toast }) {
     const room = () => tiled ? t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4 : t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - t.querySelector('.t-top').offsetWidth - (t.querySelector('.spark')?.offsetWidth || 0) - 2 * 16;
     body.classList.remove('nospark'); let avail = room();
     if (avail <= 40) { body.classList.add('nospark'); avail = room(); }   // very narrow tile: drop the sparkline so the price keeps its room
+    if (tiled) {   // 0.7.1: the price is the hero: grow or shrink the widest price to the tile width (nowrap, tabular numerals)
+      body.style.removeProperty('--pfs'); const mx = 2.1 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+      for (const tl of body.querySelectorAll('.tile:not(.addtile)')) { const p = tl.querySelector('.price'); p.style.setProperty('font-size', '20px', 'important'); const w = p.offsetWidth; p.style.removeProperty('font-size');
+        if (w > 0 && avail > 40) tl.style.setProperty('--pfs', clamp(20 * avail / w * .97, 11, mx).toFixed(2) + 'px'); }
+      return;
+    }
     const base = parseFloat(getComputedStyle(pr).fontSize); let mx = 0;
     for (const p of body.querySelectorAll('.tile .price')) mx = Math.max(mx, p.scrollWidth);
     if (mx > avail && avail > 40) pr.parentElement && body.style.setProperty('--pfs', (base * avail / mx * 0.96).toFixed(2) + 'px'); else body.style.removeProperty('--pfs');
@@ -62,7 +99,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   // 0.6.12: PRO board keeps a fixed minimum row height; rows that do not fit are hidden (fewer rows, never half rows)
   const prune = () => {
     const root = document.documentElement, tl = [...body.querySelectorAll('.tile:not(.addtile)')];
-    tl.forEach(t => t.classList.remove('mk-off'));
+    tl.forEach(t => t.classList.remove('mk-off')); sum.hidden = true;
     if (root.dataset.pro !== '1' || root.dataset.layout !== 'standard') return;
     const cs = getComputedStyle(body), rem = parseFloat(getComputedStyle(root).fontSize) || 16, gap = parseFloat(cs.rowGap) || 0;
     const room = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -70,7 +107,9 @@ export function mount(body, { cfg, panel, save, toast }) {
     if (t0) body.style.gridAutoRows = '1px';
     const row = t0 ? Math.max(t0.scrollHeight + 1, 3.2 * rem) : 3.9 * rem; if (t0) body.style.gridAutoRows = keep;
     const cols = cs.gridTemplateColumns.split(' ').length || 1;   // 0.7.0: tile grid, whole rows only
-    if (room > 0) tl.slice(Math.max(1, Math.floor((room + gap) / (row + gap))) * cols).forEach(t => t.classList.add('mk-off'));
+    const cap = room > 0 ? Math.max(1, Math.floor((room + gap) / (row + gap))) * cols : tl.length;
+    tl.slice(cap).forEach(t => t.classList.add('mk-off')); sum.hidden = tl.length >= Math.min(cap, cols * 2);   // fills only an empty cell of the first two rows, never a third row
+    if (!sum.hidden) paintSum();
   };
   document.fonts?.ready.then(() => requestAnimationFrame(fit));   // refit once the webfont has loaded (it is wider than the fallback)
   requestAnimationFrame(() => { setCols(); prune(); fit(); }); new ResizeObserver(() => { setCols(); prune(); fit(); }).observe(body);
@@ -124,6 +163,29 @@ export function mount(body, { cfg, panel, save, toast }) {
     const r = cfg.symbols.find(s => s.sym === sym);   // 0.6.5: the market bar refocuses on this row (second click or Esc returns it to the mixed bar)
     if (r) bus.emit('tape:sym', { sym, name: (r.name || r.sym).toUpperCase(), pair: r.pair, stock: !!r.stock, src: r.src });
   }
+  // Sparkline for EVERY tile: 24 hourly closes when the REST history has arrived (retried with backoff), otherwise an estimate from the 24 h open and
+  // the live ticks seen since (dashed), so a tile never sits without a line.
+  function drawSpark(t, last, open, hi, lo) {
+    const now = Date.now();
+    if (now - t.liveAt > 20000 && last > 0) { t.live.push(last); t.liveAt = now; if (t.live.length > 90) t.live.shift(); }
+    t.open = open ?? t.open;
+    let vals = t.hist.length > 1 ? [...t.hist, last] : [...(t.open > 0 ? [t.open] : []), ...t.live, last];
+    const est = !(t.hist.length > 1);
+    if (vals.length < 2) return;
+    const h24 = t.hl24 || {}; let top = Math.max(...vals, hi ?? -Infinity, h24.h ?? -Infinity), bot = Math.min(...vals, lo ?? Infinity, h24.l ?? Infinity);
+    if (!(top > bot)) { top = bot * 1.001 + 1e-9; bot = bot * .999; }
+    const pts = pathPoints(vals, 100, 30, 3, bot, top);
+    t.poly.setAttribute('points', pts); t.fill.setAttribute('d', 'M' + pts.split(' ').join(' L') + ' L100,30 L0,30Z');
+    const dir = vals.at(-1) >= vals[0] ? 'up' : 'dn';
+    t.spark.setAttribute('class', 'spark ' + dir + (est ? ' est' : '')); t.el.dataset.dir = dir;
+    t.sdot.style.top = ((27 - (last - bot) / (top - bot) * 24) / 30 * 100).toFixed(1) + '%';
+    t.hiV = Math.max(top, hi ?? top); t.loV = Math.min(bot, lo ?? bot);
+  }
+  function paintHL(t, hi, lo) {
+    const H = hi ?? t.hl24?.h, L = lo ?? t.hl24?.l;
+    t.hlF.textContent = H > 0 && L > 0 ? 'H ' + fmtHL(H) + '  L ' + fmtHL(L) : ''; t.hlC.textContent = H > 0 && L > 0 ? 'H' + fmtK(H) + ' L' + fmtK(L) : '';
+  }
+  const chgBlock = (t, up, pct, g) => { t.chg.className = 'chg ' + (up ? 'up' : 'dn'); t.chg.replaceChildren(h('i', { class: 'tri' }), h('span', { class: 'ar', 'aria-hidden': 'true' }, up ? '▲' : '▼'), (up ? '+' : '−') + Math.abs(pct ?? 0).toFixed(2) + '%', h('span', { class: 'g' }, g)); };
   function paint(t) {
     if (t.s.src === 'finnhub') return paintFH(t);
     const k = tickers.get(t.s.pair);
@@ -139,31 +201,28 @@ export function mount(body, { cfg, panel, save, toast }) {
       t.price.classList.add(cls); setTimeout(() => t.price.classList.remove(cls), 450);
     }
     t.lastPx = k.last;
-    t.price.textContent = fmtPrice(k.last);
-    t.chg.className = 'chg ' + (up ? 'up' : 'dn');
-    t.chg.replaceChildren(h('i', { class: 'tri' }), (up ? '+' : '−') + Math.abs(k.pct ?? 0).toFixed(2) + '%', h('span', { class: 'g' }, '24H'));
+    t.price.textContent = fmtTile(k.last);
+    chgBlock(t, up, k.pct, '24H'); t.el.dataset.dir = up ? 'up' : 'dn';
     t.stale.textContent = k.stale ? 'LAST KNOWN' : '';
-    if (t.hist.length) {
-      const vals = [...t.hist, k.last];
-      t.poly.setAttribute('points', pathPoints(vals, 100, 30, 2));
-      t.spark.setAttribute('class', 'spark ' + (vals.at(-1) >= vals[0] ? 'up' : 'dn'));
-    }
+    drawSpark(t, k.last, Number.isFinite(k.chg) ? k.last - k.chg : null, k.high, k.low); paintHL(t, k.high, k.low);
   }
   for (const t of tiles.values()) paint(t);
   const offTick = bus.on('tick', ({ pair }) => { const t = tiles.get(pair); if (t) t.dirty = true; });
   const offState = bus.on('kraken:state', s => setChip(st, s, 'Kraken · ' + (s === 'live' ? 'WS live' : s)));
-  const iv = setInterval(() => { for (const t of tiles.values()) if (t.dirty) { t.dirty = false; paint(t); } }, 500);
+  let sn = 0;
+  const iv = setInterval(() => { let any = false; for (const t of tiles.values()) if (t.dirty) { t.dirty = false; paint(t); any = true; } if (any && ++fq % 6 === 1) requestAnimationFrame(fit); if (!sum.hidden && ++sn % 4 === 0) paintSum(); }, 500);
+  let fq = 0;
   watch(cfg.symbols.filter(s => s.src !== 'finnhub').map(s => s.pair));
   function paintFH(t) {
     if (!getFinnhubKey()) { t.price.textContent = '—'; t.chg.textContent = ''; t.stale.textContent = 'NEEDS DATA KEY · BUILD MODE (E)'; t.el.classList.add('nokey'); return; }
     const q = t.fh; if (!q) return;
     t.el.classList.remove('nokey');
-    t.price.textContent = fmtPrice(q.c);
+    t.price.textContent = fmtTile(q.c);
     const up = (q.dp ?? 0) >= 0;
     t.mm.set(q.dp);
-    t.chg.className = 'chg ' + (up ? 'up' : 'dn');
-    t.chg.replaceChildren(h('i', { class: 'tri' }), (up ? '+' : '−') + Math.abs(q.dp ?? 0).toFixed(2) + '%', h('span', { class: 'g' }, 'DAY'));
+    chgBlock(t, up, q.dp, 'DAY'); t.el.dataset.dir = up ? 'up' : 'dn';
     t.stale.textContent = 'FINNHUB';
+    if (q.c > 0) { t.lastPx = q.c; drawSpark(t, q.c, q.pc > 0 ? q.pc : null, q.h, q.l); paintHL(t, q.h, q.l); }
   }
   async function loadFH(t) {
     if (!getFinnhubKey()) { paintFH(t); return; }
@@ -173,12 +232,12 @@ export function mount(body, { cfg, panel, save, toast }) {
   const fhIv = setInterval(() => { if (!document.hidden) for (const t of tiles.values()) if (t.s.src === 'finnhub') loadFH(t); }, 60000);
   // Sparklines: 24 h of hourly closes, fetched one by one through the shared REST queue.
   let alive = true;
-  (async () => {
-    for (const t of tiles.values()) {
-      if (!alive) return;
-      if (t.s.src === 'finnhub') { await loadFH(t); continue; }
-      try { const rows = await ohlc(t.s.pair, 60); t.hist = rows.slice(-24).map(r => r.c); t.ohlcLast = rows.length ? rows.at(-1).c : null; paint(t); } catch {}
+  const loadHist = async t => {   // 0.7.1: retried (the first requests can lose the race with the chart's own history call at boot)
+    for (let a = 0; a < 4 && alive; a++) {
+      try { const rows = await ohlc(t.s.pair, 60), r24 = rows.slice(-24); if (!r24.length) throw 0; t.hist = r24.map(r => r.c); t.hl24 = { h: Math.max(...r24.map(r => r.h)), l: Math.min(...r24.map(r => r.l)) }; t.ohlcLast = r24.at(-1).c; paint(t); return; }
+      catch { await sleep(3000 * (a + 1) ** 2); }
     }
-  })();
+  };
+  for (const t of tiles.values()) { if (t.s.src === 'finnhub') loadFH(t); else loadHist(t); }
   return { unmount() { alive = false; offTick(); offState(); offFH(); clearInterval(iv); clearInterval(fhIv); } };
 }

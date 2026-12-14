@@ -98,3 +98,49 @@ export function session(id, now = Date.now(), deep = true) {
 }
 // Europe frame segment: open if LSE or XETRA is open, else closed.
 export function europeState(now = Date.now()) { return session('LSE', now).state === 'open' || session('XETRA', now).state === 'open' ? 'open' : 'closed'; }
+
+// ---- 0.7.1 · CME Globex futures session (equity-index + energy). Rules live in New York time (CME publishes Chicago time; ET = CT + 1 h all year, so the
+// same table holds); every boundary is a real instant found through Intl, so the DST weekends are right. Shown in the deck's local zone (PT).
+// OVERNIGHT Sun-Thu 18:00 -> 09:30 ET · DAY 09:30 -> 16:00 · LATE 16:00 -> 17:00 · BREAK Mon-Thu 17:00 -> 18:00 · CLOSED Fri 17:00 -> Sun 18:00.
+// Exchange holidays (2027: Jan 1, Good Friday Mar 26, Dec 25) are not modelled: the table would be one more thing to keep current; the frame then reads OVERNIGHT / DAY on those days.
+export const PT = 'America/Los_Angeles';
+const FUT_ET = 'America/New_York';
+const FUT_DAY = {
+  sat: [[0, 1440, 'closed']], sun: [[0, 1080, 'closed'], [1080, 1440, 'overnight']],
+  mid: [[0, 570, 'overnight'], [570, 960, 'day'], [960, 1020, 'late'], [1020, 1080, 'break'], [1080, 1440, 'overnight']],
+  fri: [[0, 570, 'overnight'], [570, 960, 'day'], [960, 1020, 'late'], [1020, 1440, 'closed']],
+};
+const FUT_WORD = { overnight: 'OVERNIGHT', day: 'DAY', late: 'LATE', break: 'BREAK', closed: 'CLOSED' };
+const FUT_VERB = { day: 'DAY IN', late: 'LATE IN', break: 'BREAK IN', overnight: 'OPENS IN', closed: 'CLOSES IN' };
+function futSegments(now) {
+  const e = local(FUT_ET, now), out = [];
+  for (let i = -2; i <= 9; i++) {
+    const u = new Date(Date.UTC(e.y, e.m - 1, e.d + i)), y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate(), w = u.getUTCDay();
+    for (const p of FUT_DAY[w === 6 ? 'sat' : w === 0 ? 'sun' : w === 5 ? 'fri' : 'mid']) {
+      const a = at(FUT_ET, y, m, d, p[0]), b = at(FUT_ET, y, m, d, p[1]), last = out.at(-1);
+      if (last && last.state === p[2] && last.end === a) last.end = b; else out.push({ state: p[2], start: a, end: b });
+    }
+  }
+  return out;
+}
+const ptf = {};
+function ptParts(ms) {
+  const f = ptf.h ||= new Intl.DateTimeFormat('en-US', { timeZone: PT, hourCycle: 'h23', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const o = {}; for (const p of f.formatToParts(ms)) o[p.type] = p.value;
+  const H = +o.hour; return { wd: o.weekday.toUpperCase(), h: H % 12 || 12, mm: o.minute, ap: H < 12 ? 'A' : 'P' };
+}
+// 6:30A, 1:00P
+export const ptClock = ms => { const t = ptParts(ms); return t.h + ':' + t.mm + t.ap; };
+// 6:30A-1:00P, or 2-3P when both are on the hour in the same half of the day
+export function ptRange(a, b) {
+  const x = ptParts(a), y = ptParts(b);
+  return x.mm === '00' && y.mm === '00' && x.ap === y.ap ? x.h + '–' + y.h + y.ap : ptClock(a) + '–' + ptClock(b);
+}
+// 5:00P, or MON 1:00A when it is more than ~20 h away
+export const ptStamp = (ms, now = Date.now()) => (ms - now > 20 * 3600e3 ? ptParts(ms).wd + ' ' : '') + ptClock(ms);
+export function futSession(now = Date.now()) {
+  const segs = futSegments(now), i = segs.findIndex(g => now >= g.start && now < g.end), g = segs[i], nx = segs[i + 1];
+  const word = FUT_WORD[g.state];
+  const hours = g.state === 'closed' ? 'OPENS ' + ptParts(g.end).wd + ' ' + ptClock(g.end) + ' PT' : word + ' ' + ptRange(g.start, g.end) + ' PT';
+  return { state: g.state, word, start: g.start, end: g.end, next: nx.state, verb: FUT_VERB[nx.state], hours, left: g.end - now };
+}

@@ -539,3 +539,37 @@ html[data-pro="1"][data-layout=standard] .w-timer .tw-sw{height:max(2.2rem,30px)
   /* 0.7.0: the radio header matches the trimmed timer header, so both panels' title bars line up in the bottom row */
   html[data-pro="1"][data-layout=standard] .w-radio .ph{height:1.5rem}
 }
+/* ---------- 0.7.1 · FUT · CME GLOBEX: thin secondary session frame, steel-blue (own colour family: not NYSE amber, not the red / green of prices).
+   It sits in the pinned left cluster next to the NYSE block and the scrolling lane starts after it, so nothing scrolls under it. ---------- */
+html[data-pro="1"] .tape{--gxw:max(17.5rem,226px)}
+.tp-gx{--fc:#62c4ff;position:absolute;left:calc(3px + 10.2rem + .35rem);top:50%;transform:translateY(-50%);width:var(--gxw);min-height:2.6rem;box-sizing:border-box;padding:.28rem .55rem .28rem .6rem;display:flex;flex-direction:column;justify-content:center;gap:.22rem;pointer-events:auto;cursor:default;
+  font-family:var(--mono);text-transform:uppercase;white-space:nowrap;line-height:1;color:var(--fc);background:#010403;border:1px solid color-mix(in srgb,var(--fc) 55%,#000);border-left-width:3px;box-shadow:0 0 .5rem color-mix(in srgb,var(--fc) 25%,transparent),inset 0 0 .6rem color-mix(in srgb,var(--fc) 10%,transparent)}
+.tp-gx::before{content:"";position:absolute;right:-1px;bottom:-1px;width:.45rem;height:.45rem;background:linear-gradient(135deg,transparent 50%,color-mix(in srgb,var(--fc) 55%,#000) 50%)}
+.tf-1,.tf-2{display:flex;align-items:center;gap:.45rem;min-width:0}
+.tf-tag{font-style:normal;font-weight:700;font-size:max(9px,.55rem);letter-spacing:.1em;padding:.12rem .28rem;color:#04101a;background:var(--fc)}
+.tf-nm{font-size:max(9px,.55rem);letter-spacing:.16em;color:color-mix(in srgb,var(--fc) 80%,#fff 0%)}
+.tf-hr{margin-left:auto;overflow:hidden;text-overflow:ellipsis;font-size:max(9px,.55rem);letter-spacing:.08em;color:color-mix(in srgb,var(--fc) 70%,#9ab 30%)}
+.tf-d{flex:none;width:.5rem;height:.5rem;border-radius:50%;background:var(--fc);box-shadow:0 0 .4rem var(--fc)}
+.tf-st{font-style:normal;font-weight:700;font-size:max(11px,.85rem);letter-spacing:.06em;color:var(--fc);text-shadow:0 0 .4rem color-mix(in srgb,var(--fc) 45%,transparent)}
+.tf-cd{margin-left:auto;font-weight:700;font-size:max(11px,.85rem);letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#e3f4ff;text-shadow:0 0 .4rem color-mix(in srgb,var(--fc) 60%,transparent)}
+.tp-gx[data-st=day]{--fc:#62c4ff}
+.tp-gx[data-st=overnight]{--fc:#4f9bd6}
+.tp-gx[data-st=late]{--fc:#7fb4e6}
+.tp-gx[data-st=late] .tf-d,.tp-gx[data-st=break] .tf-d{animation:tpbreathe 2.8s ease-in-out infinite}
+.tp-gx[data-st=break]{--fc:#6f8fb0;border-style:dashed;border-left-style:solid}
+.tp-gx[data-st=closed]{--fc:#52677a;box-shadow:none}
+.tp-gx[data-st=closed] .tf-d{background:transparent;box-shadow:none;border:1px solid var(--fc)}
+.tp-gx[data-st=closed] .tf-cd{color:#9db3c4;text-shadow:none}
+.tp-gx.tf-soon .tf-cd{animation:tpbreathe 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.tp-gx .tf-d,.tp-gx.tf-soon .tf-cd{animation:none}}
+/* the lane starts after the NYSE block and this frame; the loop lead-in only needs a small gap */
+html[data-pro="1"][data-layout=standard] .tape .tp-track{margin-left:calc(3px + 10.2rem + .35rem + var(--gxw) + .5rem)}
+html[data-pro="1"][data-layout=standard] .tape .tp-lead{width:.6rem}
+/* phones: a thin line of its own under the NYSE / LDN / HK blocks, above the lane */
+html[data-layout=mobile] .tape .tp-frame .tp-gx{position:static;transform:none;grid-column:1 / -1;grid-row:3;width:auto;min-height:0;padding:.3rem .55rem;flex-direction:row;align-items:center;gap:.5rem;box-shadow:none}
+html[data-layout=mobile] .tape .tp-frame .tp-gx::before{display:none}
+html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-1,html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-2{display:contents}
+html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-nm,html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-hr,html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-d{display:none}
+html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-st{font-size:.8rem}
+html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-cd{font-size:.8rem}
+html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-tag{font-size:.62rem}
