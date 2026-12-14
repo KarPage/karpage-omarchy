@@ -229,3 +229,8 @@
   html[data-layout] .w-timer .tgb{justify-content:flex-start}
   html[data-layout] .w-timer .tw-laps{white-space:normal}
 }
+
+/* web 0.6.20: mobile WAVE / SOUND / TRY row left-aligned like MINUTES and PULSE (its label is hidden, so the shrink-to-fit group was centred) */
+@media (max-width: 760px) {
+  html[data-layout] .w-timer .tg-sty{align-self:stretch;width:100%}
+}

@@ -12,6 +12,7 @@ import { loadChain, fmtHash } from './btc.js';
 import { halving } from './halving.js';
 import { tickers } from './kraken.js';
 import { nextEvents, countdown } from './macro.js';
+import { clFront } from './cl-front.js';
 import { num, sgn, fin, REGIONAL, STATE_COLOR, SOON_MS, slots, marketInfo, cd, yahooSym, wantY, itemKeys, toggleSym, focusCells } from './focus.js';
 
 const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 30, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY', 'CL', 'ES', 'NQ'], ORDER = [...KEYS.filter(k => k !== 'ES' && k !== 'NQ'), 'BTC'];   // 0.6.7 (Nik): tape 30 px/s, ~2.3x slower than the 70 px/s header news ticker, not an exact multiple so the two never lock in step
@@ -115,8 +116,14 @@ export function createTape(getCfg) {
       h('span', { class: 'tp-c dseg' }, dir === 'up' || dir === 'dn' ? tri() : null, pctTxt(v?.pct)),
       h('small', { class: 'tp-d' }, v?.d || (k === 'BTC' ? '24H' : '1D')));
     const cs = cells(k, v?.p, s);
+    // 0.6.20 (Nik): CRUDE is Yahoo CL=F, the NYMEX WTI front-month future: a CL + FUT sticker in the ES futures style, then its contract cells
+    const cl = k === 'CL' ? clFront() : null;
+    const clTag = cl ? [h('span', { class: 'tp-q tp-fut tp-clf', 'data-k': 'CLF', title: 'NYMEX WTI crude oil front-month future · ' + cl.code + ' · last trade ' + cl.last },
+      h('b', { class: 'tp-l' }, 'CL'), h('small', { class: 'tp-d' }, 'FUT'))] : [];
+    const clCells = cl ? [h('span', { class: 'tp-cells tp-clc' }, ...[
+      { lab: 'CONTRACT', val: cl.code + ' · ' + cl.mon }, { lab: 'EXCHANGE', val: 'NYMEX' }, { lab: 'LAST TRADE', val: cl.days + 'D' }].map(c => cellEl({ ...c, tone: 'dim' })))] : [];
     const fut = FUT[k] && data?.q?.[FUT[k]];   // 0.6.9 (Nik): ES after the S&P 500, NQ after the NASDAQ
-    return [q, ...(fut ? futNodes(FUT[k], fut) : []), ...(cs.length ? [h('span', { class: 'tp-cells' }, ...cs.map(cellEl))] : []), ...(isBtc(k) ? halvingCells() : [])];
+    return [q, ...clTag, ...clCells, ...(fut ? futNodes(FUT[k], fut) : []), ...(cs.length ? [h('span', { class: 'tp-cells' }, ...cs.map(cellEl))] : []), ...(isBtc(k) ? halvingCells() : [])];
   }
   const FUT = { SPX: 'ES', IXIC: 'NQ' };
   const fmtVol = v => v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : String(Math.round(v));
@@ -183,7 +190,7 @@ export function createTape(getCfg) {
     return out.length ? out : [h('span', { class: 'tp-q' }, h('b', { class: 'tp-l' }, 'MARKETS'))];
   }
   // structure changes (stats arriving, calendar day rolling over) rebuild; price ticks update in place
-  const structure = () => { const P = prices(); return chainSig() + '|' + ['ES', 'NQ'].map(k => data?.q?.[k] ? 1 : 0).join('') + ['SPX', 'IXIC'].map(k => { const d = data?.q?.[k] || {}; return ['o', 'hi', 'lo', 'pc', 'v'].map(f => d[f] != null ? 1 : 0).join(''); }).join('') + '|' + mkt + (fsym?.sym || '') + itemKeys(mkt, fsym, ORDER).map(k => k + (P[k] ? ':' + cells(k, P[k].p, statOf(k)).length : '')).join('|') + '#' + nextEvents(4).map(e => e.k + e.date + e.days).join(','); };
+  const structure = () => { const P = prices(), cf = clFront(); return (cf ? cf.code + cf.days : '') + '|' + chainSig() + '|' + ['ES', 'NQ'].map(k => data?.q?.[k] ? 1 : 0).join('') + ['SPX', 'IXIC'].map(k => { const d = data?.q?.[k] || {}; return ['o', 'hi', 'lo', 'pc', 'v'].map(f => d[f] != null ? 1 : 0).join(''); }).join('') + '|' + mkt + (fsym?.sym || '') + itemKeys(mkt, fsym, ORDER).map(k => k + (P[k] ? ':' + cells(k, P[k].p, statOf(k)).length : '')).join('|') + '#' + nextEvents(4).map(e => e.k + e.date + e.days).join(','); };
   // 0.6.13 timer alert: swap the lane content for the note; originals are kept detached and put back exactly (same nodes, same scroll offset)
   let AL = null;
   function fillAlert() {
