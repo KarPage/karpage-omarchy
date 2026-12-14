@@ -811,31 +811,13 @@
      "h": 720,
      "x2": true,
      "avif": true
-    },
-    {
-     "id": "deck-float",
-     "alt": "The Golf player's video popped out into a small floating window while the dashboard keeps running.",
-     "cap": "FLOATING VIDEO",
-     "w": 1280,
-     "h": 720,
-     "x2": true,
-     "avif": true
-    },
-    {
-     "id": "deck-build",
-     "alt": "Build mode: a list of the dashboard's panels with controls to reorder, resize, remove and add.",
-     "cap": "BUILD MODE",
-     "w": 1280,
-     "h": 720,
-     "x2": true,
-     "avif": true
     }
    ]
   },
   {
    "slug": "mcholev",
    "name": "Commercial Helicopter Pilot",
-   "mark": "rotor",
+   "mark": "heli",
    "status": "web app",
    "short": "A mil-spec HUD pilot site with logbook gauges, rotor top-view blueprints, a sling-load mini game and a scannable Pilot Card.",
    "tag": "WEB · ASTRO · VERCEL",
@@ -984,7 +966,7 @@
   {
    "slug": "sky",
    "name": "Sky",
-   "mark": "rotor",
+   "mark": "sky",
    "status": "web app",
    "board": "index",
    "short": "A live sky map for Southern California rotorcraft: radar, flight mode, drawing tools, helicopter tracking, and a weather station knob.",
