@@ -547,9 +547,10 @@
   document.querySelectorAll("[data-rain-loop]").forEach(function (video) {
     var box = video.closest(".rain-loop"), button = box.querySelector(".rain-toggle");
     var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var saveData = !!(navigator.connection && navigator.connection.saveData);
     var seen = !window.IntersectionObserver, wanted = true;
     function sync() {
-      if (calm.matches) {
+      if (calm.matches || saveData) {
         video.pause(); video.autoplay = false;
         video.querySelectorAll("source[src]").forEach(function (source) { source.removeAttribute("src"); });
         video.load(); box.classList.remove("motion-ready");
