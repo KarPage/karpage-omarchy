@@ -95,7 +95,6 @@
 
   /* 6 · local clock + date, last */
   html[data-layout] .grid>.w-clock{order:5}
-  html[data-layout] .w-clock .tmr{display:none!important}
   html[data-layout] .w-clock .digits{font-size:4rem}
   html[data-layout] .w-clock .yhint{display:none}
 
@@ -207,4 +206,26 @@
   html[data-layout] .grid>.tape{order:3}
   html[data-layout] .grid>.w-chart{order:4}
   html[data-layout] .grid>.w-markets{order:5}
+}
+
+/* 0.6.19 timer panel on mobile: last, after markets. One column: readout, mode switch, START / RESET / NOTE, MINUTES or LAP, PULSE, WAVE / SOUND / TRY.
+   Same controls as the desktop panel; touch targets are 44 px; keyboard order = reading order; fixed heights so nothing jumps between modes. */
+@media (max-width: 760px) {
+  html[data-layout] .grid>.w-timer{display:flex!important;order:6;flex-direction:column}
+  html[data-layout] .w-timer .body{display:block;height:auto;min-height:0;padding:0;overflow:visible}
+  html[data-layout] .w-timer .tw{position:static;display:flex;flex-direction:column;gap:.75rem;padding:.7rem .6rem .8rem}
+  html[data-layout] .w-timer .tw-read{order:-1;flex:none;height:9.5rem}
+  html[data-layout] .w-timer .tw-act{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  html[data-layout] .w-timer .tw-nbox{grid-column:1 / -1}
+  html[data-layout] .w-timer .kb{height:2.75rem;min-width:2.75rem;font-size:.9rem}
+  html[data-layout] .w-timer .tw-nbox{height:2.75rem}
+  html[data-layout] .w-timer .tw-note{font-size:1rem}
+  html[data-layout] .w-timer .tw-sw{height:2.75rem;min-width:44px}
+  html[data-layout] .w-timer .tw-ml{font-size:.9rem}
+  html[data-layout] .w-timer .tg{flex-wrap:wrap;gap:.35rem}
+  html[data-layout] .w-timer .tgl{flex:1 0 100%;width:auto}
+  html[data-layout] .w-timer .tgb{flex-wrap:wrap;flex:1 0 100%;gap:.4rem}
+  html[data-layout] .w-timer .tg-sty .tgl{display:none}
+  html[data-layout] .w-timer .tgb{justify-content:flex-start}
+  html[data-layout] .w-timer .tw-laps{white-space:normal}
 }

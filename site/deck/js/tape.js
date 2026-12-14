@@ -7,7 +7,7 @@
 // Stats come from /api/markets (history computed server-side, cached hours) and are kept in localStorage. A stat that is missing hides its cell.
 // Scrolls right to left with requestAnimationFrame + transform; pauses on hover / focus; L (or Enter / Space on the tape) pauses it.
 // Last good quotes and stats are painted at once on load, so numbers show immediately while fresh data is fetched.
-import { h, bus } from './util.js';
+import { h, bus, alertLane } from './util.js';
 import { loadChain, fmtHash } from './btc.js';
 import { halving } from './halving.js';
 import { tickers } from './kraken.js';
@@ -184,7 +184,32 @@ export function createTape(getCfg) {
   }
   // structure changes (stats arriving, calendar day rolling over) rebuild; price ticks update in place
   const structure = () => { const P = prices(); return chainSig() + '|' + ['ES', 'NQ'].map(k => data?.q?.[k] ? 1 : 0).join('') + ['SPX', 'IXIC'].map(k => { const d = data?.q?.[k] || {}; return ['o', 'hi', 'lo', 'pc', 'v'].map(f => d[f] != null ? 1 : 0).join(''); }).join('') + '|' + mkt + (fsym?.sym || '') + itemKeys(mkt, fsym, ORDER).map(k => k + (P[k] ? ':' + cells(k, P[k].p, statOf(k)).length : '')).join('|') + '#' + nextEvents(4).map(e => e.k + e.date + e.days).join(','); };
+  // 0.6.13 timer alert: swap the lane content for the note; originals are kept detached and put back exactly (same nodes, same scroll offset)
+  let AL = null;
+  function fillAlert() {
+    const w = track.clientWidth || 1; let n = 0;
+    while (AL.g.getBoundingClientRect().width < w && n++ < 40) AL.g.append(AL.item());
+    run.replaceChildren(AL.g, AL.clone());
+    half = AL.g.getBoundingClientRect().width;
+  }
+  function setAlert(on, text) {
+    if (on) {
+      if (AL && AL.text === text) return;
+      if (!AL) AL = { kids: [...run.childNodes], x, half, text };
+      AL.text = text; const L = alertLane(text, 'tp-g'); AL.g = L.g; AL.item = L.item; AL.clone = L.clone;
+      AL.g.prepend(h('i', { class: 'tp-lead', 'aria-hidden': 'true' }));   // same lead-in gap as the normal tape, so the first note starts clear of the NYSE tab
+      x = 0; run.replaceChildren(AL.g); fillAlert(); el.classList.add('tm-alert'); el.setAttribute('aria-label', 'Timer finished: ' + text);
+    } else if (AL) {
+      const a = AL; AL = null; run.replaceChildren(...a.kids); x = a.x; half = a.half; el.classList.remove('tm-alert');
+      el.setAttribute('aria-label', 'Market tape. L or Enter pauses and resumes it.');
+      run.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)'; measure(); if (a.dirty) paint();
+    }
+  }
+  bus.on('timer:alert', ({ on, text }) => setAlert(on, text));
+  bus.emit('timer:alert?');
+
   function paint() {
+    if (AL) { AL.dirty = true; return; }   // 0.6.13: alert showing; rebuild the real tape when it ends
     sig = structure(); updateSession();   // frame colours follow NYSE / EU / HK
     const g1 = h('div', { class: 'tp-g' }, ...sectionNodes());
     run.replaceChildren(g1);
@@ -195,6 +220,7 @@ export function createTape(getCfg) {
     requestAnimationFrame(measure);
   }
   function measure() {
+    if (AL) { fillAlert(); return; }
     const g = run.firstElementChild; half = g ? g.getBoundingClientRect().width : 0;
     if (half > 0 && half < track.clientWidth) paint();   // window grew: refill
   }

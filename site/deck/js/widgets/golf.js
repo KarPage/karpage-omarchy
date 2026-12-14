@@ -52,7 +52,14 @@ export function mount(body, { cfg, panel, save, toast }) {
   const wellcap = h('div', { class: 'wellcap' }, 'YouTube player stays visible · 200×200 min');
   const input = h('input', { type: 'url', placeholder: 'Paste YouTube or audio link …', 'aria-label': 'YouTube or audio link', spellcheck: 'false', autocomplete: 'off', maxlength: 2048 });
   const go = h('button', { class: 'kc sm', onclick: () => loadInput() }, 'Enter');
-  const title = h('div', { class: 't' }, 'Nothing playing'), sub = h('div', { class: 'a' }, 'YouTube · audio URL · queue');
+  const title = h('div', { class: 't' }, 'Nothing playing'), sub = h('div', { class: 'a' }, 'YouTube · audio URL');
+  // 0.6.17: data-idle lets narrow decks show the short whole-word label IDLE instead of a mid-word ellipsis
+  const idleTag = () => { const on = title.textContent === 'Nothing playing'; title.toggleAttribute('data-idle', on); sub.toggleAttribute('data-idle', on); };
+  new MutationObserver(idleTag).observe(title, { childList: true, characterData: true, subtree: true }); idleTag();
+  // on narrow decks the idle source reads YOUTUBE (the full line would run under the elapsed time); the full line returns when there is room
+  const golfPanel = body.closest('.w-golf');
+  const fitIdleSub = () => { const narrow = document.documentElement.dataset.pro === '1' && golfPanel && golfPanel.clientWidth > 0 && golfPanel.clientWidth <= 400; const want = narrow ? 'YouTube' : 'YouTube · audio URL'; if (sub.hasAttribute('data-idle') && sub.firstChild?.nodeValue !== undefined && sub.childNodes[0].nodeValue !== want) sub.childNodes[0].nodeValue = want; };
+  new ResizeObserver(fitIdleSub).observe(golfPanel); new MutationObserver(fitIdleSub).observe(sub, { attributes: true, attributeFilter: ['data-idle'], childList: true }); fitIdleSub();
   const mYT = h('span', { class: 'tog' }, 'YT'), mAU = h('span', { class: 'tog' }, 'Audio URL'), mRP = h('button', { class: 'tog', title: 'Control OmaRaptor on this desktop (bridge)', hidden: true, onclick: () => setBridge(!useBridge) }, 'Raptor');
   const loop = h('button', { class: 'kc', 'aria-label': 'Loop', 'aria-pressed': String(g.loop), onclick: () => { g.loop = !g.loop; loop.setAttribute('aria-pressed', String(g.loop)); save(); } }, 'Loop');
   const canvas = h('canvas', { 'aria-hidden': 'true' });
@@ -294,7 +301,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   function setBridge(on) {
     useBridge = on && !!raptor;
     if (useBridge) { stopAudio(); if (yt) { try { yt.pauseVideo(); } catch {} } setMode('raptor'); poll(); }
-    else { clearTimeout(rpTimer); setMode('idle'); title.textContent = 'Nothing playing'; sub.textContent = 'YouTube · audio URL · queue'; dur = NaN; levels = null; buildRuler(); }
+    else { clearTimeout(rpTimer); setMode('idle'); title.textContent = 'Nothing playing'; sub.textContent = 'YouTube · audio URL'; dur = NaN; levels = null; buildRuler(); }
   }
   bridge.detect(cfg).then(b => { raptor = b; bus.emit('src', { k: 'bridge', s: b ? 'live' : 'off' }); if (b) { mRP.hidden = false; setBridge(true); } });
 
