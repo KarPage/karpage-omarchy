@@ -41,7 +41,7 @@ Each app is one object in `apps`. Only add an app you have a real source for. Sc
 
 ## OmaKarDeck at /deck
 
-`/deck` is a separate static app (`site/deck/`, vanilla JS, MIT), not a generated page; `/omakardeck` is its normal app page. Two serverless functions: `site/api/rss.mjs`, a headline proxy that only accepts feed IDs from its own allowlist, and `site/api/markets.mjs`, the market-tape proxy (fixed Yahoo index quotes plus up to 3 validated `?y=` symbols; no URLs are ever passed in). `vercel.json` gives `/deck` its own CSP and headers (YouTube needs a referrer, Kraken needs `connect-src`), so the site-wide rule excludes it with `/((?!deck(?:/|$)).*)`; `/api/bridge` is rewritten to a static `{"enabled":false}` because the optional local-player bridge only exists in the desktop package.
+`/deck` is a separate static app (`site/deck/`, vanilla JS, MIT), not a generated page; `/omakardeck` is its normal app page. Two serverless functions: `site/api/rss.mjs`, a headline proxy that only accepts feed IDs from its own allowlist, and `site/api/markets.mjs`, the market-tape proxy (fixed Yahoo index quotes plus up to 3 validated `?y=` symbols; no URLs are ever passed in). `vercel.json` gives `/deck` its own CSP and headers (YouTube needs a referrer, Kraken needs `connect-src`), so the site-wide rule excludes it with `/((?!deck(?:/|$)).*)`; `/api/bridge` and `/api/omayear` are rewritten to a static `{"enabled":false}` because the optional local-player and planner bridges only exist in the desktop package.
 
 ## Rules
 

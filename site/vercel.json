@@ -115,6 +115,10 @@
     {
       "source": "/api/bridge",
       "destination": "/deck/bridge.json"
+    },
+    {
+      "source": "/api/omayear",
+      "destination": "/deck/bridge.json"
     }
   ]
 }
