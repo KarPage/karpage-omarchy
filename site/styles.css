@@ -786,6 +786,15 @@ a.act:hover { color: var(--fg); border-color: var(--jade-hi); box-shadow: var(--
 .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 22px; align-items: start; }
 .shots > figure:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .shots > figure { scroll-margin: 76px 0 24px; }
+/* WHY SKINS: small spec panel under the reel, then the two big skin shots */
+.why { margin-top: 22px; padding: 14px 18px; border: 1px solid var(--line-dim); background: var(--well); }
+.why b { display: block; margin-bottom: 8px; color: var(--jade-hi); font-size: 13px; font-weight: 400; letter-spacing: 0.16em; }
+.why p { margin: 0 0 8px; max-width: 78ch; color: var(--fg); font-size: 14px; line-height: 1.55; }
+.why p:last-child { margin-bottom: 0; }
+.skin-shot { margin-top: 22px; }
+.skin-cred { display: block; margin-top: 4px; font-size: 11px; letter-spacing: 0.04em; line-height: 1.5; }
+.skin-cred a { color: var(--jade-hi); }
+@media (max-width: 720px) { .why { padding: 12px 14px; } .why p { font-size: 13px; } .skin-cred { font-size: 10px; } }
 /* three equal cards under the media: install, source, marketplace review */
 .acts-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .acts-3 .act-install { grid-column: auto; padding-right: 16px; padding-bottom: 54px; }
@@ -1638,6 +1647,36 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .hs-app:hover .hs-label, .hs-app:focus-visible .hs-label { color: var(--jade-hi); }
 .hs-app:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
 @media (max-width: 760px) { .hs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; } .hs-ico { width: 64px; height: 64px; } .hs-ico img { height: 44px; } .hs-sub { display: none; } }
+
+/* Etched icons: the logo is cut into the board, not a tile on top of it. Thin solder-mask frame with copper corner pads,
+   engraved depth (inner shadow + faint highlight edge), silkscreen labels. Logos keep their shape; only colour, opacity,
+   sheen and frame change. Hover or focus lights the etch, its pads and its traces. Sharp corners only. */
+.hs-grid { --cu: rgba(184, 135, 74, 0.92); gap: 18px 22px; }
+.hs-app { padding-top: 13px; }
+.hs-ico.etch { position: relative; width: 76px; height: 76px; border: 1px solid rgba(63, 224, 164, 0.32); background: none; color: var(--jade-hi);
+  box-shadow: inset 2px 3px 7px rgba(0, 0, 0, 0.92), inset -1px -1px 0 rgba(120, 255, 210, 0.13), 1px 1px 0 rgba(120, 255, 210, 0.09), -1px -1px 0 rgba(0, 0, 0, 0.7);
+  transition: border-color 0.15s, box-shadow 0.15s; }
+.hs-ico.etch::before { content: ""; position: absolute; inset: -3px; pointer-events: none;
+  background: linear-gradient(var(--cu), var(--cu)) 0 0 / 5px 5px no-repeat, linear-gradient(var(--cu), var(--cu)) 100% 0 / 5px 5px no-repeat,
+    linear-gradient(var(--cu), var(--cu)) 0 100% / 5px 5px no-repeat, linear-gradient(var(--cu), var(--cu)) 100% 100% / 5px 5px no-repeat; }
+.hs-ico.etch svg { width: 44px; height: 44px; opacity: 0.88; }
+.hs-ico.etch.hs-ico-full svg { width: 54px; height: 54px; opacity: 0.92; }
+.hs-ico.etch.hs-ico-full svg > path:first-child { fill: transparent; }
+.hs-ico.etch .hs-logo-w { filter: drop-shadow(0 1px 0 rgba(120, 255, 210, 0.2)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.85)); }
+.hs-ico.etch .hs-logo { display: block; width: 31px; height: 52px; opacity: 0.9; background: linear-gradient(165deg, #9ff7d8 0%, #3fd8a4 48%, #b8874a 140%); }
+.hs-logo-karpage { -webkit-mask: url(img/kp-logo-white-192.png) center / contain no-repeat; mask: url(img/kp-logo-white-192.png) center / contain no-repeat; }
+.hs-label { color: rgba(233, 243, 238, 0.82); font-size: 10px; letter-spacing: 0.2em; }
+.hs-pin { top: 0; left: calc(50% - 38px); color: rgba(233, 243, 238, 0.55); font-size: 9px; letter-spacing: 0.1em; }
+.hs-app:hover, .hs-app:focus-visible { --cu: #ffc27a; }
+.hs-app:hover .hs-ico.etch, .hs-app:focus-visible .hs-ico.etch { border-color: var(--jade-hi); box-shadow: inset 2px 3px 7px rgba(0, 0, 0, 0.92), inset -1px -1px 0 rgba(120, 255, 210, 0.2), 0 0 12px rgba(63, 224, 164, 0.32); }
+.hs-app:hover .hs-ico.etch svg, .hs-app:focus-visible .hs-ico.etch svg, .hs-app:hover .hs-ico.etch .hs-logo-w, .hs-app:focus-visible .hs-ico.etch .hs-logo-w { filter: drop-shadow(0 0 5px rgba(63, 224, 164, 0.8)); }
+.hs-app:hover .hs-ico.etch .hs-logo, .hs-app:focus-visible .hs-ico.etch .hs-logo { opacity: 1; }
+html.kc .hs-app:focus-visible { outline: none; }
+.pcb-trace.lit { stroke: var(--jade-hi); stroke-width: 1.8; filter: drop-shadow(0 0 3px rgba(63, 224, 164, 0.9)); }
+.pcb-trace.dim.lit { stroke: rgba(63, 224, 164, 0.8); }
+.pcb-pad.lit { fill: #b8874a; stroke: #ffc27a; filter: drop-shadow(0 0 4px rgba(255, 190, 110, 0.9)); }
+.pcb-via.lit { stroke: var(--jade-hi); filter: drop-shadow(0 0 4px rgba(63, 224, 164, 0.9)); }
+@media (max-width: 760px) { .hs-ico.etch { width: 68px; height: 68px; } .hs-ico.etch svg { width: 40px; height: 40px; } .hs-ico.etch.hs-ico-full svg { width: 48px; height: 48px; } .hs-ico.etch .hs-logo { width: 28px; height: 46px; } .hs-label { letter-spacing: 0.12em; } .hs-pin { left: calc(50% - 34px); } }
 
 /* Detail pages: prominent app icon that launches the app in a new tab */
 .app-launch-ico { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 0 14px; border: 1px solid var(--line); background: #000; color: var(--jade-hi); box-shadow: inset 0 0 0 3px #020805, inset 0 0 0 4px rgba(63, 224, 164, 0.18); }

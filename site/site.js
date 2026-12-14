@@ -1,3 +1,128 @@
+/* Home screen: app icons on a motherboard panel. Add an app by adding one line to HOME_APPS.
+   icon: home-screen icon -> detail page (same tab). Built first so the keyboard cursor below can rove over the icons
+   (Tab in, arrows between icons, Enter or Space opens). Detail pages launch the app itself in a new tab (see below). */
+(function () {
+  // SkyMap logo: the mcholev.com/sky mast mark (jade-framed radar, sweep, amber blip), copied as-is.
+  var SKYLOGO = "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 46 46\" fill=\"none\" aria-hidden=\"true\"><path d=\"M0 0H46V46H0Z\" fill=\"#040e0b\"/><path d=\"M0 0H46V46H0ZM1.64 1.64H44.36V44.36H1.64Z\" fill=\"#3fd8a4\" fill-rule=\"evenodd\"/><path fill=\"#3fd8a4\" d=\"M22 2.64h1.64v3h-1.64zM22 40.36h1.64v3h-1.64zM2.64 22h3v1.64h-3zM40.36 22h3v1.64h-3zM25 2.64h0.82v1h-0.82zM25 42.36h0.82v1h-0.82zM2.64 25h1v0.82h-1zM42.36 25h1v0.82h-1zM20.18 2.64h0.82v1h-0.82zM20.18 42.36h0.82v1h-0.82zM2.64 20.18h1v0.82h-1zM42.36 20.18h1v0.82h-1zM28 2.64h0.82v1h-0.82zM28 42.36h0.82v1h-0.82zM2.64 28h1v0.82h-1zM42.36 28h1v0.82h-1zM17.18 2.64h0.82v1h-0.82zM17.18 42.36h0.82v1h-0.82zM2.64 17.18h1v0.82h-1zM42.36 17.18h1v0.82h-1zM31 2.64h0.82v2h-0.82zM31 41.36h0.82v2h-0.82zM2.64 31h2v0.82h-2zM41.36 31h2v0.82h-2zM14.18 2.64h0.82v2h-0.82zM14.18 41.36h0.82v2h-0.82zM2.64 14.18h2v0.82h-2zM41.36 14.18h2v0.82h-2zM34 2.64h0.82v1h-0.82zM34 42.36h0.82v1h-0.82zM2.64 34h1v0.82h-1zM42.36 34h1v0.82h-1zM11.18 2.64h0.82v1h-0.82zM11.18 42.36h0.82v1h-0.82zM2.64 11.18h1v0.82h-1zM42.36 11.18h1v0.82h-1zM36 2.64h0.82v1h-0.82zM36 42.36h0.82v1h-0.82zM2.64 36h1v0.82h-1zM42.36 36h1v0.82h-1zM9.18 2.64h0.82v1h-0.82zM9.18 42.36h0.82v1h-0.82zM2.64 9.18h1v0.82h-1zM42.36 9.18h1v0.82h-1z\"/><circle cx=\"23\" cy=\"23\" r=\"4.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.26\"/><circle cx=\"23\" cy=\"23\" r=\"8.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.36\"/><circle cx=\"23\" cy=\"23\" r=\"12.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.5\"/><circle cx=\"23\" cy=\"23\" r=\"17.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.88\"/><path fill=\"#3fd8a4\" fill-opacity=\"0.42\" d=\"M6 22.59h35v0.82h-35zM22.59 6h0.82v35h-0.82z\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 13.35 8.7Z\" fill=\"#3fd8a4\" fill-opacity=\"0.02\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 17.67 6.59Z\" fill=\"#3fd8a4\" fill-opacity=\"0.028\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 21.8 5.79Z\" fill=\"#3fd8a4\" fill-opacity=\"0.04\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 25.4 5.92Z\" fill=\"#3fd8a4\" fill-opacity=\"0.055\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 28.33 6.59Z\" fill=\"#3fd8a4\" fill-opacity=\"0.07\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 30.56 7.5Z\" fill=\"#3fd8a4\" fill-opacity=\"0.09\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 32.14 8.37Z\" fill=\"#3fd8a4\" fill-opacity=\"0.11\"/><path d=\"M23 23L33.62 9.41\" stroke=\"#8ff5d2\" stroke-width=\"0.82\" stroke-linecap=\"butt\" fill=\"none\"/><circle cx=\"23\" cy=\"23\" r=\"1.4\" fill=\"#8ff5d2\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"5.06\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"4.34\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"3.61\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"2.89\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"2.17\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"1.45\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"0.72\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"1.7\" fill=\"#ffc247\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"0.8\" fill=\"#fff3c9\"/></svg>";
+  var BOARD = '<rect x="3" y="4" width="18" height="16" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18M11 9v11M11 14h10" fill="none" stroke="currentColor" stroke-width="1.6"/>';
+  var HOME_APPS = [
+    { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png" },
+    { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true },
+    { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: BOARD }
+  ];
+  /* etch: the home-screen look (logo etched into the board, no tile). Detail pages keep the plain glyph. */
+  function glyph(app, etch) {
+    var box = document.createElement("span");
+    box.className = "hs-ico" + (etch ? " etch" : "");
+    box.setAttribute("aria-hidden", "true");
+    if (app.img) {
+      if (etch) {
+        // the real logo file as a mask: its shape is untouched, only the colour is the board's etch
+        var w = document.createElement("span"), lg = document.createElement("span");
+        w.className = "hs-logo-w"; lg.className = "hs-logo hs-logo-" + app.id;
+        w.appendChild(lg); box.appendChild(w);
+      } else {
+        var im = document.createElement("img");
+        im.src = app.img; im.alt = ""; im.decoding = "async";
+        box.appendChild(im);
+      }
+    } else {
+      if (app.full) { box.innerHTML = app.svg; box.classList.add("hs-ico-full"); }   // a full-colour logo that fills its tile
+      else box.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" fill="currentColor">' + app.svg + "</svg>";
+    }
+    return box;
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+
+  // PCB traces: from each icon's pad down to a bus line, signal traces between neighbours, solder pads and vias.
+  // Every part carries data-i (the icons it belongs to) so a lit icon can light its own traces and pads.
+  var litIdx = -1;
+  function paintLit(svg) {
+    [].forEach.call(svg.querySelectorAll("[data-i]"), function (n) {
+      n.classList.toggle("lit", litIdx >= 0 && (" " + n.getAttribute("data-i") + " ").indexOf(" " + litIdx + " ") >= 0);
+    });
+  }
+  function traces(sec, grid) {
+    var old = sec.querySelector(".hs-pcb"); if (old) old.remove();
+    var sb = sec.getBoundingClientRect();
+    var svg = svgEl("svg", { "class": "hs-pcb", "aria-hidden": "true", focusable: "false", width: sb.width, height: sb.height, viewBox: "0 0 " + sb.width + " " + sb.height });
+    var tiles = [].map.call(grid.querySelectorAll(".hs-ico"), function (t) { var b = t.getBoundingClientRect(); return { x: b.left - sb.left, y: b.top - sb.top, w: b.width, h: b.height, cx: b.left - sb.left + b.width / 2, b: b.bottom - sb.top }; });
+    if (!tiles.length) return;
+    var add = function (tag, attrs, i) { attrs["data-i"] = i; var n = svgEl(tag, attrs); svg.appendChild(n); return n; };
+    var busY = Math.round(sb.height - 12), left = 10, right = sb.width - 10;
+    svg.appendChild(svgEl("path", { d: "M" + left + " " + busY + "H" + right, "class": "pcb-trace" }));
+    [left, right].forEach(function (x) { svg.appendChild(svgEl("rect", { x: x - 3, y: busY - 3, width: 6, height: 6, "class": "pcb-pad" })); });
+    tiles.forEach(function (t, i) {
+      var cx = Math.round(t.cx), y0 = Math.round(t.b), bend = y0 + 12 + (i % 2) * 8;
+      var dir = i === 0 ? 1 : i === tiles.length - 1 ? -1 : 0;
+      var d = "M" + cx + " " + y0 + "V" + bend + (dir ? "l" + 10 * dir + " 10V" + busY : "V" + busY);
+      add("path", { d: d, "class": "pcb-trace" }, i);
+      add("rect", { x: cx - 3, y: y0 - 1, width: 6, height: 4, "class": "pcb-pad" }, i);
+      var vx = cx + (dir ? 10 * dir : 0);
+      add("rect", { x: vx - 3.5, y: busY - 3.5, width: 7, height: 7, "class": "pcb-via" }, i);
+      // side traces: into the panel edge from the end icons, and a signal line between neighbours (mid-edge pads)
+      var sy = Math.round(t.y + t.h / 2), nx = tiles[i + 1];
+      if (i === 0) {
+        add("path", { d: "M" + Math.round(t.x) + " " + sy + "H" + left + "V" + (sy + 18), "class": "pcb-trace dim" }, i);
+        add("rect", { x: left - 3, y: sy + 16, width: 6, height: 6, "class": "pcb-pad" }, i);
+      }
+      if (i === tiles.length - 1) {
+        add("path", { d: "M" + Math.round(t.x + t.w) + " " + sy + "H" + right + "V" + (sy + 18), "class": "pcb-trace dim" }, i);
+        add("rect", { x: right - 3, y: sy + 16, width: 6, height: 6, "class": "pcb-pad" }, i);
+      }
+      if (nx && Math.abs(nx.y - t.y) < 4) {
+        add("path", { d: "M" + Math.round(t.x + t.w) + " " + sy + "H" + Math.round(nx.x), "class": "pcb-trace dim" }, i + " " + (i + 1));
+      }
+      add("rect", { x: Math.round(t.x) - 2.5, y: sy - 2.5, width: 5, height: 5, "class": "pcb-pad" }, i);
+      add("rect", { x: Math.round(t.x + t.w) - 2.5, y: sy - 2.5, width: 5, height: 5, "class": "pcb-pad" }, i);
+    });
+    paintLit(svg);
+    sec.insertBefore(svg, sec.firstChild);
+  }
+
+  var sec = document.getElementById("home-screen"), grid = document.getElementById("hs-grid");
+  if (sec && grid) {
+    HOME_APPS.forEach(function (app, i) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.className = "hs-app";
+      a.href = app.detail;
+      a.title = app.name + ": details";
+      a.setAttribute("aria-label", app.name + ": open details");
+      a.setAttribute("data-khint", "\u21b5"); a.setAttribute("data-khint-q", ""); a.setAttribute("data-khint-at", "b");
+      a.appendChild(glyph(app, true));
+      var lab = document.createElement("span");
+      lab.className = "hs-label";
+      lab.textContent = app.label;
+      var ref = document.createElement("span");
+      ref.className = "hs-pin"; ref.setAttribute("aria-hidden", "true");
+      ref.textContent = "J" + (i + 1);
+      a.appendChild(lab); a.appendChild(ref);
+      li.appendChild(a); grid.appendChild(li);
+    });
+    var draw = function () { traces(sec, grid); };
+    draw();
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(sec); else addEventListener("resize", draw);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    // The hovered or focused icon lights its etch (CSS) and its own traces and pads (here).
+    var apps = [].slice.call(grid.querySelectorAll(".hs-app")), hov = -1, foc = -1;
+    var setLit = function () {
+      var n = hov >= 0 ? hov : foc;
+      if (n === litIdx) return;
+      litIdx = n; var s = sec.querySelector(".hs-pcb"); if (s) paintLit(s);
+    };
+    apps.forEach(function (a, i) {
+      a.addEventListener("pointerenter", function () { hov = i; setLit(); });
+      a.addEventListener("pointerleave", function () { hov = -1; setLit(); });
+      a.addEventListener("focus", function () { foc = i; setLit(); });
+      a.addEventListener("blur", function () { if (foc === i) foc = -1; setLit(); });
+    });
+  }
+
+  window.KP_HOME = { apps: HOME_APPS, glyph: glyph };
+})();
+
 (function () {
   "use strict";
   var OLD = {
@@ -1773,6 +1898,7 @@
     if (document.querySelector(".live-phone")) eggsLive = ["CLICK", "outside the live app to leave it"];
     if (document.querySelector(".lb, .shots, .gallery, .hero-shot")) rows.push(["\u2190 \u2192 + / \u2212", "in the viewer: next shot, zoom"]);
     if (home) rows.push(["1 2 3 4", "light a bus: its apps power up"]);
+    if (home) rows.push(["TAB \u2190 \u2192", "home screen: Tab in, arrows move, \u21b5 opens"]);
     rows.push(["PGUP PGDN", "scroll; the next arrow starts on screen"], ["TAB", "plain tab order still works"], ["\u21e7 ?", "this sheet"]);
     if (eggsLive) rows.push(eggsLive);
     var eggs = home ? [["CLOCK", "\u21b5 try it"], ["TITLE", "\u21b5 try it"], ["~/apps $", "\u21b5 try it"]] : [];
@@ -1844,15 +1970,15 @@
      Enter or Space activates a stop that has an action, Esc goes back. Text stops take focus (tabindex -1, so
      Tab order is unchanged and screen readers read them); decorative aria-hidden rows only move the frame. */
   var HOV = home
-    ? ".pads .pad, #grid > li"
+    ? ".pads .pad, #grid > li, .hs-app"
     : ".hero-shot, .reel-frame, .shots > figure, .gallery > figure, .acts > .act, section .feat, .code, .others > li, .live-phone, .live-open, .btn-open";
   var STOPS = (home
-    ? [".mast .prompt", ".mast h1", ".mast .kact", ".mast .kpbox", ".mast .clock", ".mast .keys", ".mast .ktip", ".pads .pad", "#probe .reset"]
+    ? [".mast .prompt", ".mast h1", ".mast .kact", ".mast .kpbox", ".mast .clock", ".mast .keys", ".mast .ktip", ".pads .pad", "#probe .reset", ".hs-app"]
     : [".bar .brand", ".bar nav a", ".hero .tag", ".hero .title-row", ".hero .tagline", ".hero .live-sub", ".hero .live-desc", ".hero .lede", ".hero .keys", ".act-note", "main section > h2", ".chips > li", "main .note", ".fine > p"]
   ).concat([HOV, ".foot-brand", ".foot-main > p:not(.foot-brand)", ".foot-note", ".foot-legal > span", ".foot-legal a"]);
   var TIGHT = ".prompt, .mast h1, .keys:not(.qk), .panel-h, .tag, .title-row, .tagline, .live-sub, .live-desc, .hero .lede, .act-note, section > h2, .note, .fine > p, .foot-brand, .foot-main > p, .foot-legal > span";
-  var ROVE = { stat: ".pads .pad", tile: "#grid > li" };
-  var groups = { stat: [], tile: [] }, all = [], cur = null, lastStat = null, stickyX = null;
+  var ROVE = { stat: ".pads .pad", tile: "#grid > li", icon: ".hs-grid .hs-app" };
+  var groups = { stat: [], tile: [], icon: [] }, all = [], cur = null, lastStat = null, stickyX = null;
   Array.prototype.forEach.call(document.querySelectorAll(STOPS.join(",")), function (box) {
     var act = box.matches("a[href], button, [data-kf]") ? box : box.querySelector("a[href], button, video[data-kf]");
     var virt = !!box.closest("[aria-hidden='true']");
@@ -2147,86 +2273,11 @@
   window.requestAnimationFrame(function () { box.classList.add("go"); });
 })();
 
-/* Home screen: app icons on a motherboard panel. Add an app by adding one line to HOME_APPS.
-   icon: home-screen icon -> detail page (same tab). Detail pages launch the app itself in a new tab. */
+/* Detail pages: prominent app icon; icon, LAUNCH and screenshot/loop open the app in a new tab. */
 (function () {
-  // SkyMap logo: the mcholev.com/sky mast mark (jade-framed radar, sweep, amber blip), copied as-is.
-  var SKYLOGO = "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 46 46\" fill=\"none\" aria-hidden=\"true\"><path d=\"M0 0H46V46H0Z\" fill=\"#040e0b\"/><path d=\"M0 0H46V46H0ZM1.64 1.64H44.36V44.36H1.64Z\" fill=\"#3fd8a4\" fill-rule=\"evenodd\"/><path fill=\"#3fd8a4\" d=\"M22 2.64h1.64v3h-1.64zM22 40.36h1.64v3h-1.64zM2.64 22h3v1.64h-3zM40.36 22h3v1.64h-3zM25 2.64h0.82v1h-0.82zM25 42.36h0.82v1h-0.82zM2.64 25h1v0.82h-1zM42.36 25h1v0.82h-1zM20.18 2.64h0.82v1h-0.82zM20.18 42.36h0.82v1h-0.82zM2.64 20.18h1v0.82h-1zM42.36 20.18h1v0.82h-1zM28 2.64h0.82v1h-0.82zM28 42.36h0.82v1h-0.82zM2.64 28h1v0.82h-1zM42.36 28h1v0.82h-1zM17.18 2.64h0.82v1h-0.82zM17.18 42.36h0.82v1h-0.82zM2.64 17.18h1v0.82h-1zM42.36 17.18h1v0.82h-1zM31 2.64h0.82v2h-0.82zM31 41.36h0.82v2h-0.82zM2.64 31h2v0.82h-2zM41.36 31h2v0.82h-2zM14.18 2.64h0.82v2h-0.82zM14.18 41.36h0.82v2h-0.82zM2.64 14.18h2v0.82h-2zM41.36 14.18h2v0.82h-2zM34 2.64h0.82v1h-0.82zM34 42.36h0.82v1h-0.82zM2.64 34h1v0.82h-1zM42.36 34h1v0.82h-1zM11.18 2.64h0.82v1h-0.82zM11.18 42.36h0.82v1h-0.82zM2.64 11.18h1v0.82h-1zM42.36 11.18h1v0.82h-1zM36 2.64h0.82v1h-0.82zM36 42.36h0.82v1h-0.82zM2.64 36h1v0.82h-1zM42.36 36h1v0.82h-1zM9.18 2.64h0.82v1h-0.82zM9.18 42.36h0.82v1h-0.82zM2.64 9.18h1v0.82h-1zM42.36 9.18h1v0.82h-1z\"/><circle cx=\"23\" cy=\"23\" r=\"4.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.26\"/><circle cx=\"23\" cy=\"23\" r=\"8.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.36\"/><circle cx=\"23\" cy=\"23\" r=\"12.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.5\"/><circle cx=\"23\" cy=\"23\" r=\"17.59\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"0.82\" opacity=\"0.88\"/><path fill=\"#3fd8a4\" fill-opacity=\"0.42\" d=\"M6 22.59h35v0.82h-35zM22.59 6h0.82v35h-0.82z\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 13.35 8.7Z\" fill=\"#3fd8a4\" fill-opacity=\"0.02\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 17.67 6.59Z\" fill=\"#3fd8a4\" fill-opacity=\"0.028\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 21.8 5.79Z\" fill=\"#3fd8a4\" fill-opacity=\"0.04\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 25.4 5.92Z\" fill=\"#3fd8a4\" fill-opacity=\"0.055\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 28.33 6.59Z\" fill=\"#3fd8a4\" fill-opacity=\"0.07\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 30.56 7.5Z\" fill=\"#3fd8a4\" fill-opacity=\"0.09\"/><path d=\"M23 23L33.62 9.41A17.25 17.25 0 0 0 32.14 8.37Z\" fill=\"#3fd8a4\" fill-opacity=\"0.11\"/><path d=\"M23 23L33.62 9.41\" stroke=\"#8ff5d2\" stroke-width=\"0.82\" stroke-linecap=\"butt\" fill=\"none\"/><circle cx=\"23\" cy=\"23\" r=\"1.4\" fill=\"#8ff5d2\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"5.06\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"4.34\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"3.61\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"2.89\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"2.17\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"1.45\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"0.72\" fill=\"#ffb52e\" fill-opacity=\"0.075\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"1.7\" fill=\"#ffc247\"/><circle cx=\"27.64\" cy=\"14.27\" r=\"0.8\" fill=\"#fff3c9\"/></svg>";
-  var BOARD = '<rect x="3" y="4" width="18" height="16" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18M11 9v11M11 14h10" fill="none" stroke="currentColor" stroke-width="1.6"/>';
-  var HOME_APPS = [
-    { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png" },
-    { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true },
-    { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: BOARD }
-  ];
-  function glyph(app) {
-    var box = document.createElement("span");
-    box.className = "hs-ico";
-    box.setAttribute("aria-hidden", "true");
-    if (app.img) {
-      var im = document.createElement("img");
-      im.src = app.img; im.alt = ""; im.decoding = "async";
-      box.appendChild(im);
-    } else {
-      if (app.full) { box.innerHTML = app.svg; box.classList.add("hs-ico-full"); }   // a full-colour logo that fills its tile
-      else box.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" fill="currentColor">' + app.svg + "</svg>";
-    }
-    return box;
-  }
-  var NS = "http://www.w3.org/2000/svg";
-  function svgEl(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
-
-  // PCB traces: from each icon tile down to a bus line, with solder-pad dots and vias.
-  function traces(sec, grid) {
-    var old = sec.querySelector(".hs-pcb"); if (old) old.remove();
-    var sb = sec.getBoundingClientRect();
-    var svg = svgEl("svg", { "class": "hs-pcb", "aria-hidden": "true", focusable: "false", width: sb.width, height: sb.height, viewBox: "0 0 " + sb.width + " " + sb.height });
-    var tiles = [].map.call(grid.querySelectorAll(".hs-ico"), function (t) { var b = t.getBoundingClientRect(); return { x: b.left - sb.left, y: b.top - sb.top, w: b.width, h: b.height, cx: b.left - sb.left + b.width / 2, b: b.bottom - sb.top }; });
-    if (!tiles.length) return;
-    var busY = Math.round(sb.height - 12), left = 10, right = sb.width - 10;
-    var bus = "M" + left + " " + busY + "H" + right;
-    svg.appendChild(svgEl("path", { d: bus, "class": "pcb-trace" }));
-    [left, right].forEach(function (x) { svg.appendChild(svgEl("rect", { x: x - 3, y: busY - 3, width: 6, height: 6, "class": "pcb-pad" })); });
-    tiles.forEach(function (t, i) {
-      var cx = Math.round(t.cx), y0 = Math.round(t.b), bend = y0 + 12 + (i % 2) * 8;
-      var dir = i === 0 ? 1 : i === tiles.length - 1 ? -1 : 0;
-      var d = "M" + cx + " " + y0 + "V" + bend + (dir ? "l" + 10 * dir + " 10V" + busY : "V" + busY);
-      svg.appendChild(svgEl("path", { d: d, "class": "pcb-trace" }));
-      svg.appendChild(svgEl("rect", { x: cx - 3, y: y0 - 1, width: 6, height: 4, "class": "pcb-pad" }));
-      var vx = cx + (dir ? 10 * dir : 0);
-      svg.appendChild(svgEl("rect", { x: vx - 3.5, y: busY - 3.5, width: 7, height: 7, "class": "pcb-via" }));
-      // side traces off the tile edges
-      var sy = Math.round(t.y + t.h / 2);
-      if (i === 0) { svg.appendChild(svgEl("path", { d: "M" + Math.round(t.x) + " " + sy + "H" + left + "V" + (sy + 18), "class": "pcb-trace dim" })); svg.appendChild(svgEl("rect", { x: left - 3, y: sy + 16, width: 6, height: 6, "class": "pcb-pad" })); }
-      if (i === tiles.length - 1) { svg.appendChild(svgEl("path", { d: "M" + Math.round(t.x + t.w) + " " + sy + "H" + right + "V" + (sy + 18), "class": "pcb-trace dim" })); svg.appendChild(svgEl("rect", { x: right - 3, y: sy + 16, width: 6, height: 6, "class": "pcb-pad" })); }
-    });
-    sec.insertBefore(svg, sec.firstChild);
-  }
-
-  var sec = document.getElementById("home-screen"), grid = document.getElementById("hs-grid");
-  if (sec && grid) {
-    HOME_APPS.forEach(function (app, i) {
-      var li = document.createElement("li");
-      var a = document.createElement("a");
-      a.className = "hs-app";
-      a.href = app.detail;
-      a.title = app.name + ": details";
-      a.setAttribute("aria-label", app.name + ": open details");
-      a.appendChild(glyph(app));
-      var lab = document.createElement("span");
-      lab.className = "hs-label";
-      lab.textContent = app.label;
-      var ref = document.createElement("span");
-      ref.className = "hs-pin"; ref.setAttribute("aria-hidden", "true");
-      ref.textContent = "J" + (i + 1);
-      a.appendChild(lab); a.appendChild(ref);
-      li.appendChild(a); grid.appendChild(li);
-    });
-    var draw = function () { traces(sec, grid); };
-    draw();
-    if (window.ResizeObserver) new ResizeObserver(draw).observe(sec); else addEventListener("resize", draw);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
-  }
-
+  var H = window.KP_HOME;
+  if (!H) return;
+  var HOME_APPS = H.apps, glyph = H.glyph;
   // Detail pages: prominent app icon; icon, LAUNCH and screenshot/loop open the app in a new tab.
   var here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
   HOME_APPS.forEach(function (app) {
