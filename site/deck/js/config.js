@@ -34,6 +34,7 @@ export const DEFAULTS = {
   newsProxy: '/api/rss',
   x: { enabled: false, handle: 'XDevelopers' },
   frame: { url: 'https://karpage.app', label: 'Kar Page' },
+  tapeMine: false,   // 0.7.10: false = the preloaded market tape; true = the tape follows the 04 Markets picks (set by any Markets edit)
   finnhubKey: '',   // reserved slot (v1.1); never exported
   layout: [
     { t: 'clock',   w: 5,  h: 4, pw: 12, ph: 5 },
@@ -77,6 +78,7 @@ export function sanitize(c) {
   o.symbols = Array.isArray(c.symbols) ? c.symbols.filter(s => s && SYM.test(s.pair) && (s.src === 'finnhub' || PAIR.test(s.pair))).slice(0, 16).map(s => ({ sym: str(s.sym, 8).toUpperCase() || s.pair.split('/')[0], name: str(s.name, 24), pair: s.pair, stock: !!s.stock, src: s.src === 'finnhub' ? 'finnhub' : 'kraken' })) : d.symbols.map(s => ({ ...s, src: 'kraken' }));
   o.selected = str(c.selected, 8) || d.selected;
   o.chartRange = ['1H', '24H', '7D', '30D', '1Y', '5Y', 'ALL'].includes(c.chartRange) ? c.chartRange : d.chartRange;
+  o.tapeMine = c.tapeMine === true;
   o.chartStyle = c.chartStyle === 'candles' ? 'candles' : 'line';
   o.feeds = Array.isArray(c.feeds) ? c.feeds.filter(f => typeof f === 'string' && /^[a-z0-9-]{1,24}$/.test(f)).slice(0, 8) : d.feeds;
   o.newsProxy = typeof c.newsProxy === 'string' && (/^\/[\w/.-]*$/.test(c.newsProxy) || https(c.newsProxy)) ? c.newsProxy : d.newsProxy;

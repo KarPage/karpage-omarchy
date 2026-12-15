@@ -4,6 +4,7 @@ import { CITIES } from '../cities.js';
 import { wxGet, wxNeed, wxSub, wxIcon, wxTone } from '../wx.js';
 import { currencyOf, startFx } from '../fx.js';
 import { openSearch } from '../search.js';
+import { sortable, moveItem } from '../reorder.js';
 
 export const meta = { title: 'World clocks', serial: 'TZ', chip: true };
 
@@ -83,7 +84,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     const code2 = h('span', { class: 'wcode2', 'aria-hidden': 'true' });
     const hint = h('span', { class: 'whint', 'aria-hidden': 'true' }, h('span', { class: 'kc sm' }, '/'), ' Swap city');
     const bar = h('div', { class: 'daybar', 'aria-hidden': 'true' }, segs);
-    const el = h('button', { class: 'wtile', type: 'button', 'aria-pressed': String(selection.idx === i), 'aria-keyshortcuts': '/', 'aria-label': `${z.label} world clock` },
+    const el = h('button', { class: 'wtile', 'data-i': i, type: 'button', 'aria-pressed': String(selection.idx === i), 'aria-keyshortcuts': '/', 'aria-label': `${z.label} world clock` },
       h('div', { class: 'w-row' }, h('div', null, h('div', { class: 'w-top' }, h('span', { class: 'city', text: z.label }), z.friend ? h('span', { class: 'ftag' }, 'FRIEND') : null), h('div', { class: 'w-sub' }, ic, code, code2)),
         h('div', { class: 'w-r' }, time, h('span', { class: 'wside' }, ap, day))),
       bar, h('span', { class: 'tidx wi' }, '.' + String(i + 1).padStart(2, '0')), hint);
@@ -96,8 +97,9 @@ export function mount(body, { cfg, panel, save, toast }) {
     const t = { wxEl, z, el, bar, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
     t.cur = currencyOf(z.country || t.city?.country || '', z.tz);
     if (t.cur) { t.fx = h('span', { class: 'wfx', hidden: true }); el.append(t.fx); }   // 0.6.7 (Nik): "$1 = <local currency>" line, non-US clocks only
-    el.addEventListener('click', () => select(selection.idx === i ? -1 : i));
+    el.addEventListener('click', () => document.documentElement.dataset.edit ? search(t, '') : select(selection.idx === i ? -1 : i));   // 0.7.10: in edit mode a click swaps the city
     el.addEventListener('keydown', e => {
+      if (document.documentElement.dataset.edit && e.altKey && e.target === el) { const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (d != null) { e.preventDefault(); e.stopPropagation(); moveZone(i, i + d, true); return; } }
       if (e.ctrlKey || e.metaKey || e.altKey || e.target !== el) return;   // typing inside the search box stays in the box
       const k = e.key;
       // Type-to-search: "/" or "C" opens the search; any other letter that is not a deck shortcut starts it with that letter.
@@ -106,6 +108,21 @@ export function mount(body, { cfg, panel, save, toast }) {
     });
     return t;
   });
+  // 0.7.10 edit mode: drag a clock onto another to move it there (Alt + arrows on the keyboard); an Add tile fills a free cell
+  function moveZone(from, to, focus) {
+    if (to < 0 || to >= zones.length || from === to) return;
+    const lab = zones[from].label; moveItem(zones, from, to);
+    if (selection.idx !== -1) { selection.idx = -1; selection.tile = null; bus.emit('world:select', null); }
+    save(true); toast('Moved · ' + lab);
+    if (focus) document.querySelector(`.w-world .wtile[data-i="${to}"]`)?.focus();
+  }
+  const offSort = sortable(body, '.wtile', (f, t) => moveZone(f, t));
+  const addTile = h('button', { class: 'wtile-add', type: 'button', hidden: true, 'aria-label': 'Add a world clock' }, h('span', { class: 'addplus' }, '+'), h('span', null, 'Add clock'));
+  addTile.addEventListener('click', () => addBtn.click());
+  if (zones.length < 12) body.append(addTile);
+  const fitAdd = on => { addTile.hidden = !on || zones.length >= 12; if (!addTile.hidden && body.scrollHeight > body.clientHeight + 2) addTile.hidden = true; };
+  const offEdit = bus.on('edit', on => requestAnimationFrame(() => { fitAdd(on); }));
+  requestAnimationFrame(() => fitAdd(!!document.documentElement.dataset.edit));
   function markSel() { tiles.forEach((t, i) => t.el.setAttribute('aria-pressed', String(selection.idx === i))); }
   function select(i) {
     selection.idx = i; selection.tile = i >= 0 ? { z: tiles[i].z, city: tiles[i].city } : null; markSel();
@@ -165,5 +182,5 @@ export function mount(body, { cfg, panel, save, toast }) {
   const askWx = () => { for (const t of tiles) if (t.city) wxNeed(t.city.lat, t.city.lon); paintWx(); };
   wxSub(paintWx); askWx();
   const ivWx = setInterval(() => { if (document.visibilityState === 'visible') askWx(); }, 9e5);
-  return { unmount() { clearInterval(iv); clearInterval(ivWx); offClear(); stopFx(); } };
+  return { unmount() { offSort(); offEdit(); clearInterval(iv); clearInterval(ivWx); offClear(); stopFx(); } };
 }
