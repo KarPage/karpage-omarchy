@@ -139,8 +139,9 @@ export function mountTimer(body) {
 
   // 0.6.19: one guarded toggle switch (cockpit style) between COUNTDOWN and STOPWATCH; the active side is lit
   const setMode = m => { if (!S.run && !S.fired && S.mode !== m) { S.mode = m; reset(); } };
-  const mlD = h('span', { class: 'tw-ml', 'data-v': 'down', onclick: () => setMode('down') }, 'COUNTDOWN');
-  const mlS = h('span', { class: 'tw-ml', 'data-v': 'stop', onclick: () => setMode('stop') }, 'STOPWATCH');
+  // 0.7.4: the MODE toggle's two sides are piano keys (aria-pressed), calling the same guarded setMode
+  const mlD = h('button', { class: 'tw-ml kb', type: 'button', 'data-v': 'down', 'aria-pressed': 'true', title: 'Countdown mode', onclick: () => setMode('down') }, h('i', { class: 'kl', 'aria-hidden': 'true' }), h('span', { class: 'kt' }, 'COUNTDOWN'));
+  const mlS = h('button', { class: 'tw-ml kb', type: 'button', 'data-v': 'stop', 'aria-pressed': 'false', title: 'Stopwatch mode', onclick: () => setMode('stop') }, h('i', { class: 'kl', 'aria-hidden': 'true' }), h('span', { class: 'kt' }, 'STOPWATCH'));
   const flip = h('button', { class: 'tw-sw', type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Stopwatch mode (off = countdown)', title: 'Flip between COUNTDOWN and STOPWATCH' },
     h('span', { class: 'tw-swg', 'aria-hidden': 'true' }, h('span', { class: 'tw-swl' })));
   flip.addEventListener('click', () => setMode(S.mode === 'stop' ? 'down' : 'stop'));
@@ -148,7 +149,7 @@ export function mountTimer(body) {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); setMode('down'); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); setMode('stop'); }
   });
-  const modeG = h('div', { class: 'tw-modes', role: 'group', 'aria-label': 'Timer mode' }, mlD, flip, mlS);
+  const modeG = h('div', { class: 'tw-modes tg tg-mode', role: 'group', 'aria-label': 'Timer mode' }, h('span', { class: 'tgl', 'aria-hidden': 'true' }, 'MODE'), h('div', { class: 'tgb' }, mlD, mlS, flip));
 
   const go = kb('START', { lamp: false, cls: 'kb-go', label: 'Start (R)', onclick: () => (S.run ? pause() : start()) });
   go.setAttribute('aria-keyshortcuts', 'R');
@@ -169,13 +170,14 @@ export function mountTimer(body) {
   const pulseG = group('PULSE', 'tg-pulse', ...ivBs);
   const wavB = kb('WAVE', { label: 'Wave effect on the pulse', onclick: () => { P.wav = !P.wav; saveP(); syncP(); if (!P.wav) wave.stop(); } });
   const sndB = kb('SOUND', { label: 'Sound', onclick: () => { P.snd = P.snd === 'om' ? 'mute' : 'om'; saveP(); syncP(); if (P.snd === 'om') { unlockAudio(); chime('om'); } } });
-  const styG = h('div', { class: 'tg tg-sty', role: 'group', 'aria-label': 'Pulse effects' }, h('span', { class: 'tgl', 'aria-hidden': 'true' }), h('div', { class: 'tgb' }, wavB, sndB));
+  const styG = h('div', { class: 'tg tg-sty', role: 'group', 'aria-label': 'Pulse effects' }, h('span', { class: 'tgl', 'aria-hidden': 'true' }, 'OUTPUT'), h('div', { class: 'tgb' }, wavB, sndB));
   const prev = h('button', { class: 'kb kb-try', type: 'button', title: 'Preview the pulse once', 'aria-label': 'Preview the pulse once' }, h('span', { class: 'kt' }, 'TRY'));
   prev.addEventListener('click', () => firePulse(true));
   styG.querySelector('.tgb').append(prev);
   const syncP = () => {
     for (const b of ivBs) b.setAttribute('aria-pressed', String(+b.dataset.v === P.iv));
     wavB.setAttribute('aria-pressed', String(P.wav));
+    lamps.pulse.classList.toggle('on', P.iv > 0);
     sndB.setAttribute('aria-pressed', String(P.snd === 'om'));
   };
 
@@ -185,7 +187,15 @@ export function mountTimer(body) {
   act.append(h('div', { class: 'tw-nbox' }, h('label', { class: 'tw-nlab', for: 'tw-note' }, 'NOTE'), note));
 
   // DOM order = keyboard order: MODE, START, RESET, NOTE, MINUTES / LAP, PULSE, WAVE, SOUND, TRY (CSS grid places them per layout)
-  const root = h('div', { class: 'tw', role: 'group', 'aria-label': 'Timer', 'data-mode': S.mode, 'data-st': 'ok', 'data-run': '0' }, modeG, read, act, slot, pulseG, styG);
+  // 0.7.4: military rack-unit look, sibling of the World Radio: model plate strip with READY / RUN / PULSE lamps, corner screws
+  const lamp = t => h('span', { class: 'tw-lamp', 'data-l': t.toLowerCase(), 'aria-hidden': 'true' }, h('i'), t);
+  const lamps = { ready: lamp('READY'), run: lamp('RUN'), pulse: lamp('PULSE') };
+  const strip = h('div', { class: 'tw-strip' },
+    h('span', { class: 'hf-badge tw-badge' }, h('b', null, 'OMA'), h('i', null, 'TM-0005'), h('span', { class: 'hf-d1' }, 'INTERVAL TIMER'), h('span', { class: 'hf-d2' }, 'COUNTDOWN \u00B7 STOPWATCH')),
+    h('span', { class: 'tw-lamps' }, lamps.ready, lamps.run, lamps.pulse));
+  const runG = group('RUN', 'tg-run', go, rst);
+  const scr = [1, 2, 3, 4].map(n => h('i', { class: 'hf-scr s' + n, 'aria-hidden': 'true' }));
+  const root = h('div', { class: 'tw twm', role: 'group', 'aria-label': 'Timer', 'data-mode': S.mode, 'data-st': 'ok', 'data-run': '0' }, ...scr, strip, modeG, read, runG, act, slot, pulseG, styG);
   body.append(root);
 
   const wave = makeWave();
@@ -278,6 +288,11 @@ export function mountTimer(body) {
     lock(rst, idle);
     flip.setAttribute('aria-checked', String(m === 'stop')); lock(flip, S.run || S.fired);
     mlD.classList.toggle('on', m === 'down'); mlS.classList.toggle('on', m === 'stop');
+    mlD.setAttribute('aria-pressed', String(m === 'down')); mlS.setAttribute('aria-pressed', String(m === 'stop'));
+    for (const x of [mlD, mlS]) lock(x, S.run || S.fired);
+    lamps.ready.classList.toggle('on', state === 'READY' || state === 'PAUSED');
+    lamps.run.classList.toggle('on', S.run);
+    lamps.pulse.classList.toggle('on', P.iv > 0);
     const preOff = !down || S.run || S.fired;
     for (const b of preBs) { b.setAttribute('aria-pressed', String(down && +b.dataset.v * 60000 === S.dur)); lock(b, preOff); }
     for (const b of [minus, plus]) lock(b, preOff);

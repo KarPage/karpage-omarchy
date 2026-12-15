@@ -196,12 +196,16 @@ export function mount(body, { panel }) {
   const flash = k => { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 220); };
   const [elapsed, elLive] = seg('88:88:88', 'rd-el'); elLive.textContent = '00:00:00';
   const onair = h('span', { class: 'rd-oa' }, 'STANDBY');
+  // 0.7.4 SELECT keys: labelled piano keys that open the country / station pickers (the glass segments are clickable too)
+  const selKey = (txt, cls, aria, kbd) => h('button', { class: 'hf-key k-sel ' + cls, type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': aria, 'aria-keyshortcuts': kbd }, h('i', { class: 'led', 'aria-hidden': 'true' }), h('span', { class: 'kt' }, '\u25BE ' + txt), h('small', { class: 'kk', 'aria-hidden': 'true' }, kbd));
+  const selC = selKey('COUNTRY', 'k-selc', 'Country: choose a country (C)', 'C'), selS = selKey('STATION', 'k-sels', 'Stations: choose a station (S)', 'S');
+  const cTab = h('span', { class: 'hf-ctab', 'aria-hidden': 'true' }, '\u25BE', h('span', { class: 'cs' }, ' COUNTRY'));
+  cBox.append(cTab);
   const keysRow = h('div', { class: 'hf-row' },
-    h('div', { class: 'hf-grp g-time' }, h('span', { class: 'hf-glab' }, 'TIME ON AIR'), elapsed),
-    grp('MEMORY', 'g-mem', ...pKeys), grp('BAND', 'g-band', ...bKeys),
-    grp('FUNCTION', 'g-fn', scanK, muteK, sleepK, h('span', { class: 'hf-slpw' }, sleepSeg, sleepU)),
+    h('div', { class: 'hf-side hf-l' }, h('div', { class: 'hf-grp g-time' }, h('span', { class: 'hf-glab' }, 'TIME ON AIR'), elapsed), grp('MEMORY', 'g-mem', ...pKeys), grp('BAND', 'g-band', ...bKeys)),
     grp('TUNER', 'g-tr', prev, pp, next),
-    h('div', { class: 'hf-grp g-oa' }, h('span', { class: 'hf-glab' }, 'ON AIR'), h('span', { class: 'hf-oaw' }, h('i', { class: 'hf-jewel', 'aria-hidden': 'true' }), onair)));
+    h('div', { class: 'hf-side hf-r' }, grp('SELECT', 'g-sel', selC, selS), grp('FUNCTION', 'g-fn', scanK, muteK, sleepK, h('span', { class: 'hf-slpw' }, sleepSeg, sleepU)),
+      h('div', { class: 'hf-grp g-oa' }, h('span', { class: 'hf-glab' }, 'ON AIR'), h('span', { class: 'hf-oaw' }, h('i', { class: 'hf-jewel', 'aria-hidden': 'true' }), onair))));
 
   // ---- COUNTRY PICKER: a fixed layer above the deck (never clipped), search + sorted list with flags ----
   const q = h('input', { class: 'rd-q', type: 'search', placeholder: 'SEARCH COUNTRY', 'aria-label': 'Search countries', spellcheck: 'false', autocomplete: 'off', maxlength: 40, role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'rd-lb' });
@@ -216,7 +220,7 @@ export function mount(body, { panel }) {
   const shade = h('div', { class: 'rd-pk-shade', hidden: true });
   document.body.append(shade, pk);
 
-  const root = h('div', { class: 'rd hf', 'data-st': 'standby' }, h('i', { class: 'hf-scr s1', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s2', 'aria-hidden': 'true' }), strip, tBox, sCol, glass, lCol, vBox, keysRow);
+  const root = h('div', { class: 'rd hf', 'data-st': 'standby' }, h('i', { class: 'hf-scr s1', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s2', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s3', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s4', 'aria-hidden': 'true' }), strip, tBox, sCol, glass, lCol, vBox, keysRow);
   body.append(root, aPlain, aCors);
 
   // ---------- meters: VU ballistics (fast attack, slower release); real level from a CORS-OK stream, simulated otherwise ----------
@@ -497,7 +501,7 @@ export function mount(body, { panel }) {
   lb.addEventListener('click', e => { const li = e.target.closest('li[data-cc]'); if (li) choose(li.dataset.cc); });
   lb.addEventListener('pointermove', e => { const li = e.target.closest('li[data-cc]'); if (!li) return; const i = [...lb.children].indexOf(li); if (i !== act) { act = i; [...lb.children].forEach((x, k) => x.setAttribute('aria-selected', String(k === act))); } });
   xBtn.addEventListener('click', () => closePop()); shade.addEventListener('pointerdown', () => closePop());
-  const outside = e => { if (!pk.hidden && !pk.contains(e.target) && !cBox.contains(e.target)) closePop(false); };
+  const outside = e => { if (!pk.hidden && !pk.contains(e.target) && !cBox.contains(e.target) && !selC.contains(e.target)) closePop(false); };
   document.addEventListener('pointerdown', outside);
   const onResize = () => { if (!pk.hidden) place(); }; addEventListener('resize', onResize);
 
@@ -571,7 +575,12 @@ export function mount(body, { panel }) {
   slb.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) tuneTo(+li.dataset.i); });
   slb.addEventListener('pointermove', e => { const li = e.target.closest('li[data-i]'); if (!li) return; const k = [...slb.children].indexOf(li); if (k !== sAct) { sAct = k; [...slb.children].forEach((x, j) => x.setAttribute('aria-selected', String(j === sAct))); } });
   sxBtn.addEventListener('click', () => closeS()); sShade.addEventListener('pointerdown', () => closeS());
-  const sOutside = e => { if (!spk.hidden && !spk.contains(e.target) && !vfd.contains(e.target)) closeS(false); };
+  const sOutside = e => { if (!spk.hidden && !spk.contains(e.target) && !vfd.contains(e.target) && !selS.contains(e.target)) closeS(false); };
+  // 0.7.4: SELECT keys toggle the pickers; their LED and aria-expanded follow the picker state
+  selC.addEventListener('click', () => { if (!spk.hidden) closeS(false); pk.hidden ? openPop() : closePop(false); selC.blur(); });
+  selS.addEventListener('click', () => { if (!pk.hidden) closePop(false); spk.hidden ? openS() : closeS(false); selS.blur(); });
+  new MutationObserver(() => { selC.setAttribute('aria-expanded', String(!pk.hidden)); selC.classList.toggle('open', !pk.hidden); }).observe(pk, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { selS.setAttribute('aria-expanded', String(!spk.hidden)); selS.classList.toggle('open', !spk.hidden); }).observe(spk, { attributes: true, attributeFilter: ['hidden'] });
   document.addEventListener('pointerdown', sOutside);
   const sResize = () => { if (!spk.hidden) placeS(); }; addEventListener('resize', sResize);
 
