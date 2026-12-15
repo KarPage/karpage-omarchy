@@ -650,3 +650,9 @@ html:not([data-theme=jade]) .hf-key.k-tr,html:not([data-theme=jade]) .hf-key.k-h
 html:not([data-theme=jade]) .twm .tg-run .kb{background:linear-gradient(180deg,var(--dk-1) 0,var(--dk-2) 45%,var(--dk-3) 100%);color:var(--fp-ink);border-color:var(--fp-edge)}
 html:not([data-theme=jade]) .twm .tg-run .kb:hover:not(:disabled){background:linear-gradient(180deg,var(--ol-3) 0,var(--dk-1) 45%,var(--dk-2) 100%);color:#fff}
 html:not([data-theme=jade]) .hf-sq{color:var(--fp-ink);background:linear-gradient(180deg,var(--ol-2),var(--dk-1))}
+
+/* 0.7.5: phone-only extras. Hidden everywhere else (mobile.css switches them on for the phone layout) */
+.rk-scale,.hf-key .kv{display:none}
+
+/* v3: list arrows on the COUNTRY / STATION keys, station arrows round the name, full country name in the display (phone layout only) */
+.rd-sw,.hf-cn,.kv-a{display:none}
