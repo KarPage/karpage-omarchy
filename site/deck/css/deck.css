@@ -152,8 +152,25 @@ background:repeating-linear-gradient(to bottom,var(--via) 0 .38rem,transparent .
 /* 0.7.5: live price tag on the right axis: solid amber block, sharp corners, rides with the live price */
 .ptag{--bo:#f7931a;position:absolute;left:calc(100% + .3rem);top:0;transform:translateY(-50%);width:calc(var(--yf) * 11.8);height:calc(var(--yf) * 2.5);pointer-events:none;z-index:2;border:1px solid var(--bo);background:rgba(7,11,9,.94);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 .9rem rgba(247,147,26,.28),inset 0 0 .7rem rgba(247,147,26,.08);overflow:hidden;transition:top .35s ease-out}
 .ptag:empty{display:none}.ptag[data-dir]:not([data-dir=""]){border-style:dashed}
-.ptag::before,.ptag::after{content:"";position:absolute;width:calc(var(--yf) * .55);height:calc(var(--yf) * .55);border:1px solid var(--bo);pointer-events:none}
-.ptag::before{left:1px;top:1px;border-width:2px 0 0 2px}.ptag::after{right:1px;bottom:1px;border-width:0 2px 2px 0}
+/* 0.7.9: the corner marks are now sharp arrows (top-left UP, bottom-right DOWN). On a real tick the matching arrow blinks green / red, that half of the thin frame
+   takes the colour with it and only the digits that changed flash; everything eases back to the resting amber within about a second. */
+@property --pt-f{syntax:'<color>';inherits:false;initial-value:#f7931a}
+.ptag{--pt-up:#35e68a;--pt-dn:#ff4d3d}
+.ptag::before,.ptag::after{content:"";position:absolute;width:calc(var(--yf) * .8);height:calc(var(--yf) * .66);background:var(--bo);pointer-events:none}
+.ptag::before{left:2px;top:2px;clip-path:polygon(50% 0,100% 100%,0 100%)}.ptag::after{right:2px;bottom:2px;clip-path:polygon(0 0,100% 0,50% 100%)}
+.pt-c{font-style:normal}
+.ptag[data-tick=up]{animation:pt-fr-up .95s ease-out;border-image:linear-gradient(to bottom,var(--pt-f) 50%,var(--bo) 50%) 1}
+.ptag[data-tick=dn]{animation:pt-fr-dn .95s ease-out;border-image:linear-gradient(to bottom,var(--bo) 50%,var(--pt-f) 50%) 1}
+.ptag[data-tick=up]::before{animation:pt-ar-up .95s ease-out}
+.ptag[data-tick=dn]::after{animation:pt-ar-dn .95s ease-out}
+.pt-c.up{animation:pt-ch-up .95s ease-out}.pt-c.dn{animation:pt-ch-dn .95s ease-out}
+@keyframes pt-fr-up{0%,35%{--pt-f:var(--pt-up)}100%{--pt-f:#f7931a}}
+@keyframes pt-fr-dn{0%,35%{--pt-f:var(--pt-dn)}100%{--pt-f:#f7931a}}
+@keyframes pt-ar-up{0%,16%{background:var(--pt-up)}26%{background:#0d2e1d}38%,56%{background:var(--pt-up)}100%{background:var(--bo)}}
+@keyframes pt-ar-dn{0%,16%{background:var(--pt-dn)}26%{background:#3a0f0b}38%,56%{background:var(--pt-dn)}100%{background:var(--bo)}}
+@keyframes pt-ch-up{0%,35%{color:var(--pt-up);text-shadow:0 0 .35em rgba(53,230,138,.8),0 0 .9em rgba(53,230,138,.4)}100%{color:var(--bo);text-shadow:0 0 .35em rgba(247,147,26,.75),0 0 .9em rgba(247,147,26,.35)}}
+@keyframes pt-ch-dn{0%,35%{color:var(--pt-dn);text-shadow:0 0 .35em rgba(255,77,61,.8),0 0 .9em rgba(255,77,61,.4)}100%{color:var(--bo);text-shadow:0 0 .35em rgba(247,147,26,.75),0 0 .9em rgba(247,147,26,.35)}}
+@media (prefers-reduced-motion:reduce){.ptag[data-tick],.ptag[data-tick]::before,.ptag[data-tick]::after,.pt-c.up,.pt-c.dn{animation:none}}
 .pt-sc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);letter-spacing:.06em;font-size:calc(var(--yf) * 2.1);color:color-mix(in srgb,var(--mut2) 38%,#000);white-space:nowrap;transform:scaleX(.9)}
 .pt-d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--yf) * 1.35);line-height:1;white-space:nowrap}
 .pt-g{position:absolute;color:#2a1806}

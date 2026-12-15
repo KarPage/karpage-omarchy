@@ -16,7 +16,7 @@ import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
 
-export const VERSION = '0.7.8';
+export const VERSION = '0.7.9';
 export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'radio']);
 let cfg = load();
