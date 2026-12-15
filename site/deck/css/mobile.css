@@ -391,3 +391,18 @@ html[data-layout=mobile] .w-radio .hf-c1{min-width:max-content}
 
 
 
+
+/* 0.7.5 · compact phone chart (Nik): thin title + one thin controls row with every range, big plot with a narrow price strip, small stats. Web hero + halving stay. */
+@media (max-width: 760px) {
+  html[data-layout] .w-chart>.ph>.ttl{padding:.15rem 0}
+  html[data-layout] .w-chart>.ph>.range.styles{grid-column:1;justify-self:start;margin-left:.35rem;padding:.15rem 0;gap:.15rem}
+  html[data-layout] .w-chart>.ph>.range:not(.styles){grid-column:2 / -1;justify-self:stretch;margin-right:.35rem;padding:.15rem 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.15rem}
+  html[data-layout] .w-chart .range button,html[data-layout] .w-chart .kc{min-height:1.7rem;height:1.7rem;min-width:0;padding:0 .3rem;font-size:.5rem;letter-spacing:.04em;border-bottom-width:2px}
+  html[data-layout] .w-chart .chart-wrap{--yf:.5rem;height:21rem;margin:.3rem 5rem 1.1rem .6rem}
+  html[data-layout] .w-chart .stats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:.2rem;padding:0 .35rem .3rem}
+  html[data-layout] .w-chart .stats .stat{padding:.15rem .25rem}
+  html[data-layout] .w-chart .stats .stat label{font-size:.34rem;letter-spacing:.06em}
+  html[data-layout] .w-chart .stats .stat b{font-size:.56rem;letter-spacing:-.02em}
+  html[data-layout] .w-chart .stats .stat .tidx{display:none}
+}
+
