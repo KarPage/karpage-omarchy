@@ -406,3 +406,19 @@ html[data-layout=mobile] .w-radio .hf-c1{min-width:max-content}
   html[data-layout] .w-chart .stats .stat .tidx{display:none}
 }
 
+
+/* 0.7.5 · mobile finance ticker: one thin line right under the header, scrolls on its own, swipeable (js/mobile.js). Phone only. */
+.m-tk{display:none}
+@media (max-width: 760px) {
+  html[data-layout] .m-tk{display:block;height:1.5rem;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 85%,#000);margin:0 0 .4rem;white-space:nowrap}
+  html[data-layout] .m-tk::-webkit-scrollbar{display:none}
+  html[data-layout] .m-tk-in{display:inline-flex;height:100%;align-items:center}
+  html[data-layout] .m-tk-row{display:inline-flex;align-items:center}
+  html[data-layout] .m-tk-q{display:inline-flex;align-items:baseline;gap:.35rem;padding:0 .8rem;border-right:1px solid var(--line);font-family:var(--tape);font-size:.72rem;line-height:1.5rem;font-variant-numeric:tabular-nums}
+  html[data-layout] .m-tk-q b{font-family:var(--mono);font-size:.6rem;font-weight:700;letter-spacing:.12em;color:var(--amber)}
+  html[data-layout] .m-tk-p{color:var(--ink)}
+  html[data-layout] .m-tk-c{color:var(--mut)}
+  html[data-layout] .m-tk-q[data-dir=up] .m-tk-c{color:#2dff7a}
+  html[data-layout] .m-tk-q[data-dir=dn] .m-tk-c{color:#ff3b30}
+}
+
