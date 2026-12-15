@@ -16,7 +16,7 @@ import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
 
-export const VERSION = '0.7.1';
+export const VERSION = '0.7.2';
 export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'radio']);
 let cfg = load();
@@ -316,6 +316,7 @@ addEventListener('keydown', e => {
   else if (k === 'k' && root.dataset.pro === '1') openKarPage();
   else if (k === 'r' && root.dataset.pro === '1') bus.emit('key:timer');
   else if (k === 'l' && root.dataset.pro === '1') bus.emit('key:tape');
+  else if (k === 's' && $('.w-radio .rd-vfd')) bus.emit('key:stations');   // 0.7.2: station picker
   else if (e.key === 'Escape') { if (root.dataset.edit) setEdit(false); else bus.emit('world:local'); return; }
   else return;
   const cap = $$('.kc.sm').find(c => c.textContent.toLowerCase() === (k === ' ' ? 'space' : k));

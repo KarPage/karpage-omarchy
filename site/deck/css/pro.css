@@ -539,37 +539,32 @@ html[data-pro="1"][data-layout=standard] .w-timer .tw-sw{height:max(2.2rem,30px)
   /* 0.7.0: the radio header matches the trimmed timer header, so both panels' title bars line up in the bottom row */
   html[data-pro="1"][data-layout=standard] .w-radio .ph{height:1.5rem}
 }
-/* ---------- 0.7.1 · FUT · CME GLOBEX: thin secondary session frame, steel-blue (own colour family: not NYSE amber, not the red / green of prices).
-   It sits in the pinned left cluster next to the NYSE block and the scrolling lane starts after it, so nothing scrolls under it. ---------- */
-html[data-pro="1"] .tape{--gxw:max(17.5rem,226px)}
-.tp-gx{--fc:#62c4ff;position:absolute;left:calc(3px + 10.2rem + .35rem);top:50%;transform:translateY(-50%);width:var(--gxw);min-height:2.6rem;box-sizing:border-box;padding:.28rem .55rem .28rem .6rem;display:flex;flex-direction:column;justify-content:center;gap:.22rem;pointer-events:auto;cursor:default;
-  font-family:var(--mono);text-transform:uppercase;white-space:nowrap;line-height:1;color:var(--fc);background:#010403;border:1px solid color-mix(in srgb,var(--fc) 55%,#000);border-left-width:3px;box-shadow:0 0 .5rem color-mix(in srgb,var(--fc) 25%,transparent),inset 0 0 .6rem color-mix(in srgb,var(--fc) 10%,transparent)}
-.tp-gx::before{content:"";position:absolute;right:-1px;bottom:-1px;width:.45rem;height:.45rem;background:linear-gradient(135deg,transparent 50%,color-mix(in srgb,var(--fc) 55%,#000) 50%)}
-.tf-1,.tf-2{display:flex;align-items:center;gap:.45rem;min-width:0}
-.tf-tag{font-style:normal;font-weight:700;font-size:max(9px,.55rem);letter-spacing:.1em;padding:.12rem .28rem;color:#04101a;background:var(--fc)}
-.tf-nm{font-size:max(9px,.55rem);letter-spacing:.16em;color:color-mix(in srgb,var(--fc) 80%,#fff 0%)}
-.tf-hr{margin-left:auto;overflow:hidden;text-overflow:ellipsis;font-size:max(9px,.55rem);letter-spacing:.08em;color:color-mix(in srgb,var(--fc) 70%,#9ab 30%)}
-.tf-d{flex:none;width:.5rem;height:.5rem;border-radius:50%;background:var(--fc);box-shadow:0 0 .4rem var(--fc)}
-.tf-st{font-style:normal;font-weight:700;font-size:max(11px,.85rem);letter-spacing:.06em;color:var(--fc);text-shadow:0 0 .4rem color-mix(in srgb,var(--fc) 45%,transparent)}
-.tf-cd{margin-left:auto;font-weight:700;font-size:max(11px,.85rem);letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#e3f4ff;text-shadow:0 0 .4rem color-mix(in srgb,var(--fc) 60%,transparent)}
+/* ---------- 0.7.2 · FUT · CME GLOBEX: a small steel-blue sticker tab on the tape's top edge, about a third of the way across (0.7.1 had a full frame in the row that ate a third of the ticker).
+   Absolute, so the tape height and the ticker lane are untouched; it sits in the band above the ticker digits and the gap over the tape. ---------- */
+html[data-pro="1"][data-layout=standard] .grid>.tape{overflow:visible}
+html[data-pro="1"][data-layout=standard] .tape .tp-track{overflow:hidden;clip-path:inset(0)}
+.tp-gx{--fc:#62c4ff;position:absolute;left:33.3%;top:0;transform:translateY(-58%);z-index:8;box-sizing:border-box;height:max(13px,.92rem);display:flex;align-items:center;gap:.38rem;padding:0 .42rem 0 0;white-space:nowrap;line-height:1;
+  font-family:var(--mono);text-transform:uppercase;color:var(--fc);background:#010403;border:1px solid color-mix(in srgb,var(--fc) 60%,#000);box-shadow:0 0 .35rem color-mix(in srgb,var(--fc) 25%,transparent);pointer-events:auto;cursor:default}
+.tf-tag{align-self:stretch;display:flex;align-items:center;font-style:normal;font-weight:700;font-size:max(8px,.5rem);letter-spacing:.1em;padding:0 .3rem;color:#04101a;background:var(--fc)}
+.tf-st{font-style:normal;font-weight:700;font-size:max(8.5px,.54rem);letter-spacing:.08em;color:var(--fc)}
+.tf-hr{font-size:max(8px,.5rem);letter-spacing:.06em;color:color-mix(in srgb,var(--fc) 70%,#9ab 30%)}
+.tf-cd{font-weight:700;font-size:max(8.5px,.54rem);letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#e3f4ff}
 .tp-gx[data-st=day]{--fc:#62c4ff}
 .tp-gx[data-st=overnight]{--fc:#4f9bd6}
 .tp-gx[data-st=late]{--fc:#7fb4e6}
-.tp-gx[data-st=late] .tf-d,.tp-gx[data-st=break] .tf-d{animation:tpbreathe 2.8s ease-in-out infinite}
-.tp-gx[data-st=break]{--fc:#6f8fb0;border-style:dashed;border-left-style:solid}
+.tp-gx[data-st=break]{--fc:#6f8fb0;border-style:dashed}
 .tp-gx[data-st=closed]{--fc:#52677a;box-shadow:none}
-.tp-gx[data-st=closed] .tf-d{background:transparent;box-shadow:none;border:1px solid var(--fc)}
-.tp-gx[data-st=closed] .tf-cd{color:#9db3c4;text-shadow:none}
+.tp-gx[data-st=closed] .tf-cd{color:#9db3c4}
 .tp-gx.tf-soon .tf-cd{animation:tpbreathe 1.6s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.tp-gx .tf-d,.tp-gx.tf-soon .tf-cd{animation:none}}
-/* the lane starts after the NYSE block and this frame; the loop lead-in only needs a small gap */
-html[data-pro="1"][data-layout=standard] .tape .tp-track{margin-left:calc(3px + 10.2rem + .35rem + var(--gxw) + .5rem)}
-html[data-pro="1"][data-layout=standard] .tape .tp-lead{width:.6rem}
-/* phones: a thin line of its own under the NYSE / LDN / HK blocks, above the lane */
-html[data-layout=mobile] .tape .tp-frame .tp-gx{position:static;transform:none;grid-column:1 / -1;grid-row:3;width:auto;min-height:0;padding:.3rem .55rem;flex-direction:row;align-items:center;gap:.5rem;box-shadow:none}
-html[data-layout=mobile] .tape .tp-frame .tp-gx::before{display:none}
-html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-1,html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-2{display:contents}
-html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-nm,html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-hr,html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-d{display:none}
-html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-st{font-size:.8rem}
-html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-cd{font-size:.8rem}
-html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-tag{font-size:.62rem}
+@media (prefers-reduced-motion:reduce){.tp-gx.tf-soon .tf-cd{animation:none}}
+/* phones: same sticker on the top edge of the sticky session strip; the hours drop on narrow screens */
+html[data-layout=mobile] .tape .tp-frame .tp-gx{position:absolute;left:33.3%;top:0;transform:translateY(-50%);grid-column:auto;grid-row:auto;width:auto;height:1.05rem;padding:0 .4rem 0 0;gap:.36rem;flex-direction:row;box-shadow:none}
+html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-hr{display:none}
+
+/* 0.7.2: world clock slot temperature, right-aligned in the header row before the slot number */
+.wwx{display:inline-flex;align-items:center;margin-left:auto;flex:none;font-family:var(--mono);font-size:max(9px,.62rem);letter-spacing:.03em;color:#9fd8c4;white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums;padding-right:1.7rem}
+.wwx[hidden]{display:none}
+.wwx .wx-ic{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em;margin-right:.3em;overflow:visible;color:#cfe3ee}
+.wwx .wx-ic .wx-sun,.wwx .wx-ic .wx-bolt{stroke:#f5b544}
+.wwx .wx-ic .wx-moon{stroke:#9fb6d6}
+html[data-layout=mobile] .wwx{padding-right:0;font-size:.7rem}

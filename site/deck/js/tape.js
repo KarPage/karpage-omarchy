@@ -155,15 +155,13 @@ export function createTape(getCfg) {
   }
   const frameEl = h('div', { class: 'tp-frame' },
     ...['m-l', 'm-t', 'm-b', 'a-t', 'a-r', 'b-r', 'b-b'].map(k => h('i', { class: 'tp-fs tp-fs-' + k, 'data-s': k[0], 'aria-hidden': 'true' })), ...SLOTS.map(k => pins[k].e));
-  // 0.7.1: thin secondary frame for the CME Globex futures session, floating next to the NYSE block (the tape scrolls under it like under the right-end tags).
-  // Rules in New York time (js/session.js), shown in the deck's local zone (PT). Not a focus target: it is information only.
-  const fl = { cd: h('b', { class: 'tf-cd' }), hr: h('span', { class: 'tf-hr' }), st: h('i', { class: 'tf-st' }), dot: h('i', { class: 'tf-d', 'aria-hidden': 'true' }) };
-  const futEl = h('div', { class: 'tp-gx', role: 'group', 'aria-label': 'CME Globex futures session' },
-    h('div', { class: 'tf-1' }, h('em', { class: 'tf-tag' }, 'FUT'), h('span', { class: 'tf-nm' }, 'CME GLOBEX'), fl.hr), h('div', { class: 'tf-2' }, fl.dot, fl.st, fl.cd));
-  frameEl.append(futEl);
+  // 0.7.2: small FUT sticker tab on the tape's top edge (was a full frame beside NYSE in 0.7.1). Rules in New York time (js/session.js), shown in PT. Information only.
+  const fl = { cd: h('b', { class: 'tf-cd' }), hr: h('span', { class: 'tf-hr' }), st: h('i', { class: 'tf-st' }) };
+  const futEl = h('div', { class: 'tp-gx', role: 'group', 'aria-label': 'CME Globex futures session' }, h('em', { class: 'tf-tag' }, 'FUT'), fl.st, fl.hr, fl.cd);
+  el.append(futEl);
   let fut = null;
   const hmsT = ms => { const t = Math.ceil(ms / 1000), m = Math.floor(t / 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
-  function tickFut(now) { if (!fut) return; const left = fut.end - now; if (left <= 0) { updateFut(now); return; } fl.cd.textContent = fut.verb + ' ' + hmsT(left); futEl.classList.toggle('tf-soon', left <= SOON_MS); }
+  function tickFut(now) { if (!fut) return; const left = fut.end - now; if (left <= 0) { updateFut(now); return; } fl.cd.textContent = hmsT(left); futEl.dataset.verb = fut.verb; futEl.classList.toggle('tf-soon', left <= SOON_MS); }
   function updateFut(now) {
     fut = futSession(now); futEl.dataset.st = fut.state; fl.hr.textContent = fut.hours.startsWith(fut.word + ' ') ? fut.hours.slice(fut.word.length + 1) : fut.hours; fl.st.textContent = fut.word;
     futEl.title = 'CME Globex futures (equity index, energy) · ' + fut.hours; futEl.setAttribute('aria-label', 'CME Globex futures: ' + fut.hours.toLowerCase().replace(' pt', ' Pacific time') + ', ' + fut.verb.toLowerCase());

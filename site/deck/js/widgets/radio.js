@@ -4,6 +4,7 @@
 // Meters: when a stream sends CORS headers it is played through a Web Audio analyser and the LEVEL needle follows the real signal; any other
 // stream plays untouched (never routed through Web Audio, which would mute it) and the needle follows a simulated level.
 import { h, bus, clamp, setChip } from '../util.js';
+import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, WX_TEXT } from '../wx.js';
 
 export const meta = { title: 'World radio', serial: 'RAD-0006', chip: true };
 const KEY = 'omakardeck.radio.v1';
@@ -54,7 +55,7 @@ export function pick(list) {
     if (!name || SPEECH.test(s.tags || '') || SPEECH.test(name) || ADULT.test(name + ' ' + (s.tags || ''))) continue;
     const k = name.toLowerCase().replace(/\b(hd|opus|aac\+?|mp3|ogg|flac|\d+\s?k(bps)?)\b|[^a-z0-9]/g, '');
     if (seen.has(k)) continue; seen.add(k);
-    out.push({ id: s.stationuuid, name: tidy(name) || name, url, city: (s.state || '').trim(), codec: (s.codec || '').toUpperCase(), kbps: s.bitrate || 0,
+    out.push({ id: s.stationuuid, name: tidy(name) || name, url, city: (s.state || '').trim(), codec: (s.codec || '').toUpperCase(), kbps: s.bitrate || 0, lang: (s.language || '').split(',')[0].trim(), votes: s.votes || 0, clicks: s.clickcount || 0,
       tag: (s.tags || '').split(',').map(t => t.trim()).find(t => t && t.length <= 14 && !/^\d/.test(t)) || '' });
     if (out.length >= MAX) break;
   }
@@ -67,25 +68,50 @@ const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); retu
 // Hi-fi knob (TUNING and VOLUME): knurled aluminium skirt, spun-metal cap, lit indicator dot. Pure CSS; --a rotates the cap.
 const knobFace = () => [h('i', { class: 'rk-ring', 'aria-hidden': 'true' }), h('i', { class: 'rk-skirt', 'aria-hidden': 'true' }, h('i', { class: 'rk-cap' }, h('i', { class: 'rk-dot' })))];
 
-// ---- VU meter: backlit cream window, black scale, red zone, thin needle on a visible pivot. v = 0..1 ----
-const HUB = [60, 80], R0 = 54, SPAN = 50;
-const pol = (a, r) => [HUB[0] + Math.sin(a * Math.PI / 180) * r, HUB[1] - Math.cos(a * Math.PI / 180) * r];
+// ---- VU meter (0.7.2): the face is redrawn to the box's own aspect, so the arc, ticks and numerals fill the cream face on wide (1920) and tall (1321) meters alike.
+// Elliptical scale from a low pivot; bold ticks, larger numerals, red zone kept; red-orange needle with a dark edge, drop shadow and a bigger pivot. v = 0..1 ----
+const SPAN = 64;
 const f1 = n => n.toFixed(1);
+let mtrSeq = 0;
 export function meter(label, centre, marks, redFrom) {
   const S = (t, a, txt) => { const e = h('svg:' + t, a); if (txt != null) e.textContent = txt; return e; };
-  const arc = (a0, a1, r) => { const p = pol(a0, r), q = pol(a1, r); return 'M' + f1(p[0]) + ' ' + f1(p[1]) + ' A' + r + ' ' + r + ' 0 0 1 ' + f1(q[0]) + ' ' + f1(q[1]); };
-  const at = i => -SPAN + i * 2 * SPAN / (marks.length - 1);
-  const kids = [S('path', { d: arc(at(redFrom), SPAN, R0 - 1.5), class: 'red' }), S('path', { d: arc(-SPAN, SPAN, R0), class: 'arc' })];
-  for (let i = 0; i < marks.length; i++) {
-    const a = at(i), p = pol(a, R0 + 1), q = pol(a, R0 - 8), t = pol(a, R0 - 17);
-    kids.push(S('line', { class: i >= redFrom ? 'mj hot' : 'mj', x1: f1(p[0]), y1: f1(p[1]), x2: f1(q[0]), y2: f1(q[1]) }), S('text', { class: i >= redFrom ? 'num hot' : 'num', x: f1(t[0]), y: f1(t[1] + 2.8) }, marks[i]));
-    if (i < marks.length - 1) for (let k = 1; k <= 3; k++) { const b = a + k * (at(i + 1) - a) / 4, m = pol(b, R0 + 1), n = pol(b, R0 - 4); kids.push(S('line', { class: b >= at(redFrom) ? 'mn hot' : 'mn', x1: f1(m[0]), y1: f1(m[1]), x2: f1(n[0]), y2: f1(n[1]) })); }
-  }
-  const ndl = S('g', { class: 'ndl' }, null);
-  ndl.append(S('line', { x1: 60, y1: 86, x2: 60, y2: 20 }));
-  const svg = h('svg:svg', { class: 'vu-svg', viewBox: '0 0 120 100', 'aria-hidden': 'true', focusable: 'false' }, ...kids, S('text', { class: 'vc', x: 60, y: 57 }, centre), S('text', { class: 'vlab', x: 60, y: 97 }, label), ndl, S('circle', { class: 'hub', cx: 60, cy: 80, r: 5.2 }), S('circle', { class: 'hub2', cx: 60, cy: 80, r: 1.8 }));
+  const svg = h('svg:svg', { class: 'vu-svg', viewBox: '0 0 120 100', 'aria-hidden': 'true', focusable: 'false' });
   const el = h('div', { class: 'rd-mtr', role: 'img', 'aria-label': label + ' meter' }, svg, h('i', { class: 'vu-glass', 'aria-hidden': 'true' }));
-  return { el, set: v => ndl.style.transform = 'rotate(' + (-SPAN + clamp(v, 0, 1) * 2 * SPAN).toFixed(2) + 'deg)' };
+  const id = 'vun' + (++mtrSeq);
+  let ndl = null, cur = 0, hub = [60, 80], span = SPAN;
+  const draw = () => {
+    const w = el.clientWidth, hh = el.clientHeight; if (!w || !hh) return;
+    const H = Math.max(60, 120 * hh / w), tall = H / 120;
+    svg.setAttribute('viewBox', '0 0 120 ' + f1(H));
+    const labFs = Math.min(7.2, 5.4 * Math.max(1, tall * .8)), hy = H - labFs - 9;
+    hub = [60, hy];
+    const rx = 53.5, ry = Math.min(hy - 6, rx * Math.max(1, tall * 1.75));
+    const P = (a, fx, fy = fx) => [60 + Math.sin(a * Math.PI / 180) * rx * fx, hy - Math.cos(a * Math.PI / 180) * ry * fy];
+    const arc = (a0, a1, fx, fy) => { const p = P(a0, fx, fy), q = P(a1, fx, fy); return 'M' + f1(p[0]) + ' ' + f1(p[1]) + ' A' + f1(rx * fx) + ' ' + f1(ry * fy) + ' 0 0 1 ' + f1(q[0]) + ' ' + f1(q[1]); };
+    const at = i => -span + i * 2 * span / (marks.length - 1);
+    const numFs = Math.min(11.5, 8.6 * Math.max(1, tall * .92));
+    const kids = [S('path', { d: arc(at(redFrom), span, 1.035, 1.03), class: 'red' }), S('path', { d: arc(-span, span, 1, 1), class: 'arc' })];
+    for (let i = 0; i < marks.length; i++) {
+      const a = at(i), p = P(a, 1.02), q = P(a, .86), t = P(a, .86 - (numFs * .95) / rx, .86 - (numFs * .95) / ry);
+      kids.push(S('line', { class: i >= redFrom ? 'mj hot' : 'mj', x1: f1(p[0]), y1: f1(p[1]), x2: f1(q[0]), y2: f1(q[1]) }), S('text', { class: i >= redFrom ? 'num hot' : 'num', x: f1(t[0]), y: f1(t[1] + numFs * .35), 'font-size': f1(numFs) + 'px' }, marks[i]));
+      if (i < marks.length - 1) for (let k = 1; k <= 3; k++) { const b = a + k * (at(i + 1) - a) / 4, m = P(b, 1.02), n = P(b, .93); kids.push(S('line', { class: b >= at(redFrom) ? 'mn hot' : 'mn', x1: f1(m[0]), y1: f1(m[1]), x2: f1(n[0]), y2: f1(n[1]) })); }
+    }
+    const cTop = hy - ry * .5;
+    const shadow = S('filter', { id: id + 's', x: '-30%', y: '-10%', width: '160%', height: '130%' }, null);
+    shadow.append(S('feDropShadow', { dx: '1.2', dy: '1.6', stdDeviation: '1', 'flood-color': '#2a1206', 'flood-opacity': '.45' }));
+    const defs = S('defs', {}, null); defs.append(shadow);
+    ndl = S('g', { class: 'ndl' }, null);
+    ndl.append(S('line', { class: 'ne', x1: 60, y1: f1(hy + 7), x2: 60, y2: f1(hy - ry * 1.0 + 1) }), S('line', { class: 'nb', x1: 60, y1: f1(hy + 7), x2: 60, y2: f1(hy - ry * 1.0 + 1) }));
+    ndl.style.transformOrigin = '60px ' + f1(hy) + 'px';
+    svg.replaceChildren(defs, ...kids,
+      S('text', { class: 'vc', x: 60, y: f1(cTop + numFs * .3), 'font-size': f1(Math.min(17, 13 * Math.max(1, tall * .85))) + 'px' }, centre),
+      S('text', { class: 'vlab', x: 60, y: f1(H - 3.2), 'font-size': f1(labFs) + 'px' }, label),
+      ndl, S('circle', { class: 'hub', cx: 60, cy: f1(hy), r: 6.6 }), S('circle', { class: 'hub2', cx: 60, cy: f1(hy), r: 2.1 }));
+    apply();
+  };
+  const apply = () => { if (ndl) ndl.style.transform = 'rotate(' + (-span + clamp(cur, 0, 1) * 2 * span).toFixed(2) + 'deg)'; };
+  new ResizeObserver(draw).observe(el);
+  return { el, set: v => { cur = v; apply(); } };
 }
 
 const fmtT = s => { s = Math.floor(s); const m = Math.floor(s / 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
@@ -111,9 +137,10 @@ export function mount(body, { panel }) {
   // ---- COUNTRY box: flag, code, name, capital, language, live local time, station count ----
   const flag = h('img', { class: 'rd-flag', alt: '', width: 48, height: 36, decoding: 'async' });
   const cCode = h('b', { class: 'rd-cc' }, st.cc), cName = h('span', { class: 'rd-cn' }, cname(st.cc));
-  const iCap = h('span', { class: 'rd-ci rd-cap' }), iLang = h('span', { class: 'rd-ci rd-lang' }), iTime = h('span', { class: 'rd-ci rd-time' }), cCount = h('small', { class: 'rd-cnt' }, '— ', h('i', null, 'STNS'));
+  let tLive, tAp, cWx2;
+  const iCap = h('span', { class: 'rd-ci rd-cap' }), cWx = h('span', { class: 'rd-ci rd-cwx', hidden: true }), iLang = h('span', { class: 'rd-ci rd-lang' }), iTime = h('span', { class: 'rd-ci rd-time dseg seg7' }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88:88:88'), tLive = h('span', { class: 'live' }), tAp = h('small', { class: 'rd-tap' })), cCount = h('small', { class: 'rd-cnt' }, '— ', h('i', null, 'STNS'));
   const cBtn = h('button', { class: 'rd-cbtn', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': 'Country: ' + cname(st.cc) + '. Enter to choose' },
-    h('span', { class: 'rd-chead' }, flag, h('span', { class: 'rd-cid' }, cCode, cName)), h('span', { class: 'rd-r1' }, iCap, iLang), h('span', { class: 'rd-r2' }, iTime, cCount));
+    h('span', { class: 'rd-chead' }, flag, h('span', { class: 'rd-cid' }, cCode, cName)), h('span', { class: 'rd-r1' }, iCap, iLang, cWx), h('span', { class: 'rd-r2' }, iTime, cWx2 = h('span', { class: 'rd-ci rd-cwx rd-cwx2', hidden: true }), cCount));
   const cPrev = h('button', { class: 'rd-sq', type: 'button', 'aria-label': 'Previous country' }, '◀');
   const cNext = h('button', { class: 'rd-sq', type: 'button', 'aria-label': 'Next country' }, '▶');
   const cBox = h('div', { class: 'rd-box rd-cty' }, h('div', { class: 'rd-ctop' }, h('span', { class: 'rd-lab' }, 'Country'), h('span', { class: 'rd-cnav' }, cPrev, cNext)), cBtn);
@@ -124,10 +151,11 @@ export function mount(body, { panel }) {
   const drums = (a, b) => ixEl.replaceChildren(h('span', { class: 'rd-dr2', 'aria-hidden': 'true' }, ...[...a].map(c => h('i', null, c))), h('small', null, '/' + b), h('span', { class: 'sr' }, 'Station ' + a + ' of ' + b));
   const mqIn = h('span', { class: 'rd-mqi' }), mq = h('div', { class: 'rd-mq', 'aria-live': 'polite' }, mqIn);
   const metaEl = h('div', { class: 'rd-meta' }, '—');
+  const infoEl = h('div', { class: 'rd-info', 'aria-live': 'off' }, '\u00a0');   // 0.7.2: third dot-matrix line, rotates every 6 s
   const scale = h('div', { class: 'rd-scale', 'aria-hidden': 'true' }), needle = h('i', { class: 'rd-needle' });
   const nums = h('div', { class: 'rd-nums', 'aria-hidden': 'true' });
   const dialWin = h('div', { class: 'rd-dial' }, h('span', { class: 'rd-dlab' }, 'STATION'), nums, scale, h('div', { class: 'rd-track' }, needle), h('span', { class: 'rd-dsrc' }, 'TOP 40 BY LISTENERS'));
-  const vfd = h('div', { class: 'rd-vfd' }, h('div', { class: 'rd-top' }, h('span', { class: 'rd-stat' }, lamp, stTxt), h('span', { class: 'sp' }), ixEl), mq, metaEl);
+  const vfd = h('div', { class: 'rd-vfd' }, h('div', { class: 'rd-top' }, h('span', { class: 'rd-stat' }, lamp, stTxt), h('span', { class: 'sp' }), ixEl), mq, metaEl, infoEl);
   const mid = h('div', { class: 'rd-mid' }, dialWin, vfd);
 
   // ---- LEFT: TUNING knob + SIGNAL meter · RIGHT: LEVEL meter + VOLUME knob ----
@@ -178,13 +206,13 @@ export function mount(body, { panel }) {
       if (useAn && an) { an.getByteTimeDomainData(anBuf); let s = 0; for (let i = 0; i < anBuf.length; i++) { const d = (anBuf[i] - 128) / 128; s += d * d; } tl = clamp(Math.sqrt(s / anBuf.length) * 3.6, 0, 1); }
       else { const b = .5 + .15 * Math.sin(t * 2.1) + .09 * Math.sin(t * 5.3 + 1) + .05 * Math.sin(t * 11.7), k = Math.pow(Math.max(0, Math.sin(t * 11.9)), 6) * .24; tl = clamp((b + k + (Math.random() - .5) * .07) * (.3 + .7 * Math.pow(st.vol / 100, .6)), 0, 1); }
     } else if (mode === 'buffering') ts = .12 + .8 * Math.abs(Math.sin(t * 3.1));
-    return [ts, tl];
+    return [Math.min(1, ts * 1.15), Math.min(1, tl * 1.22)];   // 0.7.2: a little more gain, so the needle uses the full arc
   };
   const tick = now => {
     const dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
     const [ts, tl] = targets(now / 1000);
     const k = (cur, tg, up, dn) => cur + (tg - cur) * (1 - Math.exp(-dt / (tg > cur ? up : dn)));
-    sv = k(sv, ts, .07, mode === 'error' ? .5 : .28); lv = k(lv, tl, .05, .32);
+    sv = k(sv, ts, .06, mode === 'error' ? .5 : .3); lv = k(lv, tl, .06, .3);   // 0.7.2: attack ~60 ms, release ~300 ms
     sig.set(sv); lvl.set(lv);
     if (mode === 'live' || mode === 'buffering' || sv > .004 || lv > .004) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; sig.set(0); lvl.set(0); }
   };
@@ -224,7 +252,8 @@ export function mount(body, { panel }) {
     const s = list[idx], n = list.length;
     drums(n ? String(idx + 1).padStart(2, '0') : '--', n ? String(n).padStart(2, '0') : '--');
     marquee(s ? s.name.toUpperCase() : n === 0 && list.loaded ? 'NO MUSIC STATIONS HERE' : 'SCANNING ' + cname(st.cc).toUpperCase() + ' …');
-    metaEl.textContent = s ? [s.city, s.codec, s.kbps ? s.kbps + ' KBPS' : '', s.tag].filter(Boolean).join(' · ').toUpperCase() : '';
+    metaEl.textContent = s ? [s.codec, s.kbps ? s.kbps + ' KBPS' : '', s.tag].filter(Boolean).join(' · ').toUpperCase() : '';
+    infoStation();
     tune.style.setProperty('--a', (n > 1 ? -ANG / 2 + ANG * idx / (n - 1) : 0) + 'deg');
     needle.style.left = n > 1 ? (idx / (n - 1) * 100) + '%' : '0%';
     for (const [i, t] of [...scale.children].entries()) { t.classList.toggle('on', i === idx); t.classList.toggle('bad', failed.has(list[i]?.id)); }
@@ -237,14 +266,66 @@ export function mount(body, { panel }) {
   };
   const fmts = new Map();
   const clock = tz => { if (!tz) return ''; let f = fmts.get(tz); if (!f) { try { f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', second: '2-digit' }); } catch { f = null; } fmts.set(tz, f); } return f ? f.format(new Date()) : ''; };
-  const paintTime = () => { iTime.textContent = clock(M[st.cc]?.[1]); };
+  // ---- 0.7.2: third line. Rotates every 6 s through capital weather (Open-Meteo, no key, cached 15 min, current country only, fails silently),
+  //      the country's local time + day, and the station's state + language + votes / clicks. Empty fields are skipped. ----
+  const WXC = { 0: 'CLEAR', 1: 'MAINLY CLEAR', 2: 'PARTLY CLOUDY', 3: 'OVERCAST', 45: 'FOG', 48: 'FOG', 51: 'DRIZZLE', 53: 'DRIZZLE', 55: 'DRIZZLE', 56: 'FREEZING DRIZZLE', 57: 'FREEZING DRIZZLE', 61: 'RAIN', 63: 'RAIN', 65: 'HEAVY RAIN', 66: 'FREEZING RAIN', 67: 'FREEZING RAIN', 71: 'SNOW', 73: 'SNOW', 75: 'HEAVY SNOW', 77: 'SNOW', 80: 'SHOWERS', 81: 'SHOWERS', 82: 'HEAVY SHOWERS', 85: 'SNOW SHOWERS', 86: 'SNOW SHOWERS', 95: 'THUNDERSTORM', 96: 'THUNDERSTORM', 99: 'THUNDERSTORM' };
+  const FAHR = new Set(['US', 'BS', 'BZ', 'KY', 'PW', 'FM', 'MH', 'LR', 'GU', 'PR', 'VI', 'AS', 'MP']);
+  // capital coordinates from the Open-Meteo geocoder, cached per country (session); weather itself comes from the shared js/wx.js cache
+  const capLL = cc => { try { return JSON.parse(sessionStorage.getItem('okd.radio.ll.' + cc)); } catch { return null; } };
+  const wxGetCap = async cc => {
+    const cap = M[cc]?.[0]; if (!cap) return;
+    if (!capLL(cc)) {
+      try {
+        const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=' + encodeURIComponent(cap) + '&countryCode=' + cc, { signal: AbortSignal.timeout(8000) })).json();
+        const p = (g.results || []).find(x => x.feature_code === 'PPLC') || (g.results || [])[0]; if (!p) return;
+        try { sessionStorage.setItem('okd.radio.ll.' + cc, JSON.stringify([p.latitude, p.longitude])); } catch {}
+      } catch { return; }
+    }
+    const ll = capLL(cc); if (ll) wxNeed(ll[0], ll[1]);
+  };
+  const capWx = cc => { const ll = capLL(cc); return ll ? wxGet(ll[0], ll[1]) : null; };
+  const wxText = cc => { const c = capWx(cc), cap = M[cc]?.[0]; return c && cap ? cap.toUpperCase() + ' ' + Math.round(c.temp) + '°C · ' + Math.round(c.temp * 9 / 5 + 32) + '°F' + (WX_TEXT[c.code] ? ' ' + WX_TEXT[c.code] : '') : ''; };
+  const paintCapWx = () => { const c = capWx(st.cc), t = wxBoth(c); cWx.replaceChildren(...(c ? [wxIcon(c.code, c.day), t] : [])); cWx.hidden = !t; cWx2.replaceChildren(...(c ? [wxIcon(c.code, c.day), h('span', { class: 'wxb' }, t), h('span', { class: 'wxc' }, Math.round(c.temp) + '°C')] : [])); cWx2.hidden = !t; iLang.classList.toggle('wx-on', !!t); };
+  wxSub(() => { infoPaint(true); paintCapWx(); });
+  const localTxt = () => {
+    const tz = M[st.cc]?.[1]; if (!tz) return '';
+    try { const d = new Date(), day = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(d).toUpperCase(), tm = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(d).toUpperCase(); return 'LOCAL ' + day + ' ' + tm; } catch { return ''; }
+  };
+  const stTxt3 = () => {
+    const s = list[idx]; if (!s) return '';
+    const lang = s.lang || M[st.cc]?.[2] || '';
+    return [s.city, lang, s.votes ? s.votes.toLocaleString('en-US') + ' VOTES' : '', s.clicks ? s.clicks.toLocaleString('en-US') + ' CLICKS' : ''].filter(Boolean).join(' · ').toUpperCase();
+  };
+  let infoI = 0, infoCur = '';
+  const infoItems = () => [wxText(st.cc), localTxt(), stTxt3()].filter(Boolean);
+  function infoPaint(keep) {
+    const it = infoItems(); if (!it.length) { infoEl.textContent = '\u00a0'; infoCur = ''; return; }
+    const t = it[(keep ? Math.max(0, it.indexOf(infoCur)) : infoI) % it.length];
+    if (t === infoCur) return;
+    infoCur = t; const wc = t === wxText(st.cc) ? capWx(st.cc) : null; infoEl.replaceChildren(...(wc ? [wxIcon(wc.code, wc.day)] : []), t);
+    infoEl.classList.remove('swap'); void infoEl.offsetWidth; infoEl.classList.add('swap');
+  }
+  function infoStation() { infoPaint(true); }
+  const infoTick = () => { infoI++; infoPaint(false); };
+  setInterval(infoTick, 6000);
+  let wxCC = '';
+  const wxSync = () => { if (st.cc !== wxCC && M[st.cc]) { wxCC = st.cc; wxGetCap(st.cc); } };
+  setInterval(() => { if (document.visibilityState === 'visible') wxGetCap(st.cc); }, 9e5);
+  const paintTime = () => {
+    const tz = M[st.cc]?.[1]; let v = tz ? clock(tz) : '';
+    const m = /\s*([AP]M)$/i.exec(v); const ap = m ? m[1].toUpperCase() : ''; if (m) v = v.slice(0, m.index);
+    const parts = v.split(':');
+    tLive.replaceChildren(...(parts[0] && parts[0].length < 2 ? [h('span', { class: 'hpad', 'aria-hidden': 'true' }, '8')] : []), v);
+    tAp.textContent = ap;
+  };
   const paintCountry = () => {
     const c = cty.find(x => x.cc === st.cc), m = M[st.cc];
     cCode.textContent = st.cc; cName.textContent = cname(st.cc).toUpperCase(); cCount.replaceChildren(c ? c.n.toLocaleString('en-US') : '—', h('i', null, ' STNS'));
     iCap.textContent = m?.[0] || ''; iLang.textContent = m?.[2] || ''; iCap.dataset.k = 'CAPITAL'; iLang.dataset.k = 'LANGUAGE'; iTime.dataset.k = 'LOCAL';
-    iCap.hidden = !m?.[0]; iLang.hidden = !m?.[2]; iTime.hidden = !m?.[1];
+    iCap.hidden = !m?.[0]; iLang.hidden = !m?.[2]; iTime.hidden = !m?.[1]; paintCapWx();
     flag.hidden = false; flag.src = flagUrl(st.cc, M); flag.onerror = () => { flag.hidden = true; };
     paintTime();
+    wxSync(); infoPaint(true);
     cBtn.setAttribute('aria-label', 'Country: ' + cname(st.cc) + (m?.[0] ? ', capital ' + m[0] : '') + '. Enter to choose another');
   };
 
@@ -389,11 +470,86 @@ export function mount(body, { panel }) {
   document.addEventListener('pointerdown', outside);
   const onResize = () => { if (!pk.hidden) place(); }; addEventListener('resize', onResize);
 
+  // ---- STATION PICKER (0.7.2): click / tap / Enter on the dot-matrix display, or S, lists this country's stations (the dial's filtered list, up to 40) ----
+  const sHint = h('span', { class: 'rd-shint', 'aria-hidden': 'true' }, '\u25BE STATIONS');
+  vfd.querySelector('.rd-top').insertBefore(sHint, ixEl);
+  vfd.tabIndex = 0; vfd.setAttribute('role', 'button'); vfd.setAttribute('aria-haspopup', 'dialog'); vfd.setAttribute('aria-expanded', 'false');
+  vfd.setAttribute('aria-keyshortcuts', 'Enter S'); vfd.setAttribute('aria-label', 'Stations: Enter to choose a station');
+  const sq = h('input', { class: 'rd-q', type: 'search', placeholder: 'SEARCH STATION', 'aria-label': 'Search stations', spellcheck: 'false', autocomplete: 'off', maxlength: 40, role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'rd-slb' });
+  const sxBtn = h('button', { class: 'rd-pk-x', type: 'button', 'aria-label': 'Close' }, '\u2715');
+  const slb = h('ul', { class: 'rd-lb rd-slb', id: 'rd-slb', role: 'listbox', 'aria-label': 'Stations' });
+  const spTitle = h('span', { class: 'rd-lab' }, 'Stations'), spCount = h('span', null, '');
+  const spk = h('div', { class: 'rd-pk rd-spk', hidden: true, role: 'dialog', 'aria-label': 'Choose a station' },
+    h('div', { class: 'rd-pk-h' }, spTitle, h('span', { class: 'sp' }), spCount, sxBtn),
+    h('div', { class: 'rd-pk-s' }, sq), slb,
+    h('div', { class: 'rd-pk-f' }, '\u2191\u2193 MOVE \u00B7 ENTER TUNE \u00B7 ESC CLOSE \u00B7 TYPE TO FILTER'));
+  const sShade = h('div', { class: 'rd-pk-shade', hidden: true });
+  document.body.append(sShade, spk);
+  let sHits = [], sAct = 0;
+  const sTags = s => [s.codec, s.kbps ? s.kbps + ' KBPS' : '', s.tag].filter(Boolean).join(' \u00B7 ').toUpperCase();
+  const renderS = () => {
+    const t = sq.value.trim().toLowerCase();
+    sHits = list.map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t) || (x.s.tag || '').toLowerCase().includes(t) || (x.s.city || '').toLowerCase().includes(t));
+    sAct = clamp(sAct, 0, Math.max(0, sHits.length - 1));
+    slb.replaceChildren(...sHits.map((x, k) => h('li', { role: 'option', id: 'rds-' + x.i, class: x.i === idx ? 'cur' : '', 'aria-selected': String(k === sAct), 'data-i': String(x.i) },
+      h('b', { class: 'rd-sn' }, String(x.i + 1).padStart(2, '0')), h('span', null, x.s.name), h('small', null, sTags(x.s)))));
+    if (!sHits.length) slb.replaceChildren(h('li', { class: 'rd-none', 'aria-disabled': 'true' }, list.length ? 'NO MATCH' : 'NO STATIONS'));
+    sq.setAttribute('aria-activedescendant', sHits[sAct] ? 'rds-' + sHits[sAct].i : '');
+    spCount.textContent = (t ? sHits.length + ' / ' : '') + list.length + ' STNS';
+    slb.children[sAct]?.scrollIntoView({ block: 'nearest' });
+  };
+  const placeS = () => {
+    const mobile = document.documentElement.dataset.layout === 'mobile', vw = innerWidth, vh = innerHeight, r = vfd.getBoundingClientRect(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    spk.classList.toggle('sheet', mobile); sShade.hidden = !mobile;
+    if (mobile) { spk.style.cssText = ''; return; }
+    const w = Math.min(vw - 16, Math.max(30 * rem, r.width, 380)), left = clamp(r.left, 8, vw - w - 8), want = Math.min(vh - 16, Math.max(24 * rem, 320));
+    const above = r.bottom - 8, below = vh - r.top - 8;
+    const up = above >= want || above >= below, hgt = Math.min(want, up ? above : below);
+    Object.assign(spk.style, { left: left + 'px', width: w + 'px', height: hgt + 'px', top: up ? 'auto' : Math.max(8, r.top) + 'px', bottom: up ? Math.max(8, vh - r.bottom) + 'px' : 'auto' });
+  };
+  const openS = () => {
+    if (!spk.hidden || !list.length) return;
+    if (!pk.hidden) closePop(false);
+    spk.hidden = false; vfd.setAttribute('aria-expanded', 'true'); sq.value = '';
+    spTitle.textContent = 'Stations \u00B7 ' + cname(st.cc);
+    sAct = 0; renderS(); sAct = Math.max(0, sHits.findIndex(x => x.i === idx)); renderS();
+    placeS(); sq.focus();
+  };
+  const closeS = (focus = true) => { if (spk.hidden) return; spk.hidden = true; sShade.hidden = true; vfd.setAttribute('aria-expanded', 'false'); if (focus) vfd.focus(); };
+  const tuneTo = i => {
+    closeS();
+    if (i == null || i < 0 || i >= list.length) return;
+    if (i !== idx) { fail.dir = 1; idx = i; paint(); save(); acc = 0; tAt = performance.now(); paintEl(); }
+    if (playing) { clearTimeout(deb); start(); }   // playing: tune and keep playing; stopped: just select
+  };
+  vfd.addEventListener('click', () => spk.hidden ? openS() : closeS());
+  vfd.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); spk.hidden ? openS() : closeS(); } });
+  const offS = bus.on('key:stations', () => spk.hidden ? openS() : closeS());
+  sq.addEventListener('input', () => { sAct = 0; renderS(); });
+  const sMove = d => { sAct = clamp(sAct + d, 0, Math.max(0, sHits.length - 1)); [...slb.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === sAct))); sq.setAttribute('aria-activedescendant', sHits[sAct] ? 'rds-' + sHits[sAct].i : ''); slb.children[sAct]?.scrollIntoView({ block: 'nearest' }); };
+  spk.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeS(); }
+    else if (e.key === 'Tab') { const f = [...spk.querySelectorAll('input,button')].filter(x => !x.disabled && x.offsetParent), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus(); }
+  });
+  sq.addEventListener('keydown', e => {
+    const rows = Math.max(3, Math.floor(slb.clientHeight / (slb.children[0]?.getBoundingClientRect().height || 32)) - 1);
+    if (e.key === 'ArrowDown') { e.preventDefault(); sMove(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); sMove(-1); }
+    else if (e.key === 'PageDown') { e.preventDefault(); sMove(rows); } else if (e.key === 'PageUp') { e.preventDefault(); sMove(-rows); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (sHits[sAct]) tuneTo(sHits[sAct].i); }
+    if (e.key.startsWith('Arrow')) e.stopPropagation();
+  });
+  slb.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) tuneTo(+li.dataset.i); });
+  slb.addEventListener('pointermove', e => { const li = e.target.closest('li[data-i]'); if (!li) return; const k = [...slb.children].indexOf(li); if (k !== sAct) { sAct = k; [...slb.children].forEach((x, j) => x.setAttribute('aria-selected', String(j === sAct))); } });
+  sxBtn.addEventListener('click', () => closeS()); sShade.addEventListener('pointerdown', () => closeS());
+  const sOutside = e => { if (!spk.hidden && !spk.contains(e.target) && !vfd.contains(e.target)) closeS(false); };
+  document.addEventListener('pointerdown', sOutside);
+  const sResize = () => { if (!spk.hidden) placeS(); }; addEventListener('resize', sResize);
+
   // ---------- boot ----------
   paintVol(); setState('standby'); paintCountry();
   const tc = setInterval(paintTime, 1000);
   Promise.all([countryMeta(), countries().catch(() => [])]).then(([m, c]) => { M = m; cty = c; if (cty.length && !cty.some(x => x.cc === st.cc)) st.cc = 'US'; paintCountry(); });
   setCountry(st.cc, st.id);
   const ro = new ResizeObserver(() => list[idx] && marquee(list[idx].name.toUpperCase())); ro.observe(mq);
-  return { unmount() { tok++; playing = false; stopAudio(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); pk.remove(); shade.remove(); try { ctx?.close(); } catch {} } };
+  return { unmount() { tok++; playing = false; stopAudio(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); try { ctx?.close(); } catch {} } };
 }
