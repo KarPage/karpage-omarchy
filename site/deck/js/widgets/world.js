@@ -1,6 +1,7 @@
 import { h, bus, setChip } from '../util.js';
 import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
 import { CITIES } from '../cities.js';
+import { wxGet, wxNeed, wxBoth, wxSub, wxIcon } from '../wx.js';
 import { currencyOf, startFx } from '../fx.js';
 import { openSearch } from '../search.js';
 
@@ -91,7 +92,8 @@ export function mount(body, { cfg, panel, save, toast }) {
     rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeZone(tiles.indexOf(t)); } });
     el.append(rm);
     body.append(el);
-    const t = { z, el, bar, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
+    const wxEl = h('span', { class: 'wwx', hidden: true, 'aria-hidden': 'true' }); el.querySelector('.w-top').append(wxEl);
+    const t = { wxEl, z, el, bar, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
     t.cur = currencyOf(z.country || t.city?.country || '', z.tz);
     if (t.cur) { t.fx = h('span', { class: 'wfx', hidden: true }); el.append(t.fx); }   // 0.6.7 (Nik): "$1 = <local currency>" line, non-US clocks only
     el.addEventListener('click', () => select(selection.idx === i ? -1 : i));
@@ -159,5 +161,9 @@ export function mount(body, { cfg, panel, save, toast }) {
   const iv = setInterval(tick, 1000);
   const need = [...new Set(tiles.map(t => t.cur).filter(Boolean))];
   const stopFx = startFx(tiles.filter(t => t.fx).map(t => ({ line: t.fx, cur: t.cur })), need);
-  return { unmount() { clearInterval(iv); offClear(); stopFx(); } };
+  const paintWx = () => { for (const t of tiles) { const c = t.city, w = c ? wxGet(c.lat, c.lon) : null; t.wxEl.hidden = !w; if (w) { t.wxEl.replaceChildren(wxIcon(w.code, w.day), wxBoth(w)); } } };
+  const askWx = () => { for (const t of tiles) if (t.city) wxNeed(t.city.lat, t.city.lon); paintWx(); };
+  wxSub(paintWx); askWx();
+  const ivWx = setInterval(() => { if (document.visibilityState === 'visible') askWx(); }, 9e5);
+  return { unmount() { clearInterval(iv); clearInterval(ivWx); offClear(); stopFx(); } };
 }
