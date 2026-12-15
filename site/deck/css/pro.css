@@ -711,3 +711,7 @@ html[data-pro="1"][data-layout=standard] .tape>.tp-gx{left:3px;top:auto;bottom:0
 html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-tag{font-size:max(7px,.44rem);padding:0 .26rem}
 html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-st,html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-cd{font-size:max(7.5px,.47rem)}
 html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-hr{font-size:max(7px,.44rem)}
+
+/* FUT (Nik, Dec 15, 2026): while the futures DAY session runs (the same hours as NYSE), a green outline around the blue FUT sticker says "open".
+   The sticker itself stays blue, so it does not blend into the green NYSE frame. Other futures states keep the blue look. */
+.tp-gx[data-st=day]{outline:1px solid #2dff7a;outline-offset:1px;box-shadow:0 0 .35rem rgba(45,255,122,.45)}
