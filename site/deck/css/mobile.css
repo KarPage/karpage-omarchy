@@ -425,3 +425,15 @@ html[data-layout=mobile] .w-radio .hf-c1{min-width:max-content}
 /* 0.7.6: NYSE close warning on the phone: the tab border is amber from 30 min before the close; in the last 5 min it breathes (brightness only, stays amber) */
 html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:tpunder 2.8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:none}}
+
+/* 0.7.13 (Nik, Dec 15): LONDON, FRANKFURT / HONG KONG tags on the phone. Top line: the full city name and the countdown at the right; below it the progress sequence: current state (filled) > upcoming state (outlined). Nothing wider than the tag. */
+@media (max-width: 760px) {
+  html[data-layout] .tape .tp-pin-a,html[data-layout] .tape .tp-pin-b{grid-template-columns:minmax(0,1fr) auto;column-gap:.25rem;padding:.3rem .45rem;width:auto;justify-content:normal}
+  html[data-layout] .tape .tp-pin-a .tp-pl,html[data-layout] .tape .tp-pin-b .tp-pl{grid-column:1;grid-row:1;font-size:.54rem;letter-spacing:.02em;padding-right:0;margin-right:0;background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  html[data-layout] .tape .tp-pin-a .tp-ps,html[data-layout] .tape .tp-pin-b .tp-ps{grid-column:1 / -1;grid-row:2;flex-wrap:wrap;gap:.18rem;font-size:.54rem;letter-spacing:.02em;overflow:visible;min-width:0}
+  html[data-layout] .tape .tp-pin-a .tp-sn,html[data-layout] .tape .tp-pin-b .tp-sn{padding:.16rem .22rem .13rem}
+  html[data-layout] .tape .tp-pin-a .tp-sv,html[data-layout] .tape .tp-pin-b .tp-sv{padding:.12rem .2rem .09rem}
+  html[data-layout] .tape .tp-pin-a .tp-sx,html[data-layout] .tape .tp-pin-b .tp-sx{margin:0 -.04rem}
+  html[data-layout] .tape .tp-pin-a .tp-pc,html[data-layout] .tape .tp-pin-b .tp-pc{grid-column:2;grid-row:1;font-size:.66rem;padding-left:0;margin-left:0;background:none;letter-spacing:0;justify-self:end;color:color-mix(in srgb,var(--pn,var(--pc)) 30%,#fff)}
+  html[data-layout] .tape .tp-pin-a .tp-pc::before,html[data-layout] .tape .tp-pin-b .tp-pc::before{display:none}
+}

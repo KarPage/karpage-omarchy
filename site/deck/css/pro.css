@@ -741,3 +741,16 @@ html[data-pro="1"][data-layout=standard] .wtile > .daybar,html[data-pro="1"][dat
 .tp-gx[data-st=overnight]{--fc:#2dff7a;border-color:color-mix(in srgb,#2dff7a 60%,#000);box-shadow:0 0 .35rem rgba(45,255,122,.35)}
 .tp-gx[data-st=overnight] .tf-cd{color:#d8ffe6}
 .tp-gx[data-st=overnight] .tf-tag{color:#04140a;background:#2dff7a}
+
+/* 0.7.13 (Nik, Dec 15): LONDON, FRANKFURT / HONG KONG corner tags as a progress sequence: [current state, filled = on] › [upcoming state, outline in its colour] › [countdown to it].
+   Names spelled out: LONDON, FRANKFURT / HONG KONG. Tags grow leftwards only as far as their content needs; same height, place on the right edge, sharp corners. */
+.tp-pin-a,.tp-pin-b{background:#010403;color:var(--pc);gap:.45rem;padding:0 .45rem 0 .55rem;width:19.6rem;justify-content:flex-end}
+.tp-pin-a::after,.tp-pin-b::after{background:#010403}
+.tp-pin-a .tp-pl,.tp-pin-b .tp-pl{color:color-mix(in srgb,var(--pc) 78%,#fff);padding-right:.45rem;background:linear-gradient(color-mix(in srgb,var(--pc) 60%,#000),color-mix(in srgb,var(--pc) 60%,#000)) right center / 1px 58% no-repeat;display:flex;align-items:center;letter-spacing:.1em;margin-right:auto}
+.tp-pin-a .tp-ps,.tp-pin-b .tp-ps{flex:none;display:flex;align-items:center;gap:.3rem;letter-spacing:.06em;overflow:visible}
+.tp-pin-a .tp-sn,.tp-pin-b .tp-sn{font-weight:700;color:#080302;background:var(--pc);padding:.2rem .34rem .17rem;line-height:1;box-shadow:0 0 .35rem color-mix(in srgb,var(--pc) 45%,transparent)}
+.tp-pin-a .tp-sv,.tp-pin-b .tp-sv{font-weight:600;color:color-mix(in srgb,var(--pn,var(--pc)) 62%,#fff);padding:.16rem .3rem .13rem;line-height:1;outline:1px solid color-mix(in srgb,var(--pn,var(--pc)) 70%,transparent);outline-offset:-1px}
+.tp-pin-a .tp-sx,.tp-pin-b .tp-sx{flex:none;width:.24rem;height:.24rem;border-top:1px solid color-mix(in srgb,var(--pc) 55%,#fff);border-right:1px solid color-mix(in srgb,var(--pc) 55%,#fff);transform:rotate(45deg);margin:0 .02rem}
+.tp-pin-a .tp-pc,.tp-pin-b .tp-pc{font-weight:700;color:color-mix(in srgb,var(--pn,var(--pc)) 30%,#fff);letter-spacing:.04em;padding-left:.42rem;display:flex;align-items:center}
+.tp-pin-a .tp-pc::before,.tp-pin-b .tp-pc::before{content:"›";margin-right:.3rem;font-weight:400;color:color-mix(in srgb,var(--pn,var(--pc)) 70%,#fff)}
+.tp-pin-a.tp-tr .tp-pd,.tp-pin-b.tp-tr .tp-pd{margin-right:0}
