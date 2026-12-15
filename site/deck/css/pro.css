@@ -719,3 +719,11 @@ html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-hr{font-size:max(7px,.
 /* FUT (Nik, Dec 15, 2026): while the futures DAY session runs (the same hours as NYSE), a green outline around the blue FUT sticker says "open".
    The sticker itself stays blue, so it does not blend into the green NYSE frame. Other futures states keep the blue look. */
 .tp-gx[data-st=day]{outline:1px solid #2dff7a;outline-offset:1px;box-shadow:0 0 .35rem rgba(45,255,122,.45)}
+/* 0.7.7 (Nik, Dec 15): after-hours NYSE label was getting lost. Keep the broken warning-tape line he likes, but make its dashes full-strength amber and the tab outline a touch thicker; make AFTER-HOURS / AH ENDS brighter and heavier. After-hours only; pre-market, pre-open and lunch unchanged. */
+.tp-pin-m[data-tone=after].tp-tr::before,.tp-pin-a[data-tone=after].tp-tr::before,.tp-pin-b[data-tone=after].tp-tr::before{background:repeating-linear-gradient(135deg,#ffc23a 0 .22rem,rgba(255,194,58,.3) .22rem .42rem),#010403}
+.tp-pin-m[data-tone=after].tp-tr::after{inset:2px;clip-path:polygon(0 0,100% 0,100% calc(100% - .72rem),calc(100% - .72rem) 100%,0 100%)}
+.tp-fs-m-l[data-tone=after].tp-tr,.tp-fs-a-r[data-tone=after].tp-tr,.tp-fs-b-r[data-tone=after].tp-tr{background:repeating-linear-gradient(0deg,#ffc23a 0 .28rem,rgba(255,194,58,.28) .28rem .5rem)!important;box-shadow:0 0 .4rem rgba(255,194,58,.45)}
+.tp-fs-m-t[data-tone=after].tp-tr,.tp-fs-m-b[data-tone=after].tp-tr,.tp-fs-a-t[data-tone=after].tp-tr,.tp-fs-b-b[data-tone=after].tp-tr{background:repeating-linear-gradient(90deg,#ffc23a 0 .28rem,rgba(255,194,58,.28) .28rem .5rem)!important;box-shadow:0 0 .4rem rgba(255,194,58,.45)}
+.tp-pin-m[data-tone=after] .tp-ps{font-weight:700;color:#ffd35c;text-shadow:0 0 .35rem rgba(255,194,58,.55)}
+.tp-pin-m[data-tone=after] .tp-pv{opacity:1;font-weight:600;color:#ffd35c}
+.tp-pin-a[data-tone=after],.tp-pin-b[data-tone=after]{color:#ffc23a;font-weight:600}
