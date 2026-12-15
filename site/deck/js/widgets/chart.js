@@ -103,15 +103,21 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   // 0.7.5 (Nik): the live price lives on the right price axis (a solid tag that rides up and down with the live price, clamped to the edge with an arrow when it is off screen);
   // the mouse gets its own label that follows the pointer and reads the price under it. The live tag never moves with the mouse.
+  let ptP = null, ptPair = null, ptTimer = 0;
   function live() {
     const k = tickers.get(pairOf()), p = k?.last ?? all.at(-1)?.c; if (p == null || !rows.length) return;
     const y = sy(p), off = y < 0 ? 'up' : y > H ? 'dn' : '', cur = rows.at(-1) === all.at(-1), x = sx(rows.length - 1);
     const t = fmtPrice(p);
     if (ptag.dataset.v !== t) {
+      // 0.7.9 (Nik): a real move (same pair, price changed) blinks the corner arrow + half the frame and tints only the digits that changed
+      const prev = ptag.dataset.v || '', pair = pairOf(), dir = ptP != null && ptPair === pair && prev && p !== ptP ? (p > ptP ? 'up' : 'dn') : '';
       ptag.dataset.v = t;
-      const sc = h('span', { class: 'pt-sc', 'aria-hidden': 'true' }, ylab.querySelector('span')?.textContent || t), gh = h('span', { class: 'pt-g dseg' }, t), lv = h('span', { class: 'pt-l dseg' }, t);
+      const sc = h('span', { class: 'pt-sc', 'aria-hidden': 'true' }, ylab.querySelector('span')?.textContent || t), gh = h('span', { class: 'pt-g dseg' }, t);
+      const lv = h('span', { class: 'pt-l dseg' }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /\d/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
       ptag.replaceChildren(sc, h('span', { class: 'pt-d dseg' }, gh, lv));
+      if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); }
     }
+    ptP = p; ptPair = pairOf();
     ptag.dataset.dir = off;
     ptag.style.top = (clamp(y, 0, H) / H * 100) + '%'; ptag.dataset.off = off;
     for (const [l, a] of [[cx1, ['x1', x, 'x2', x, 'y1', 0, 'y2', H]], [cx2, ['x1', 0, 'x2', W, 'y1', y, 'y2', y]]]) for (let j = 0; j < a.length; j += 2) l.setAttribute(a[j], a[j + 1]);
