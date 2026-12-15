@@ -148,11 +148,11 @@ export function mount(body, { panel }) {
   // ---- DISPLAY WINDOW: backlit dial across the top; under it the COUNTRY segment and the station VFD ----
   const seg = (ghost, cls) => { const live = h('span', { class: 'live' }); return [h('span', { class: 'dseg seg7 ' + (cls || '') }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, ghost), live), live]; };
   const flag = h('img', { class: 'hf-flag', alt: '', width: 24, height: 18, decoding: 'async' });
-  const cCode = h('b', { class: 'hf-cc' }, st.cc), iCap = h('span', { class: 'hf-cap' });
+  const cCode = h('b', { class: 'hf-cc' }, st.cc), cName = h('b', { class: 'hf-cn', 'aria-hidden': 'true' }), iCap = h('span', { class: 'hf-cap' });
   let tLive, tAp; const [iTime, tl0] = seg('88:88:88', 'hf-time'); tLive = tl0; tAp = h('small', { class: 'hf-ap' });
   const cWx = h('span', { class: 'hf-wx', hidden: true });
   const cBtn = h('button', { class: 'hf-cbtn', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-keyshortcuts': 'C', 'aria-label': 'Country: ' + cname(st.cc) + '. Enter or C to choose' },
-    h('span', { class: 'hf-c1' }, flag, cCode), iCap, h('span', { class: 'hf-c2' }, iTime, tAp), cWx);
+    h('span', { class: 'hf-c1' }, flag, cCode, cName), iCap, h('span', { class: 'hf-c2' }, iTime, tAp), cWx);
   const cPrev = h('button', { class: 'hf-sq', type: 'button', 'aria-label': 'Previous country' }, '◀');
   const cNext = h('button', { class: 'hf-sq', type: 'button', 'aria-label': 'Next country' }, '▶');
   const cBox = h('div', { class: 'hf-cseg' }, h('span', { class: 'hf-cnav' }, cPrev, cNext), cBtn);
@@ -161,6 +161,10 @@ export function mount(body, { panel }) {
   const ixEl = h('span', { class: 'hf-ch' }, h('small', null, 'CH'), chSeg, chTot);
   const drums = (a, b) => { chLive.textContent = a === '--' ? '' : a; chTot.textContent = '/' + b; ixEl.setAttribute('aria-label', 'Channel ' + a + ' of ' + b); };
   const mqIn = h('span', { class: 'rd-mqi' }), mq = h('div', { class: 'rd-mq', 'aria-live': 'polite' }, mqIn);
+  // v3: station arrows flanking the name (phone layout only; CSS hides them elsewhere)
+  const swKey = (d, cls, aria) => h('button', { class: 'rd-sw ' + cls, type: 'button', tabindex: '-1', 'aria-label': aria }, d < 0 ? '\u25C2' : '\u25B8');
+  const dPrev = swKey(-1, 'sw-p', 'Previous station'), dNext = swKey(1, 'sw-n', 'Next station');
+  const mqRow = h('div', { class: 'rd-mqrow' }, dPrev, mq, dNext);
   const metaEl = h('div', { class: 'rd-meta' }, '—');
   const infoEl = h('div', { class: 'rd-info', 'aria-live': 'off' }, '\u00a0');
   const scale = h('div', { class: 'rd-scale', 'aria-hidden': 'true' }), needle = h('i', { class: 'rd-needle' });
@@ -168,17 +172,25 @@ export function mount(body, { panel }) {
   const dsrc = h('span', { class: 'rd-dsrc' }, 'TOP 40');
   const dialWin = h('div', { class: 'rd-dial' }, h('span', { class: 'rd-dlab' }, 'CH'), nums, scale, h('div', { class: 'rd-track' }, needle), dsrc);
   const sHint = h('span', { class: 'rd-shint', 'aria-hidden': 'true' }, '\u25BE STATIONS');
-  const vfd = h('div', { class: 'rd-vfd' }, h('div', { class: 'rd-top' }, h('span', { class: 'rd-stat' }, lamp, stTxt), h('span', { class: 'sp' }), sHint, ixEl), mq, metaEl, infoEl);
+  const vfd = h('div', { class: 'rd-vfd' }, h('div', { class: 'rd-top' }, h('span', { class: 'rd-stat' }, lamp, stTxt), h('span', { class: 'sp' }), sHint, ixEl), mqRow, metaEl, infoEl);
   const glass = h('div', { class: 'hf-glass' }, dialWin, h('div', { class: 'hf-vrow' }, cBox, vfd));
 
   // ---- KNOBS + METERS ----
   const tune = h('button', { class: 'rd-knob rd-tune', type: 'button', 'aria-label': 'Tuning: next station (Shift or Left arrow for previous)', 'aria-keyshortcuts': 'Enter Space ArrowRight ArrowLeft' }, ...knobFace());
-  const tBox = h('div', { class: 'hf-kcol hf-tcol' }, h('span', { class: 'hf-recess' }, tune), h('span', { class: 'hf-lab' }, h('i', null, '◂'), 'TUNING', h('i', null, '▸')));
+  // 0.7.5 phone knob scales (CSS shows them on the phone layout only): channel ticks round TUNING, level ticks round VOLUME
+  const pol = (a, r) => { const t = a * Math.PI / 180; return [(50 + r * Math.sin(t)).toFixed(1), (50 - r * Math.cos(t)).toFixed(1)]; };
+  const rtick = (a, r1, r2) => { const [x1, y1] = pol(a, r1), [x2, y2] = pol(a, r2); return h('svg:line', { x1, y1, x2, y2 }); };
+  const rLab = (t, x) => h('svg:text', { x, y: 95, 'text-anchor': 'middle' }, t);
+  const tG = h('svg:g'), tLo = rLab('', 25), tHi = rLab('', 75);
+  const tRing = h('svg:svg', { class: 'rk-scale rs-t', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, tG, tLo, tHi);
+  const vTicks = Array.from({ length: 21 }, (_, i) => rtick(-135 + 13.5 * i, 48, i % 2 ? 42 : 38));
+  const vRing = h('svg:svg', { class: 'rk-scale rs-v', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, h('svg:g', null, ...vTicks), rLab('MIN', 22), rLab('MAX', 78));
+  const tBox = h('div', { class: 'hf-kcol hf-tcol' }, h('span', { class: 'hf-recess' }, tRing, tune), h('span', { class: 'hf-lab' }, h('i', null, '◂'), 'TUNING', h('i', null, '▸')));
   const sig = meter('SIGNAL', 'S', ['1', '3', '5', '7', '9', '+30'], 4), lvl = meter('LEVEL', 'VU', ['−20', '−10', '−5', '−3', '0', '+3'], 4);
   const sCol = h('div', { class: 'hf-mcol hf-scol' }, sig.el), lCol = h('div', { class: 'hf-mcol hf-lcol' }, lvl.el);
   const kval = h('span', { class: 'kval dseg' }, String(st.vol));
   const vol = h('div', { class: 'rd-knob rd-vol', role: 'slider', tabindex: '0', 'aria-label': 'Volume (Up / Down arrows, wheel or drag)', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-keyshortcuts': 'ArrowUp ArrowDown' }, ...knobFace());
-  const vBox = h('div', { class: 'hf-kcol hf-vcol' }, h('span', { class: 'hf-recess' }, vol), h('span', { class: 'hf-lab' }, 'VOLUME', kval));
+  const vBox = h('div', { class: 'hf-kcol hf-vcol' }, h('span', { class: 'hf-recess' }, vRing, vol), h('span', { class: 'hf-lab' }, 'VOLUME', kval));
 
   // ---- KEYS: piano keys with inset LEDs. MEMORY 1-6 · BAND · SCAN / MUTE / SLEEP · PREV / PLAY / NEXT ----
   const key = (txt, cls, aria, kbd) => h('button', { class: 'hf-key' + (cls ? ' ' + cls : ''), type: 'button', 'aria-label': aria, ...(kbd ? { 'aria-keyshortcuts': kbd } : {}) }, h('i', { class: 'led', 'aria-hidden': 'true' }), h('span', { class: 'kt' }, txt));
@@ -197,8 +209,10 @@ export function mount(body, { panel }) {
   const [elapsed, elLive] = seg('88:88:88', 'rd-el'); elLive.textContent = '00:00:00';
   const onair = h('span', { class: 'rd-oa' }, 'STANDBY');
   // 0.7.4 SELECT keys: labelled piano keys that open the country / station pickers (the glass segments are clickable too)
-  const selKey = (txt, cls, aria, kbd) => h('button', { class: 'hf-key k-sel ' + cls, type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': aria, 'aria-keyshortcuts': kbd }, h('i', { class: 'led', 'aria-hidden': 'true' }), h('span', { class: 'kt' }, '\u25BE ' + txt), h('small', { class: 'kk', 'aria-hidden': 'true' }, kbd));
-  const selC = selKey('COUNTRY', 'k-selc', 'Country: choose a country (C)', 'C'), selS = selKey('STATION', 'k-sels', 'Stations: choose a station (S)', 'S');
+  const selKey = (txt, cls, aria, kbd, kv) => h('button', { class: 'hf-key k-sel ' + cls, type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': aria, 'aria-keyshortcuts': kbd }, h('i', { class: 'led', 'aria-hidden': 'true' }), h('span', { class: 'kt' }, '\u25BE ' + txt), kv, h('small', { class: 'kk', 'aria-hidden': 'true' }, kbd));
+  const kvCt = h('span', { class: 'kv-t' }), kvSt = h('span', { class: 'kv-t' });
+  const kvC = h('small', { class: 'kv', 'aria-hidden': 'true' }, kvCt, h('span', { class: 'kv-a' }, '\u25BE')), kvS = h('small', { class: 'kv', 'aria-hidden': 'true' }, kvSt, h('span', { class: 'kv-a' }, '\u25BE'));   // v3: ▾ = opens a list   // 0.7.5: the current country / station, shown on the phone layout
+  const selC = selKey('COUNTRY', 'k-selc', 'Country: choose a country (C)', 'C', kvC), selS = selKey('STATION', 'k-sels', 'Stations: choose a station (S)', 'S', kvS);
   const cTab = h('span', { class: 'hf-ctab', 'aria-hidden': 'true' }, '\u25BE', h('span', { class: 'cs' }, ' COUNTRY'));
   cBox.append(cTab);
   const keysRow = h('div', { class: 'hf-row' },
@@ -277,6 +291,14 @@ export function mount(body, { panel }) {
     });
   };
   const ANG = 270;
+  let ringN = -1, tTicks = [];
+  const paintRing = n => {
+    if (n !== ringN) {
+      ringN = n; tTicks = Array.from({ length: n }, (_, i) => rtick(n > 1 ? -ANG / 2 + ANG * i / (n - 1) : 0, 48, i === 0 || (i + 1) % 5 === 0 ? 38 : 42));
+      tG.replaceChildren(...tTicks); tLo.textContent = n ? '01' : ''; tHi.textContent = n ? String(n).padStart(2, '0') : '';
+    }
+    tTicks.forEach((t, i) => t.classList.toggle('cur', i === idx));
+  };
   const paint = () => {
     const s = list[idx], n = list.length;
     drums(n ? String(idx + 1).padStart(2, '0') : '--', n ? String(n).padStart(2, '0') : '--');
@@ -287,11 +309,16 @@ export function mount(body, { panel }) {
     needle.style.left = n > 1 ? (idx / (n - 1) * 100) + '%' : '0%';
     for (const [i, t] of [...scale.children].entries()) { t.classList.toggle('on', i === idx); t.classList.toggle('bad', failed.has(list[i]?.id)); }
     tune.setAttribute('aria-valuetext', s ? s.name : '');
+    kvSt.textContent = s ? s.name.toUpperCase() : '—';
+    selS.setAttribute('aria-label', 'Stations: ' + (s ? s.name + ', ' : '') + 'choose a station (S)');
+    paintRing(n);
     paintPresets();
   };
   const paintVol = () => {
     kval.textContent = String(st.vol); vol.setAttribute('aria-valuenow', String(st.vol));
     vol.style.setProperty('--a', (-135 + st.vol * 2.7) + 'deg');
+    const top = Math.floor(st.vol / 5);
+    vTicks.forEach((t, i) => { t.classList.toggle('lit', st.vol > 0 && i <= top); t.classList.toggle('cur', st.vol > 0 && i === top); });
     aPlain.volume = aCors.volume = st.vol / 100;
   };
   const fmts = new Map();
@@ -350,6 +377,8 @@ export function mount(body, { panel }) {
   };
   const paintCountry = () => {
     const m = M[st.cc];
+    kvCt.textContent = cname(st.cc).toUpperCase(); selC.setAttribute('aria-label', 'Country: ' + cname(st.cc) + '. Choose another (C)');
+    cName.textContent = cname(st.cc).toUpperCase();
     cCode.textContent = st.cc; iCap.textContent = (m?.[0] || cname(st.cc)).toUpperCase(); iTime.hidden = !m?.[1];
     flag.hidden = false; flag.src = flagUrl(st.cc, M); flag.onerror = () => { flag.hidden = true; };
     paintCapWx(); paintTime(); wxSync(); infoPaint(true);
@@ -413,6 +442,17 @@ export function mount(body, { panel }) {
   tune.addEventListener('wheel', e => { e.preventDefault(); const now = performance.now(); if (now - wt < 220 || !e.deltaY) return; wt = now; uStep(e.deltaY > 0 ? 1 : -1); }, { passive: false });
   scale.addEventListener('click', e => { const t = e.target.closest('i[data-i]'); if (!t) return; stopScan(); fail.dir = 1; idx = +t.dataset.i; paint(); save(); if (playing) start(); });
   prev.addEventListener('click', () => { flash(prev); uStep(-1); }); next.addEventListener('click', () => { flash(next); uStep(1); });
+  for (const [k, d] of [[dPrev, -1], [dNext, 1]]) k.addEventListener('click', e => { e.stopPropagation(); flash(k); uStep(d); });
+  let swX = 0, swY = 0, swOn = false, swMoved = false;
+  mqRow.addEventListener('pointerdown', e => { swX = e.clientX; swY = e.clientY; swOn = e.pointerType !== 'mouse'; swMoved = false; });
+  mqRow.addEventListener('pointerup', e => {
+    if (!swOn) return; swOn = false;
+    const dx = e.clientX - swX, dy = e.clientY - swY;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    swMoved = true; uStep(dx < 0 ? 1 : -1);   // swipe left = next station, swipe right = previous
+  });
+  mqRow.addEventListener('pointercancel', () => { swOn = false; });
+  mqRow.addEventListener('click', e => { if (swMoved) { swMoved = false; e.stopPropagation(); } }, true);
   pp.addEventListener('click', () => setPlaying(!(mode === 'live' || mode === 'buffering')));
   const offPlay = bus.on('key:play', () => setPlaying(!(mode === 'live' || mode === 'buffering')));
 
