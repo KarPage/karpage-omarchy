@@ -254,3 +254,17 @@
   html[data-layout] .w-radio,html[data-layout] .rd-pk,html[data-layout] .rd-pk-shade{touch-action:manipulation}
   html[data-layout] .rd-pk,html[data-layout] .rd-lb{overscroll-behavior:contain}
 }
+
+/* preview (Nik, 9:30 PM): mobile timer a little more compact. Less padding and gaps between the rows, a shorter countdown glass,
+   keys 40 px tall (still easy to tap). Same controls, order and look. Phone layout only. */
+@media (max-width: 760px) {
+  html[data-layout] .w-timer .tw{gap:.45rem;padding:.45rem .6rem .5rem}
+  html[data-layout] .w-timer .tw-read{height:7.6rem}
+  html[data-layout] .w-timer .kb,html[data-layout] .w-timer .tw-nbox{height:2.5rem}
+  html[data-layout] .w-timer .tg{gap:.25rem}
+}
+
+/* preview (Nik, 9:34 PM): the three OUTPUT buttons WAVE / SOUND / TRY centred in the timer on phones */
+@media (max-width: 760px) {
+  html[data-layout] .w-timer .tg-sty .tgb{justify-content:center}
+}
