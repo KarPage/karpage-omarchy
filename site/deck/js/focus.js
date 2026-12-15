@@ -14,6 +14,7 @@ const NAME = { NY: 'NYSE', EU: 'EU', HK: 'HK' }, TAG = { NY: 'NYSE', EU: 'LDN·F
 export const REGIONAL = { FTSE: '^FTSE', DAX: '^GDAXI', HSI: '^HSI' };
 export const REGION_ITEMS = { NY: [], EU: ['FTSE', 'DAX'], HK: ['HSI'] };
 export const SOON_MS = 5 * 60000;   // final stretch before a state change: the segment and tag flash
+export const WARN_MS = 30 * 60000;  // 0.7.6: NYSE only, regular session open: calm amber from 30 min before the close until SOON_MS takes over
 export const STATE_COLOR = { open: '#2dff7a', pre: '#ffc23a', after: '#ffc23a', lunch: '#ffc23a', closed: '#c8584e' };
 
 // frame slots: the focused market owns the main (left two-thirds) slot; the other two take the right-end slots (top, bottom) in NY, EU, HK order
@@ -29,7 +30,7 @@ export function marketInfo(m, now = Date.now()) {
   const both = f => ss.map(x => EX[x.id] + ' ' + f(x)).join(' · ');
   return { m, name: NAME[m], tag: TAG[m], tone: m === 'EU' ? europeState(now) : a.state,
     full: same ? sesText(a) : both(word), short: same ? word(a) : both(word), verb: first.verb.replace('ENDS IN', 'AH ENDS IN'), end: first.end,
-    next: m === 'EU' ? europeState(first.end + 1000) : first.to, soon: first.end - now <= SOON_MS };
+    next: m === 'EU' ? europeState(first.end + 1000) : first.to, soon: first.end - now <= SOON_MS, closing: m === 'NY' && a.state === 'open' };
 }
 // live countdown, T-minus style with a leading minus: −mm:ss under one hour, otherwise −7H25M (hms: −8:25:04 for the big block)
 const p2 = n => String(n).padStart(2, '0');

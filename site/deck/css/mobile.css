@@ -422,3 +422,6 @@ html[data-layout=mobile] .w-radio .hf-c1{min-width:max-content}
   html[data-layout] .m-tk-q[data-dir=dn] .m-tk-c{color:#ff3b30}
 }
 
+/* 0.7.6: NYSE close warning on the phone: the tab border is amber from 30 min before the close; in the last 5 min it breathes (brightness only, stays amber) */
+html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:tpunder 2.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:none}}
