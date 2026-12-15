@@ -569,3 +569,138 @@ html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-hr{display:none}
 .wwx .wx-ic .wx-sun,.wwx .wx-ic .wx-bolt{stroke:#f5b544}
 .wwx .wx-ic .wx-moon{stroke:#9fb6d6}
 html[data-layout=mobile] .wwx{padding-right:0;font-size:.7rem}
+
+/* =====================================================================
+   0.7.4 TIMER: the 05 TIMER becomes a sibling rack unit of the military World Radio: same matte olive powder-coated faceplate,
+   stencil labels, flat corner screws, model plate strip (OMA · TM-0005 · INTERVAL TIMER) with READY / RUN / PULSE lamps,
+   the countdown in the same smoked VFD glass with seven-segment digits, and piano-key groups (MODE, RUN, MINUTES, PULSE, OUTPUT)
+   with START as the hero key. Strip, glass and key row share the radio's heights and baselines.
+   ===================================================================== */
+html[data-pro="1"][data-layout=standard] .tw.twm{container-type:size;container-name:tm;
+  grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"st st st st st" "read read read note note" "mo rn mn pu ou";column-gap:.6rem;row-gap:.36rem;padding:.34rem .9rem .42rem;position:absolute;
+  font-family:var(--mono);color:#d9dcc4;
+  background:
+    radial-gradient(circle at 20% 30%,rgba(255,255,255,.025) 0 .5px,transparent .8px) 0 0/3px 3px,
+    radial-gradient(circle at 70% 60%,rgba(0,0,0,.08) 0 .5px,transparent .8px) 1px 1px/4px 4px,
+    linear-gradient(180deg,#46503a 0,#3c4533 8%,#343d2c 60%,#2c3426 100%);
+  box-shadow:inset 0 1px 0 rgba(226,232,200,.16),inset 0 -.6rem .9rem -.5rem rgba(0,0,0,.55),inset 0 -1px 0 #12160e}
+.twm .tw-strip{grid-area:st;display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-width:0;padding-bottom:.26rem;
+  border-bottom:1px solid rgba(0,0,0,.5);box-shadow:0 1px 0 rgba(226,232,200,.07);text-shadow:0 -1px 0 rgba(0,0,0,.7),0 1px 0 rgba(226,232,200,.08)}
+.twm .tw-lamps{display:flex;gap:.8rem;flex:none}
+.twm .tw-lamp{display:inline-flex;align-items:center;gap:.3rem;font-family:BSS,"Arial Narrow",var(--mono);font-size:max(7.5px,.5rem);letter-spacing:.22em;color:#8f977f;
+  text-shadow:0 -1px 0 rgba(0,0,0,.7),0 1px 0 rgba(226,232,200,.08);transition:color .2s}
+.twm .tw-lamp i{width:.4rem;height:.4rem;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a4030,#1b1f15);box-shadow:inset 0 0 1px #000,0 0 0 1px rgba(0,0,0,.55)}
+.twm .tw-lamp.on{color:#eef0dc}
+.twm .tw-lamp[data-l=ready].on i{background:radial-gradient(circle at 35% 30%,#e8ffd8,#7fe39a 55%,#2d7a45);box-shadow:0 0 .4rem #7fe39a,0 0 0 1px rgba(0,0,0,.6)}
+.twm .tw-lamp[data-l=run].on i{background:radial-gradient(circle at 35% 30%,#eafff6,#74f4d0 55%,#1d8a6c);box-shadow:0 0 .4rem #74f4d0,0 0 0 1px rgba(0,0,0,.6)}
+.twm .tw-lamp[data-l=pulse].on i{background:radial-gradient(circle at 35% 30%,#fff1d0,#ffb03a 55%,#a3620a);box-shadow:0 0 .4rem #ffb03a,0 0 0 1px rgba(0,0,0,.6)}
+
+/* smoked VFD glass */
+.twm .tw-read{grid-area:read;padding:.22rem .7rem .18rem;background:linear-gradient(180deg,#0b0d0e,#050607 60%,#070809);
+  border:1px solid #060805;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 .3rem .7rem rgba(0,0,0,.95),0 1px 0 rgba(226,232,200,.07)}
+.twm .tw-st{font-family:BSS,"Arial Narrow",var(--mono);font-size:max(7.5px,.52rem);letter-spacing:.2em;color:#7fc7b2}
+.twm .tw-state .kl{background:#0a1512;border-color:#2d4a40}
+.twm .tw-dig{color:#74f4d0;text-shadow:0 0 .45rem rgba(116,244,208,.4)}
+.twm .tw-dig.seg7 .ghost{color:#0e2a22}
+.twm .tw-dig .live .colon::before,.twm .tw-dig .live .colon::after{--cdot:#74f4d0;--cglow:rgba(116,244,208,.35)}
+.twm .tw-dig .ghost .colon::before,.twm .tw-dig .ghost .colon::after{--cdot:#0e2a22;--cglow:transparent}
+.twm[data-run="1"] .tw-dig{color:#a8ffe6;text-shadow:0 0 .7rem rgba(116,244,208,.5)}
+.twm[data-run="1"] .tw-dig .live .colon::before,.twm[data-run="1"] .tw-dig .live .colon::after{--cdot:#a8ffe6;--cglow:rgba(116,244,208,.4)}
+.twm[data-st=warn] .tw-dig{color:#ffd27a;text-shadow:0 0 .6rem rgba(255,190,80,.3)}
+.twm[data-st=crit] .tw-dig{color:#ff8a73;text-shadow:0 0 .6rem rgba(255,110,90,.3)}
+.twm[data-st=done] .tw-dig{color:#f5b544}
+
+/* NOTE: a recessed plate beside the glass */
+.twm .tw-act{display:contents}
+.twm .tw-nbox{grid-area:note;align-self:center;height:2.2rem;background:#040805;border:1px solid #10140c;box-shadow:inset 0 1px 3px rgba(0,0,0,.95),0 1px 0 rgba(226,232,200,.07)}
+.twm .tw-nbox:hover{border-color:#5d674f}
+.twm .tw-nlab{font-family:BSS,"Arial Narrow",var(--mono);font-size:max(8px,.56rem);letter-spacing:.2em;color:#d6d9bf;border-right-color:#2a3122}
+.twm .tw-note{color:#e6e3cc}
+.twm .tw-note::placeholder{color:#6f7a62}
+
+/* key row: groups with stencil labels above, like the radio */
+.twm{display:grid}
+html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-columns:auto auto auto auto auto;justify-content:space-between}
+html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-rows:auto minmax(0,1fr) auto}
+.twm .tw-modes,.twm .tg,.twm .tw-slot{align-self:end}
+.twm .tg,.twm .tw-modes{display:flex;flex-direction:column;align-items:stretch;gap:.2rem;min-width:0}
+.twm .tw-modes{grid-template-columns:none}
+.twm .tgl{width:auto;text-align:center;font-family:BSS,"Arial Narrow",var(--mono);font-size:max(7.5px,.5rem);letter-spacing:.26em;color:#d6d9bf;white-space:nowrap;
+  padding-bottom:.12rem;border-bottom:1px solid #5d674f;box-shadow:0 1px 0 rgba(0,0,0,.45);text-shadow:0 -1px 0 rgba(0,0,0,.7),0 1px 0 rgba(226,232,200,.08)}
+.twm .tgb{display:flex;align-items:flex-end;gap:.22rem;min-width:0;flex:none}
+.twm .tg-run .tgb,.twm .tw-act{}
+
+/* piano keys */
+.twm .kb{position:relative;height:1.5rem;min-width:1.7rem;padding:0 .34rem;gap:.26rem;font-size:max(7px,.5rem);font-weight:700;letter-spacing:.08em;
+  background:linear-gradient(180deg,#f1eedb 0,#ddd9c0 42%,#c4c0a6 100%);color:#1d2317;border:1px solid #0c0f09;
+  box-shadow:inset 0 1px 0 #fbf9ec,inset 0 -2px 0 rgba(0,0,0,.22),0 2px 0 #0a0d07,0 3px 4px rgba(0,0,0,.5)}
+.twm .kb .kl{width:.34rem;height:.34rem;background:#7d8168;border:0;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+.twm .kb:hover:not(:disabled){background:linear-gradient(180deg,#fbf9ec 0,#e8e4cc 42%,#cfcaae 100%);color:#0f140b;border-color:#0c0f09}
+.twm .kb[aria-pressed=true]{background:linear-gradient(180deg,#e2dfc9 0,#cbc7af 42%,#b3af97 100%);color:#0f140b;border-color:#0c0f09;box-shadow:inset 0 1px 2px rgba(0,0,0,.35),0 1px 0 #0a0d07}
+.twm .kb[aria-pressed=true] .kl{background:#2fbf8a;border:0;box-shadow:0 0 .3rem #3fd8a4}
+.twm .kb[aria-pressed=true]:hover:not(:disabled){background:linear-gradient(180deg,#eae7d3 0,#d4d0b8 42%,#bcb8a0 100%);color:#0f140b}
+.twm .kb:disabled{color:#6d7259;background:linear-gradient(180deg,#b9b7a2 0,#a5a48f 45%,#92917d 100%);border-style:solid;border-color:#0c0f09;opacity:.72;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 #0a0d07}
+.twm .kb:disabled .kl{opacity:.5}
+.twm .kb[aria-pressed=true]:disabled{color:#2c3324;background:linear-gradient(180deg,#cfcdb8 0,#bbb9a3 45%,#a7a590 100%);border-color:#0c0f09}
+.twm .kb svg{width:.7rem;height:.7rem}
+/* PULSE + OUTPUT: olive keys like the radio's SELECT / FUNCTION */
+.twm .tg-pulse .kb,.twm .tg-sty .kb{background:linear-gradient(180deg,#5a6549 0,#434c36 45%,#333b29 100%);color:#ecebd6;
+  box-shadow:inset 0 1px 0 rgba(230,236,206,.22),inset 0 -2px 0 rgba(0,0,0,.35),0 2px 0 #0a0d07,0 3px 4px rgba(0,0,0,.5)}
+.twm .tg-pulse .kb .kl,.twm .tg-sty .kb .kl{background:#2a3122}
+.twm .tg-pulse .kb:hover:not(:disabled),.twm .tg-sty .kb:hover:not(:disabled){background:linear-gradient(180deg,#677356 0,#4d5740 45%,#3a4330 100%);color:#fff}
+.twm .tg-pulse .kb[aria-pressed=true],.twm .tg-sty .kb[aria-pressed=true]{background:linear-gradient(180deg,#4a5340 0,#38402e 45%,#2a3122 100%);color:#fff;box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 1px 0 #0a0d07}
+.twm .tg-pulse .kb[aria-pressed=true] .kl,.twm .tg-sty .kb[aria-pressed=true] .kl{background:#9dffb0;box-shadow:0 0 .3rem #6fe89a}
+.twm .tg-pulse .kb:disabled,.twm .tg-sty .kb:disabled{color:#8d957c}
+/* RUN: dark olive transport keys, START the hero */
+.twm .tg-run .kb{background:linear-gradient(180deg,#2f372a 0,#1f251b 45%,#141810 100%);color:#ecebd6;border-color:#070905;
+  box-shadow:inset 0 1px 0 rgba(230,236,206,.18),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 0 #050703,0 3px 4px rgba(0,0,0,.55)}
+.twm .tg-run .kb:hover:not(:disabled){background:linear-gradient(180deg,#3a4333 0,#272e22 45%,#1a1f15 100%);color:#fff}
+.twm .kb.kb-go{min-width:4.6rem;height:calc(1.5rem + .28rem);color:#9dffb0;border-color:#2f6b4c}
+.twm .kb.kb-go:hover:not(:disabled){color:#d4ffe6;border-color:#5fd39a}
+.twm .kb.kb-go[data-run="1"]{color:#ffd27a;border-color:#8a6a2a;background:linear-gradient(180deg,#3a3426 0,#26221a 45%,#181510 100%)}
+.twm .kb.kb-go:disabled{color:#6f7a62}
+.twm .kb.kb-alert,.twm .kb.kb-alert:hover:not(:disabled){color:#1a1205;background:linear-gradient(180deg,#ffd27a,#f5b544 60%,#d99a2c);border-color:#3a2a08}
+.twm .kb:focus-visible,.twm .tw-sw:focus-visible,.twm .tw-nbox:focus-within{outline:2px solid #ffd27a;outline-offset:2px}
+/* the old guarded switch stays in the DOM (same role, arrows, disabled state) but only as its focus ring target: the two MODE keys replace its look */
+.twm .tw-sw{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);opacity:0}
+.twm .tw-modes{position:relative}
+.twm .tw-modes:has(.tw-sw:focus-visible) .tgb{outline:2px solid #ffd27a;outline-offset:2px}
+.twm .tw-laps{font-size:max(7px,.5rem);color:#cfe6d8;align-self:center;padding:0 .2rem}
+.twm .tw-modes{grid-area:mo}.twm .tg-run{grid-area:rn}.twm .tw-slot{grid-area:mn}.twm .tg-pulse{grid-area:pu}.twm .tg-sty{grid-area:ou}
+html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-columns:auto auto minmax(0,1.35fr) minmax(0,1fr) auto;justify-content:stretch;column-gap:.7rem}
+.twm .tgb{justify-content:center}
+
+/* 0.7.4 TIMER fit: groups keep their natural width; compact keys (state shown by the lit lamp + brighter face, small lamps) so all five groups fit one row at 1024-1920 */
+.twm .tg,.twm .tw-modes,.twm .tw-slot{min-width:max-content}
+html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-columns:max-content max-content max-content max-content max-content;justify-content:space-between;column-gap:.45rem}
+.twm .kb{height:1.65rem;min-width:1.25rem;padding:0 .2rem;gap:.2rem;letter-spacing:.05em}
+.twm .kb .kl{width:.28rem;height:.28rem}
+.twm .tgb{gap:.16rem}
+.twm .kb.kb-go{min-width:4.2rem;height:calc(1.65rem + .28rem)}
+.twm .tw-ml .kt{letter-spacing:.06em}
+@container tm (max-width:44rem){
+  html[data-pro="1"][data-layout=standard] .tw.twm{column-gap:.3rem;padding-left:.7rem;padding-right:.7rem}
+  .twm .kb{padding:0 .14rem;gap:.16rem;letter-spacing:.03em}
+  .twm .tgb{gap:.12rem}
+  .twm .kb.kb-go{min-width:3.6rem}
+}
+/* 0.7.4 TIMER: small tiles (1024-1321): the 7 px font floor stops keys shrinking with the tile, so drop the key lamps and tighten padding */
+@media (max-width:1500px){
+  .twm .kb .kl{display:none}
+  .twm .kb{padding:0 .16rem;gap:.1rem}
+  .twm .tgb{gap:.12rem}
+  html[data-pro="1"][data-layout=standard] .tw.twm{column-gap:.3rem;padding-left:.6rem;padding-right:.6rem}
+}
+@media (max-width:1150px){
+  .twm .kb{padding:0 .1rem;letter-spacing:.02em}
+  .twm .tgb{gap:.09rem}
+  .twm .kb.kb-go{min-width:2.9rem}
+  html[data-pro="1"][data-layout=standard] .tw.twm{column-gap:.22rem;padding-left:.5rem;padding-right:.5rem}
+}
+@media (max-width:1150px){.twm .tg-sty .kb,.twm .tg-pulse .kb{padding:0 .06rem}}
+/* START stays the hero key: wider than its neighbours */
+.twm .kb.kb-go{min-width:4.4rem}
+@media (max-width:1500px){.twm .kb.kb-go{min-width:3.8rem}}
+@media (max-width:1150px){.twm .kb.kb-go{min-width:3.2rem}}
+@media (max-width:1150px){html[data-pro="1"][data-layout=standard] .tw.twm{padding-left:.42rem;padding-right:.42rem}.twm .tw-ml .kt{letter-spacing:.02em}}

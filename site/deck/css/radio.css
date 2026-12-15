@@ -383,3 +383,195 @@ html[data-layout=standard] .hf-vrow{container:vr/size}
 @container vr (max-height:40px){.rd-meta{display:none}}
 @container vr (max-height:29px){.rd-info{display:none}.rd-vfd{justify-content:space-evenly}.hf-cbtn{grid-template-areas:'c1 wx' 'c2 c2'}.hf-cbtn>.hf-cap{display:none}.hf-wx{justify-self:end}}
 @container rd (max-width:640px){.hf-row{gap:.4rem}.hf-oaw{gap:.25rem}.rd-oa{letter-spacing:.12em}.hf-key.k-band{min-width:2.1rem}.hf-key.k-hero{min-width:4.3rem}}
+
+/* =====================================================================
+   0.7.4: centre PLAY (transport cluster under the middle of the glass, hero a bit larger) and SELECT keys + glass tabs so the
+   clickable country / station segments are discoverable. Sharp corners.
+   ===================================================================== */
+.hf-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-content:stretch;column-gap:.7rem}
+.hf-side{display:flex;align-items:flex-end;gap:.55rem;min-width:0}
+.hf-l{justify-content:flex-start}.hf-r{justify-content:flex-end}
+.hf .g-tr{justify-self:center}
+.hf .g-tr .hf-glab{text-align:center}
+.hf-key.k-tr{min-width:2.75rem}
+.hf-key.k-hero{min-width:5.8rem;height:calc(var(--kh) + .28rem);gap:.4rem;font-size:max(7px,.5rem)}
+.hf-key.k-hero .rk-ic{width:.84rem;height:.84rem}
+.hf-key.k-sel{min-width:3.3rem;padding:0 .34rem;background:linear-gradient(180deg,#3a3e41 0,#212426 45%,#151718 100%);color:#dfe3e5;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.4),0 2px 0 #020202,0 3px 4px rgba(0,0,0,.6)}
+.hf-key.k-sel .kk{position:absolute;right:.2rem;bottom:.1rem;font-size:max(5.5px,.32rem);font-weight:600;letter-spacing:.06em;color:#8d9498;line-height:1}
+.hf-key.k-sel.open .led,.hf-key.k-sel[aria-expanded=true] .led{background:#74f4d0;box-shadow:0 0 .3rem #74f4d0}
+/* glass tabs + hover / focus glow on the clickable segments */
+.hf-cseg{position:relative}
+.hf-ctab{position:absolute;right:.42rem;top:-.04rem;font-size:max(6px,.38rem);letter-spacing:.14em;color:rgba(255,176,58,.72);white-space:nowrap;pointer-events:none;line-height:1;transition:color .15s,text-shadow .15s}
+.hf-cseg:hover .hf-ctab,.hf-cbtn:focus-visible ~ .hf-ctab{color:#ffd08a;text-shadow:0 0 .35rem rgba(255,176,58,.8)}
+.rd-shint{color:rgba(116,244,208,.88);text-shadow:0 0 .3rem rgba(116,244,208,.45);transition:color .15s}
+.hf-cbtn,.rd-vfd{cursor:pointer}
+.hf-cbtn::after,.rd-vfd::after{content:"";position:absolute;pointer-events:none;opacity:0;transition:opacity .16s;border:1px solid rgba(116,244,208,.38);
+  box-shadow:0 0 .45rem rgba(116,244,208,.28),inset 0 0 .5rem rgba(116,244,208,.08)}
+.hf-cbtn{position:relative}
+.hf-cbtn::after{inset:-.14rem -.26rem -.12rem -.22rem}
+.rd-vfd::after{inset:-.14rem -.3rem -.12rem -.3rem}
+.hf-cbtn:hover::after,.hf-cbtn:focus-visible::after,.rd-vfd:hover::after,.rd-vfd:focus-visible::after{opacity:1}
+.hf-cbtn:focus-visible,.rd-vfd:focus-visible{outline:none}
+@container rd (max-width:1180px){.hf-row{column-gap:.5rem}.hf-side{gap:.38rem}.hf-key.k-band{min-width:2.2rem}.hf-key.k-mem{min-width:1.7rem}.hf-key.k-sel{min-width:3rem}.hf-key.k-fn{min-width:2.3rem;padding:0 .28rem}}
+@container rd (max-width:900px){.hf-row{column-gap:.36rem}.hf-side{gap:.3rem}.hf-key{padding:0 .26rem;letter-spacing:.08em}.hf-key.k-band{min-width:1.85rem}.hf-key.k-mem{min-width:1.45rem}.hf-key.k-sel{min-width:2.7rem}.hf-key.k-tr{min-width:2.3rem}.hf-key.k-hero{min-width:4.9rem}.hf-key .kk{display:none}.g-time .rd-el{padding:0 .26rem;font-size:.82rem}.hf-slpw{padding:0 .24rem}}
+@container rd (max-width:640px){.hf-row{column-gap:.3rem}.hf-side{gap:.24rem}.hf-key.k-hero{min-width:4.4rem}.hf-oaw{gap:.25rem}.rd-oa{letter-spacing:.12em}}
+/* short country rows: the tab would collide with the capital, so it moves to the segment's right edge only when there is room */
+@container vr (max-height:29px){.hf-ctab{display:none}}
+html[data-layout=mobile] .hf-row{display:flex;flex-wrap:wrap;justify-content:stretch;gap:.6rem}
+html[data-layout=mobile] .hf-side{display:contents}
+html[data-layout=mobile] .hf-grp{flex:1 1 100%}
+html[data-layout=mobile] .g-tr{order:-3}
+html[data-layout=mobile] .g-sel{order:-2}
+html[data-layout=mobile] .g-time,html[data-layout=mobile] .g-oa{flex:1 1 40%;order:2}
+html[data-layout=mobile] .g-tr .hf-key{min-height:52px}
+html[data-layout=mobile] .hf-key.k-hero{height:max(56px,3.4rem);font-size:.8rem}
+html[data-layout=mobile] .hf-key.k-hero .rk-ic{width:1.2rem;height:1.2rem}
+html[data-layout=mobile] .hf-key.k-sel{min-height:44px}
+html[data-layout=mobile] .hf-ctab{top:.1rem;right:.1rem}
+
+/* =====================================================================
+   0.7.4 MILITARY RADIO: matte olive-drab powder-coated faceplate in the deck's Osaka Jade family, stencil labels in off-white,
+   flat dark corner screws, recessed meter windows with thin matte frames (no chrome), dark instrument faces with phosphor-green
+   markings, matte olive/black knurled knobs, olive + cream piano keys. The VFD glass stays. CSS gradients only.
+   ===================================================================== */
+.hf{--eng:#d9dcc4;--cream:#e6e3cc;--odr:#3b4431;
+  color:var(--eng);
+  background:
+    radial-gradient(circle at 20% 30%,rgba(255,255,255,.025) 0 .5px,transparent .8px) 0 0/3px 3px,
+    radial-gradient(circle at 70% 60%,rgba(0,0,0,.08) 0 .5px,transparent .8px) 1px 1px/4px 4px,
+    linear-gradient(180deg,#46503a 0,#3c4533 8%,#343d2c 60%,#2c3426 100%);
+  box-shadow:inset 0 1px 0 rgba(226,232,200,.16),inset 0 -.6rem .9rem -.5rem rgba(0,0,0,.55),inset 0 -1px 0 #12160e}
+.hf-scr{background:linear-gradient(35deg,transparent 43%,#15190f 43% 57%,transparent 57%),radial-gradient(circle at 35% 30%,#4d5642,#2a3123 70%,#171b12 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.65),inset 0 1px 0 rgba(220,226,196,.12),0 1px 0 rgba(220,226,196,.08)}
+.hf-strip,.hf-lab,.hf-glab,.hf-ind{text-shadow:0 -1px 0 rgba(0,0,0,.7),0 1px 0 rgba(226,232,200,.08)}
+.hf-strip{border-bottom:1px solid rgba(0,0,0,.5);box-shadow:0 1px 0 rgba(226,232,200,.07)}
+.hf-row{border-top:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(226,232,200,.07)}
+
+/* stencil labels */
+.hf-lab,.hf-glab,.hf-ind,.hf-badge,.hf-hint,.rd-oa{font-family:BSS,"Arial Narrow",var(--mono);letter-spacing:.2em}
+.hf-lab{color:#e3e5cf;font-size:max(8px,.58rem)}
+.hf-lab i{color:#a9b092}
+.hf-lab .kval{font-family:DSEG7,monospace;color:#9dffb0;text-shadow:0 0 .35rem rgba(110,255,150,.55)}
+.hf-glab{color:#d6d9bf;font-size:max(7.5px,.5rem);border-bottom-color:#5d674f;box-shadow:0 1px 0 rgba(0,0,0,.45)}
+.rd-oa{color:#cfd3ba;font-size:max(8px,.56rem)}
+.hf[data-st=live] .rd-oa{color:#ff9a7a}
+
+/* model plate */
+.hf-badge{color:#c9cdb2;font-size:max(7.5px,.52rem)}
+.hf-badge b{color:#eef0dc;letter-spacing:.3em}
+.hf-badge i{color:#e6e8d2;border-color:#7d876a;background:rgba(0,0,0,.18)}
+.hf-badge .hf-d2::before{color:#8b947a}
+.hf-ind{color:#8f977f;font-size:max(7.5px,.5rem)}
+.hf-ind i{background:radial-gradient(circle at 35% 30%,#3a4030,#1b1f15);box-shadow:inset 0 0 1px #000,0 0 0 1px rgba(0,0,0,.55)}
+.hf-ind.on{color:#eef0dc}
+.hf-hint{color:#9aa287;font-family:var(--mono);letter-spacing:.1em}
+
+/* knobs: matte olive / black, knurled edge, no chrome */
+.hf-recess{background:radial-gradient(circle,#141810 62%,#232a1c 72%,#3a4330 100%);box-shadow:inset 0 .18rem .4rem rgba(0,0,0,.85),0 1px 0 rgba(226,232,200,.08)}
+.rk-ring{background:#0d100b}
+.rk-skirt{background:repeating-conic-gradient(#3a4230 0 1.5deg,#171b12 1.5deg 3.6deg);box-shadow:inset 0 0 0 1px rgba(0,0,0,.7),inset 0 0 .25rem rgba(0,0,0,.6)}
+.rk-cap{inset:14%;background:radial-gradient(circle at 40% 32%,#3b4433,#262d20 60%,#1a1f15 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.7),inset 0 1px 0 rgba(226,232,200,.14),0 .1rem .2rem rgba(0,0,0,.6)}
+.rd-knob::after{inset:14%;background:conic-gradient(from 20deg,rgba(226,232,200,.16),rgba(0,0,0,.3) 25%,rgba(226,232,200,.1) 50%,rgba(0,0,0,.32) 75%,rgba(226,232,200,.16));mix-blend-mode:soft-light}
+.rk-dot{top:6%;width:9%;height:22%;margin-left:-4.5%;background:linear-gradient(180deg,#f4f1dc,#d8d4b8);box-shadow:0 0 .15rem rgba(240,238,214,.5),inset 0 0 1px rgba(0,0,0,.5)}
+
+/* meters: recessed windows, thin dark matte frame, dark instrument face with phosphor-green markings */
+.hf-mtr{padding:.16rem;background:linear-gradient(180deg,#1b2016,#262d1f);border:1px solid #10140c;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(226,232,200,.08)}
+.hf-face{background:radial-gradient(120% 100% at 50% 110%,#1d2a1c 0,#141d13 55%,#0d140c 100%);
+  box-shadow:inset 0 0 0 1px #070a06,inset 0 .35rem .6rem rgba(0,0,0,.7)}
+.hf[data-st=standby] .hf-face,.hf[data-st=paused] .hf-face,.hf[data-st=error] .hf-face{filter:brightness(.82) saturate(.9)}
+.vu-glass{background:linear-gradient(162deg,rgba(210,255,220,.07) 0,rgba(210,255,220,.02) 30%,transparent 31%),linear-gradient(180deg,transparent 72%,rgba(0,0,0,.25))}
+.vu-svg .arc{stroke:#7fe39a;stroke-width:1}
+.vu-svg .red{stroke:#ff4a32}
+.vu-svg .mj{stroke:#bff5c8}.vu-svg .mn{stroke:#7fcf92}.vu-svg .hot{stroke:#ff5a42}
+.vu-svg .num{fill:#e9e6cf}.vu-svg .num.hot{fill:#ff6a52}
+.vu-svg .vc{fill:rgba(150,240,170,.55)}
+.vu-svg .vlab{fill:rgba(214,232,200,.7)}
+.vu-svg .ndl .nb{stroke:#ff5a36}
+.vu-svg .ndl .nsh{stroke:rgba(0,0,0,.45)}
+.vu-svg .hubh{fill:#0a0d08}
+.vu-svg .hub{fill:#1a1f15;stroke:#4b5440}
+
+/* glass: dark frame instead of any bright edge */
+.hf-glass{border:1px solid #060805;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 .3rem .7rem rgba(0,0,0,.95),0 1px 0 rgba(226,232,200,.07)}
+
+/* keys: cream piano keys for MEMORY / BAND, olive keys for SELECT / FUNCTION, dark olive transport; sharp corners */
+.hf-key{background:linear-gradient(180deg,#f1eedb 0,#ddd9c0 42%,#c4c0a6 100%);color:#1d2317;border-color:#0c0f09;
+  box-shadow:inset 0 1px 0 #fbf9ec,inset 0 -2px 0 rgba(0,0,0,.22),0 2px 0 #0a0d07,0 3px 4px rgba(0,0,0,.5)}
+.hf-key .led{background:#7d8168;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+.hf-key.k-band[aria-pressed=true]{background:linear-gradient(180deg,#e2dfc9 0,#cbc7af 42%,#b3af97 100%)}
+.hf-key.k-sel,.hf-key.k-fn{background:linear-gradient(180deg,#5a6549 0,#434c36 45%,#333b29 100%);color:#ecebd6;
+  box-shadow:inset 0 1px 0 rgba(230,236,206,.22),inset 0 -2px 0 rgba(0,0,0,.35),0 2px 0 #0a0d07,0 3px 4px rgba(0,0,0,.5)}
+.hf-key.k-sel .led,.hf-key.k-fn .led{background:#2a3122}
+.hf-key.k-sel .kk{color:#b9c0a2}
+.hf-key.k-tr,.hf-key.k-hero{background:linear-gradient(180deg,#2f372a 0,#1f251b 45%,#141810 100%);color:#ecebd6;border-color:#070905;
+  box-shadow:inset 0 1px 0 rgba(230,236,206,.18),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 0 #050703,0 3px 4px rgba(0,0,0,.55)}
+.hf-sq{color:#dfe2ca;background:linear-gradient(180deg,#4a5340,#262c20);box-shadow:inset 0 1px 0 rgba(230,236,206,.16),0 1px 0 rgba(226,232,200,.05)}
+.hf-win,.g-time .rd-el,.hf-slpw{background:#040805;box-shadow:inset 0 1px 3px rgba(0,0,0,.95),0 1px 0 rgba(226,232,200,.07)}
+.hf-jewel{box-shadow:inset 0 0 0 1px #000,0 0 0 2px #4b5440,0 0 0 3px #141810}
+.hf[data-st=live] .hf-jewel{box-shadow:inset 0 0 0 1px #000,0 0 0 2px #5c6650,0 0 0 3px #141810,0 0 .8rem #ff3a1a}
+
+/* 0.7.4 layout fixes: labels never collide at the tile sizes; group labels centred over their keys */
+.hf-glab{text-align:center}
+@container rd (max-width:760px){.hf-key.k-sel .kt{font-size:max(6px,.42rem);letter-spacing:.04em}.g-time .hf-glab{letter-spacing:.08em}}
+
+/* 0.7.4: groups keep their natural width (no shrinking into neighbours); tighter gaps; keys can shrink a little at the tile sizes */
+.hf-row .hf-grp{flex:none}
+.hf-row{column-gap:.5rem}
+.hf-side{gap:.42rem}
+@container rd (max-width:1180px){.hf-row{column-gap:.4rem}.hf-side{gap:.3rem}.hf-key.k-band{min-width:2rem}.hf-key.k-mem{min-width:1.55rem}.hf-key.k-sel{min-width:2.9rem}.hf-key.k-fn{min-width:2.1rem}}
+@container rd (max-width:900px){.hf-row{column-gap:.3rem}.hf-side{gap:.22rem}.hf-key.k-band{min-width:1.75rem;padding:0 .18rem}.hf-key.k-mem{min-width:1.3rem;padding:0 .1rem}.hf-key.k-sel{min-width:2.55rem;padding:0 .18rem}.hf-key.k-fn{min-width:1.9rem;padding:0 .16rem}.hf-key.k-tr{min-width:2rem}.hf-key.k-hero{min-width:4.4rem}.hf-glab{letter-spacing:.12em}}
+/* knobs: readable matte olive, knurled rim, cream index line */
+.rk-skirt{background:repeating-conic-gradient(#4a5440 0 1.5deg,#1c2117 1.5deg 3.6deg);box-shadow:inset 0 0 0 1px rgba(0,0,0,.75),inset 0 0 .2rem rgba(0,0,0,.5)}
+.rk-cap{background:radial-gradient(circle at 40% 32%,#4b5543,#303829 60%,#22281c 100%);box-shadow:0 0 0 1px rgba(0,0,0,.75),inset 0 1px 0 rgba(226,232,200,.2),0 .1rem .2rem rgba(0,0,0,.6)}
+.rk-ring{background:#11150d;box-shadow:0 0 0 1px #0a0c08}
+/* glass tabs */
+.hf-ctab{right:.3rem;bottom:.02rem;top:auto;font-family:var(--mono);font-size:max(6px,.4rem);color:rgba(255,196,110,.85)}
+.rd-shint{font-size:max(6.5px,.42rem);color:#9ff5d8;text-shadow:0 0 .35rem rgba(116,244,208,.6)}
+
+/* 0.7.4: the left side (TIME ON AIR + MEMORY + BAND) is the wider one; compact it so it clears the centred transport at every size */
+.hf-row{column-gap:.4rem}
+.hf-side{gap:.34rem}
+.hf-l{gap:.3rem}
+.hf-l .hf-key{padding:0 .22rem}
+.hf-l .hf-keys{gap:.18rem}
+.hf-l .hf-key.k-band{min-width:2rem}
+.hf-l .hf-key.k-mem{min-width:1.5rem}
+.g-time .rd-el{padding:0 .28rem;font-size:.84rem}
+.g-time .rd-el .ghost{left:.28rem}
+.hf-key.k-tr{min-width:2.5rem}
+.hf-key.k-hero{min-width:5.4rem}
+@container rd (max-width:1180px){.hf-row{column-gap:.34rem}.hf-side{gap:.26rem}.hf-l{gap:.24rem}.hf-l .hf-key.k-band{min-width:1.85rem}.hf-l .hf-key.k-mem{min-width:1.4rem}.hf-key.k-sel{min-width:2.9rem}.hf-key.k-fn{min-width:2.1rem}}
+@container rd (max-width:900px){.hf-row{column-gap:.26rem}.hf-side{gap:.2rem}.hf-l{gap:.18rem}.hf-l .hf-keys{gap:.14rem}.hf-l .hf-key{padding:0 .12rem}.hf-l .hf-key.k-band{min-width:1.6rem}.hf-l .hf-key.k-mem{min-width:1.2rem}.hf-key.k-sel{min-width:2.5rem;padding:0 .16rem}.hf-key.k-fn{min-width:1.85rem;padding:0 .14rem}.hf-key.k-tr{min-width:1.9rem}.hf-key.k-hero{min-width:4.2rem}.hf-glab{letter-spacing:.1em}.g-time .rd-el{font-size:.78rem;padding:0 .2rem}}
+/* country tab: bottom-right of the segment, clear of the weather */
+.hf-ctab{right:.28rem;bottom:.04rem}
+@container vr (max-height:40px){.hf-wx{padding-right:3.1rem}}
+
+/* short country segment (1024 tile): the tab shrinks to a small VFD "▾" chip in the bottom-right corner, clear of the temperature */
+.hf-ctab .cs{display:none}
+@container vr (max-height:40px){.hf-wx{padding-right:0}.hf-ctab{font-size:max(6px,.42rem);right:.22rem;bottom:.06rem;padding:0 .12rem;color:#9ff5d8;text-shadow:0 0 .3rem rgba(116,244,208,.6)}}
+
+/* short country segment (1024 tile): the tab shrinks to a small VFD "▾" chip in the bottom-right corner, clear of the temperature */
+.hf-ctab .cs{display:none}
+@container vr (max-height:40px){.hf-wx{padding-right:0}.hf-ctab{font-size:max(6px,.42rem);right:.22rem;bottom:.06rem;padding:0 .12rem;color:#9ff5d8;text-shadow:0 0 .3rem rgba(116,244,208,.6)}}
+
+/* 0.7.4: flat dark screw heads in the four corners of the faceplate */
+.hf-scr{top:.3rem;margin-top:0}
+.hf-scr.s3,.hf-scr.s4{top:auto;bottom:.3rem}
+.hf-scr.s3{left:.24rem}.hf-scr.s4{right:.24rem}
+.hf-scr.s2{transform:rotate(50deg)}.hf-scr.s3{transform:rotate(25deg)}.hf-scr.s4{transform:rotate(75deg)}
+.hf-ctab{color:rgba(255,204,122,.95);text-shadow:0 0 .3rem rgba(255,176,58,.45)}
+
+/* 0.7.4 preview2 (Nik, 8:12 PM): bigger TUNER transport. PREV / PLAY-PAUSE / NEXT wider and a bit taller, PLAY still the largest hero
+   and centred under the glass; icons, LED and label scaled up. Widths sized per deck so the cluster fills the BAND..SELECT gap
+   on its tighter (left) side with normal group spacing. */
+.hf .hf-key.k-tr{width:3.05rem;min-width:0;height:calc(var(--kh) + .18rem)}
+.hf .hf-key.k-hero{width:6.6rem;min-width:0;height:calc(var(--kh) + .5rem);font-size:max(7.5px,.58rem);gap:.5rem}
+.hf .hf-key.k-tr .rk-ic{width:.98rem;height:.98rem}
+.hf .hf-key.k-hero .rk-ic{width:1.12rem;height:1.12rem}
+.hf .g-tr .hf-key .led{width:.62rem;height:.17rem;margin-left:-.31rem}
+@media (min-width:1800px){.hf .hf-key.k-tr{width:4.1rem}.hf .hf-key.k-hero{width:8.6rem}}
+@media (max-width:1500px){.hf .hf-key.k-tr{width:4.2rem}.hf .hf-key.k-hero{width:8.8rem}}
+@media (max-width:1150px){.hf .hf-key.k-tr{width:2.6rem}.hf .hf-key.k-hero{width:5.7rem}.hf .hf-key.k-tr .rk-ic{width:.86rem;height:.86rem}.hf .hf-key.k-hero .rk-ic{width:1rem;height:1rem}}
