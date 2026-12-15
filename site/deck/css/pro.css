@@ -704,3 +704,10 @@ html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-columns:max-conte
 @media (max-width:1500px){.twm .kb.kb-go{min-width:3.8rem}}
 @media (max-width:1150px){.twm .kb.kb-go{min-width:3.2rem}}
 @media (max-width:1150px){html[data-pro="1"][data-layout=standard] .tw.twm{padding-left:.42rem;padding-right:.42rem}.twm .tw-ml .kt{letter-spacing:.02em}}
+
+/* ---------- 0.7.4 preview4 (Nik, 8:46 PM): the blue FUT sticker moves from the top middle to the bottom-left corner of the tape,
+   attached to the bottom edge the way it was attached to the top edge, and thinner. Nothing else in the ticker changes. ---------- */
+html[data-pro="1"][data-layout=standard] .tape>.tp-gx{left:3px;top:auto;bottom:0;transform:translateY(58%);height:max(10px,.68rem);gap:.3rem;padding-right:.34rem}
+html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-tag{font-size:max(7px,.44rem);padding:0 .26rem}
+html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-st,html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-cd{font-size:max(7.5px,.47rem)}
+html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-hr{font-size:max(7px,.44rem)}
