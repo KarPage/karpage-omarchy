@@ -188,7 +188,9 @@ export function createTape(getCfg) {
       p.e.dataset.tone = i.tone; p.e.classList.toggle('tp-tr', i.tone === 'pre' || i.tone === 'after' || i.tone === 'lunch');
       p.e.style.setProperty('--pn', STATE_COLOR[i.next] || c);
       for (const g of SEG[k]) { const seg = frameEl.querySelector('.tp-fs-' + g); seg.dataset.tone = i.tone; seg.classList.toggle('tp-tr', i.tone === 'pre' || i.tone === 'after' || i.tone === 'lunch'); seg.style.setProperty('--pn', STATE_COLOR[i.next] || c); }
-      p.l.textContent = k === 'm' ? i.name : i.tag; p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' ' + (k === 'm' ? i.full : i.short + ' · ' + i.verb.replace(/ IN$/, ''))); p.v.textContent = k === 'm' ? i.verb.replace(/ IN$/, '') + ' ' + ptStamp(i.end, now) + ' PT' : '';
+      p.l.textContent = k === 'm' ? i.name : ({ EU: 'LONDON, FRANKFURT', HK: 'HONG KONG' }[i.m] || i.tag);   // 0.7.13: corner tags show LONDON, FRANKFURT / HONG KONG in full
+      if (k === 'm') p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' ' + i.full);
+      else p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), h('span', { class: 'tp-sn' }, i.short), h('i', { class: 'tp-sx', 'aria-hidden': 'true' }), h('span', { class: 'tp-sv' }, i.verb.replace(/ IN$/, '')));   // 0.7.13: corner tags = current state (filled) > upcoming state (outlined) > countdown p.v.textContent = k === 'm' ? i.verb.replace(/ IN$/, '') + ' ' + ptStamp(i.end, now) + ' PT' : '';
       p.e.title = FULL[i.m] + ' · ' + i.full;
       p.e.setAttribute('aria-label', (k === 'm' ? FULL[i.m] + ' markets, focused, ' : 'Focus the bar on ' + FULL[i.m] + ', ') + i.full.toLowerCase());
       p.e.setAttribute('aria-pressed', String(k === 'm'));
