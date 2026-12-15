@@ -1,15 +1,17 @@
+// 0.7.3 World Radio: an 80s/90s hi-fi receiver faceplate (model badge, STEREO/TUNED/AUTO/MEMORY lamps, smoked-glass window with a backlit
+// dial and VFD segments, chrome-bezel VU meters, machined knobs, piano keys: MEMORY 1-6, BAND, SCAN, MUTE, SLEEP, transport).
 // 0.7.1 World Radio: a proper receiver. TUNING knob + SIGNAL meter | country box + dial over a dot-matrix display | LEVEL meter + VOLUME knob,
 // with a player-deck transport (PREV · hero PLAY/PAUSE · NEXT) underneath. Live stations from the open Radio Browser directory
 // (radio-browser.info: free, keyless). Plays through plain <audio> elements on this page (no mpv, no YouTube). HTTPS streams only.
 // Meters: when a stream sends CORS headers it is played through a Web Audio analyser and the LEVEL needle follows the real signal; any other
 // stream plays untouched (never routed through Web Audio, which would mute it) and the needle follows a simulated level.
 import { h, bus, clamp, setChip } from '../util.js';
-import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, WX_TEXT } from '../wx.js';
+import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, wxTone, WX_TEXT } from '../wx.js';
 
 export const meta = { title: 'World radio', serial: 'RAD-0006', chip: true };
 const KEY = 'omakardeck.radio.v1';
 const HOSTS = ['de1', 'de2', 'fi1'].map(s => 'https://' + s + '.api.radio-browser.info');   // official mirrors (all.api.radio-browser.info lists them)
-const MAX = 40, TIMEOUT = 9000, SKIPS = 6, CORS_WAIT = 3500;
+const MAX = 40, POOL = 120, TIMEOUT = 9000, SKIPS = 6, CORS_WAIT = 3500;
 const FLAGS = new URL('../../flags/', import.meta.url);   // 0.7.1: ./flags/<iso>.svg (or .png for the detailed ones) + countries.json, loaded lazily
 const SPEECH = /\b(news|talk|politic\w*|sports?|podcast|comedy|information|public radio|npr|bbc world)\b/i;
 const ADULT = /\b(erotic\w*|sex\w*|xxx|adult|porn\w*|nsfw)\b/i;
@@ -56,57 +58,58 @@ export function pick(list) {
     const k = name.toLowerCase().replace(/\b(hd|opus|aac\+?|mp3|ogg|flac|\d+\s?k(bps)?)\b|[^a-z0-9]/g, '');
     if (seen.has(k)) continue; seen.add(k);
     out.push({ id: s.stationuuid, name: tidy(name) || name, url, city: (s.state || '').trim(), codec: (s.codec || '').toUpperCase(), kbps: s.bitrate || 0, lang: (s.language || '').split(',')[0].trim(), votes: s.votes || 0, clicks: s.clickcount || 0,
-      tag: (s.tags || '').split(',').map(t => t.trim()).find(t => t && t.length <= 14 && !/^\d/.test(t)) || '' });
-    if (out.length >= MAX) break;
+      tag: (s.tags || '').split(',').map(t => t.trim()).find(t => t && t.length <= 14 && !/^\d/.test(t)) || '', tags: (s.tags || '').toLowerCase().slice(0, 200) });
+    if (out.length >= POOL) break;
   }
   return out;
 }
-const stations = cc => cache('okd.radio.st.' + cc, async () => pick(await api('/json/stations/bycountrycodeexact/' + cc + '?hidebroken=true&order=clickcount&reverse=true&limit=160')))();
+// 0.7.3 BAND keys: genre filters over Radio Browser tags (and the name). ALL is the plain top 40.
+export const BANDS = [['ALL', null], ['POP', /\bpop\b|\bhits?\b|top ?40|chart|charts|\bcontemporary\b/], ['ROCK', /rock|metal|punk|alternative|indie|grunge/], ['JAZZ', /jazz|blues|swing|\bsoul\b|funk|bossa/], ['ELEC', /electro|electronic|house|techno|trance|\bdance\b|edm|ambient|lounge|chill|drum.?n.?bass|dubstep|synth/], ['FOLK', /folk|country|acoustic|traditional|celtic|bluegrass|americana|ethnic|\bworld\b/]];
+export const bandList = (pool, b) => { const re = BANDS[b]?.[1]; return (re ? pool.filter(s => re.test((s.tags || s.tag || '') + ' ' + s.name.toLowerCase())) : pool).slice(0, MAX); };
+const stations = cc => cache('okd.radio.st3.' + cc, async () => pick(await api('/json/stations/bycountrycodeexact/' + cc + '?hidebroken=true&order=clickcount&reverse=true&limit=160')))();
 
-const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return { cc: /^[A-Z]{2}$/.test(v?.cc) ? v.cc : 'US', id: typeof v?.id === 'string' ? v.id.slice(0, 64) : '', vol: Number.isInteger(v?.vol) ? clamp(v.vol, 0, 100) : 70 }; } catch { return { cc: 'US', id: '', vol: 70 }; } };
+const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return { cc: /^[A-Z]{2}$/.test(v?.cc) ? v.cc : 'US', id: typeof v?.id === 'string' ? v.id.slice(0, 64) : '', vol: Number.isInteger(v?.vol) ? clamp(v.vol, 0, 100) : 70, band: Number.isInteger(v?.band) ? clamp(v.band, 0, BANDS.length - 1) : 0 }; } catch { return { cc: 'US', id: '', vol: 70, band: 0 }; } };
 
 // Hi-fi knob (TUNING and VOLUME): knurled aluminium skirt, spun-metal cap, lit indicator dot. Pure CSS; --a rotates the cap.
 const knobFace = () => [h('i', { class: 'rk-ring', 'aria-hidden': 'true' }), h('i', { class: 'rk-skirt', 'aria-hidden': 'true' }, h('i', { class: 'rk-cap' }, h('i', { class: 'rk-dot' })))];
 
-// ---- VU meter (0.7.2): the face is redrawn to the box's own aspect, so the arc, ticks and numerals fill the cream face on wide (1920) and tall (1321) meters alike.
-// Elliptical scale from a low pivot; bold ticks, larger numerals, red zone kept; red-orange needle with a dark edge, drop shadow and a bigger pivot. v = 0..1 ----
-const SPAN = 64;
+// ---- VU meter (0.7.3): backlit amber face behind glass in a chrome bezel. Circular scale from a pivot inside the face, the needle is never
+//      longer than the scale radius and the whole face is clipped, so nothing can leave the face at any size. Flat faces get a wider swing. v = 0..1 ----
 const f1 = n => n.toFixed(1);
 let mtrSeq = 0;
 export function meter(label, centre, marks, redFrom) {
   const S = (t, a, txt) => { const e = h('svg:' + t, a); if (txt != null) e.textContent = txt; return e; };
   const svg = h('svg:svg', { class: 'vu-svg', viewBox: '0 0 120 100', 'aria-hidden': 'true', focusable: 'false' });
-  const el = h('div', { class: 'rd-mtr', role: 'img', 'aria-label': label + ' meter' }, svg, h('i', { class: 'vu-glass', 'aria-hidden': 'true' }));
-  const id = 'vun' + (++mtrSeq);
-  let ndl = null, cur = 0, hub = [60, 80], span = SPAN;
+  const el = h('div', { class: 'hf-mtr', role: 'img', 'aria-label': label + ' meter' }, h('div', { class: 'hf-face' }, svg, h('i', { class: 'vu-glass', 'aria-hidden': 'true' })));
+  const id = 'vuc' + (++mtrSeq);
+  let ndl = null, cur = 0, span = 47;
   const draw = () => {
-    const w = el.clientWidth, hh = el.clientHeight; if (!w || !hh) return;
-    const H = Math.max(60, 120 * hh / w), tall = H / 120;
+    const face = el.firstChild, w = face.clientWidth, hh = face.clientHeight; if (!w || !hh) return;
+    const H = Math.max(36, 120 * hh / w), py = H - 6;
     svg.setAttribute('viewBox', '0 0 120 ' + f1(H));
-    const labFs = Math.min(7.2, 5.4 * Math.max(1, tall * .8)), hy = H - labFs - 9;
-    hub = [60, hy];
-    const rx = 53.5, ry = Math.min(hy - 6, rx * Math.max(1, tall * 1.75));
-    const P = (a, fx, fy = fx) => [60 + Math.sin(a * Math.PI / 180) * rx * fx, hy - Math.cos(a * Math.PI / 180) * ry * fy];
-    const arc = (a0, a1, fx, fy) => { const p = P(a0, fx, fy), q = P(a1, fx, fy); return 'M' + f1(p[0]) + ' ' + f1(p[1]) + ' A' + f1(rx * fx) + ' ' + f1(ry * fy) + ' 0 0 1 ' + f1(q[0]) + ' ' + f1(q[1]); };
+    const R = Math.min(57 / Math.sin(47 * Math.PI / 180), py - 9);
+    span = Math.min(64, Math.asin(Math.min(1, 55 / R)) * 180 / Math.PI);
+    const P = (a, r) => [60 + Math.sin(a * Math.PI / 180) * r, py - Math.cos(a * Math.PI / 180) * r];
+    const arc = (a0, a1, r) => { const p = P(a0, r), q = P(a1, r); return 'M' + f1(p[0]) + ' ' + f1(p[1]) + ' A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(q[0]) + ' ' + f1(q[1]); };
     const at = i => -span + i * 2 * span / (marks.length - 1);
-    const numFs = Math.min(11.5, 8.6 * Math.max(1, tall * .92));
-    const kids = [S('path', { d: arc(at(redFrom), span, 1.035, 1.03), class: 'red' }), S('path', { d: arc(-span, span, 1, 1), class: 'arc' })];
+    const numFs = clamp(R * .15, 7, 10.5);
+    const defs = S('defs', {}, null), cp = S('clipPath', { id: id }, null); cp.append(S('rect', { x: 0, y: 0, width: 120, height: f1(H) })); defs.append(cp);
+    const g = S('g', { 'clip-path': 'url(#' + id + ')' }, null);
+    g.append(S('path', { d: arc(at(redFrom), span, R - 1.2), class: 'red' }), S('path', { d: arc(-span, span, R - 3), class: 'arc' }));
     for (let i = 0; i < marks.length; i++) {
-      const a = at(i), p = P(a, 1.02), q = P(a, .86), t = P(a, .86 - (numFs * .95) / rx, .86 - (numFs * .95) / ry);
-      kids.push(S('line', { class: i >= redFrom ? 'mj hot' : 'mj', x1: f1(p[0]), y1: f1(p[1]), x2: f1(q[0]), y2: f1(q[1]) }), S('text', { class: i >= redFrom ? 'num hot' : 'num', x: f1(t[0]), y: f1(t[1] + numFs * .35), 'font-size': f1(numFs) + 'px' }, marks[i]));
-      if (i < marks.length - 1) for (let k = 1; k <= 3; k++) { const b = a + k * (at(i + 1) - a) / 4, m = P(b, 1.02), n = P(b, .93); kids.push(S('line', { class: b >= at(redFrom) ? 'mn hot' : 'mn', x1: f1(m[0]), y1: f1(m[1]), x2: f1(n[0]), y2: f1(n[1]) })); }
+      const a = at(i), p = P(a, R), q = P(a, R - 6.5), t = P(a, R - 9 - numFs * .7);
+      g.append(S('line', { class: i >= redFrom ? 'mj hot' : 'mj', x1: f1(p[0]), y1: f1(p[1]), x2: f1(q[0]), y2: f1(q[1]) }), S('text', { class: i >= redFrom ? 'num hot' : 'num', x: f1(t[0]), y: f1(t[1] + numFs * .36), 'font-size': f1(numFs) + 'px' }, marks[i]));
+      if (i < marks.length - 1) for (let k = 1; k <= 3; k++) { const b = a + k * (at(i + 1) - a) / 4, m = P(b, R - 3), n = P(b, R - 5.5); g.append(S('line', { class: b >= at(redFrom) ? 'mn hot' : 'mn', x1: f1(m[0]), y1: f1(m[1]), x2: f1(n[0]), y2: f1(n[1]) })); }
     }
-    const cTop = hy - ry * .5;
-    const shadow = S('filter', { id: id + 's', x: '-30%', y: '-10%', width: '160%', height: '130%' }, null);
-    shadow.append(S('feDropShadow', { dx: '1.2', dy: '1.6', stdDeviation: '1', 'flood-color': '#2a1206', 'flood-opacity': '.45' }));
-    const defs = S('defs', {}, null); defs.append(shadow);
+    const cy = py - R * .42;
+    g.append(S('text', { class: 'vc', x: 60, y: f1(cy), 'font-size': f1(clamp(R * .2, 9, 15)) + 'px' }, centre));
+    g.append(S('text', { class: 'vlab', x: 5, y: f1(H - 3.5), 'font-size': f1(clamp(R * .1, 5.5, 7)) + 'px' }, label));
     ndl = S('g', { class: 'ndl' }, null);
-    ndl.append(S('line', { class: 'ne', x1: 60, y1: f1(hy + 7), x2: 60, y2: f1(hy - ry * 1.0 + 1) }), S('line', { class: 'nb', x1: 60, y1: f1(hy + 7), x2: 60, y2: f1(hy - ry * 1.0 + 1) }));
-    ndl.style.transformOrigin = '60px ' + f1(hy) + 'px';
-    svg.replaceChildren(defs, ...kids,
-      S('text', { class: 'vc', x: 60, y: f1(cTop + numFs * .3), 'font-size': f1(Math.min(17, 13 * Math.max(1, tall * .85))) + 'px' }, centre),
-      S('text', { class: 'vlab', x: 60, y: f1(H - 3.2), 'font-size': f1(labFs) + 'px' }, label),
-      ndl, S('circle', { class: 'hub', cx: 60, cy: f1(hy), r: 6.6 }), S('circle', { class: 'hub2', cx: 60, cy: f1(hy), r: 2.1 }));
+    const L = R - 1.5;
+    ndl.append(S('line', { class: 'nsh', x1: 61.4, y1: f1(py + 1.6), x2: 61.4, y2: f1(py - L + 1.6) }), S('line', { class: 'nb', x1: 60, y1: f1(py), x2: 60, y2: f1(py - L) }));
+    ndl.style.transformOrigin = '60px ' + f1(py) + 'px';
+    g.append(ndl, S('rect', { class: 'hubh', x: 38, y: f1(py - 1.5), width: 44, height: 12 }), S('circle', { class: 'hub', cx: 60, cy: f1(py), r: 4.4 }));
+    svg.replaceChildren(defs, g);
     apply();
   };
   const apply = () => { if (ndl) ndl.style.transform = 'rotate(' + (-span + clamp(cur, 0, 1) * 2 * span).toFixed(2) + 'deg)'; };
@@ -132,53 +135,73 @@ export function mount(body, { panel }) {
   const corsMap = (() => { try { return JSON.parse(sessionStorage.getItem('okd.radio.cors')) || {}; } catch { return {}; } })();
   const hostOf = u => { try { return new URL(u).host; } catch { return u; } };
   const markCors = (u, ok) => { corsMap[hostOf(u)] = ok; try { sessionStorage.setItem('okd.radio.cors', JSON.stringify(corsMap)); } catch {} };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cc: st.cc, id: list[idx]?.id || st.id, vol: st.vol })); } catch {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cc: st.cc, id: list[idx]?.id || st.id, vol: st.vol, band: st.band })); } catch {} };
 
-  // ---- COUNTRY box: flag, code, name, capital, language, live local time, station count ----
-  const flag = h('img', { class: 'rd-flag', alt: '', width: 48, height: 36, decoding: 'async' });
-  const cCode = h('b', { class: 'rd-cc' }, st.cc), cName = h('span', { class: 'rd-cn' }, cname(st.cc));
-  let tLive, tAp, cWx2;
-  const iCap = h('span', { class: 'rd-ci rd-cap' }), cWx = h('span', { class: 'rd-ci rd-cwx', hidden: true }), iLang = h('span', { class: 'rd-ci rd-lang' }), iTime = h('span', { class: 'rd-ci rd-time dseg seg7' }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88:88:88'), tLive = h('span', { class: 'live' }), tAp = h('small', { class: 'rd-tap' })), cCount = h('small', { class: 'rd-cnt' }, '— ', h('i', null, 'STNS'));
-  const cBtn = h('button', { class: 'rd-cbtn', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': 'Country: ' + cname(st.cc) + '. Enter to choose' },
-    h('span', { class: 'rd-chead' }, flag, h('span', { class: 'rd-cid' }, cCode, cName)), h('span', { class: 'rd-r1' }, iCap, iLang, cWx), h('span', { class: 'rd-r2' }, iTime, cWx2 = h('span', { class: 'rd-ci rd-cwx rd-cwx2', hidden: true }), cCount));
-  const cPrev = h('button', { class: 'rd-sq', type: 'button', 'aria-label': 'Previous country' }, '◀');
-  const cNext = h('button', { class: 'rd-sq', type: 'button', 'aria-label': 'Next country' }, '▶');
-  const cBox = h('div', { class: 'rd-box rd-cty' }, h('div', { class: 'rd-ctop' }, h('span', { class: 'rd-lab' }, 'Country'), h('span', { class: 'rd-cnav' }, cPrev, cNext)), cBtn);
+  // ---- FACEPLATE strip: model badge, indicator lamps, key legend ----
+  const ind = t => h('span', { class: 'hf-ind' }, h('i', { 'aria-hidden': 'true' }), t);
+  const indSt = ind('STEREO'), indTu = ind('TUNED'), indAu = ind('AUTO'), indMe = ind('MEMORY');
+  const strip = h('div', { class: 'hf-strip' },
+    h('span', { class: 'hf-badge' }, h('b', null, 'OMA'), h('i', null, 'SA-0006'), h('span', { class: 'hf-d1' }, 'QUARTZ SYNTHESIZER DIGITAL TUNER'), h('span', { class: 'hf-d2' }, '40-STATION MEMORY')),
+    h('span', { class: 'hf-inds' }, indSt, indTu, indAu, indMe),
+    h('span', { class: 'hf-hint' }, ...['SPACE PLAY', '←→ TUNE', '↑↓ VOL', 'S STATIONS', 'C COUNTRY', '1–6 MEMORY · ⇧ STORE', 'B BAND', 'A SCAN', 'U MUTE', 'Z SLEEP'].map(t => h('span', null, t))));
 
-  // ---- CENTER: station dial on top, dot-matrix display underneath ----
+  // ---- DISPLAY WINDOW: backlit dial across the top; under it the COUNTRY segment and the station VFD ----
+  const seg = (ghost, cls) => { const live = h('span', { class: 'live' }); return [h('span', { class: 'dseg seg7 ' + (cls || '') }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, ghost), live), live]; };
+  const flag = h('img', { class: 'hf-flag', alt: '', width: 24, height: 18, decoding: 'async' });
+  const cCode = h('b', { class: 'hf-cc' }, st.cc), iCap = h('span', { class: 'hf-cap' });
+  let tLive, tAp; const [iTime, tl0] = seg('88:88:88', 'hf-time'); tLive = tl0; tAp = h('small', { class: 'hf-ap' });
+  const cWx = h('span', { class: 'hf-wx', hidden: true });
+  const cBtn = h('button', { class: 'hf-cbtn', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-keyshortcuts': 'C', 'aria-label': 'Country: ' + cname(st.cc) + '. Enter or C to choose' },
+    h('span', { class: 'hf-c1' }, flag, cCode), iCap, h('span', { class: 'hf-c2' }, iTime, tAp), cWx);
+  const cPrev = h('button', { class: 'hf-sq', type: 'button', 'aria-label': 'Previous country' }, '◀');
+  const cNext = h('button', { class: 'hf-sq', type: 'button', 'aria-label': 'Next country' }, '▶');
+  const cBox = h('div', { class: 'hf-cseg' }, h('span', { class: 'hf-cnav' }, cPrev, cNext), cBtn);
   const lamp = h('i', { class: 'rd-lamp' }), stTxt = h('span', { class: 'rd-st' }, 'STANDBY');
-  const ixEl = h('span', { class: 'rd-ix' });
-  const drums = (a, b) => ixEl.replaceChildren(h('span', { class: 'rd-dr2', 'aria-hidden': 'true' }, ...[...a].map(c => h('i', null, c))), h('small', null, '/' + b), h('span', { class: 'sr' }, 'Station ' + a + ' of ' + b));
+  const [chSeg, chLive] = seg('88', 'hf-chn'), chTot = h('small', null, '/40');
+  const ixEl = h('span', { class: 'hf-ch' }, h('small', null, 'CH'), chSeg, chTot);
+  const drums = (a, b) => { chLive.textContent = a === '--' ? '' : a; chTot.textContent = '/' + b; ixEl.setAttribute('aria-label', 'Channel ' + a + ' of ' + b); };
   const mqIn = h('span', { class: 'rd-mqi' }), mq = h('div', { class: 'rd-mq', 'aria-live': 'polite' }, mqIn);
   const metaEl = h('div', { class: 'rd-meta' }, '—');
-  const infoEl = h('div', { class: 'rd-info', 'aria-live': 'off' }, '\u00a0');   // 0.7.2: third dot-matrix line, rotates every 6 s
+  const infoEl = h('div', { class: 'rd-info', 'aria-live': 'off' }, '\u00a0');
   const scale = h('div', { class: 'rd-scale', 'aria-hidden': 'true' }), needle = h('i', { class: 'rd-needle' });
   const nums = h('div', { class: 'rd-nums', 'aria-hidden': 'true' });
-  const dialWin = h('div', { class: 'rd-dial' }, h('span', { class: 'rd-dlab' }, 'STATION'), nums, scale, h('div', { class: 'rd-track' }, needle), h('span', { class: 'rd-dsrc' }, 'TOP 40 BY LISTENERS'));
-  const vfd = h('div', { class: 'rd-vfd' }, h('div', { class: 'rd-top' }, h('span', { class: 'rd-stat' }, lamp, stTxt), h('span', { class: 'sp' }), ixEl), mq, metaEl, infoEl);
-  const mid = h('div', { class: 'rd-mid' }, dialWin, vfd);
+  const dsrc = h('span', { class: 'rd-dsrc' }, 'TOP 40');
+  const dialWin = h('div', { class: 'rd-dial' }, h('span', { class: 'rd-dlab' }, 'CH'), nums, scale, h('div', { class: 'rd-track' }, needle), dsrc);
+  const sHint = h('span', { class: 'rd-shint', 'aria-hidden': 'true' }, '\u25BE STATIONS');
+  const vfd = h('div', { class: 'rd-vfd' }, h('div', { class: 'rd-top' }, h('span', { class: 'rd-stat' }, lamp, stTxt), h('span', { class: 'sp' }), sHint, ixEl), mq, metaEl, infoEl);
+  const glass = h('div', { class: 'hf-glass' }, dialWin, h('div', { class: 'hf-vrow' }, cBox, vfd));
 
-  // ---- LEFT: TUNING knob + SIGNAL meter · RIGHT: LEVEL meter + VOLUME knob ----
+  // ---- KNOBS + METERS ----
   const tune = h('button', { class: 'rd-knob rd-tune', type: 'button', 'aria-label': 'Tuning: next station (Shift or Left arrow for previous)', 'aria-keyshortcuts': 'Enter Space ArrowRight ArrowLeft' }, ...knobFace());
-  const tBox = h('div', { class: 'rd-box rd-kbox rd-tbox' }, tune, h('span', { class: 'rd-lab rd-klab' }, 'Tuning'));
+  const tBox = h('div', { class: 'hf-kcol hf-tcol' }, h('span', { class: 'hf-recess' }, tune), h('span', { class: 'hf-lab' }, h('i', null, '◂'), 'TUNING', h('i', null, '▸')));
   const sig = meter('SIGNAL', 'S', ['1', '3', '5', '7', '9', '+30'], 4), lvl = meter('LEVEL', 'VU', ['−20', '−10', '−5', '−3', '0', '+3'], 4);
-  sig.el.classList.add('rd-sig'); lvl.el.classList.add('rd-lvl');
+  const sCol = h('div', { class: 'hf-mcol hf-scol' }, sig.el), lCol = h('div', { class: 'hf-mcol hf-lcol' }, lvl.el);
   const kval = h('span', { class: 'kval dseg' }, String(st.vol));
   const vol = h('div', { class: 'rd-knob rd-vol', role: 'slider', tabindex: '0', 'aria-label': 'Volume (Up / Down arrows, wheel or drag)', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-keyshortcuts': 'ArrowUp ArrowDown' }, ...knobFace());
-  const vBox = h('div', { class: 'rd-box rd-kbox rd-vbox' }, vol, h('span', { class: 'rd-lab rd-klab' }, h('span', { class: 'lf' }, 'Volume'), h('span', { class: 'ls' }, 'Vol'), kval));
+  const vBox = h('div', { class: 'hf-kcol hf-vcol' }, h('span', { class: 'hf-recess' }, vol), h('span', { class: 'hf-lab' }, 'VOLUME', kval));
 
-  // ---- TRANSPORT: player deck. PREV · hero PLAY/PAUSE · NEXT, centred under the dial + display ----
-  const pIcon = h('span', { class: 'pp-ic' }, ICON.play()), pTxt = h('span', { class: 'rd-kl' }, 'PLAY');
-  const pp = h('button', { class: 'rd-key rd-pp', type: 'button', 'aria-pressed': 'false', 'aria-keyshortcuts': 'Space' }, pIcon);
-  const prev = h('button', { class: 'rd-key rd-prev', type: 'button', 'aria-label': 'Previous station' }, ICON.prev());
-  const next = h('button', { class: 'rd-key rd-next', type: 'button', 'aria-label': 'Next station' }, ICON.next());
-  const keyBox = (k, lab, cls) => h('div', { class: 'rd-kw ' + cls }, h('i', { class: 'rd-kj', 'aria-hidden': 'true' }), k, typeof lab === 'string' ? h('span', { class: 'rd-kl' }, lab) : lab);
-  const flash = (k, w) => { w.classList.add('hit'); setTimeout(() => w.classList.remove('hit'), 220); };
-  const kPrev = keyBox(prev, 'PREV', 'k-sm'), kPlay = keyBox(pp, pTxt, 'k-hero'), kNext = keyBox(next, 'NEXT', 'k-sm');
-  const elapsed = h('span', { class: 'rd-el dseg' }, '00:00:00'), onair = h('span', { class: 'rd-oa' }, 'STANDBY');
-  const deck = h('div', { class: 'rd-deck' },
-    h('div', { class: 'rd-dl' }, h('span', { class: 'rd-lab' }, 'Time on air'), elapsed), h('div', { class: 'rd-dc' }, kPrev, kPlay, kNext),
-    h('div', { class: 'rd-dr' }, onair, h('span', { class: 'rd-keys' }, 'SPACE PLAY/PAUSE · ←→ TUNE · ↑↓ VOL')));
+  // ---- KEYS: piano keys with inset LEDs. MEMORY 1-6 · BAND · SCAN / MUTE / SLEEP · PREV / PLAY / NEXT ----
+  const key = (txt, cls, aria, kbd) => h('button', { class: 'hf-key' + (cls ? ' ' + cls : ''), type: 'button', 'aria-label': aria, ...(kbd ? { 'aria-keyshortcuts': kbd } : {}) }, h('i', { class: 'led', 'aria-hidden': 'true' }), h('span', { class: 'kt' }, txt));
+  const grp = (title, cls, ...kids) => h('div', { class: 'hf-grp ' + cls }, h('span', { class: 'hf-glab' }, title), h('div', { class: 'hf-keys' }, ...kids));
+  const pKeys = [1, 2, 3, 4, 5, 6].map(n => key(String(n), 'k-mem', 'Memory ' + n, String(n) + ' Shift+' + n));
+  const bKeys = BANDS.map(([n], i) => { const k = key(n, 'k-band', 'Band ' + n, 'B'); k.setAttribute('aria-pressed', String(i === st.band)); return k; });
+  const scanK = key('SCAN', 'k-fn', 'Scan: play each station for 8 seconds (A)', 'A'); scanK.setAttribute('aria-pressed', 'false');
+  const muteK = key('MUTE', 'k-fn', 'Mute (U)', 'U'); muteK.setAttribute('aria-pressed', 'false');
+  const sleepK = key('SLEEP', 'k-fn', 'Sleep timer: off (Z cycles 15 / 30 / 60 min)', 'Z'); sleepK.setAttribute('aria-pressed', 'false');
+  const [sleepSeg, sleepLive] = seg('88', 'hf-slp'), sleepU = h('small', null, 'OFF');
+  const pIcon = h('span', { class: 'pp-ic' }, ICON.play()), pTxt = h('span', { class: 'kt' }, 'PLAY');
+  const pp = h('button', { class: 'hf-key k-hero', type: 'button', 'aria-pressed': 'false', 'aria-keyshortcuts': 'Space' }, h('i', { class: 'led', 'aria-hidden': 'true' }), pIcon, pTxt);
+  const prev = h('button', { class: 'hf-key k-tr', type: 'button', 'aria-label': 'Previous station' }, h('i', { class: 'led', 'aria-hidden': 'true' }), ICON.prev());
+  const next = h('button', { class: 'hf-key k-tr', type: 'button', 'aria-label': 'Next station' }, h('i', { class: 'led', 'aria-hidden': 'true' }), ICON.next());
+  const flash = k => { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 220); };
+  const [elapsed, elLive] = seg('88:88:88', 'rd-el'); elLive.textContent = '00:00:00';
+  const onair = h('span', { class: 'rd-oa' }, 'STANDBY');
+  const keysRow = h('div', { class: 'hf-row' },
+    h('div', { class: 'hf-grp g-time' }, h('span', { class: 'hf-glab' }, 'TIME ON AIR'), elapsed),
+    grp('MEMORY', 'g-mem', ...pKeys), grp('BAND', 'g-band', ...bKeys),
+    grp('FUNCTION', 'g-fn', scanK, muteK, sleepK, h('span', { class: 'hf-slpw' }, sleepSeg, sleepU)),
+    grp('TUNER', 'g-tr', prev, pp, next),
+    h('div', { class: 'hf-grp g-oa' }, h('span', { class: 'hf-glab' }, 'ON AIR'), h('span', { class: 'hf-oaw' }, h('i', { class: 'hf-jewel', 'aria-hidden': 'true' }), onair)));
 
   // ---- COUNTRY PICKER: a fixed layer above the deck (never clipped), search + sorted list with flags ----
   const q = h('input', { class: 'rd-q', type: 'search', placeholder: 'SEARCH COUNTRY', 'aria-label': 'Search countries', spellcheck: 'false', autocomplete: 'off', maxlength: 40, role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'rd-lb' });
@@ -193,7 +216,7 @@ export function mount(body, { panel }) {
   const shade = h('div', { class: 'rd-pk-shade', hidden: true });
   document.body.append(shade, pk);
 
-  const root = h('div', { class: 'rd', 'data-st': 'standby' }, tBox, sig.el, cBox, mid, lvl.el, vBox, deck);
+  const root = h('div', { class: 'rd hf', 'data-st': 'standby' }, h('i', { class: 'hf-scr s1', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s2', 'aria-hidden': 'true' }), strip, tBox, sCol, glass, lCol, vBox, keysRow);
   body.append(root, aPlain, aCors);
 
   // ---------- meters: VU ballistics (fast attack, slower release); real level from a CORS-OK stream, simulated otherwise ----------
@@ -206,7 +229,7 @@ export function mount(body, { panel }) {
       if (useAn && an) { an.getByteTimeDomainData(anBuf); let s = 0; for (let i = 0; i < anBuf.length; i++) { const d = (anBuf[i] - 128) / 128; s += d * d; } tl = clamp(Math.sqrt(s / anBuf.length) * 3.6, 0, 1); }
       else { const b = .5 + .15 * Math.sin(t * 2.1) + .09 * Math.sin(t * 5.3 + 1) + .05 * Math.sin(t * 11.7), k = Math.pow(Math.max(0, Math.sin(t * 11.9)), 6) * .24; tl = clamp((b + k + (Math.random() - .5) * .07) * (.3 + .7 * Math.pow(st.vol / 100, .6)), 0, 1); }
     } else if (mode === 'buffering') ts = .12 + .8 * Math.abs(Math.sin(t * 3.1));
-    return [Math.min(1, ts * 1.15), Math.min(1, tl * 1.22)];   // 0.7.2: a little more gain, so the needle uses the full arc
+    return [Math.min(1, ts * 1.15), muted ? 0 : Math.min(1, tl * 1.22)];   // 0.7.2: a little more gain, so the needle uses the full arc
   };
   const tick = now => {
     const dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
@@ -234,10 +257,12 @@ export function mount(body, { panel }) {
     pp.setAttribute('aria-pressed', String(on));
     pp.setAttribute('aria-label', (on ? 'Pause' : s === 'paused' ? 'Resume' : 'Play') + ' radio (Space)');
     if (s === 'live') { tAt = performance.now(); if (!tEl) tEl = setInterval(paintEl, 1000); } else if (tEl) { clearInterval(tEl); tEl = 0; acc += (performance.now() - tAt) / 1000; }
+    indSt.classList.toggle('on', s === 'live'); indTu.classList.toggle('on', s === 'live');
+    if (s === 'error' && !playing) stopScan();
     paintEl(); runMeters();
   };
   let acc = 0;
-  const paintEl = () => { elapsed.textContent = fmtT(acc + (mode === 'live' ? (performance.now() - tAt) / 1000 : 0)); };
+  const paintEl = () => { elLive.textContent = fmtT(acc + (mode === 'live' ? (performance.now() - tAt) / 1000 : 0)); };
   reduce.addEventListener?.('change', runMeters);
   const marquee = text => {
     mqIn.replaceChildren(h('span', null, text));
@@ -251,13 +276,14 @@ export function mount(body, { panel }) {
   const paint = () => {
     const s = list[idx], n = list.length;
     drums(n ? String(idx + 1).padStart(2, '0') : '--', n ? String(n).padStart(2, '0') : '--');
-    marquee(s ? s.name.toUpperCase() : n === 0 && list.loaded ? 'NO MUSIC STATIONS HERE' : 'SCANNING ' + cname(st.cc).toUpperCase() + ' …');
+    marquee(s ? s.name.toUpperCase() : n === 0 && list.loaded ? (st.band ? 'NO ' + BANDS[st.band][0] + ' STATIONS HERE · PRESS BAND' : 'NO MUSIC STATIONS HERE') : 'SCANNING ' + cname(st.cc).toUpperCase() + ' …');
     metaEl.textContent = s ? [s.codec, s.kbps ? s.kbps + ' KBPS' : '', s.tag].filter(Boolean).join(' · ').toUpperCase() : '';
     infoStation();
     tune.style.setProperty('--a', (n > 1 ? -ANG / 2 + ANG * idx / (n - 1) : 0) + 'deg');
     needle.style.left = n > 1 ? (idx / (n - 1) * 100) + '%' : '0%';
     for (const [i, t] of [...scale.children].entries()) { t.classList.toggle('on', i === idx); t.classList.toggle('bad', failed.has(list[i]?.id)); }
     tune.setAttribute('aria-valuetext', s ? s.name : '');
+    paintPresets();
   };
   const paintVol = () => {
     kval.textContent = String(st.vol); vol.setAttribute('aria-valuenow', String(st.vol));
@@ -285,7 +311,7 @@ export function mount(body, { panel }) {
   };
   const capWx = cc => { const ll = capLL(cc); return ll ? wxGet(ll[0], ll[1]) : null; };
   const wxText = cc => { const c = capWx(cc), cap = M[cc]?.[0]; return c && cap ? cap.toUpperCase() + ' ' + Math.round(c.temp) + '°C · ' + Math.round(c.temp * 9 / 5 + 32) + '°F' + (WX_TEXT[c.code] ? ' ' + WX_TEXT[c.code] : '') : ''; };
-  const paintCapWx = () => { const c = capWx(st.cc), t = wxBoth(c); cWx.replaceChildren(...(c ? [wxIcon(c.code, c.day), t] : [])); cWx.hidden = !t; cWx2.replaceChildren(...(c ? [wxIcon(c.code, c.day), h('span', { class: 'wxb' }, t), h('span', { class: 'wxc' }, Math.round(c.temp) + '°C')] : [])); cWx2.hidden = !t; iLang.classList.toggle('wx-on', !!t); };
+  const paintCapWx = () => { const c = capWx(st.cc); cWx.hidden = !c; if (!c) { cWx.replaceChildren(); return; } cWx.dataset.t = wxTone(c.temp); cWx.replaceChildren(wxIcon(c.code, c.day), h('b', null, Math.round(c.temp) + '°C'), h('small', null, Math.round(c.temp * 9 / 5 + 32) + '°F')); };
   wxSub(() => { infoPaint(true); paintCapWx(); });
   const localTxt = () => {
     const tz = M[st.cc]?.[1]; if (!tz) return '';
@@ -319,14 +345,11 @@ export function mount(body, { panel }) {
     tAp.textContent = ap;
   };
   const paintCountry = () => {
-    const c = cty.find(x => x.cc === st.cc), m = M[st.cc];
-    cCode.textContent = st.cc; cName.textContent = cname(st.cc).toUpperCase(); cCount.replaceChildren(c ? c.n.toLocaleString('en-US') : '—', h('i', null, ' STNS'));
-    iCap.textContent = m?.[0] || ''; iLang.textContent = m?.[2] || ''; iCap.dataset.k = 'CAPITAL'; iLang.dataset.k = 'LANGUAGE'; iTime.dataset.k = 'LOCAL';
-    iCap.hidden = !m?.[0]; iLang.hidden = !m?.[2]; iTime.hidden = !m?.[1]; paintCapWx();
+    const m = M[st.cc];
+    cCode.textContent = st.cc; iCap.textContent = (m?.[0] || cname(st.cc)).toUpperCase(); iTime.hidden = !m?.[1];
     flag.hidden = false; flag.src = flagUrl(st.cc, M); flag.onerror = () => { flag.hidden = true; };
-    paintTime();
-    wxSync(); infoPaint(true);
-    cBtn.setAttribute('aria-label', 'Country: ' + cname(st.cc) + (m?.[0] ? ', capital ' + m[0] : '') + '. Enter to choose another');
+    paintCapWx(); paintTime(); wxSync(); infoPaint(true);
+    cBtn.setAttribute('aria-label', 'Country: ' + cname(st.cc) + (m?.[0] ? ', capital ' + m[0] : '') + '. Enter or C to choose another');
   };
 
   // ---------- playback ----------
@@ -367,7 +390,7 @@ export function mount(body, { panel }) {
   const setPlaying = on => {
     on = on && !!list.length; skips = 0;
     if (on) { playing = true; everPlayed = true; start(); }
-    else { playing = false; tok++; clearTimeout(deb); stopAudio(); setState(everPlayed && list.length ? 'paused' : 'standby'); }   // pause keeps the station; resume reconnects the live stream
+    else { playing = false; stopScan(); tok++; clearTimeout(deb); stopAudio(); setState(everPlayed && list.length ? 'paused' : 'standby'); }   // pause keeps the station; resume reconnects the live stream
   };
 
   // ---------- tuning ----------
@@ -377,15 +400,16 @@ export function mount(body, { panel }) {
     tune.classList.remove('kick'); void tune.offsetWidth; tune.classList.add('kick');
     if (playing) { clearTimeout(deb); tok++; clearTimeout(tmo); setState('buffering'); deb = setTimeout(start, 380); }   // while playing, tuning switches stations; while stopped it only selects
   };
-  tune.addEventListener('click', e => step(e.shiftKey ? -1 : 1));
+  const uStep = d => { stopScan(); step(d); };
+  tune.addEventListener('click', e => uStep(e.shiftKey ? -1 : 1));
   tune.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
-    else if ((e.key === 'Enter' || e.key === ' ') && e.shiftKey) { e.preventDefault(); step(-1); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); uStep(e.key === 'ArrowRight' ? 1 : -1); }
+    else if ((e.key === 'Enter' || e.key === ' ') && e.shiftKey) { e.preventDefault(); uStep(-1); }
   });
   let wt = 0;
-  tune.addEventListener('wheel', e => { e.preventDefault(); const now = performance.now(); if (now - wt < 220 || !e.deltaY) return; wt = now; step(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-  scale.addEventListener('click', e => { const t = e.target.closest('i[data-i]'); if (!t) return; fail.dir = 1; idx = +t.dataset.i; paint(); save(); if (playing) start(); });
-  prev.addEventListener('click', () => { flash(prev, kPrev); step(-1); }); next.addEventListener('click', () => { flash(next, kNext); step(1); });
+  tune.addEventListener('wheel', e => { e.preventDefault(); const now = performance.now(); if (now - wt < 220 || !e.deltaY) return; wt = now; uStep(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+  scale.addEventListener('click', e => { const t = e.target.closest('i[data-i]'); if (!t) return; stopScan(); fail.dir = 1; idx = +t.dataset.i; paint(); save(); if (playing) start(); });
+  prev.addEventListener('click', () => { flash(prev); uStep(-1); }); next.addEventListener('click', () => { flash(next); uStep(1); });
   pp.addEventListener('click', () => setPlaying(!(mode === 'live' || mode === 'buffering')));
   const offPlay = bus.on('key:play', () => setPlaying(!(mode === 'live' || mode === 'buffering')));
 
@@ -401,21 +425,28 @@ export function mount(body, { panel }) {
   });
 
   // ---------- country ----------
-  async function setCountry(cc, keepId) {
-    st.cc = cc; paintCountry(); const was = playing; tok++; stopAudio(); playing = false; acc = 0;
-    list = []; list.loaded = false; idx = 0; failed = new Set(); scale.replaceChildren(); nums.replaceChildren(); setState('standby'); paint();
-    const my = tok;
-    try { const l = await stations(cc); if (my !== tok || st.cc !== cc) return; list = l; }
-    catch { if (my !== tok) return; list = []; setState('error'); marquee('DIRECTORY OFFLINE · RETRY WITH TUNE'); list.loaded = false; return; }
-    list.loaded = true;
+  let pool = [];
+  const rebuild = keepId => {   // the dial = the pool filtered by the BAND key, top 40
+    list = bandList(pool, st.band); list.loaded = pool.loaded;
     idx = Math.max(0, list.findIndex(s => s.id === keepId));
     scale.replaceChildren(...list.map((s, i) => h('i', { 'data-i': i, title: s.name, style: { left: (list.length > 1 ? i / (list.length - 1) * 100 : 0) + '%' } })));
     nums.replaceChildren(...list.map((_, i) => i).filter(i => i === 0 || (i + 1) % 5 === 0).map(i => h('span', { style: { left: (list.length > 1 ? i / (list.length - 1) * 100 : 0) + '%' } }, String(i + 1).padStart(2, '0'))));
+    dsrc.textContent = st.band ? BANDS[st.band][0] + ' · TOP ' + list.length : 'TOP 40 BY LISTENERS';
     paint(); save();
-    if (was && list.length) setPlaying(true);
+  };
+  async function setCountry(cc, keepId, play) {
+    st.cc = cc; paintCountry(); const was = playing; tok++; stopAudio(); playing = false; acc = 0;
+    pool = []; list = []; list.loaded = false; idx = 0; failed = new Set(); scale.replaceChildren(); nums.replaceChildren(); setState('standby'); paint();
+    const my = tok;
+    try { const l = await stations(cc); if (my !== tok || st.cc !== cc) return; pool = l; }
+    catch { if (my !== tok) return; pool = []; list = []; setState('error'); marquee('DIRECTORY OFFLINE · RETRY WITH TUNE'); list.loaded = false; return; }
+    pool.loaded = true;
+    if (keepId && st.band && !bandList(pool, st.band).some(s => s.id === keepId) && pool.some(s => s.id === keepId)) { st.band = 0; paintBands(); }
+    rebuild(keepId);
+    if ((was || play) && list.length) setPlaying(true);
   }
   const ctyStep = d => { if (!cty.length) return; const i = cty.findIndex(c => c.cc === st.cc); setCountry(cty[(i + d + cty.length) % cty.length].cc); };
-  cPrev.addEventListener('click', () => ctyStep(-1)); cNext.addEventListener('click', () => ctyStep(1));
+  cPrev.addEventListener('click', () => { stopScan(); ctyStep(-1); }); cNext.addEventListener('click', () => { stopScan(); ctyStep(1); });
 
   // picker
   let hits = [], act = 0, sortBy = 'n';
@@ -447,7 +478,7 @@ export function mount(body, { panel }) {
     q.focus(); q.setSelectionRange(q.value.length, q.value.length);
   };
   const closePop = (focus = true) => { if (pk.hidden) return; pk.hidden = true; shade.hidden = true; cBtn.setAttribute('aria-expanded', 'false'); if (focus) cBtn.focus(); };
-  const choose = cc => { closePop(); if (cc && cc !== st.cc) setCountry(cc); };
+  const choose = cc => { closePop(); if (cc && cc !== st.cc) { stopScan(); setCountry(cc); } };
   cBtn.addEventListener('click', () => pk.hidden ? openPop() : closePop());
   cBtn.addEventListener('keydown', e => { if (e.key.length === 1 && /[a-z]/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openPop(e.key); } });
   q.addEventListener('input', () => { act = 0; renderList(); });
@@ -471,8 +502,6 @@ export function mount(body, { panel }) {
   const onResize = () => { if (!pk.hidden) place(); }; addEventListener('resize', onResize);
 
   // ---- STATION PICKER (0.7.2): click / tap / Enter on the dot-matrix display, or S, lists this country's stations (the dial's filtered list, up to 40) ----
-  const sHint = h('span', { class: 'rd-shint', 'aria-hidden': 'true' }, '\u25BE STATIONS');
-  vfd.querySelector('.rd-top').insertBefore(sHint, ixEl);
   vfd.tabIndex = 0; vfd.setAttribute('role', 'button'); vfd.setAttribute('aria-haspopup', 'dialog'); vfd.setAttribute('aria-expanded', 'false');
   vfd.setAttribute('aria-keyshortcuts', 'Enter S'); vfd.setAttribute('aria-label', 'Stations: Enter to choose a station');
   const sq = h('input', { class: 'rd-q', type: 'search', placeholder: 'SEARCH STATION', 'aria-label': 'Search stations', spellcheck: 'false', autocomplete: 'off', maxlength: 40, role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'rd-slb' });
@@ -519,6 +548,7 @@ export function mount(body, { panel }) {
   const tuneTo = i => {
     closeS();
     if (i == null || i < 0 || i >= list.length) return;
+    stopScan();
     if (i !== idx) { fail.dir = 1; idx = i; paint(); save(); acc = 0; tAt = performance.now(); paintEl(); }
     if (playing) { clearTimeout(deb); start(); }   // playing: tune and keep playing; stopped: just select
   };
@@ -545,11 +575,85 @@ export function mount(body, { panel }) {
   document.addEventListener('pointerdown', sOutside);
   const sResize = () => { if (!spk.hidden) placeS(); }; addEventListener('resize', sResize);
 
+  // ---------- 0.7.3 MEMORY 1-6: click recalls (and plays), Shift+click or a long press stores. Per device, by station uuid + country ----------
+  const PKEY = 'omakardeck.radio.presets.v1';
+  const presets = (() => { try { const v = JSON.parse(localStorage.getItem(PKEY)); return Array.from({ length: 6 }, (_, i) => { const p = v?.[i]; return p && typeof p.id === 'string' && /^[A-Z]{2}$/.test(p.cc) ? { id: p.id.slice(0, 64), cc: p.cc, name: String(p.name || '').slice(0, 60) } : null; }); } catch { return Array(6).fill(null); } })();
+  function paintPresets() {
+    let mem = false;
+    pKeys.forEach((k, i) => { const p = presets[i], cur = !!p && p.id === list[idx]?.id; mem ||= cur; k.classList.toggle('set', !!p); k.classList.toggle('cur', cur); k.setAttribute('aria-label', 'Memory ' + (i + 1) + (p ? ': ' + p.name + ' (' + p.cc + ')' : ': empty') + '. Press to recall, Shift or long press to store'); });
+    indMe.classList.toggle('on', mem);
+  }
+  const storePreset = i => { const s = list[idx]; if (!s) return; presets[i] = { id: s.id, cc: st.cc, name: s.name }; try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch {} paintPresets(); pKeys[i].classList.remove('stored'); void pKeys[i].offsetWidth; pKeys[i].classList.add('stored'); };
+  const recallPreset = i => {
+    const p = presets[i]; if (!p) return; stopScan(); flash(pKeys[i]);
+    if (p.cc !== st.cc || !pool.loaded) { setCountry(p.cc, p.id, true); return; }
+    let j = list.findIndex(s => s.id === p.id);
+    if (j < 0 && pool.some(s => s.id === p.id)) { st.band = 0; paintBands(); rebuild(p.id); j = idx; }
+    if (j < 0) return;
+    if (j !== idx) { fail.dir = 1; idx = j; paint(); save(); acc = 0; tAt = performance.now(); paintEl(); }
+    if (playing) { clearTimeout(deb); start(); } else setPlaying(true);
+  };
+  pKeys.forEach((k, i) => {
+    let lp = 0, held = false;
+    k.addEventListener('pointerdown', () => { held = false; clearTimeout(lp); lp = setTimeout(() => { held = true; storePreset(i); }, 650); });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) k.addEventListener(ev, () => clearTimeout(lp));
+    k.addEventListener('click', e => { if (held) { held = false; return; } if (e.shiftKey) storePreset(i); else recallPreset(i); });
+    k.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  // ---------- BAND keys ----------
+  function paintBands() { bKeys.forEach((k, i) => k.setAttribute('aria-pressed', String(i === st.band))); }
+  const setBand = b => {
+    b = (b + BANDS.length) % BANDS.length; if (b === st.band) return; stopScan();
+    const keep = list[idx]?.id; st.band = b; paintBands(); save(); if (!pool.loaded) return;
+    rebuild(keep); failed = new Set();
+    if (playing) { if (!list.length) setPlaying(false); else if (list[idx]?.id !== keep) { clearTimeout(deb); start(); } }
+  };
+  bKeys.forEach((k, i) => k.addEventListener('click', () => setBand(i)));
+
+  // ---------- SCAN: ~8 s per station until pressed again or a station is picked ----------
+  let scanT = 0;
+  function stopScan() { if (!scanT) return; clearInterval(scanT); scanT = 0; scanK.setAttribute('aria-pressed', 'false'); indAu.classList.remove('on'); root.dataset.scan = ''; }
+  const startScan = () => { if (!list.length || scanT) return; scanK.setAttribute('aria-pressed', 'true'); indAu.classList.add('on'); root.dataset.scan = '1'; if (!playing) setPlaying(true); scanT = setInterval(() => { if (playing) step(1); else stopScan(); }, 8000); };
+  scanK.addEventListener('click', () => scanT ? stopScan() : startScan());
+
+  // ---------- MUTE: silences the output, the stream keeps running ----------
+  let muted = false;
+  const setMute = m => { muted = m; aPlain.muted = aCors.muted = m; muteK.setAttribute('aria-pressed', String(m)); root.dataset.mute = m ? '1' : ''; };
+  muteK.addEventListener('click', () => setMute(!muted));
+
+  // ---------- SLEEP: OFF / 15 / 30 / 60 min, then pauses ----------
+  const SLEEPS = [0, 15, 30, 60]; let sleepI = 0, sleepEnd = 0, sleepT = 0;
+  const paintSleep = () => {
+    const left = sleepEnd ? Math.max(1, Math.ceil((sleepEnd - Date.now()) / 60000)) : 0;
+    sleepLive.textContent = sleepEnd ? String(left).padStart(2, '0') : ''; sleepU.textContent = sleepEnd ? 'MIN' : 'OFF';
+    sleepK.setAttribute('aria-pressed', String(!!sleepEnd)); sleepK.setAttribute('aria-label', 'Sleep timer: ' + (sleepEnd ? left + ' min left' : 'off') + ' (Z cycles off / 15 / 30 / 60 min)');
+  };
+  const sleepTick = () => { if (sleepEnd && Date.now() >= sleepEnd) { clearInterval(sleepT); sleepT = 0; sleepEnd = 0; sleepI = 0; setPlaying(false); } paintSleep(); };
+  const cycleSleep = () => { sleepI = (sleepI + 1) % SLEEPS.length; clearInterval(sleepT); sleepT = 0; sleepEnd = SLEEPS[sleepI] ? Date.now() + SLEEPS[sleepI] * 60000 : 0; if (sleepEnd) sleepT = setInterval(sleepTick, 1000); paintSleep(); };
+  sleepK.addEventListener('click', cycleSleep);
+  paintSleep(); paintBands();
+
+  // ---------- keyboard: C country · 1-6 memory (Shift stores) · B band · A scan · U mute · Z sleep ----------
+  const onKey = e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !root.isConnected || !root.offsetParent) return;
+    if (e.target.matches?.('input,textarea,select') || document.querySelector('dialog[open]') || !spk.hidden) return;
+    const k = e.key.toLowerCase(), dg = /^Digit([1-6])$/.exec(e.code || '');
+    if (dg) { e.preventDefault(); const i = +dg[1] - 1; if (e.shiftKey) storePreset(i); else recallPreset(i); flash(pKeys[i]); return; }
+    if (e.shiftKey && k !== 'b') return;
+    if (k === 'c') { e.preventDefault(); pk.hidden ? openPop() : closePop(); }
+    else if (k === 'b') { e.preventDefault(); setBand(st.band + (e.shiftKey ? -1 : 1)); flash(bKeys[st.band]); }
+    else if (k === 'a') { e.preventDefault(); scanT ? stopScan() : startScan(); flash(scanK); }
+    else if (k === 'u') { e.preventDefault(); setMute(!muted); flash(muteK); }
+    else if (k === 'z') { e.preventDefault(); cycleSleep(); flash(sleepK); }
+  };
+  addEventListener('keydown', onKey);
+
   // ---------- boot ----------
   paintVol(); setState('standby'); paintCountry();
   const tc = setInterval(paintTime, 1000);
   Promise.all([countryMeta(), countries().catch(() => [])]).then(([m, c]) => { M = m; cty = c; if (cty.length && !cty.some(x => x.cc === st.cc)) st.cc = 'US'; paintCountry(); });
   setCountry(st.cc, st.id);
   const ro = new ResizeObserver(() => list[idx] && marquee(list[idx].name.toUpperCase())); ro.observe(mq);
-  return { unmount() { tok++; playing = false; stopAudio(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); try { ctx?.close(); } catch {} } };
+  return { unmount() { tok++; playing = false; stopScan(); clearInterval(sleepT); removeEventListener('keydown', onKey); stopAudio(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); try { ctx?.close(); } catch {} } };
 }
