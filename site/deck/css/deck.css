@@ -1297,3 +1297,11 @@ html[data-layout=mobile] .w-chart>.ph .ix{grid-column:1}
 html[data-layout=mobile] .w-chart>.ph .ttl{grid-column:2}
 
 html[data-layout=mobile] .w-chart .body{padding-left:.6rem}
+
+/* 0.7.9 preview: HIGH / LOW age. A 1px line continues the level line (HIGH to the right, LOW to the left) with a thin, quiet "3D AGO" on it. HIGH text rides above its line, LOW text below (the side away from the box). */
+.mark .mk-age{position:absolute;top:0;height:0;display:block;font-style:normal;pointer-events:none}
+.mark .mk-age u{position:absolute;left:0;right:0;top:0;height:1px;background:currentColor;text-decoration:none}
+.mark .mk-age u::after{content:"";position:absolute;top:-2px;bottom:-2px;width:1px;background:currentColor}
+.mark .mk-age[data-d=r] u::after{right:0}.mark .mk-age[data-d=l] u::after{left:0}
+.mark .mk-at{position:absolute;white-space:nowrap;font-family:var(--mono);font-weight:400;font-size:calc(var(--yf,.5rem) * .78);letter-spacing:.14em;line-height:1;color:currentColor;opacity:.702}
+.mark.hi .mk-at{bottom:calc(var(--yf,.5rem) * .22)}.mark.lo .mk-at{top:calc(var(--yf,.5rem) * .22)}

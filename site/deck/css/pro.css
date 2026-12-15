@@ -731,3 +731,13 @@ html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-hr{font-size:max(7px,.
 /* 0.7.8 (Nik, Dec 15): world clock temperature (C and F) moves off the top line to its own centred line under the currency line, so the city name shows in full; PRO board only */
 html[data-pro="1"][data-layout=standard] .wtile > .wwx{order:5;align-self:center;margin:.12rem 0 0;padding-right:0;font-size:max(9px,.72rem)}
 html[data-pro="1"][data-layout=standard] .wtile > .daybar,html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) > .daybar{order:6}
+
+
+/* 0.7.11 (Nik, Dec 15): NYSE tab frame 1px thicker in every state; dashed stays dashed, same colours, sharp corners. */
+.tp-pin-m::after{inset:2px;clip-path:polygon(0 0,100% 0,100% calc(100% - .72rem),calc(100% - .72rem) 100%,0 100%)}
+.tp-pin-m[data-tone=after].tp-tr::after{inset:3px;clip-path:polygon(0 0,100% 0,100% calc(100% - .68rem),calc(100% - .68rem) 100%,0 100%)}
+
+/* 0.7.11 (Nik, Dec 15): futures OVERNIGHT turns the whole FUT sticker green, with a solid green FUT badge and dark letters. Day session and other futures states unchanged (blue). */
+.tp-gx[data-st=overnight]{--fc:#2dff7a;border-color:color-mix(in srgb,#2dff7a 60%,#000);box-shadow:0 0 .35rem rgba(45,255,122,.35)}
+.tp-gx[data-st=overnight] .tf-cd{color:#d8ffe6}
+.tp-gx[data-st=overnight] .tf-tag{color:#04140a;background:#2dff7a}
