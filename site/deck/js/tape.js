@@ -13,7 +13,7 @@ import { halving } from './halving.js';
 import { tickers } from './kraken.js';
 import { nextEvents, countdown } from './macro.js';
 import { clFront } from './cl-front.js';
-import { futSession, ptStamp } from './session.js';
+import { futSession, ptStamp, ptClock } from './session.js';
 import { num, sgn, fin, REGIONAL, STATE_COLOR, SOON_MS, WARN_MS, slots, marketInfo, cd, yahooSym, wantY, itemKeys, toggleSym, focusCells } from './focus.js';
 
 const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 30, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY', 'CL', 'ES', 'NQ'], ORDER = [...KEYS.filter(k => k !== 'ES' && k !== 'NQ'), 'BTC'];   // 0.6.7 (Nik): tape 30 px/s, ~2.3x slower than the 70 px/s header news ticker, not an exact multiple so the two never lock in step
@@ -163,13 +163,23 @@ export function createTape(getCfg) {
     ...['m-l', 'm-t', 'm-b', 'a-t', 'a-r', 'b-r', 'b-b'].map(k => h('i', { class: 'tp-fs tp-fs-' + k, 'data-s': k[0], 'aria-hidden': 'true' })), ...SLOTS.map(k => pins[k].e));
   // 0.7.2: small FUT sticker tab on the tape's top edge (was a full frame beside NYSE in 0.7.1). Rules in New York time (js/session.js), shown in PT. Information only.
   const fl = { cd: h('b', { class: 'tf-cd' }), hr: h('span', { class: 'tf-hr' }), st: h('i', { class: 'tf-st' }) };
-  const futEl = h('div', { class: 'tp-gx', role: 'group', 'aria-label': 'CME Globex futures session' }, h('em', { class: 'tf-tag' }, 'FUT'), fl.st, fl.hr, fl.cd);
+  const futEl = h('div', { class: 'tp-gx', role: 'group', 'aria-label': 'CME Globex futures session' }, fl.tag = h('em', { class: 'tf-tag' }, 'FUT'), fl.st, fl.hr, fl.cd);
   el.append(futEl);
   let fut = null;
+  // 0.7.14 (Nik, Dec 15): overnight FUT sticker spelled out so a stranger can read it: [FUTURES MARKETS] OPEN OVERNIGHT · 3PM–6:30AM PT · 14:44:13 LEFT. Other futures states keep the short FUT sticker.
+  const shortClock = ms => ptClock(ms).replace(':00', '').replace(/A$/, 'AM').replace(/P$/, 'PM');
+  function nightWords() {
+    const on = fut.state === 'overnight';
+    fl.tag.textContent = on ? 'FUTURES MARKETS' : 'FUT';
+    if (!on) return;
+    fl.st.textContent = 'OPEN OVERNIGHT';
+    fl.hr.textContent = shortClock(fut.start) + '–' + shortClock(fut.end) + ' PT';
+  }
   const hmsT = ms => { const t = Math.ceil(ms / 1000), m = Math.floor(t / 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
-  function tickFut(now) { if (!fut) return; const left = fut.end - now; if (left <= 0) { updateFut(now); return; } fl.cd.textContent = hmsT(left); futEl.dataset.verb = fut.verb; futEl.classList.toggle('tf-soon', left <= SOON_MS); }
+  function tickFut(now) { if (!fut) return; const left = fut.end - now; if (left <= 0) { updateFut(now); return; } fl.cd.textContent = fut.state === 'overnight' ? hmsT(left) + ' LEFT' : hmsT(left); futEl.dataset.verb = fut.verb; futEl.classList.toggle('tf-soon', left <= SOON_MS); }
   function updateFut(now) {
     fut = futSession(now); futEl.dataset.st = fut.state; fl.hr.textContent = fut.hours.startsWith(fut.word + ' ') ? fut.hours.slice(fut.word.length + 1) : fut.hours; fl.st.textContent = fut.word;
+    nightWords();
     futEl.title = 'CME Globex futures (equity index, energy) · ' + fut.hours; futEl.setAttribute('aria-label', 'CME Globex futures: ' + fut.hours.toLowerCase().replace(' pt', ' Pacific time') + ', ' + fut.verb.toLowerCase());
     tickFut(now);
   }
