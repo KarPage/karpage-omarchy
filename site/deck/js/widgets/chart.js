@@ -42,6 +42,35 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const sy = v => TOP + (hi - v) / (hi - lo || 1) * (H - TOP - BOT);
   function pct(el, x, y) { el.style.left = (x / W * 100) + '%'; el.style.top = (y / H * 100) + '%'; }
   const wbLeft = () => wrap.getBoundingClientRect().left;
+  // 0.7.9 preview (Nik, Dec 15): how long ago the high / low happened, on a very thin line that continues the level line (HIGH runs right, LOW runs left).
+  // The age comes from the candle timestamps already in the series. If the box sits on the same side as the line, the text starts after the box; if there is no room, the line flips to the other side.
+  function age(el, i, want) {
+    el.querySelector('.mk-age')?.remove();
+    const ln = el.querySelector('.mk-ln'), tx = el.querySelector('.mk-tx'); if (!ln || !tx) return;
+    const t = h('span', { class: 'mk-at' }, ageText(rows[i].t, i === rows.length - 1 && panX === 0));
+    const a = h('i', { class: 'mk-age' }, h('u'), t); el.append(a);
+    const wr = wrap.getBoundingClientRect(), e0 = el.getBoundingClientRect(), lr = ln.getBoundingClientRect(), br = tx.getBoundingClientRect();
+    const tw = t.getBoundingClientRect().width, gap = lr.width * 0.28, side = el.dataset.side;
+    const plan = d => {
+      const same = d === side, x0 = d === 'r' ? lr.right : lr.left;
+      const tStart = d === 'r' ? (same ? br.right : lr.right) + gap : (same ? br.left : lr.left) - gap - tw;
+      const end = d === 'r' ? tStart + tw + gap : tStart - gap;
+      const room = d === 'r' ? wr.right - end - 2 : end - wr.left - 2;
+      return { d, x0, tStart, end, room };
+    };
+    let p = plan(want); if (p.room < 0) { const q = plan(want === 'r' ? 'l' : 'r'); if (q.room >= 0) p = q; else { a.remove(); return; } }
+    // revision (Nik, Dec 15): the thin line runs a little longer past the age text; the extra length shrinks if the chart edge is close
+    const u = lr.width / 2.6 || 8, edge = 3;   // u = level-line height unit (var --yf)
+    const extra = p.d === 'r' ? Math.max(0, Math.min(u * 2.4, wr.right - edge - p.end)) : Math.max(0, Math.min(u * 2.4, p.end - wr.left - edge));
+    p.end += p.d === 'r' ? extra : -extra;
+    const dpr = window.devicePixelRatio || 1, snap = v => Math.round(v * dpr) / dpr;   // snap to device pixels so the 1px stroke stays crisp
+    const lo = snap(Math.min(p.x0, p.end)), len = snap(Math.abs(p.end - p.x0));
+    const half = 0.5 / dpr, yTop = snap(lr.top + lr.height / 2 - half) - e0.top;   // centre the stroke on the level line, on a whole device pixel
+    a.style.cssText = 'left:' + (lo - e0.left) + 'px;width:' + len + 'px';
+    a.querySelector('u').style.top = yTop + 'px';
+    t.style.left = (p.tStart - lo) + 'px';
+    a.dataset.d = p.d;
+  }
   function draw() {
     if (!rows.length) return;
     const closes = rows.map(r => r.c);
@@ -92,6 +121,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     };
     mk(mhi, ih, rows[ih].h, 'HIGH', fmtPrice(rows[ih].h));
     mk(mlo, il, rows[il].l, 'LOW', fmtPrice(rows[il].l));
+    age(mhi, ih, 'r'); age(mlo, il, 'l');
     live(); hov();
     drawSketch();
     const k = tickers.get(pairOf());
@@ -242,6 +272,17 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const re = setInterval(() => !document.hidden && load(), 5 * 60000);
   load();
   return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); } };
+}
+// age label: minutes and hours for short ranges, days and weeks for longer ones, months and years for 1Y and up
+function ageText(t, live) {
+  if (live) return 'NOW';
+  const m = Math.max(0, (Date.now() - t) / 60000), n = v => Math.max(1, Math.round(v));
+  if (m < 60) return n(m) + 'M AGO';
+  const hr = m / 60; if (hr < 48) return n(hr) + 'H AGO';
+  const d = hr / 24; if (d < 14) return n(d) + 'D AGO';
+  if (d < 84) return n(d / 7) + 'W AGO';
+  if (d < 730) return n(d / 30.44) + 'MO AGO';
+  const y = d / 365.25; return (y < 10 ? y.toFixed(1).replace('.0', '') : Math.round(y)) + 'Y AGO';
 }
 function nice(x) { const p = 10 ** Math.floor(Math.log10(x || 1)); const f = x / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
 function fmtAxis(v) { return v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(3); }
