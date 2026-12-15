@@ -370,7 +370,7 @@ html[data-pro="1"][data-layout=standard] .grid .w-markets .body .tile.mk-off:not
 /* world clock sub-line: never wider than its tile */
 html[data-pro="1"][data-layout=standard] .wtile .w-sub .wcode,html[data-pro="1"][data-layout=standard] .wtile .w-sub .wcode2{font-size:min(var(--lab),1rem)!important;letter-spacing:.03em!important}
 /* chart price axis keeps room for its labels at any label size */
-html[data-pro="1"][data-layout=standard] .w-chart .chart-wrap{margin-right:max(2.9rem,calc(var(--lab) * 4.6))}
+html[data-pro="1"][data-layout=standard] .w-chart .chart-wrap{margin-right:calc(var(--yf) * 12.5 + 18px)}
 /* footer: key hints that do not fit are dropped by main.js, never clipped */
 .ft .k.ft-off{display:none!important}
 /* WebKit/Safari: deck.css sets the spark height as a % (55% / 62%) with higher specificity than the rem height above; Safari resolves that % against the content and blows the row up, so pin it in rem */
