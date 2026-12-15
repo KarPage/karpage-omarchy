@@ -754,3 +754,18 @@ html[data-pro="1"][data-layout=standard] .wtile > .daybar,html[data-pro="1"][dat
 .tp-pin-a .tp-pc,.tp-pin-b .tp-pc{font-weight:700;color:color-mix(in srgb,var(--pn,var(--pc)) 30%,#fff);letter-spacing:.04em;padding-left:.42rem;display:flex;align-items:center}
 .tp-pin-a .tp-pc::before,.tp-pin-b .tp-pc::before{content:"›";margin-right:.3rem;font-weight:400;color:color-mix(in srgb,var(--pn,var(--pc)) 70%,#fff)}
 .tp-pin-a.tp-tr .tp-pd,.tp-pin-b.tp-tr .tp-pd{margin-right:0}
+
+/* 0.7.14 (Nik, Dec 15): overnight futures sticker reads FUTURES MARKETS · OPEN OVERNIGHT · 3PM–6:30AM PT · countdown LEFT. Same solid green badge with dark letters and green outline; overnight only; hours stay visible on phones. */
+.tp-gx[data-st=overnight] .tf-tag{letter-spacing:.08em;padding:0 .34rem}
+.tp-gx[data-st=overnight] .tf-st{letter-spacing:.06em}
+.tp-gx[data-st=overnight] .tf-hr{letter-spacing:.05em;color:#b9ffd2}
+.tp-gx[data-st=overnight] .tf-cd{letter-spacing:.04em;font-variant-numeric:tabular-nums}
+/* phones: the longer overnight sticker would run past the tape, so it starts at the left edge and wraps to two rows (badge + OPEN OVERNIGHT, then hours + countdown) */
+html[data-layout=mobile] .tape>.tp-gx[data-st=overnight]{left:4px;max-width:calc(100% - 8px);height:auto;min-height:1.05rem;flex-wrap:wrap;row-gap:0;padding:0 .4rem .1rem 0}
+html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-hr{margin-left:.45rem}
+html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-hr,html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-cd{padding-top:.1rem}
+@media (max-width:380px){html[data-layout=mobile] .tape>.tp-gx[data-st=overnight]{display:grid;grid-template-columns:auto 1fr;column-gap:.45rem;row-gap:.12rem;align-items:center;padding:.1rem .4rem .14rem 0}
+html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-tag{grid-area:1/1;align-self:stretch}
+html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-st{grid-area:1/2}
+html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-hr{grid-area:2/1;margin-left:.45rem;padding-top:0}
+html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-cd{grid-area:2/2;padding-top:0}}
