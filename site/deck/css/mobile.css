@@ -241,3 +241,16 @@
   html[data-layout] .w-radio .body{height:auto;overflow:visible}
 }
 
+/* web 0.7.4: the session strip is only for the markets. mobile.js sets data-strip-off once the markets have scrolled away (visibility keeps its slot, so the page never shifts). */
+@media (max-width:760px){
+  html[data-strip-off] .grid>.tape{visibility:hidden}
+}
+
+/* web 0.7.4: no zoom or jump on taps in the radio.
+   iOS Safari zooms the page when a text field under 16px gets focus (the country / station search fields were 13.8px); double-tap on a key also zooms: touch-action: manipulation turns that off
+   (pinch zoom stays); the picker lists no longer hand their scroll to the page. */
+@media (max-width:760px){
+  html[data-layout] .rd-q{font-size:16px}
+  html[data-layout] .w-radio,html[data-layout] .rd-pk,html[data-layout] .rd-pk-shade{touch-action:manipulation}
+  html[data-layout] .rd-pk,html[data-layout] .rd-lb{overscroll-behavior:contain}
+}
