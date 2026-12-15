@@ -62,22 +62,6 @@ mq.addEventListener('change', start);
 new MutationObserver(() => { if (mq.matches && chartBody() && !document.querySelector('.w-chart .m-hero')) { paintHero(); paintHalving(); } }).observe(document.body, { childList: true, subtree: true });
 start();
 
-// Session strip (sticky NYSE / LDN·FRA / HK): shown while the markets section is in view, hidden once it has scrolled away (the strip keeps its place in the flow, so nothing shifts),
-// back when you scroll up to the markets again. The look while shown is unchanged.
-const root = document.documentElement;
-let raf = 0;
-function paintStrip() {
-  raf = 0;
-  const strip = document.querySelector('.grid>.tape'), mk = document.querySelector('.grid>.w-markets');
-  let off = false;
-  if (mq.matches && strip && mk) off = mk.getBoundingClientRect().bottom <= strip.getBoundingClientRect().bottom;
-  if (off) root.setAttribute('data-strip-off', ''); else root.removeAttribute('data-strip-off');
-}
-const queueStrip = () => { if (!raf) raf = requestAnimationFrame(paintStrip); };
-addEventListener('scroll', queueStrip, { passive: true }); addEventListener('resize', queueStrip); mq.addEventListener('change', queueStrip);
-new MutationObserver(queueStrip).observe(document.body, { childList: true });
-queueStrip();
-
 // Taps on the radio must not move the page: the radio's picker code focuses the search field when a sheet opens and puts focus back on the key / glass when it closes,
 // and a plain focus() scrolls the page to the focused element. On a phone focus never scrolls (the sheets are fixed, the keys are already in view).
 const nativeFocus = HTMLElement.prototype.focus;
