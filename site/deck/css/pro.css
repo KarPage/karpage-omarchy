@@ -313,6 +313,10 @@ html[data-pro="1"][data-layout=standard] .p>.ph .ser{font-size:calc(var(--lab) *
 .tp-fs::after{content:"";position:absolute;inset:0;background:var(--pn);opacity:0;transition:opacity 1s ease;pointer-events:none}
 .tp-fs.tp-soon::after{animation:tpxfade 2.8s ease-in-out infinite alternate}
 .tp-pin-m.tp-soon::before,.tp-pin-a.tp-soon::before,.tp-pin-b.tp-soon::before{animation:tpxcol 2.8s ease-in-out infinite alternate}
+/* 0.7.6 (Nik): NYSE close warning stays amber all the way: steady amber from 30 min before the close, then in the last 5 min the same pulse breathes within amber (toward a deeper amber), never back to green. */
+.tp-fs.tp-warn{--fm:#ffc23a;--fa:#ffc23a;--fb:#ffc23a}
+.tp-pin.tp-warn{--pc:#ffc23a!important}
+.tp-fs.tp-warn.tp-soon,.tp-pin.tp-warn.tp-soon{--pn:#ff9a1f!important}
 @keyframes tpxfade{to{opacity:.9}}
 @keyframes tpxcol{to{background:var(--pn)}}
 .tp-fs.tp-soon{animation:tpunder 2.8s ease-in-out infinite}
