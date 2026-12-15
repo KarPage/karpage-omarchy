@@ -1182,14 +1182,10 @@ html[data-edit] .wadd{display:inline-flex;align-items:center;height:1.25rem;padd
 html[data-edit] .wadd:hover{background:var(--amber);color:#10100f}
 html[data-edit] .wadd:focus-visible,html[data-edit] .addtile:focus-visible,html[data-edit] .hbtn:focus-visible{outline:2px solid var(--amber);outline-offset:1px}/* room for the × strip */
 
-html[data-edit] .wtile{padding-right:1.7rem}
 html[data-edit] .wtile .wi,html[data-edit] .wtile .whint,html[data-edit] .wtile .tidx{display:none}
-html[data-edit] .w-markets .tile:not(.addtile){padding-right:1.7rem}
-html[data-edit] .w-markets .tile:not(.addtile) .spark,html[data-edit] .w-markets .tile .stale{display:none}
 html[data-edit] .w-markets .tile:not(.addtile) .tidx{display:none}
 html[data-edit] .w-markets .addtile{border-style:dashed;border-color:var(--amber-d)}
 html[data-edit] .w-markets .addtile .addplus{color:var(--amber)}
-html[data-layout=standard][data-edit] .grid .w-markets .body .tile:not(.addtile):not(.x){grid-template-columns:auto minmax(0,1fr)}
 html[data-layout=standard][data-edit] .w-world .body{overflow-y:auto}
 @media (prefers-reduced-motion:no-preference){html[data-edit] .rm{transition:background .12s}}
 html[data-layout=standard][data-side="1"][data-edit] .w-world .body>.wtile:nth-child(n+2) .wcode2{font-size:.4rem;letter-spacing:.03em;gap:0 .25rem}/* ===================================================================================================================

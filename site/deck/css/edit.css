@@ -1,0 +1,54 @@
+/* 0.7.10 edit mode (Nik, Dec 15 2026): what you can edit gets a yellow frame, everything else dims a little, the radio stays live.
+   Sharp corners only. Loaded last. */
+html[data-edit] .grid>.p:is(.w-world,.w-markets){outline:2px solid #ffc23a!important;outline-offset:-2px;box-shadow:0 0 0 1px rgba(255,194,58,.22),0 0 22px rgba(255,194,58,.14)}
+html[data-edit] .grid>.p:is(.w-world,.w-markets) .ph .ttl{color:#ffc23a}
+/* dimmed, still readable, not clickable while editing */
+html[data-edit] .grid>.p:is(.w-clock,.w-chart,.w-timer,.w-todo,.w-frame,.w-x){opacity:.4;filter:saturate(.5);pointer-events:none}
+html[data-edit] .tape>:not(.tp-ed){opacity:.4;filter:saturate(.5)}
+html[data-edit] .hd .w-news{opacity:.4;filter:saturate(.5);pointer-events:none}
+html[data-edit] .ft>*{opacity:.35}
+@media (prefers-reduced-motion:no-preference){.grid>.p,.tape>*,.hd .w-news{transition:opacity .18s,filter .18s}}
+/* each clock / ticker: thin amber frame, grab cursor, a square × in the top-right corner (no strip, so nothing shifts) */
+html[data-edit] .w-world .body>.wtile,html[data-edit] .w-markets .body>.tile:not(.addtile){cursor:grab;outline:1px dashed rgba(255,194,58,.5);outline-offset:-1px;touch-action:none;user-select:none}
+html[data-edit] .rm{top:0!important;right:0!important;bottom:auto!important;left:auto!important;width:1.55rem!important;height:1.55rem!important;font-size:1.05rem!important;
+  color:#ffc23a!important;background:#1a1206!important;border:0!important;border-left:1px solid #ffc23a!important;border-bottom:1px solid #ffc23a!important;z-index:4}
+html[data-edit] .rm:hover,html[data-edit] .rm:focus-visible{background:#ff6a4a!important;color:#10100f!important;border-color:#ff6a4a!important}
+/* drag and drop */
+.sorting{cursor:grabbing}
+html[data-edit] .body>.drg{position:relative;z-index:30;opacity:.72;cursor:grabbing!important;outline:2px solid #ffc23a!important;box-shadow:0 12px 32px rgba(0,0,0,.7);pointer-events:none}
+html[data-edit] .body>.drop{outline:2px solid #ffc23a!important;outline-offset:-2px;background-color:rgba(255,194,58,.12)!important}
+html[data-edit] .body>.drop::before{content:"MOVE HERE";position:absolute;left:0;bottom:0;z-index:5;padding:.1rem .4rem;background:#ffc23a;color:#10100f;font:600 .55rem var(--mono);letter-spacing:.14em}
+/* add buttons: filled amber in the panel header */
+html[data-edit] .wadd{background:#ffc23a!important;color:#10100f!important;border-color:#ffc23a!important;font-weight:600;height:1.35rem!important}
+html[data-edit] .wadd:hover{background:#ffd56e!important}
+.wtile-add{display:none}
+html[data-edit] .w-world .body>.wtile-add:not([hidden]),html[data-pro="1"][data-layout=standard][data-edit] .w-markets .body>.addtile.ed-show{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;
+  border:1px dashed #ffc23a!important;background:rgba(255,194,58,.05)!important;color:#ffc23a;font:600 .62rem var(--mono);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+html[data-edit] .w-world .body>.wtile-add .addplus,html[data-edit] .w-markets .addtile .addplus{display:block!important;color:#ffc23a!important;font-size:1.9rem;line-height:1}
+html[data-edit] :is(.wtile-add,.addtile):hover{background:rgba(255,194,58,.13)!important}
+html[data-edit] :is(.wtile-add,.addtile):focus-visible,html[data-edit] :is(.wtile,.tile):focus-visible{outline:2px solid #ffc23a!important;outline-offset:-2px}
+/* market tape tag while editing: whose picks the tape shows, and a way back to the preloaded tape */
+.tp-ed{display:none}
+html[data-edit] .tape{position:relative;outline:1px dashed rgba(255,194,58,.6);outline-offset:-1px}
+html[data-edit] .tape>.tp-ed{display:flex;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;align-items:center;gap:.6rem;padding:.3rem .4rem .3rem .7rem;
+  background:#0b1210;border:1px solid #ffc23a;color:#ffc23a;font:600 .62rem var(--mono);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 18px rgba(0,0,0,.8)}
+.tp-ed-b{background:#ffc23a;color:#10100f;border:0;border-radius:0;font:inherit;letter-spacing:inherit;text-transform:inherit;padding:.2rem .5rem;cursor:pointer}
+.tp-ed-b:hover,.tp-ed-b:focus-visible{background:#ffd56e;outline:1px solid #ffc23a;outline-offset:1px}
+/* edit bar: the how-to and a Done button, over the dimmed footer */
+.edbar{display:none}
+html[data-edit] .edbar{display:flex;position:fixed;left:50%;bottom:.35rem;transform:translateX(-50%);z-index:70;align-items:center;gap:.9rem;padding:.3rem .35rem .3rem .8rem;background:#150f04;border:1px solid #ffc23a;
+  color:#ffc23a;font:600 .62rem var(--mono);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 24px rgba(0,0,0,.8)}
+.edbar b{color:#10100f;background:#ffc23a;padding:.05rem .35rem;font-weight:700}
+.edbar .ed-done{background:#ffc23a;color:#10100f;border:0;border-radius:0;font:inherit;letter-spacing:inherit;padding:.25rem .7rem;cursor:pointer}
+.edbar .ed-done:hover,.edbar .ed-done:focus-visible{background:#ffd56e;outline:1px solid #ffc23a;outline-offset:1px}
+@media (max-width:760px){html[data-edit] .edbar{left:.5rem;right:.5rem;transform:none;white-space:normal;font-size:.58rem;gap:.5rem}html[data-edit] .edbar .ed-k{display:none}}
+html[data-edit] .toast{bottom:3rem}
+html[data-edit] .w-markets .ph .chip-st{display:none}   /* room for + Add in the narrow Markets header */
+html[data-edit] .grid .w-markets .body>.tile:not(.addtile) .rm{display:flex!important;align-items:center;justify-content:center}
+html[data-edit] .grid .w-markets .body>.tile:not(.addtile){position:relative}
+html[data-edit] .grid .w-markets .body>.tile:not(.addtile) .mtag{visibility:hidden}   /* the × sits where the CRYPTO / xSTOCK tag was */
+/* 0.7.10 phone: the panel header is narrow, so while editing the status chip and the slot counter give way to the + Add button */
+@media (max-width:760px){html[data-edit] .w-world .ph :is(.ser,.chip-st),html[data-edit] .w-markets .ph :is(.ser,.chip-st){display:none}html[data-edit] .wadd{flex:none}}
+@media (max-width:760px){html[data-edit] :is(.w-world,.w-markets) .ph .ttl::after{content:none}}
+@media (max-width:760px){html[data-edit] .tape>.tp-ed{white-space:normal;max-width:calc(100% - 1rem);width:max-content;flex-wrap:wrap;justify-content:center;text-align:center;letter-spacing:.08em}}
+@media (max-width:760px){html[data-edit] .w-markets .tile:not(.addtile){padding-right:2.3rem}}

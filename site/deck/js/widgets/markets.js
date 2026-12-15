@@ -5,6 +5,7 @@ import { getFinnhubKey } from '../config.js';
 import { quote as fhQuote } from '../finnhub.js';
 import { tickers, feed, watch, ohlc } from '../kraken.js';
 import { moveMeter } from '../eva.js';
+import { sortable, moveItem } from '../reorder.js';
 
 export const meta = { title: 'Markets', serial: 'MKT-0001', chip: true };
 const nf = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -30,9 +31,11 @@ export function mount(body, { cfg, panel, save, toast }) {
     const rm = h('span', { class: 'rm', role: 'button', tabindex: document.documentElement.dataset.edit ? '0' : '-1', 'aria-label': `Remove ${s.sym}`, title: 'Remove' }, '×');
     rm.addEventListener('click', e => { e.stopPropagation(); removeSymbol(i); });
     rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeSymbol(i); } });
-    const el = h('button', { class: 'tile', 'aria-pressed': String(cfg.selected === s.sym), 'aria-label': `${s.sym} ${s.name}`, onclick: () => select(s.sym) },
+    const el = h('button', { class: 'tile', 'data-i': i, 'aria-pressed': String(cfg.selected === s.sym), 'aria-label': `${s.sym} ${s.name}`, onclick: () => document.documentElement.dataset.edit ? changeSymbol(i, el) : select(s.sym) },
       h('div', { class: 't-top' }, h('span', { class: 'sym', text: s.sym }), s.stock ? h('span', { class: 'xtag', title: 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote' }, 'x') : null, h('span', { class: 'mtag', title: s.stock ? (s.src === 'finnhub' ? 'US stock (Finnhub quote)' : 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote') : 'Crypto pair on Kraken' }, s.stock ? (s.src === 'finnhub' ? 'STOCK' : 'xSTOCK') : 'CRYPTO'), h('span', { class: 'tidx' }, '.' + String(i + 1).padStart(2, '0'))),
       h('div', { class: 'tname', text: s.name || s.pair }), price, chg, sw, hl, stale, rm, mm.el);
+    // 0.7.10 edit mode: Alt + arrow moves the focused ticker one place (keyboard twin of drag and drop)
+    el.addEventListener('keydown', e => { if (!document.documentElement.dataset.edit || !e.altKey) return; const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (d == null) return; e.preventDefault(); e.stopPropagation(); moveSym(i, i + d, true); });
     body.append(el);
     tiles.set(s.pair, { s, el, price, chg, poly, fill, spark, sdot, hlF, hlC, stale, mm, hist: [], hl24: null, live: [], liveAt: 0, open: null, dirty: true, lastPx: null, ohlcLast: null });
   });
@@ -109,6 +112,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     const cols = cs.gridTemplateColumns.split(' ').length || 1;   // 0.7.0: tile grid, whole rows only
     const cap = room > 0 ? Math.max(1, Math.floor((room + gap) / (row + gap))) * cols : tl.length;
     tl.slice(cap).forEach(t => t.classList.add('mk-off')); sum.hidden = tl.length >= Math.min(cap, cols * 2);   // fills only an empty cell of the first two rows, never a third row
+    const ed = !!root.dataset.edit; add.classList.toggle('ed-show', ed && !sum.hidden && cfg.symbols.length < 16); if (ed) sum.hidden = true;   // 0.7.10: while editing, the free cell is an Add tile
     if (!sum.hidden) paintSum();
   };
   document.fonts?.ready.then(() => requestAnimationFrame(fit));   // refit once the webfont has loaded (it is wider than the fallback)
@@ -117,25 +121,26 @@ export function mount(body, { cfg, panel, save, toast }) {
   const items = XSTOCKS.map(t => ({ label: t, sub: 'Kraken xStock · keyless', keys: [t, t + 'x'], data: { src: 'kraken', sym: t, pair: t + 'x/USD', stock: true } }));
   const CRYPTO = [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['XRP', 'XRP'], ['DOGE', 'Dogecoin'], ['ADA', 'Cardano'], ['LINK', 'Chainlink'], ['DOT', 'Polkadot'], ['AVAX', 'Avalanche'], ['LTC', 'Litecoin'], ['BNB', 'BNB'], ['TRX', 'TRON'], ['SUI', 'Sui'], ['TON', 'Toncoin'], ['SHIB', 'Shiba Inu'], ['PEPE', 'Pepe'], ['HBAR', 'Hedera'], ['XLM', 'Stellar'], ['BCH', 'Bitcoin Cash'], ['UNI', 'Uniswap'], ['AAVE', 'Aave'], ['NEAR', 'NEAR'], ['APT', 'Aptos'], ['ATOM', 'Cosmos'], ['XMR', 'Monero'], ['ETC', 'Ethereum Classic'], ['FIL', 'Filecoin'], ['ARB', 'Arbitrum'], ['OP', 'Optimism'], ['INJ', 'Injective'], ['RENDER', 'Render'], ['TAO', 'Bittensor'], ['POL', 'Polygon']];
   for (const [t, n] of CRYPTO) items.push({ label: t, sub: n + ' · Kraken · keyless', keys: [t, n], data: { src: 'kraken', sym: t, pair: t + '/USD', stock: false } });
-  function addSearch(initial) {
-    openSearch(add, {
+  function addSearch(initial, host = add) {
+    openSearch(host, {
       items, initial, placeholder: 'Ticker…', label: 'Add symbol',
       onPick: r => addSymbol(r.data),
-      onClose: () => add.focus(),
+      onClose: () => host.focus(),
     });
+    if (host !== add) host.querySelector('.tsrch')?.classList.remove('ts-drop');
     // Allow any typed ticker (e.g. ASST) that isn't listed: offer it as a Finnhub symbol.
-    const inp = add.querySelector('.ts-in');
+    const inp = host.querySelector('.ts-in');
     inp?.addEventListener('keydown', e => {
       if (e.key !== 'Enter') return;
       const q = inp.value.trim().toUpperCase();
       if (!/^[A-Z.]{1,8}$/.test(q)) return;
-      if (add.querySelector('.ts-opt')) return;   // a listed match: the search picks it
+      if (host.querySelector('.ts-opt')) return;   // a listed match: the search picks it
       e.preventDefault(); e.stopPropagation();
-      add.querySelector('.tsrch')?.remove();
+      host.querySelector('.tsrch')?.remove();
       addSymbol({ src: 'finnhub', sym: q, pair: q, stock: true, name: q });
     }, true);
   }
-  add.addEventListener('click', () => addSearch(''));
+  add.addEventListener('click', () => addSearch('', document.documentElement.dataset.edit && document.documentElement.dataset.pro === '1' ? panel : add));   // 0.7.10: on the PRO board the search opens over the panel (the tile is too small)
   add.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target !== add) return;
     if (e.key === '/') { e.preventDefault(); addSearch(''); }
@@ -145,14 +150,43 @@ export function mount(body, { cfg, panel, save, toast }) {
     if (cfg.symbols.some(s => s.pair === d.pair)) { toast?.('Already on the board · ' + d.sym); return; }
     if (cfg.symbols.length >= 16) { toast?.('16 symbols max'); return; }
     cfg.symbols.push({ sym: d.sym, name: d.name || (d.stock ? d.sym + ' xStock' : d.sym), pair: d.pair, stock: !!d.stock, src: d.src });
-    cfg.selected = d.sym; save(true);
+    cfg.selected = d.sym; mine();
+    document.querySelector(`.w-markets .tile[data-i="${cfg.symbols.length - 1}"]`)?.focus();
   }
+  // 0.7.10 (Nik): any Markets edit makes the market tape follow these picks (the preloaded tape is the default until then)
+  function mine() { cfg.tapeMine = true; save(true); bus.emit('tape:mine'); }
+  function moveSym(from, to, focus) {
+    if (to < 0 || to >= cfg.symbols.length || from === to) return;
+    const sym = cfg.symbols[from].sym; moveItem(cfg.symbols, from, to); mine(); toast?.('Moved · ' + sym + ' → .' + String(to + 1).padStart(2, '0'));
+    if (focus) document.querySelector(`.w-markets .tile[data-i="${to}"]`)?.focus();
+  }
+  // 0.7.10 edit mode: click a ticker to swap it for another one in the same place
+  function changeSymbol(i, el) {
+    const host = document.documentElement.dataset.pro === '1' ? panel : el;   // PRO board: the search opens over the panel, like + Add
+    openSearch(host, {
+      items, placeholder: 'Swap ' + cfg.symbols[i].sym + ' for…', label: 'Change symbol',
+      onPick: r => {
+        const d = r.data, old = cfg.symbols[i];
+        if (cfg.symbols.some((s, j) => j !== i && s.pair === d.pair)) { toast?.('Already on the board · ' + d.sym); return; }
+        cfg.symbols[i] = { sym: d.sym, name: d.name || (d.stock ? d.sym + ' xStock' : d.sym), pair: d.pair, stock: !!d.stock, src: d.src };
+        if (cfg.selected === old.sym) cfg.selected = d.sym;
+        mine(); toast?.(old.sym + ' → ' + d.sym);
+        document.querySelector(`.w-markets .tile[data-i="${i}"]`)?.focus();
+      },
+      onClose: () => el.focus(),
+    });
+    if (host !== el) host.querySelector('.tsrch')?.classList.remove('ts-drop');
+  }
+  const madd = h('button', { class: 'kc sm wadd madd', type: 'button', 'aria-label': 'Add a symbol' }, '+ Add');
+  panel.querySelector('.ph .sp')?.after(madd);
+  madd.addEventListener('click', () => { if (cfg.symbols.length >= 16) { toast?.('16 symbols max'); return; } addSearch('', panel); });
+  const offSort = sortable(body, '.tile:not(.addtile)', (f, t) => moveSym(f, t));
   // 0.3.7 edit mode: × on every ticker. Keeps at least one symbol (the chart follows the selection).
   function removeSymbol(i) {
     if (cfg.symbols.length <= 1) { toast?.('Keep at least one symbol'); return; }
     const [gone] = cfg.symbols.splice(i, 1);
     if (cfg.selected === gone.sym) cfg.selected = cfg.symbols[0].sym;
-    save(true);
+    mine();
     toast?.('Removed · ' + gone.sym);
     const rms = document.querySelectorAll('.w-markets .tile .rm'); (rms[Math.min(i, rms.length - 1)])?.focus();
   }
@@ -239,5 +273,5 @@ export function mount(body, { cfg, panel, save, toast }) {
     }
   };
   for (const t of tiles.values()) { if (t.s.src === 'finnhub') loadFH(t); else loadHist(t); }
-  return { unmount() { alive = false; offTick(); offState(); offFH(); clearInterval(iv); clearInterval(fhIv); } };
+  return { unmount() { offSort(); alive = false; offTick(); offState(); offFH(); clearInterval(iv); clearInterval(fhIv); } };
 }

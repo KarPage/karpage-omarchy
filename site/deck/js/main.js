@@ -1,6 +1,6 @@
 // OmaKarDeck — app shell: layout, widgets, keyboard, build mode, wake lock.
 import { h, $, $$, bus, chip } from './util.js';
-import { load, save as saveCfg, THEMES } from './config.js';
+import { load, save as saveCfg, THEMES, DEFAULTS, DEFAULT_FEEDS } from './config.js';
 import { drawBoard } from './art.js';
 import { feed } from './kraken.js';
 import { openEditor } from './editor.js';
@@ -16,11 +16,14 @@ import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
 
-export const VERSION = '0.7.9';
+export const VERSION = '0.7.10';
 export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'radio']);
 let cfg = load();
 const root = document.documentElement;
+// 0.7.10 (Nik): the website is a visitor's own board: clocks, markets and radio are theirs (browser storage), but sources are fixed: no Build mode, no news / proxy / link editing.
+export const WEB = true;
+root.dataset.web = '1'; cfg.feeds = [...DEFAULT_FEEDS]; cfg.newsProxy = DEFAULTS.newsProxy; cfg.frame = { ...DEFAULTS.frame };
 const mounted = [];
 const tape = createTape(() => cfg);   // 0.6.0 market tape (PRO board only); the element is re-attached after every render
 
@@ -39,7 +42,7 @@ const header = h('header', { class: 'hd' },
   h('span', { class: 'brand' }, 'OMAKAR', h('em', null, 'DECK')),
   h('span', { class: 'sub' }, 'KAR PAGE APPS · ', h('b', null, 'KD-0001'), h('br'), 'PERSONAL HOME DASHBOARD · LOCAL ONLY'),
   h('span', { class: 'sp' }),
-  hbtn('01', 'Edit', 'E', () => setEdit(!root.dataset.edit)), hbtn('+', 'Build mode', '', () => build(), 'bld'), hbtn('02', 'Theme', 'T', () => cycleTheme()), hbtn('03', 'Fullscreen', 'F', () => fullscreen(), 'opt-l'), hbtn('04', 'Kar Page ↗', 'K', () => openKarPage(), 'pro-only'), live);
+  hbtn('01', 'Edit', 'E', () => setEdit(!root.dataset.edit)), WEB ? null : hbtn('+', 'Build mode', '', () => build(), 'bld'), hbtn('02', 'Theme', 'T', () => cycleTheme()), hbtn('03', 'Fullscreen', 'F', () => fullscreen(), 'opt-l'), hbtn('04', 'Kar Page ↗', 'K', () => openKarPage(), 'pro-only'), live);
 // 0.5.0 PRO board: Kar Page is a header launcher (K) instead of a dead panel.
 const openKarPage = () => window.open(cfg.frame.url, '_blank', 'noopener,noreferrer');
 // 0.5.1 header menu (Nik, Dec 12): on the PRO board the header controls (Edit · Build mode · Theme · Fullscreen · Kar Page) move into a
@@ -94,7 +97,10 @@ const footer = h('footer', { class: 'ft' },
   srcEl('kraken', 'Kraken WS'), srcEl('news', 'News'), srcEl('year', 'Oma Year'), srcEl('wake', 'Awake'),
   h('span', { class: 'src', 'data-st': 'live' }, h('i', { class: 'lamp' }), 'Config local'),
   h('span', { class: 'ver' }, 'KD-0001 · V' + VERSION));
-document.body.append(h('div', { class: 'dotgrid' }), board, h('div', { class: 'app' }, header, grid, footer), toastEl);
+// 0.7.10 edit bar: how editing works + Done (shown only while editing)
+const edbar = h('div', { class: 'edbar', role: 'status', 'aria-label': 'Edit mode' }, h('b', null, 'EDIT'), 'Drag to move · Click to swap · × removes · + adds', h('span', { class: 'ed-k' }, 'Alt ←→ moves · E / Esc done'),
+  h('button', { class: 'ed-done', type: 'button', onclick: () => setEdit(false) }, 'Done'));
+document.body.append(h('div', { class: 'dotgrid' }), board, h('div', { class: 'app' }, header, grid, footer), toastEl, edbar);
 // 0.6.12: the footer never clips: key hints drop from the right end until everything fits
 const fitFt = () => {
   const ks = [...footer.querySelectorAll('.k')]; ks.forEach(k => k.classList.remove('ft-off'));
@@ -270,10 +276,11 @@ function setEdit(on) {
   if (on) root.dataset.edit = '1'; else delete root.dataset.edit;
   for (const e of [...document.querySelectorAll('.hbtn[aria-keyshortcuts="E"]')]) { e.setAttribute('aria-pressed', String(!!on)); e.firstChild.nextSibling.textContent = on ? 'Done' : 'Edit'; }
   for (const r of document.querySelectorAll('.rm')) r.tabIndex = on ? 0 : -1;
-  toast(on ? 'Edit mode · × removes · + adds · E or Esc to finish' : 'Edit mode off');
+  if (!on) toast('Edit mode off');
+  bus.emit('edit', !!on);
   bus.emit('layout');
 }
-function build() { setEdit(false); document.body.classList.add('editing'); openEditor(cfg, next => { cfg = next; save(true); }, () => document.body.classList.remove('editing'), toast); }
+function build() { if (WEB) return; setEdit(false); document.body.classList.add('editing'); openEditor(cfg, next => { cfg = next; save(true); }, () => document.body.classList.remove('editing'), toast); }
 
 // ---------- keyboard: spatial arrows, dead-end flash, hotkeys ----------
 const FOCUSABLE = 'button:not([disabled]):not([hidden]),a[href],input,select,textarea,[tabindex="0"]';
@@ -337,4 +344,5 @@ wake();
 pickLayout();
 render();
 pickLayout();
-if (new URLSearchParams(location.search).has('edit')) setTimeout(build, 300);
+if (!WEB && new URLSearchParams(location.search).has('edit')) setTimeout(build, 300);
+bus.on('cfg:save', () => save());   // 0.7.10: the tape's DEFAULT button

@@ -38,8 +38,13 @@ export function createTape(getCfg) {
   // ---------- values ----------
   const tri = () => h('i', { class: 'tp-tri', 'aria-hidden': 'true' });
   const sep = () => h('i', { class: 'tp-sep', 'aria-hidden': 'true' });
+  // 0.7.10 (Nik): once the visitor edits 04 Markets (cfg.tapeMine), the loop shows their picks instead of the preloaded indices; sessions, futures pins and the macro calendar stay
+  const mine = () => { const c = getCfg(); return c.tapeMine && c.symbols?.length ? c.symbols.map(s => ({ ...s, k: '$' + s.sym, y: yahooSym(s) })) : null; };
+  const mineOf = k => mine()?.find(s => s.k === k);
+  const mineLabel = s => s.stock ? s.sym : s.sym === 'BTC' ? 'BITCOIN' : (s.name || s.sym).toUpperCase();
   function prices() {
     const q = data?.q || {}, out = {};
+    const MS = !fsym && mine(); if (MS) for (const s of MS) { const t = tickers.get(s.pair), x = xd[s.y]?.q; if (t && t.last > 0) out[s.k] = { p: t.last, pct: t.pct, d: '24H' }; else if (x) out[s.k] = { p: x.p, pct: x.pct }; }
     for (const k of KEYS) if (q[k]) out[k] = { p: q[k].p, pct: q[k].pct };
     const b = tickers.get('BTC/USD') || tickers.get('XBT/USD');
     if (b) out.BTC = { p: b.last, pct: b.pct };
@@ -48,10 +53,11 @@ export function createTape(getCfg) {
       if (t && t.last > 0) out['@'] = { p: t.last, pct: t.pct, d: '24H' }; else if (x) out['@'] = { p: x.p, pct: x.pct }; }
     return out;
   }
-  const statOf = k => k === '@' ? (fsym?.sym === 'BTC' ? data?.s?.BTC : xd[fsym?.y]?.s) : REGIONAL[k] ? xd[REGIONAL[k]]?.s : data?.s?.[k];
+  const statOf = k => k[0] === '$' ? (k === '$BTC' ? data?.s?.BTC : xd[mineOf(k)?.y]?.s) : k === '@' ? (fsym?.sym === 'BTC' ? data?.s?.BTC : xd[fsym?.y]?.s) : REGIONAL[k] ? xd[REGIONAL[k]]?.s : data?.s?.[k];
   // stat cells for one symbol from its price and server stats: [{ lab, val, tone, kind }]
   function cells(k, p, s) {
     if (k === '@') return focusCells(p, s, !fsym.stock);
+    if (k[0] === '$') return focusCells(p, s, !mineOf(k)?.stock);
     const out = []; if (!fin(p)) return out;
     const maPct = s && fin(s.ma) && s.ma > 0 ? (p / s.ma - 1) * 100 : null;
     const athPct = s && fin(s.ath) && s.ath > 0 ? (p / s.ath - 1) * 100 : null;
@@ -89,7 +95,7 @@ export function createTape(getCfg) {
   }
   // 0.6.6: Bitcoin chain cells at the end of the BTC section (mixed bar) and of the BTC focus bar: BLOCK, HASH EH/S, DIFF ADJ (moved from the chart's BTC row) and the halving countdown
   let chain = {};
-  const isBtc = k => k === 'BTC' || (k === '@' && fsym?.sym === 'BTC');
+  const isBtc = k => k === 'BTC' || k === '$BTC' || (k === '@' && fsym?.sym === 'BTC');
   const hc = (lab, val, title, tone = 'warn') => { const c = h('span', { class: 'tp-cell tp-hv', 'data-tone': tone }, h('small', { class: 'tp-cl' }, lab), h('span', { class: 'tp-cv' }, val)); if (title) c.title = title; return c; };
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
   const src = (e, name) => (e?.stale ? 'stale · ' : '') + name + (e?.at ? ' · fetched ' + ago(e.at) : '');
@@ -112,7 +118,7 @@ export function createTape(getCfg) {
   function quote(k, v, s) {
     const dir = dirOf(v?.pct);
     const q = h('span', { class: 'tp-q', 'data-k': k, 'data-dir': dir, 'data-big': v?.pct != null && Math.abs(v.pct) >= BIG_PCT ? '1' : '0' },
-      h('b', { class: 'tp-l' }, k === '@' ? fsym.name : NAMES[k]),
+      h('b', { class: 'tp-l' }, k === '@' ? fsym.name : k[0] === '$' ? mineLabel(mineOf(k) || { sym: k.slice(1) }) : NAMES[k]),
       h('span', { class: 'tp-p dseg' }, num(v?.p)),
       h('span', { class: 'tp-c dseg' }, dir === 'up' || dir === 'dn' ? tri() : null, pctTxt(v?.pct)),
       h('small', { class: 'tp-d' }, v?.d || (k === 'BTC' ? '24H' : '1D')));
@@ -199,12 +205,14 @@ export function createTape(getCfg) {
   function sectionNodes() {
     const P = prices(), out = [h('i', { class: 'tp-lead', 'aria-hidden': 'true' })];   // 0.6.9 (Nik): lead-in gap so each loop starts clear of the NYSE tab
     if (fsym) { if (P['@']) out.push(...quote('@', P['@'], statOf('@')), sep()); if (!fsym.stock) out.push(...always(), sep()); return out; }
-    for (const k of itemKeys(mkt, null, ORDER)) { if (!P[k]) continue; out.push(...quote(k, P[k], statOf(k)), sep()); }
+    const MS = mine();
+    if (MS) { for (const s of MS) { if (!P[s.k]) continue; out.push(...quote(s.k, P[s.k], statOf(s.k)), sep()); } }
+    else for (const k of itemKeys(mkt, null, ORDER)) { if (!P[k]) continue; out.push(...quote(k, P[k], statOf(k)), sep()); }
     const m = macro(); if (m.length) out.push(...m, sep());
     return out.length ? out : [h('span', { class: 'tp-q' }, h('b', { class: 'tp-l' }, 'MARKETS'))];
   }
   // structure changes (stats arriving, calendar day rolling over) rebuild; price ticks update in place
-  const structure = () => { const P = prices(), cf = clFront(); return (cf ? cf.code + cf.days : '') + '|' + chainSig() + '|' + ['ES', 'NQ'].map(k => data?.q?.[k] ? 1 : 0).join('') + ['SPX', 'IXIC'].map(k => { const d = data?.q?.[k] || {}; return ['o', 'hi', 'lo', 'pc', 'v'].map(f => d[f] != null ? 1 : 0).join(''); }).join('') + '|' + mkt + (fsym?.sym || '') + itemKeys(mkt, fsym, ORDER).map(k => k + (P[k] ? ':' + cells(k, P[k].p, statOf(k)).length : '')).join('|') + '#' + nextEvents(4).map(e => e.k + e.date + e.days).join(','); };
+  const structure = () => { const P = prices(), cf = clFront(); return (cf ? cf.code + cf.days : '') + '|' + chainSig() + '|' + ['ES', 'NQ'].map(k => data?.q?.[k] ? 1 : 0).join('') + ['SPX', 'IXIC'].map(k => { const d = data?.q?.[k] || {}; return ['o', 'hi', 'lo', 'pc', 'v'].map(f => d[f] != null ? 1 : 0).join(''); }).join('') + '|' + mkt + (fsym?.sym || '') + itemKeys(mkt, fsym, ORDER).map(k => k + (P[k] ? ':' + cells(k, P[k].p, statOf(k)).length : '')).join('|') + '#' + nextEvents(4).map(e => e.k + e.date + e.days).join(',') + '$' + (mine() || []).map(s => s.k + (P[s.k] ? ':' + cells(s.k, P[s.k].p, statOf(s.k)).length : '')).join(','); };
   // 0.6.13 timer alert: swap the lane content for the note; originals are kept detached and put back exactly (same nodes, same scroll offset)
   let AL = null;
   function fillAlert() {
@@ -260,18 +268,21 @@ export function createTape(getCfg) {
       cs.forEach((c, i) => { const e = els[i]; if (!e) return; e.dataset.tone = c.tone; e.firstElementChild.textContent = c.lab; e.lastElementChild.textContent = c.val; });
     }
   }
-  let bt = 0; const offTick = bus.on('tick', ({ pair }) => { if (!active || !(fsym ? pair === fsym.pair : /^(BTC|XBT)\/USD$/.test(pair)) || bt) return; bt = setTimeout(() => { bt = 0; refresh(); }, 1000); });
+  let bt = 0; const offTick = bus.on('tick', ({ pair }) => { if (!active || !(fsym ? pair === fsym.pair : /^(BTC|XBT)\/USD$/.test(pair) || !!mine()?.some(s => s.pair === pair)) || bt) return; bt = setTimeout(() => { bt = 0; refresh(); }, 1000); });
 
   // ---------- focus ----------
   // Regional indices and the stats of a focused symbol come from /api/markets?y=... (one Yahoo daily-history call per symbol, cached 4 min server side, kept in localStorage)
   async function loadX() {
-    const need = wantY(mkt, fsym).filter(y => !(xd[y] && Date.now() - xd[y].at < EVERY)); if (!active || !need.length) return;
+    const ys = [...new Set([...wantY(mkt, fsym), ...(fsym ? [] : (mine() || []).filter(s => s.sym !== 'BTC').map(s => s.y))])];   // 0.7.10: stats for the visitor's picks too (BTC has its own)
+    const need = ys.filter(y => y && !(xd[y] && Date.now() - xd[y].at < EVERY)); if (!active || !need.length) return;
     try {
-      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
-      const r = await fetch(proxy() + '?y=' + encodeURIComponent(need.join(',')), { signal: ctl.signal }).finally(() => clearTimeout(tm));
-      const j = r.ok ? await r.json() : null; if (!j?.x) return;
-      for (const y of Object.keys(j.x)) xd[y] = { ...j.x[y], at: Date.now() };
-      xd = Object.fromEntries(Object.entries(xd).sort((a, b) => b[1].at - a[1].at).slice(0, 12));
+      for (let i = 0; i < need.length && i < 18; i += 3) {   // the proxy takes 3 symbols per call
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 14000);
+        const r = await fetch(proxy() + '?y=' + encodeURIComponent(need.slice(i, i + 3).join(',')), { signal: ctl.signal }).finally(() => clearTimeout(tm));
+        const j = r.ok ? await r.json() : null; if (!j?.x) continue;
+        for (const y of Object.keys(j.x)) xd[y] = { ...j.x[y], at: Date.now() };
+      }
+      xd = Object.fromEntries(Object.entries(xd).sort((a, b) => b[1].at - a[1].at).slice(0, 24));
       try { localStorage.setItem(XKEY, JSON.stringify(xd)); } catch {}
       refresh();
     } catch {}
@@ -290,6 +301,15 @@ export function createTape(getCfg) {
   const setSym = f => { fsym = toggleSym(fsym, f); swap(); };
   function reset() { mkt = 'NY'; fsym = null; try { localStorage.removeItem(FKEY); } catch {} swap(); }
   const offSym = bus.on('tape:sym', f => { if (active) setSym({ ...f, y: yahooSym(f) }); });
+  // 0.7.10 edit mode: a tag on the tape says whose picks it shows; DEFAULT puts the preloaded tape back
+  const edBtn = h('button', { class: 'tp-ed-b', type: 'button' }, 'Default tape');
+  const edTxt = h('span', { class: 'tp-ed-t' });
+  const edTag = h('div', { class: 'tp-ed' }, edTxt, edBtn);
+  el.append(edTag);
+  const paintTag = () => { const m = !!getCfg().tapeMine; edTxt.textContent = m ? 'Tape · follows 04 Markets' : 'Tape · preloaded · edit 04 Markets to make it yours'; edBtn.hidden = !m; };
+  edBtn.addEventListener('click', e => { e.stopPropagation(); getCfg().tapeMine = false; bus.emit('cfg:save'); paintTag(); swap(); });
+  paintTag();
+  const offMine = bus.on('tape:mine', () => { paintTag(); fsym = null; swap(); });
   const onEsc = e => { if (e.key === 'Escape' && active && (mkt !== 'NY' || fsym) && !e.defaultPrevented && !document.querySelector('dialog[open]')) { e.preventDefault(); reset(); } };
   document.addEventListener('keydown', onEsc);
 
@@ -370,5 +390,5 @@ export function createTape(getCfg) {
   }
   const offMode = bus.on('layoutmode', sync);
   mobq.addEventListener('change', () => { sync(); if (active) paint(); });
-  return { el, sync, toggle, destroy() { offTick(); offKey(); offMode(); offSym(); document.removeEventListener('keydown', onEsc); ro.disconnect(); clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); } };
+  return { el, sync, toggle, destroy() { offMine(); offTick(); offKey(); offMode(); offSym(); document.removeEventListener('keydown', onEsc); ro.disconnect(); clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); } };
 }
