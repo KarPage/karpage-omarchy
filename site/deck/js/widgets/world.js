@@ -1,7 +1,7 @@
 import { h, bus, setChip } from '../util.js';
 import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
 import { CITIES } from '../cities.js';
-import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, wxTone } from '../wx.js';
+import { wxGet, wxNeed, wxSub, wxIcon, wxTone } from '../wx.js';
 import { currencyOf, startFx } from '../fx.js';
 import { openSearch } from '../search.js';
 
@@ -161,7 +161,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   const iv = setInterval(tick, 1000);
   const need = [...new Set(tiles.map(t => t.cur).filter(Boolean))];
   const stopFx = startFx(tiles.filter(t => t.fx).map(t => ({ line: t.fx, cur: t.cur })), need);
-  const paintWx = () => { for (const t of tiles) { const c = t.city, w = c ? wxGet(c.lat, c.lon) : null; t.wxEl.hidden = !w; if (w) { t.wxEl.dataset.t = wxTone(w.temp); t.wxEl.replaceChildren(wxIcon(w.code, w.day), wxBoth(w)); } } };
+  const paintWx = () => { for (const t of tiles) { const c = t.city, w = c ? wxGet(c.lat, c.lon) : null; t.wxEl.hidden = !w; if (w) { t.wxEl.dataset.t = wxTone(w.temp); t.wxEl.replaceChildren(wxIcon(w.code, w.day), h('span', null, Math.round(w.temp) + '°C', h('span', { class: 'wf' }, ' · ' + Math.round(w.temp * 9 / 5 + 32) + '°F'))); } } };
   const askWx = () => { for (const t of tiles) if (t.city) wxNeed(t.city.lat, t.city.lon); paintWx(); };
   wxSub(paintWx); askWx();
   const ivWx = setInterval(() => { if (document.visibilityState === 'visible') askWx(); }, 9e5);
