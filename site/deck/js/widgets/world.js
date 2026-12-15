@@ -92,7 +92,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeZone(tiles.indexOf(t)); } });
     el.append(rm);
     body.append(el);
-    const wxEl = h('span', { class: 'wwx', hidden: true, 'aria-hidden': 'true' }); el.querySelector('.w-top').append(wxEl);
+    const wxEl = h('span', { class: 'wwx', hidden: true, 'aria-hidden': 'true' }); if (document.documentElement.dataset.pro === '1' && document.documentElement.dataset.layout === 'standard' && document.documentElement.dataset.side !== '1') el.append(wxEl); else el.querySelector('.w-top').append(wxEl);   // 0.7.8: on the PRO board the temperature sits under the currency line
     const t = { wxEl, z, el, bar, time, live, ghost, ap, day, code, code2, ic, segs, hint, last: '', kind: '', city: cityFor(z) };
     t.cur = currencyOf(z.country || t.city?.country || '', z.tz);
     if (t.cur) { t.fx = h('span', { class: 'wfx', hidden: true }); el.append(t.fx); }   // 0.6.7 (Nik): "$1 = <local currency>" line, non-US clocks only

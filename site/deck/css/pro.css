@@ -727,3 +727,7 @@ html[data-pro="1"][data-layout=standard] .tape>.tp-gx .tf-hr{font-size:max(7px,.
 .tp-pin-m[data-tone=after] .tp-ps{font-weight:700;color:#ffd35c;text-shadow:0 0 .35rem rgba(255,194,58,.55)}
 .tp-pin-m[data-tone=after] .tp-pv{opacity:1;font-weight:600;color:#ffd35c}
 .tp-pin-a[data-tone=after],.tp-pin-b[data-tone=after]{color:#ffc23a;font-weight:600}
+
+/* 0.7.8 (Nik, Dec 15): world clock temperature (C and F) moves off the top line to its own centred line under the currency line, so the city name shows in full; PRO board only */
+html[data-pro="1"][data-layout=standard] .wtile > .wwx{order:5;align-self:center;margin:.12rem 0 0;padding-right:0;font-size:max(9px,.72rem)}
+html[data-pro="1"][data-layout=standard] .wtile > .daybar,html[data-pro="1"][data-layout=standard] .wtile:has(> .wfx) > .daybar{order:6}
