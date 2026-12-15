@@ -564,6 +564,7 @@ html[data-layout=mobile] .tape .tp-frame .tp-gx .tf-hr{display:none}
 /* 0.7.2: world clock slot temperature, right-aligned in the header row before the slot number */
 .wwx{display:inline-flex;align-items:center;margin-left:auto;flex:none;font-family:var(--mono);font-size:max(9px,.62rem);letter-spacing:.03em;color:#9fd8c4;white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums;padding-right:1.7rem}
 .wwx[hidden]{display:none}
+.wwx[data-t=cold]{color:#6cc4ff}.wwx[data-t=mild]{color:#efe4c8}.wwx[data-t=warm]{color:#f5b544}   /* 0.7.3 temperature colour */
 .wwx .wx-ic{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em;margin-right:.3em;overflow:visible;color:#cfe3ee}
 .wwx .wx-ic .wx-sun,.wwx .wx-ic .wx-bolt{stroke:#f5b544}
 .wwx .wx-ic .wx-moon{stroke:#9fb6d6}

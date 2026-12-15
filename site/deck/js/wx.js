@@ -24,6 +24,8 @@ export function wxBoth(c) {   // "4°C · 39°F"
   if (!c) return '';
   return Math.round(c.temp) + '°C · ' + Math.round(c.temp * 9 / 5 + 32) + '°F';
 }
+// 0.7.3: temperature colour band shared by the radio and World Clocks: below 0 °C icy blue, 0-20 cream, above 20 amber (rounded as shown)
+export const wxTone = t => { t = Math.round(t); return t < 0 ? 'cold' : t > 20 ? 'warm' : 'mild'; };
 export function wxSub(fn) { subs.add(fn); }
 const notify = () => { for (const f of subs) { try { f(); } catch {} } };
 
