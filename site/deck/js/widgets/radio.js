@@ -373,7 +373,6 @@ export function mount(body, { panel }) {
       au = viaCors && ctx ? aCors : aPlain; useAn = au === aCors; au.src = s.url; au.volume = st.vol / 100; au.play().catch(() => {});
       clearTimeout(tmo);
       tmo = setTimeout(() => { if (my !== tok) return; if (useAn) { markCors(s.url, false); go(false); } else fail(); }, useAn ? CORS_WAIT : TIMEOUT);
-      if (!useAn) { tmo = setTimeout(() => my === tok && fail(), TIMEOUT); }
     };
     go(tryCors && !!ctx);
   }
