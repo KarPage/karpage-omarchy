@@ -575,3 +575,78 @@ html[data-layout=mobile] .hf-ctab{top:.1rem;right:.1rem}
 @media (min-width:1800px){.hf .hf-key.k-tr{width:4.1rem}.hf .hf-key.k-hero{width:8.6rem}}
 @media (max-width:1500px){.hf .hf-key.k-tr{width:4.2rem}.hf .hf-key.k-hero{width:8.8rem}}
 @media (max-width:1150px){.hf .hf-key.k-tr{width:2.6rem}.hf .hf-key.k-hero{width:5.7rem}.hf .hf-key.k-tr .rk-ic{width:.86rem;height:.86rem}.hf .hf-key.k-hero .rk-ic{width:1rem;height:1rem}}
+
+/* =====================================================================
+   preview (Nik, 8:55 PM): the olive military skin stays only on the default jade (Osaka Jade) theme. On every other theme the
+   Timer and World Radio faceplates take that theme's tile colour, and the olive surfaces, knobs, olive keys, screws and stencil
+   tints are derived from the theme variables (--panel, --panel2, --bg, --line, --line2), so no theme is hardcoded.
+   Structure (glass, keys, meters, stencil labels, screws) is unchanged.
+   ===================================================================== */
+html:not([data-theme=jade]){
+  --fp-hi:color-mix(in srgb,var(--panel2) 90%,var(--line2));
+  --fp-lo:color-mix(in srgb,var(--panel) 78%,var(--bg));
+  --fp-edge:color-mix(in srgb,var(--bg) 55%,#000);
+  --fp-ink:color-mix(in srgb,var(--line2) 30%,#e4e6e2);
+  --fp-ink2:color-mix(in srgb,var(--line2) 55%,#b9bdb8);
+  --fp-line:color-mix(in srgb,var(--line2) 80%,#fff 6%);
+  --ol-1:color-mix(in srgb,var(--panel2) 62%,var(--line2));
+  --ol-2:color-mix(in srgb,var(--panel2) 74%,var(--line2) 18%);
+  --ol-3:color-mix(in srgb,var(--panel) 86%,var(--bg));
+  --dk-1:color-mix(in srgb,var(--panel) 70%,var(--bg));
+  --dk-2:color-mix(in srgb,var(--bg) 80%,var(--panel));
+  --dk-3:color-mix(in srgb,var(--bg) 55%,#000);
+  --kn-1:color-mix(in srgb,var(--panel2) 55%,var(--line2));
+  --kn-2:color-mix(in srgb,var(--panel) 80%,var(--line2) 8%);
+  --kn-3:color-mix(in srgb,var(--bg) 70%,var(--panel));
+  --scr-1:color-mix(in srgb,var(--line2) 70%,var(--panel2));
+  --scr-2:color-mix(in srgb,var(--panel) 70%,var(--bg));
+  --scr-3:color-mix(in srgb,var(--bg) 50%,#000);
+  --lamp-off:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--line2) 60%,var(--panel2)),var(--dk-3));
+}
+/* faceplates */
+html:not([data-theme=jade]) .hf,
+html:not([data-theme=jade])[data-pro="1"][data-layout=standard] .tw.twm{
+  color:var(--fp-ink);
+  background:
+    radial-gradient(circle at 20% 30%,rgba(255,255,255,.025) 0 .5px,transparent .8px) 0 0/3px 3px,
+    radial-gradient(circle at 70% 60%,rgba(0,0,0,.08) 0 .5px,transparent .8px) 1px 1px/4px 4px,
+    linear-gradient(180deg,var(--fp-hi) 0,var(--panel2) 8%,var(--panel) 60%,var(--fp-lo) 100%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--fp-ink) 14%,transparent),inset 0 -.6rem .9rem -.5rem rgba(0,0,0,.55),inset 0 -1px 0 var(--fp-edge)}
+/* screws */
+html:not([data-theme=jade]) .hf-scr{background:linear-gradient(35deg,transparent 43%,var(--scr-3) 43% 57%,transparent 57%),radial-gradient(circle at 35% 30%,var(--scr-1),var(--scr-2) 70%,var(--scr-3) 100%)}
+/* stencil tints */
+html:not([data-theme=jade]) .hf-lab{color:var(--fp-ink)}
+html:not([data-theme=jade]) .hf-lab i{color:var(--fp-ink2)}
+html:not([data-theme=jade]) .hf-glab,html:not([data-theme=jade]) .twm .tgl,html:not([data-theme=jade]) .twm .tw-nlab{color:var(--fp-ink);border-bottom-color:var(--fp-line)}
+html:not([data-theme=jade]) .twm .tw-nlab{border-right-color:var(--fp-line)}
+html:not([data-theme=jade]) .rd-oa{color:var(--fp-ink)}
+html:not([data-theme=jade]) .hf[data-st=live] .rd-oa{color:#ff9a7a}
+html:not([data-theme=jade]) .hf-badge{color:var(--fp-ink2)}
+html:not([data-theme=jade]) .hf-badge b,html:not([data-theme=jade]) .hf-badge i{color:var(--fp-ink)}
+html:not([data-theme=jade]) .hf-badge i{border-color:var(--fp-line)}
+html:not([data-theme=jade]) .hf-badge .hf-d2::before{color:var(--fp-ink2)}
+html:not([data-theme=jade]) .hf-ind,html:not([data-theme=jade]) .twm .tw-lamp{color:var(--fp-ink2)}
+html:not([data-theme=jade]) .hf-ind i,html:not([data-theme=jade]) .twm .tw-lamp i{background:var(--lamp-off)}
+html:not([data-theme=jade]) .hf-ind.on,html:not([data-theme=jade]) .twm .tw-lamp.on{color:var(--fp-ink)}
+html:not([data-theme=jade]) .hf-hint{color:var(--fp-ink2)}
+/* knobs */
+html:not([data-theme=jade]) .hf-recess{background:radial-gradient(circle,var(--dk-3) 62%,var(--dk-2) 72%,var(--ol-3) 100%)}
+html:not([data-theme=jade]) .rk-ring{background:var(--dk-3)}
+html:not([data-theme=jade]) .rk-skirt{background:repeating-conic-gradient(var(--kn-1) 0 1.5deg,var(--kn-3) 1.5deg 3.6deg)}
+html:not([data-theme=jade]) .rk-cap{background:radial-gradient(circle at 40% 32%,var(--kn-1),var(--kn-2) 60%,var(--kn-3) 100%)}
+/* meter frames */
+html:not([data-theme=jade]) .hf-mtr{background:linear-gradient(180deg,var(--dk-2),var(--ol-3));border-color:var(--fp-edge)}
+html:not([data-theme=jade]) .hf-jewel{box-shadow:inset 0 0 0 1px #000,0 0 0 2px var(--fp-line),0 0 0 3px var(--dk-3)}
+/* olive keys: radio SELECT / FUNCTION, timer PULSE / OUTPUT */
+html:not([data-theme=jade]) .hf-key.k-sel,html:not([data-theme=jade]) .hf-key.k-fn,
+html:not([data-theme=jade]) .twm .tg-pulse .kb,html:not([data-theme=jade]) .twm .tg-sty .kb{background:linear-gradient(180deg,var(--ol-1) 0,var(--ol-2) 45%,var(--ol-3) 100%);color:var(--fp-ink)}
+html:not([data-theme=jade]) .hf-key.k-sel .led,html:not([data-theme=jade]) .hf-key.k-fn .led,
+html:not([data-theme=jade]) .twm .tg-pulse .kb .kl,html:not([data-theme=jade]) .twm .tg-sty .kb .kl{background:var(--dk-2)}
+html:not([data-theme=jade]) .hf-key.k-sel .kk{color:var(--fp-ink2)}
+html:not([data-theme=jade]) .twm .tg-pulse .kb:hover:not(:disabled),html:not([data-theme=jade]) .twm .tg-sty .kb:hover:not(:disabled){background:linear-gradient(180deg,color-mix(in srgb,var(--ol-1) 85%,#fff) 0,var(--ol-1) 45%,var(--ol-2) 100%);color:#fff}
+html:not([data-theme=jade]) .twm .tg-pulse .kb[aria-pressed=true],html:not([data-theme=jade]) .twm .tg-sty .kb[aria-pressed=true]{background:linear-gradient(180deg,var(--ol-2) 0,var(--ol-3) 45%,var(--dk-1) 100%);color:#fff}
+/* dark transport keys */
+html:not([data-theme=jade]) .hf-key.k-tr,html:not([data-theme=jade]) .hf-key.k-hero,
+html:not([data-theme=jade]) .twm .tg-run .kb{background:linear-gradient(180deg,var(--dk-1) 0,var(--dk-2) 45%,var(--dk-3) 100%);color:var(--fp-ink);border-color:var(--fp-edge)}
+html:not([data-theme=jade]) .twm .tg-run .kb:hover:not(:disabled){background:linear-gradient(180deg,var(--ol-3) 0,var(--dk-1) 45%,var(--dk-2) 100%);color:#fff}
+html:not([data-theme=jade]) .hf-sq{color:var(--fp-ink);background:linear-gradient(180deg,var(--ol-2),var(--dk-1))}
