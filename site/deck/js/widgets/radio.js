@@ -180,11 +180,11 @@ export function mount(body, { panel }) {
   // 0.7.5 phone knob scales (CSS shows them on the phone layout only): channel ticks round TUNING, level ticks round VOLUME
   const pol = (a, r) => { const t = a * Math.PI / 180; return [(50 + r * Math.sin(t)).toFixed(1), (50 - r * Math.cos(t)).toFixed(1)]; };
   const rtick = (a, r1, r2) => { const [x1, y1] = pol(a, r1), [x2, y2] = pol(a, r2); return h('svg:line', { x1, y1, x2, y2 }); };
-  const rLab = (t, x) => h('svg:text', { x, y: 95, 'text-anchor': 'middle' }, t);
-  const tG = h('svg:g'), tLo = rLab('', 25), tHi = rLab('', 75);
+  const rLab = (t, x) => h('svg:text', { x, y: 89, 'text-anchor': 'middle' }, t);   // preview Dec 15: end labels moved up, off the bottom rim
+  const tG = h('svg:g'), tLo = rLab('', 28), tHi = rLab('', 72);
   const tRing = h('svg:svg', { class: 'rk-scale rs-t', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, tG, tLo, tHi);
   const vTicks = Array.from({ length: 21 }, (_, i) => rtick(-135 + 13.5 * i, 48, i % 2 ? 42 : 38));
-  const vRing = h('svg:svg', { class: 'rk-scale rs-v', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, h('svg:g', null, ...vTicks), rLab('MIN', 22), rLab('MAX', 78));
+  const vRing = h('svg:svg', { class: 'rk-scale rs-v', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, h('svg:g', null, ...vTicks), rLab('MIN', 28), rLab('MAX', 72));
   const tBox = h('div', { class: 'hf-kcol hf-tcol' }, h('span', { class: 'hf-recess' }, tRing, tune), h('span', { class: 'hf-lab' }, h('i', null, '◂'), 'TUNING', h('i', null, '▸')));
   const sig = meter('SIGNAL', 'S', ['1', '3', '5', '7', '9', '+30'], 4), lvl = meter('LEVEL', 'VU', ['−20', '−10', '−5', '−3', '0', '+3'], 4);
   const sCol = h('div', { class: 'hf-mcol hf-scol' }, sig.el), lCol = h('div', { class: 'hf-mcol hf-lcol' }, lvl.el);

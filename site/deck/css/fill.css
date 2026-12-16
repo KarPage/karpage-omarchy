@@ -4,3 +4,48 @@
    (times --fk, which only drops below 1 on very wide windows, to give the chart row more height); the panels stretch to fill. */
 html[data-webfill="1"]{font-size:calc(var(--fk,1) * min(calc(100vw / 120),calc(100vh / 88.35)))!important}
 html[data-webfill="1"][data-pro="1"][data-layout=standard] .grid{grid-template-rows:repeat(4,minmax(var(--rt,5.7rem),var(--rw-t,1fr))) 4.6rem repeat(5,minmax(var(--rc,2.5rem),var(--rw-c,.93fr))) repeat(3,minmax(var(--rm,3.9rem),var(--rw-m,.783fr)))!important}
+
+
+/* Preview revision (Dec 15, 2026): web timer keys in narrow side-by-side panels, keeping each key's normal size and shape.
+   The key text has a 7px floor and the keys a 30px height floor, so on narrow desktop windows the one-row key strip is wider
+   than the timer panel and the right keys (WAVE, SOUND, TRY) are cut off. js/fill.js picks a fit only when a key is cut off:
+   data-kfit="wrap" puts the keys on two rows with their group labels, data-kfit="wrap2" does the same without the group labels,
+   data-kwide="2" gives the timer two more columns of the bottom row. */
+html[data-webfill="1"] .tw.twm:is([data-kfit="wrap"],[data-kfit="wrap2"]){grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;grid-template-areas:"st st st st st st" "read read read note note note" "mo mo rn rn mn mn" "pu pu pu ou ou ou"!important;justify-content:stretch!important}
+html[data-webfill="1"] .tw.twm:is([data-kfit="wrap"],[data-kfit="wrap2"]) .tw-strip{contain:inline-size}
+html[data-webfill="1"] .tw.twm:is([data-kfit="wrap"],[data-kfit="wrap2"]) > .tw-modes,html[data-webfill="1"] .tw.twm:is([data-kfit="wrap"],[data-kfit="wrap2"]) > .tg,html[data-webfill="1"] .tw.twm:is([data-kfit="wrap"],[data-kfit="wrap2"]) > .tw-slot{justify-self:center;align-self:end}
+html[data-webfill="1"] .tw.twm[data-kfit="wrap2"] .tgl{display:none!important}
+html[data-webfill="1"][data-kwide="2"] .grid{grid-template-areas:
+"clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld xh"
+"clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld xh"
+"clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld xh"
+"clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld xh"
+"tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe xh"
+"cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt mkt xh"
+"cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt mkt xh"
+"cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt mkt xh"
+"cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt mkt xh"
+"cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt mkt xh"
+"tmr tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad xh"
+"tmr tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad xh"
+"tmr tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad xh"!important}
+/* rev3: two labelled rows, keys stretched across each group */
+html[data-webfill="1"] .tw.twm[data-kfit="wrap"]{grid-template-columns:repeat(120,minmax(0,1fr))!important;grid-template-areas:"st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st" "read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note" "mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn" "pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou"!important;column-gap:.3rem!important}
+html[data-webfill="1"] .tw.twm[data-kfit="wrap"] > .tw-modes,html[data-webfill="1"] .tw.twm[data-kfit="wrap"] > .tg,html[data-webfill="1"] .tw.twm[data-kfit="wrap"] > .tw-slot{justify-self:stretch!important;width:auto}
+html[data-webfill="1"] .tw.twm[data-kfit="wrap"] .tw-slot > .tg{width:100%}
+html[data-webfill="1"] .tw.twm[data-kfit="wrap"] .tgb{width:100%;flex:none}
+html[data-webfill="1"] .tw.twm[data-kfit="wrap"] .tgb .kb{flex:1 1 0!important;min-width:0!important}
+/* rev3: same, compact for medium-height panels (tighter gaps, inner strip hidden so the readout stays readable) */
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"]{grid-template-columns:repeat(120,minmax(0,1fr))!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;grid-template-areas:"st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st st" "read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read read note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note note" "mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo mo rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn rn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn mn" "pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu pu ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou ou"!important;column-gap:.3rem!important;justify-content:stretch!important;row-gap:1px!important;padding-top:1px!important;padding-bottom:2px!important}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] .tw-strip{contain:inline-size;padding-bottom:0!important}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] > .tw-modes,html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] > .tg,html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] > .tw-slot{justify-self:stretch!important;align-self:end}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] .tw-slot > .tg{width:100%}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] .tgb{width:100%;flex:none}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] .tgb .kb{flex:1 1 0!important;min-width:0!important}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] .tw-nbox{height:22px!important}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] .tgl{padding-bottom:0!important;line-height:1!important}
+html[data-webfill="1"][data-kwide="2"] .tw.twm .kb{flex:1 1 0!important;min-width:0!important} html[data-webfill="1"][data-kwide="2"] .tw.twm .tgb{width:100%} html[data-webfill="1"][data-kwide="2"] .tw.twm > .tw-modes,html[data-webfill="1"][data-kwide="2"] .tw.twm > .tg,html[data-webfill="1"][data-kwide="2"] .tw.twm > .tw-slot{align-self:end} html[data-webfill="1"][data-kwide="2"] .tw.twm .tw-slot > .tg{width:100%}
+html[data-webfill="1"][data-kwide="2"] .tw.twm{grid-template-columns:2.3fr 1.6fr 1.85fr 1.75fr 1.6fr!important;justify-content:stretch!important} html[data-webfill="1"][data-kwide="2"] .tw.twm > .tw-modes,html[data-webfill="1"][data-kwide="2"] .tw.twm > .tg,html[data-webfill="1"][data-kwide="2"] .tw.twm > .tw-slot{min-width:0!important}
+html[data-webfill="1"] .tw.twm[data-kfit="wrap"] > .tw-modes,html[data-webfill="1"] .tw.twm[data-kfit="wrap"] > .tg-run{min-width:max-content!important}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] > .tw-modes,html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] > .tg-run{min-width:max-content!important}
+html[data-webfill="1"] .tw.twm[data-kfit="wrapc"] .tw-strip{display:none!important}
