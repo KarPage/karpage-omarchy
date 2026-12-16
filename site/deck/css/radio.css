@@ -686,3 +686,58 @@ html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .mtag.mfut{color:#4f9bd6;border-color:#2f6a99;background:rgba(79,155,214,.08)}
 /* edit mode: the × takes the FUTURES tag's place, so the small FUT tag stays beside the symbol */
 html[data-edit][data-pro="1"][data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .xtag.futtag{display:inline-block!important}
+
+/* 0.7.30: Markets summary as direction-coloured tiles in a 3-column grid (symbol, price, change inside). Sharp corners only. */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense{grid-template-columns:repeat(12,minmax(0,1fr))!important;column-gap:.3rem;row-gap:.3rem;grid-template-rows:minmax(0,4.2fr) auto repeat(3,minmax(0,1.3fr))!important;container:mkb / size}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x){
+  --sq:#3fd8a4;
+  display:grid!important;grid-template-columns:max-content max-content max-content!important;grid-template-rows:minmax(0,1fr)!important;
+  align-items:center!important;justify-content:center;column-gap:.28rem;row-gap:0;
+  padding:.05rem .15rem!important;min-height:0;overflow:hidden;container-type:size;
+  border:1px solid color-mix(in srgb,var(--sq) 80%,#000)!important;border-left:1px solid color-mix(in srgb,var(--sq) 80%,#000)!important;border-radius:0!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--sq) 58%,#06100c),color-mix(in srgb,var(--sq) 34%,#06100c))!important;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--sq) 35%,transparent)}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row[data-dir=dn]{--sq:#ff6a4a}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .t-top{grid-column:1!important;grid-row:1!important;align-self:center!important;justify-self:end!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .t-top .sym{font-size:clamp(7px,min(9cqw,62cqh),.9rem)!important;font-weight:800;color:#fff;line-height:1;letter-spacing:.04em}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .sw{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .price{grid-column:2!important;grid-row:1!important;justify-self:center!important;margin:0!important;align-self:center!important;font-size:clamp(7px,min(10.4cqw,70cqh),1.05rem)!important;font-weight:800;color:#fff;line-height:1;white-space:nowrap}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .chg{
+  grid-column:3!important;grid-row:1!important;justify-self:start!important;align-self:center!important;
+  display:inline-flex!important;align-items:center;justify-content:center;gap:.2rem;
+  width:auto!important;min-width:4.6em;margin:0!important;padding:.1rem .3rem .08rem!important;
+  font-size:clamp(7px,min(7.4cqw,52cqh),.74rem)!important;font-weight:800;line-height:1;white-space:nowrap;overflow:visible;
+  color:#03150e!important;background:var(--sq)!important;border-radius:0!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row[data-dir=dn] .chg{color:#1c0600!important}
+/* tall tiles: stack symbol / price / change, centred */
+@container (min-height:3rem){
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x){
+ grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;align-content:center!important;row-gap:.3rem;padding:.2rem .3rem!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .t-top{grid-column:1!important;grid-row:1!important;justify-self:center!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .t-top .sym{font-size:clamp(9px,min(13cqw,24cqh),.95rem)!important;letter-spacing:.14em;color:color-mix(in srgb,var(--sq) 40%,#fff)}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .price{grid-column:1!important;grid-row:2!important;justify-self:center!important;font-size:clamp(10px,min(22cqw,40cqh),1.45rem)!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .chg{grid-column:1!important;grid-row:3!important;justify-self:center!important;font-size:clamp(8.5px,min(13cqw,24cqh),.82rem)!important}
+}
+/* short markets panels (wide or short windows): compact the four big cards so their sparklines stay fully inside */
+@container mkb (max-height:17rem){
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big:not(.addtile):not(.x){
+ grid-template-rows:auto auto auto minmax(1.1rem,1fr) auto!important;
+ row-gap:.06rem!important;padding:.18rem .3rem .16rem .36rem!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .t-top .sym{font-size:clamp(11px,.95rem,18px)!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .t-top .mtag{font-size:max(7px,.42rem)!important;padding:.08rem .18rem!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .price{font-size:clamp(14px,1.3rem,23px)!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .chg{margin:0!important;font-size:clamp(9px,.64rem,11.5px)!important;padding:.06rem .28rem .05rem!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .sw{min-height:0!important;margin-top:.08rem!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .hl{font-size:max(7px,.44rem)!important}
+}
+@container mkb (max-height:225px){
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .hl{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big:not(.addtile):not(.x){grid-template-rows:auto auto auto minmax(0,1fr)!important}
+}
+@container mkb (max-height:180px){
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .t-top .sym{font-size:11px!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .t-top .mtag{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .price{font-size:13px!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .chg{font-size:8.5px!important;padding:.03rem .22rem!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big:not(.addtile):not(.x){row-gap:0!important;padding:.1rem .25rem .1rem .3rem!important}
+}

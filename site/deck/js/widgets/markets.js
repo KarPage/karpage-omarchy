@@ -61,9 +61,10 @@ export function mount(body, { cfg, panel, save, toast }) {
     body.style.gridTemplateRows = 'minmax(0,6fr) auto repeat(6,minmax(0,1fr))';
     const tl = [...body.querySelectorAll('.tile:not(.addtile)')];
     tl.forEach((t, i) => { t.classList.toggle('mk-big', i < 4); t.classList.toggle('mk-row', i >= 4); t.style.gridColumn = ''; t.style.gridRow = ''; });
-    tl.slice(0, 4).forEach((t, i) => { t.style.setProperty('grid-column', String(i + 1), 'important'); t.style.gridRow = '1'; });
-    const ex = tl.slice(4), half = Math.ceil(ex.length / 2);
-    ex.forEach((t, i) => { const left = i < half, k = left ? i : i - half; t.style.setProperty('grid-column', left ? '1 / span 2' : '3 / span 2', 'important'); t.style.gridRow = String(3 + k); t.dataset.side = left ? 'l' : 'r'; });
+    tl.slice(0, 4).forEach((t, i) => { t.style.setProperty('grid-column', `${1 + 3 * i} / span 3`, 'important'); t.style.gridRow = '1'; });
+    // 0.7.30: the summary symbols sit in a 3-column grid of direction-coloured tiles (symbol, price, change)
+    const ex = tl.slice(4), tc = ex.length <= 9 ? 3 : Math.ceil(ex.length / 3), span = 12 / tc;
+    ex.forEach((t, i) => { t.style.setProperty('grid-column', `${1 + span * (i % tc)} / span ${span}`, 'important'); t.style.gridRow = String(3 + Math.floor(i / tc)); delete t.dataset.side; });
     const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = '1 / -1'; sm.style.gridRow = '2'; }
     add.style.gridColumn = ''; add.style.gridRow = '';
   };
