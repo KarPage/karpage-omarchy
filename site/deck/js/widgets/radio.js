@@ -5,6 +5,8 @@
 // (radio-browser.info: free, keyless). Plays through plain <audio> elements on this page (no mpv, no YouTube). HTTPS streams only.
 // Meters: when a stream sends CORS headers it is played through a Web Audio analyser and the LEVEL needle follows the real signal; any other
 // stream plays untouched (never routed through Web Audio, which would mute it) and the needle follows a simulated level.
+// 0.7.37: the EQ key flips this faceplate into a 10-band graphic equalizer. Filters run on the CORS path only; a station
+// that blocks processing keeps playing on the plain element and the EQ reads BYPASS. No stream relay.
 import { h, bus, clamp, setChip } from '../util.js';
 import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, wxTone, WX_TEXT } from '../wx.js';
 
@@ -131,6 +133,7 @@ export function mount(body, { panel }) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const aPlain = h('audio', { preload: 'none' }), aCors = h('audio', { preload: 'none' }); aCors.crossOrigin = 'anonymous';
   let au = aPlain, ctx = null, an = null, anBuf = null, useAn = false;
+  let eqLive = false;   // EQ painters are ready (set at boot)
   let list = [], idx = 0, cty = [], M = {}, playing = false, everPlayed = false, mode = 'standby', skips = 0, tmo = 0, deb = 0, tok = 0, failed = new Set();
   const corsMap = (() => { try { return JSON.parse(sessionStorage.getItem('okd.radio.cors')) || {}; } catch { return {}; } })();
   const hostOf = u => { try { return new URL(u).host; } catch { return u; } };
@@ -200,6 +203,7 @@ export function mount(body, { panel }) {
   const scanK = key('SCAN', 'k-fn', 'Scan: play each station for 8 seconds (A)', 'A'); scanK.setAttribute('aria-pressed', 'false');
   const muteK = key('MUTE', 'k-fn', 'Mute (U)', 'U'); muteK.setAttribute('aria-pressed', 'false');
   const sleepK = key('SLEEP', 'k-fn', 'Sleep timer: off (Z cycles 15 / 30 / 60 min)', 'Z'); sleepK.setAttribute('aria-pressed', 'false');
+  const eqK = key('EQ', 'k-fn k-eq', 'Equalizer: open the 10-band EQ (E)', 'E'); eqK.setAttribute('aria-pressed', 'false');
   const [sleepSeg, sleepLive] = seg('88', 'hf-slp'), sleepU = h('small', null, 'OFF');
   const pIcon = h('span', { class: 'pp-ic' }, ICON.play()), pTxt = h('span', { class: 'kt' }, 'PLAY');
   const pp = h('button', { class: 'hf-key k-hero', type: 'button', 'aria-pressed': 'false', 'aria-keyshortcuts': 'Space' }, h('i', { class: 'led', 'aria-hidden': 'true' }), pIcon, pTxt);
@@ -218,8 +222,52 @@ export function mount(body, { panel }) {
   const keysRow = h('div', { class: 'hf-row' },
     h('div', { class: 'hf-side hf-l' }, h('div', { class: 'hf-grp g-time' }, h('span', { class: 'hf-glab' }, 'TIME ON AIR'), elapsed), grp('MEMORY', 'g-mem', ...pKeys), grp('BAND', 'g-band', ...bKeys)),
     grp('TUNER', 'g-tr', prev, pp, next),
-    h('div', { class: 'hf-side hf-r' }, grp('SELECT', 'g-sel', selC, selS), grp('FUNCTION', 'g-fn', scanK, muteK, sleepK, h('span', { class: 'hf-slpw' }, sleepSeg, sleepU)),
+    h('div', { class: 'hf-side hf-r' }, grp('SELECT', 'g-sel', selC, selS), grp('FUNCTION', 'g-fn', eqK, scanK, muteK, sleepK, h('span', { class: 'hf-slpw' }, sleepSeg, sleepU)),
       h('div', { class: 'hf-grp g-oa' }, h('span', { class: 'hf-glab' }, 'ON AIR'), h('span', { class: 'hf-oaw' }, h('i', { class: 'hf-jewel', 'aria-hidden': 'true' }), onair))));
+
+  // ---- EQUALIZER (Dec 15 preview): the EQ key flips the faceplate into a 10-band graphic EQ (preamp + 60 Hz-16 kHz, presets).
+  // Real DSP: Web Audio filters on the CORS path (the same <audio> element the LEVEL analyser already taps). A stream without CORS
+  // headers can't be processed by the browser, so it keeps playing untouched on the plain element and the EQ reads BYPASS.
+  const EQF = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
+  const EQQ = [1, 1.1, 1.1, 1.1, 1.1, 1, 1.1, 1.6, 1.6, 1.6];   // all peaking, like the Winamp EQ: each slider moves its own band
+  const EQN = ['60', '170', '310', '600', '1K', '3K', '6K', '12K', '14K', '16K'];
+  const EQP = {   // [preamp, 60 … 16K] dB. Fitted against the real filter response; preamp keeps about half the peak boost as headroom
+    FLAT:     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],   // untouched
+    VOICE:    [-1.5, -2, -1, -2, -1.5, 0.5, 2.5, 1, 0, 0.5, -0.5],   // trims low-mid mud, lifts presence (2-6 kHz): vocals and speech step forward
+    CRISP:    [-2, 0, 0.5, -0.5, -1.5, 0.5, 1.5, 2.5, 2.5, 1, 3],   // adds detail and air (3-16 kHz) to dull, low-bitrate streams
+    WARM:     [-1.5, 2.5, 2.5, 0, -0.5, 0, -1, -1.5, -2, -0.5, -2],   // fuller lows, softer top: tames harsh, fizzy streams
+    BASS:     [-2.5, 4.5, 3.5, -1, 0, 0, 0, 0, 0.5, 0, 0.5],   // deeper, tighter low end (60-170 Hz) without boom in the mids
+    'HI-FI':  [-1.5, 3, 1.5, -0.5, -1, -0.5, 1, 1.5, 2, 0.5, 2],   // loudness smile: fuller lows, cleaner mids, clearer top
+  };
+  const EQ_KEY = 'omakardeck.radio.eq.v1';
+  const eq = (() => {
+    const z = { on: false, p: 'FLAT', pre: 0, g: Array(10).fill(0) };
+    try { const v = JSON.parse(localStorage.getItem(EQ_KEY)); if (!v || !Array.isArray(v.g) || v.g.length !== 10) return z;
+      const c = x => clamp(Math.round((+x || 0) * 2) / 2, -12, 12);
+      return { on: !!v.on, p: v.p in EQP || v.p === 'USER' ? v.p : 'USER', pre: c(v.pre), g: v.g.map(c) }; } catch { return z; }
+  })();
+  const eqSave = () => { try { localStorage.setItem(EQ_KEY, JSON.stringify(eq)); } catch {} };
+  const fmtDb = v => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + (Math.abs(v) % 1 ? Math.abs(v).toFixed(1) : Math.abs(v));
+  const eqCol = (lab, aria, cls) => {
+    const i = h('input', { class: 'eq-r', type: 'range', min: '-12', max: '12', step: '0.5', value: '0', 'aria-label': aria });
+    const o = h('span', { class: 'eq-v', 'aria-hidden': 'true' }, '0');
+    return { el: h('label', { class: 'eq-col' + (cls ? ' ' + cls : '') }, o, h('span', { class: 'eq-slot' }, h('i', { class: 'eq-ticks', 'aria-hidden': 'true' }), i), h('span', { class: 'eq-lab' }, lab)), i, o };
+  };
+  const ePre = eqCol('PRE', 'Preamp, dB', 'eq-pre');
+  const eBands = EQF.map((f, n) => eqCol(EQN[n], 'Band ' + (f < 1000 ? f + ' Hz' : f / 1000 + ' kHz') + ', dB'));
+  const eOn = h('button', { class: 'hf-key k-fn eq-on', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Equalizer on / off' }, h('i', { class: 'led', 'aria-hidden': 'true' }), h('span', { class: 'kt' }, 'ON'));
+  const eBack = h('button', { class: 'hf-key k-fn eq-back', type: 'button', 'aria-label': 'Back to the radio (E)' }, h('span', { class: 'kt' }, '\u25C2 RADIO'));
+  const ePk = Object.keys(EQP).map(n => { const k = key(n, 'k-band eq-pk', 'Preset ' + n); k.dataset.p = n; return k; });
+  const eCurve = h('svg:polyline', { class: 'eq-cv', points: '' }), eZero = h('svg:line', { class: 'eq-z', x1: 0, y1: 20, x2: 100, y2: 20 });
+  const eGrid = EQF.map(f => { const x = (Math.log(f / 40) / Math.log(500) * 100).toFixed(1); return h('svg:line', { class: 'eq-gx', x1: x, y1: 2, x2: x, y2: 38 }); });
+  const eSvg = h('svg:svg', { class: 'eq-svg', viewBox: '0 0 100 40', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, ...eGrid, eZero, eCurve);
+  const eLamp = h('i', { class: 'eq-lamp' }), eStat = h('span', { class: 'eq-st' }, 'STANDBY'), eName = h('b', { class: 'eq-pn' }, 'FLAT');
+  const eVfd = h('div', { class: 'eq-vfd' }, h('div', { class: 'eq-vtop' }, h('span', { class: 'eq-stat' }, eLamp, eStat), eName), eSvg);
+  const eqFace = h('div', { class: 'hf-eq', role: 'group', 'aria-label': 'Graphic equalizer' },
+    h('div', { class: 'eq-hd' }, h('span', { class: 'eq-ttl' }, 'GRAPHIC EQUALIZER', h('small', null, '10-BAND \u00b7 \u00b112 dB')), h('span', { class: 'eq-ctl' }, eOn, eBack)),
+    ePre.el,
+    h('div', { class: 'eq-bank' }, h('span', { class: 'eq-db', 'aria-hidden': 'true' }, h('i', null, '+12'), h('i', null, '0'), h('i', null, '\u221212')), h('div', { class: 'eq-bands' }, ...eBands.map(b => b.el)), h('span', { class: 'eq-hz', 'aria-hidden': 'true' }, 'HZ')),
+    h('div', { class: 'eq-side' }, eVfd, h('div', { class: 'hf-grp eq-pg' }, h('span', { class: 'hf-glab' }, 'PRESETS'), h('div', { class: 'eq-pks' }, ...ePk))));
 
   // ---- COUNTRY PICKER: a fixed layer above the deck (never clipped), search + sorted list with flags ----
   const q = h('input', { class: 'rd-q', type: 'search', placeholder: 'SEARCH COUNTRY', 'aria-label': 'Search countries', spellcheck: 'false', autocomplete: 'off', maxlength: 40, role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'rd-lb' });
@@ -234,7 +282,7 @@ export function mount(body, { panel }) {
   const shade = h('div', { class: 'rd-pk-shade', hidden: true });
   document.body.append(shade, pk);
 
-  const root = h('div', { class: 'rd hf', 'data-st': 'standby' }, h('i', { class: 'hf-scr s1', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s2', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s3', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s4', 'aria-hidden': 'true' }), strip, tBox, sCol, glass, lCol, vBox, keysRow);
+  const root = h('div', { class: 'rd hf', 'data-st': 'standby' }, h('i', { class: 'hf-scr s1', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s2', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s3', 'aria-hidden': 'true' }), h('i', { class: 'hf-scr s4', 'aria-hidden': 'true' }), strip, tBox, sCol, glass, lCol, vBox, eqFace, keysRow);
   body.append(root, aPlain, aCors);
 
   // ---------- meters: VU ballistics (fast attack, slower release); real level from a CORS-OK stream, simulated otherwise ----------
@@ -277,7 +325,7 @@ export function mount(body, { panel }) {
     if (s === 'live') { tAt = performance.now(); if (!tEl) tEl = setInterval(paintEl, 1000); } else if (tEl) { clearInterval(tEl); tEl = 0; acc += (performance.now() - tAt) / 1000; }
     indSt.classList.toggle('on', s === 'live'); indTu.classList.toggle('on', s === 'live');
     if (s === 'error' && !playing) stopScan();
-    paintEl(); runMeters();
+    paintEl(); runMeters(); if (eqLive) eqStat();
   };
   let acc = 0;
   const paintEl = () => { elLive.textContent = fmtT(acc + (mode === 'live' ? (performance.now() - tAt) / 1000 : 0)); };
@@ -389,7 +437,7 @@ export function mount(body, { panel }) {
   const stopAudio = () => { clearTimeout(tmo); for (const a of [aPlain, aCors]) { a.pause(); a.removeAttribute('src'); a.load(); } useAn = false; };
   const ensureCtx = () => {
     if (ctx || !(window.AudioContext || window.webkitAudioContext)) return;
-    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); const src = ctx.createMediaElementSource(aCors); an = ctx.createAnalyser(); an.fftSize = 1024; anBuf = new Uint8Array(an.fftSize); src.connect(an); an.connect(ctx.destination); } catch { ctx = an = null; }
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); const src = ctx.createMediaElementSource(aCors); an = ctx.createAnalyser(); an.fftSize = 1024; anBuf = new Uint8Array(an.fftSize); an.connect(ctx.destination); eqBuild(src); } catch { ctx = an = null; }
   };
   function start() {
     const s = list[idx]; if (!s) return;
@@ -737,7 +785,66 @@ export function mount(body, { panel }) {
   sleepK.addEventListener('click', cycleSleep);
   paintSleep(); paintBands();
 
-  // ---------- keyboard: C country · 1-6 memory (Shift stores) · B band · A scan · U mute · Z sleep ----------
+  // ---------- EQUALIZER: DSP + painters ----------
+  let eqSrc = null, eqIn = null, eqTo = null, eqNodes = [], eqOpen = false;
+  const eqBuild = src => {
+    eqSrc = src; eqIn = ctx.createGain();
+    eqNodes = EQF.map((f, n) => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = EQQ[n]; return b; });
+    const lim = ctx.createDynamicsCompressor();   // safety limiter: only touches peaks a boost pushes near full scale
+    lim.threshold.value = -1.5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15;
+    eqIn.connect(eqNodes[0]); eqNodes.reduce((a, b) => (a.connect(b), b)).connect(lim); lim.connect(an);
+    eqRoute();
+  };
+  const eqRoute = () => {   // EQ off = the stream goes straight to the analyser, bit for bit as before
+    if (!eqSrc) return;
+    const to = eq.on ? eqIn : an;   // rewire only on ON / OFF, so slider moves never glitch the stream
+    if (to !== eqTo) { if (eqTo) try { eqSrc.disconnect(eqTo); } catch {} eqSrc.connect(to); eqTo = to; }
+    const t = ctx.currentTime;
+    eqIn.gain.setTargetAtTime(Math.pow(10, eq.pre / 20), t, 0.02);
+    eqNodes.forEach((b, n) => b.gain.setTargetAtTime(eq.g[n], t, 0.02));
+  };
+  const eqCurve = () => {   // the true response of the 10 peaking filters + preamp (same RBJ math the browser runs), log 40 Hz-20 kHz
+    const pts = [], W = 2 * Math.PI / 48000;
+    for (let x = 0; x <= 100; x += 2) {
+      const w = W * 40 * Math.pow(500, x / 100), c1 = Math.cos(w), c2 = Math.cos(2 * w), s1 = Math.sin(w), s2 = Math.sin(2 * w); let g = eq.pre;
+      EQF.forEach((f, n) => {
+        if (!eq.g[n]) return;
+        const A = Math.pow(10, eq.g[n] / 40), w0 = W * f, al = Math.sin(w0) / (2 * EQQ[n]), k = -2 * Math.cos(w0);
+        const m = (b0, b1, b2) => { const re = b0 + b1 * c1 + b2 * c2, im = b1 * s1 + b2 * s2; return re * re + im * im; };
+        g += 10 * Math.log10(m(1 + al * A, k, 1 - al * A) / m(1 + al / A, k, 1 - al / A));
+      });
+      pts.push(x + ',' + (20 - clamp(g, -13, 13) * 1.4).toFixed(1));
+    }
+    eCurve.setAttribute('points', pts.join(' '));
+  };
+  const eqStat = () => {
+    const s = !eq.on ? ['off', 'EQ OFF \u00b7 FLAT PATH'] : mode !== 'live' && mode !== 'buffering' ? ['idle', 'EQ ON \u00b7 PRESS PLAY'] : useAn ? ['live', 'EQ ON \u00b7 DSP LIVE'] : ['byp', 'BYPASS \u00b7 THIS STATION BLOCKS EQ'];
+    eLamp.dataset.s = s[0]; eStat.textContent = s[1];
+    eVfd.title = s[0] === 'byp' ? 'This stream sends no CORS headers, so the browser will not let the page process its audio. It plays untouched.' : '';
+    eqK.classList.toggle('eq-act', eq.on); root.dataset.eqs = s[0];
+  };
+  const eqPaint = () => {
+    const set = (c, v) => { c.i.value = String(v); c.o.textContent = fmtDb(v); c.i.setAttribute('aria-valuetext', fmtDb(v) + ' dB'); c.el.style.setProperty('--eqv', ((v + 12) / 24).toFixed(3)); };
+    set(ePre, eq.pre); eBands.forEach((b, n) => set(b, eq.g[n]));
+    eOn.setAttribute('aria-pressed', String(eq.on)); eName.textContent = eq.p;
+    ePk.forEach(k => k.setAttribute('aria-pressed', String(k.dataset.p === eq.p)));
+    eqCurve(); eqStat();
+  };
+  const eqSet = (fn, route = true) => { fn(); eqSave(); eqPaint(); if (route && eqSrc) eqRoute(); };
+  eOn.addEventListener('click', () => eqSet(() => { eq.on = !eq.on; }));
+  ePk.forEach(k => k.addEventListener('click', () => eqSet(() => { const v = EQP[k.dataset.p]; eq.p = k.dataset.p; eq.pre = v[0]; eq.g = v.slice(1); eq.on = true; })));
+  ePre.i.addEventListener('input', () => eqSet(() => { eq.pre = +ePre.i.value; eq.p = 'USER'; eq.on = true; }));
+  eBands.forEach((b, n) => b.i.addEventListener('input', () => eqSet(() => { eq.g[n] = +b.i.value; eq.p = 'USER'; eq.on = true; })));
+  eBands.concat(ePre).forEach(c => c.i.addEventListener('dblclick', () => { c.i.value = '0'; c.i.dispatchEvent(new Event('input')); }));   // double-click a slider = 0 dB
+  const eqView = open => {
+    eqOpen = open; root.dataset.eq = open ? '1' : ''; eqK.setAttribute('aria-pressed', String(open));
+    eqK.setAttribute('aria-label', open ? 'Equalizer: back to the radio (E)' : 'Equalizer: open the 10-band EQ (E)');
+    if (open) eqPaint();
+  };
+  eqK.addEventListener('click', () => eqView(!eqOpen));
+  eBack.addEventListener('click', () => { eqView(false); eqK.focus({ preventScroll: true }); });
+
+  // ---------- keyboard: C country · 1-6 memory (Shift stores) · B band · A scan · U mute · Z sleep · E equalizer ----------
   const onKey = e => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !root.isConnected || !root.offsetParent) return;
     if (e.target.matches?.('input,textarea,select') || document.querySelector('dialog[open]') || !spk.hidden) return;
@@ -749,10 +856,12 @@ export function mount(body, { panel }) {
     else if (k === 'a') { e.preventDefault(); scanT ? stopScan() : startScan(); flash(scanK); }
     else if (k === 'u') { e.preventDefault(); setMute(!muted); flash(muteK); }
     else if (k === 'z') { e.preventDefault(); cycleSleep(); flash(sleepK); }
+    else if (k === 'e') { if (document.documentElement.dataset.edit) return; e.preventDefault(); eqView(!eqOpen); flash(eqK); }   // E still leaves edit mode
   };
   addEventListener('keydown', onKey);
 
   // ---------- boot ----------
+  eqLive = true; eqPaint();
   paintVol(); setState('standby'); paintCountry();
   const tc = setInterval(paintTime, 1000);
   Promise.all([countryMeta(), countries().catch(() => [])]).then(([m, c]) => { M = m; cty = c; if (cty.length && !cty.some(x => x.cc === st.cc)) st.cc = 'US'; paintCountry(); });

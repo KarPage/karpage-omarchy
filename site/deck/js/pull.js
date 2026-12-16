@@ -2,7 +2,7 @@
 // Home-screen web apps on iPhone/iPad have no reload button and no built-in pull-to-refresh, so the deck draws its own.
 // Phone layout only (<= 760px). Touch only. Starts only when the page is already at the very top, and only after a clear
 // downward drag, so normal scrolling, the ticker / tape sideways swipes and taps are left alone. A touch that starts on
-// any radio knob (volume, tune), a slider, a field or an open sheet never starts a pull, whatever the knob does with the drag.
+// any radio knob (volume, tune), a slider (including an EQ fader), a field or an open sheet never starts a pull, whatever the knob does with the drag.
 const mq = matchMedia('(max-width: 760px)');
 const SLOP = 10;        // px of movement before the gesture is judged
 const TRIGGER = 64;     // px of resisted pull to arm the refresh
@@ -74,7 +74,7 @@ addEventListener('touchstart', e => {
   if (t) reset();
   if (e.touches.length !== 1) return;
   const el = e.target;
-  if (el instanceof Element && el.closest('.rd-vol, .rd-knob, input, textarea, select, [contenteditable="true"], dialog[open], .rd-pk, .rd-pk-shade')) return;
+  if (el instanceof Element && el.closest('.rd-vol, .rd-knob, .eq-col, input, textarea, select, [contenteditable="true"], dialog[open], .rd-pk, .rd-pk-shade')) return;
   if (!topOf() || nestedScrolled(el)) return;
   const p = e.touches[0];
   t = { x0: p.clientX, y0: p.clientY, mode: 'wait', d: 0 };
