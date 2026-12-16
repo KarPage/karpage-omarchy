@@ -17,6 +17,8 @@ export function cityFor(z) {
 }
 // 0.3.7: the colon is its own element so it can be drawn as two small square dots and blink with the seconds (see .colon in deck.css)
 export const hmNodes = str => { const [a, b] = str.split(':'); return [a, h('span', { class: 'colon' }, ':'), b]; };
+// 0.7.22: world tiles follow the clock 12 / 24-hour setting (fmtHM12 kept for other callers)
+export const fmtHM = (tz, ms, h12) => { if (h12) return fmtHM12(tz, ms); const z = zoned(tz, ms); return { hm: String(z.hh).padStart(2, '0') + ':' + String(z.mm).padStart(2, '0'), ap: '', z }; };
 export const fmtHM12 = (tz, ms) => { const z = zoned(tz, ms); return { hm: `${z.hh % 12 || 12}:${String(z.mm).padStart(2, '0')}`, ap: z.hh >= 12 ? 'PM' : 'AM', z }; };
 export const fmtHM24 = (tz, ms) => { const z = zoned(tz, ms); return `${String(z.hh).padStart(2, '0')}:${String(z.mm).padStart(2, '0')}`; };
 export function diffHours(tz, ms, localTz) {
@@ -147,8 +149,9 @@ export function mount(body, { cfg, panel, save, toast }) {
   function tick() {
     const now = Date.now();
     for (const t of tiles) {
-      const { hm, ap, z } = fmtHM12(t.z.tz, now);
-      const s = hm + ap + z.d;
+      const h12 = !!cfg.clock.hour12;
+      const { hm, ap, z } = fmtHM(t.z.tz, now, h12);
+      const s = hm + ap + z.d + (h12 ? 'a' : 'h');
       const c = t.city;
       const kind = c ? dayNight(c.tz, c.lat, c.lon, now) : (z.hh >= 7 && z.hh < 19 ? 'day' : 'night');
       if (kind !== t.kind) { t.kind = kind; t.ic.replaceChildren(sunMoon(kind)); t.ic.title = kind === 'day' ? 'Daytime there now' : 'Night there now'; t.el.classList.toggle('night', kind === 'night'); }
@@ -156,7 +159,7 @@ export function mount(body, { cfg, panel, save, toast }) {
       t.last = s;
       t.live.replaceChildren(...hmNodes(hm));
       // ghost = unlit segments behind the live digits, same digit count, so a 1-digit hour leaves no empty leading slot
-      const g = hm.replace(/\d/g, '8'); if (t.gtxt !== g) { t.gtxt = g; t.ghost.replaceChildren(...hmNodes(g)); } t.ap.textContent = ap;
+      const g = hm.replace(/\d/g, '8'); if (t.gtxt !== g) { t.gtxt = g; t.ghost.replaceChildren(...hmNodes(g)); } t.ap.textContent = ap; t.ap.hidden = !h12;
       t.day.textContent = z.wd.toUpperCase();
       const dd = dayDelta(t.z.tz, now, localTz);
       t.code.replaceChildren(h('span', null, `${z.abbr} · ${diffHours(t.z.tz, now, localTz)} vs local`), ...(dd ? [h('span', { class: 'dd' }, dd > 0 ? 'tomorrow' : 'yesterday')] : []));
@@ -169,7 +172,7 @@ export function mount(body, { cfg, panel, save, toast }) {
         if (st.set != null) { const q = zoned(c.tz, st.set); setH = q.hh + q.mm / 60; }
         if (st.polar) { polar = true; riseH = st.polar === 'day' ? 0 : 24; setH = st.polar === 'day' ? 24 : 0; }
       }
-      { const f = v => { const m = Math.round(v * 60) % 1440, H = Math.floor(m / 60); return (H % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (H >= 12 ? 'P' : 'A'); };
+      { const f = v => { const m = Math.round(v * 60) % 1440, H = Math.floor(m / 60); return h12 ? (H % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (H >= 12 ? 'P' : 'A') : String(H).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
         t.bar.dataset.sr = polar ? '—' : f(riseH); t.bar.dataset.ss = polar ? '—' : f(setH); }   // 0.4.0: sunrise / sunset caption on the day bar
       t.segs.forEach((g, k) => { const mid = k + 0.5; g.className = (mid >= riseH && mid < setH ? 'day' : '') + (k === z.hh ? ' now' : ''); });
     }
