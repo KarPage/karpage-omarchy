@@ -1385,3 +1385,26 @@ html .w-chart.fs .sk-sep{width:1px;height:1rem;margin:0 .15rem}
 html .w-chart.fs .sk-bar{flex-direction:column;align-items:center;gap:.18rem;padding:.22rem .3rem .2rem}
 html .w-chart.fs .sk-row{display:flex;align-items:center;justify-content:center;gap:.25rem}
 html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut);opacity:1;padding:.02rem .3rem 0;text-align:center}
+/* cycle-clarity preview: connectors, start/end prices, accumulation bands */
+.cyc-g .cy-band.acc{fill:rgba(96,156,255,.22)}
+.cyc-g .cy-brk{stroke:#6fa6ff;stroke-width:1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke;opacity:.8}
+.cyc-g .cy-link-bg{stroke:rgba(4,14,12,.85);stroke-width:4;vector-effect:non-scaling-stroke}
+.cyc-g .cy-link{stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:6 3}
+.cyc-g .cy-link.bull{stroke:#7ff0c4}.cyc-g .cy-link.bear{stroke:#ff8a82}
+.cyc-g .cy-lvl{stroke-width:1.6;vector-effect:non-scaling-stroke}
+.cyc-g .cy-lvl.bull{stroke:#7ff0c4}.cyc-g .cy-lvl.bear{stroke:#ff8a82}
+.fl-key .k-acc i{background:rgba(96,156,255,.35);border:1px solid #6fa6ff}
+.cy-lab span.px{font-family:"IBM Plex Mono",var(--mono);font-size:.66rem;letter-spacing:.04em;color:var(--ink);font-weight:600}
+.cy-lab em.acc{color:#9cc2ff}
+.cy-acc{position:absolute;bottom:4.2rem;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;line-height:1.3;text-transform:uppercase;white-space:nowrap;padding:.12rem .34rem;background:color-mix(in srgb,var(--bg) 84%,transparent);border:1px solid rgba(111,166,255,.7);border-radius:0;color:#9cc2ff}
+.cy-acc b{font-weight:600;letter-spacing:.14em}.cy-acc span{color:var(--mut)}
+.cyc-g .cy-lead{stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:2 2}
+.cyc-g .cy-lead.bull{stroke:#7ff0c4}.cyc-g .cy-lead.bear{stroke:#ff8a82}
+.cyc-g .cy-lead-dot.bull{fill:#7ff0c4}.cyc-g .cy-lead-dot.bear{fill:#ff8a82}
+/* cycle-clarity preview: halving markers read as timeline markers, not zone labels: open amber text with a top rule + square tick on the line */
+.cyc-g .cy-hv-mk{fill:var(--amber)}
+.cyc-g .cy-hv-mk.next{fill:none;stroke:var(--amber);stroke-width:1;vector-effect:non-scaling-stroke}
+.cy-hvt{border:0;border-top:2px solid var(--amber);background:color-mix(in srgb,var(--bg) 70%,transparent);padding:.18rem .3rem .1rem}
+.cy-hvt.next{border-style:solid;border-top-style:dashed}
+.cy-tie{fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
+.cy-tie.bull{stroke:#7ff0c4}.cy-tie.bear{stroke:#ff8a82}

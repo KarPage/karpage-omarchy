@@ -346,7 +346,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (!cycM) return;
     const now = cycM.phases.some(p => p.ongoing);
     cycKey.replaceChildren(
-      h('span', { class: 'k-bull' }, h('i'), 'Bull run'), h('span', { class: 'k-bear' }, h('i'), 'Bear market'), h('span', { class: 'k-hv' }, h('i'), 'Halving'),
+      h('span', { class: 'k-bull' }, h('i'), 'Bull run'), h('span', { class: 'k-bear' }, h('i'), 'Bear market'), h('span', { class: 'k-acc' }, h('i'), 'Accumulation'), h('span', { class: 'k-hv' }, h('i'), 'Halving'),
       h('span', { class: 'k-sum' }, h('b', null, cycM.bulls + ' bull runs'), ' · ', h('b', null, cycM.bears + ' bear markets'), now ? ' (1 now)' : ''),
       h('span', { class: 'k-src' }, 'BTC/USD · weekly · log'), h('span', { class: 'k-src' }, 'Kraken OHLC · ' + cmy(all[0]?.t) + ' → now'));
     cycKey.hidden = false;
@@ -364,17 +364,42 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const f = v => v.toFixed(1), xp = x => x / W * 100, g = [], lay = [];
     const span = (a, b) => { let mn = H, mx = 0; for (const r of rows) { if (r.t < a || r.t > b) continue; const y = sy(r.c); if (y < mn) mn = y; if (y > mx) mx = y; } return [mn, mx]; };
     if (xr < 1) { const xn = sx(rows.length - 1); g.push(h('svg:rect', { class: 'cy-fut', x: f(xn), y: 0, width: f(W - xn), height: H })); }
+    const links = [];
     for (const p of cycM.phases) {
       const xa = clamp(tX(p.a.t), 0, W), xb = clamp(tX(p.endT), 0, W); if (xb - xa < 0.3) continue;
-      g.push(h('svg:rect', { class: 'cy-band ' + p.kind, x: f(xa), y: 0, width: f(xb - xa), height: H }));
+      const xk = p.acc ? clamp(tX(p.acc.t), 0, W) : xa;
+      if (p.acc && xk - xa > 0.3) {
+        g.push(h('svg:rect', { class: 'cy-band acc', x: f(xa), y: 0, width: f(xk - xa), height: H }));
+        g.push(h('svg:line', { class: 'cy-brk', x1: f(xk), x2: f(xk), y1: 0, y2: H }));
+      }
+      g.push(h('svg:rect', { class: 'cy-band ' + p.kind, x: f(xk), y: 0, width: f(xb - xk), height: H }));
+      // connector: bottom marker -> top marker (bull) or top -> bottom (bear), with level ticks and price tags at both ends
+      const x1 = tX(p.a.t), y1 = sy(p.a.v), x2 = tX(p.b.t), y2 = sy(p.b.v);
+      if (x2 > x1 && x2 >= 0 && x1 <= W) links.push({ p, x1, y1, x2, y2 });
       const d = p.endT - p.a.t, [mn, mx] = span(p.a.t + d * 0.15, p.endT - d * 0.15), up = mn - TOP > (H - BOT) - mx;
       const L = [h('b', null, (p.kind === 'bull' ? 'Bull run ' : 'Bear market ') + p.n + (p.ongoing ? ' · now' : '')), h('strong', null, pctTxt(p)),
+        h('span', { class: 'px' }, usd(p.a.v) + ' → ' + usd(p.b.v)),
         h('span', null, wkTxt(p.weeks) + (p.ongoing ? ' so far' : '')), h('span', null, cmy(p.a.t) + ' → ' + (p.ongoing ? 'now' : cmy(p.b.t)))];
+      if (p.acc) L.push(h('em', { class: 'acc' }, 'Incl. accumulation ' + p.acc.weeks + ' wk to ' + cmy(p.acc.t)));
       if (p.partial) L.push(h('em', null, "Kraken data starts Oct '13"));
       if (p.kind === 'bear') L.push(h('em', null, p.retake ? 'Recovered: past prior top ' + cmy(p.retake.t) + ', ' + p.retake.weeks + ' wk after low' : 'Needs +' + Math.round(p.need).toLocaleString('en-US') + '% to retake top'));
       const el = h('div', { class: 'cy-lab ' + p.kind }, L);
-      el.style.left = xp((xa + xb) / 2) + '%'; el.style.top = ((up ? (TOP + mn) / 2 : (mx + H - BOT) / 2) / H * 100) + '%';
+      // sit the label on its connector (midpoint), so the % reads as the move along that line
+      const lk = links.find(l => l.p === p);
+      if (lk) { el.style.left = xp((lk.x1 + lk.x2) / 2) + '%'; el.style.top = ((lk.y1 + lk.y2) / 2 / H * 100) + '%'; el.dataset.link = p.kind + p.n; }
+      else { el.style.left = xp((xa + xb) / 2) + '%'; el.style.top = ((up ? (TOP + mn) / 2 : (mx + H - BOT) / 2) / H * 100) + '%'; }
+      el.dataset.za = f(xa); el.dataset.zb = f(xb); el.dataset.zk = p.kind;
       lay.push(el);
+      if (p.acc && xk - xa > 0.3) {
+        const al = h('div', { class: 'cy-acc' }, h('b', null, 'Accumulation'), h('span', null, p.acc.weeks + ' wk'), h('span', null, cmy(p.a.t) + ' → ' + cmy(p.acc.t)));
+        al.style.left = xp((xa + xk) / 2) + '%'; lay.push(al);
+      }
+    }
+    for (const l of links) {
+      const k = l.p.kind;
+      g.push(h('svg:line', { class: 'cy-link-bg', x1: f(l.x1), y1: f(l.y1), x2: f(l.x2), y2: f(l.y2) }));
+      g.push(h('svg:line', { class: 'cy-link ' + k, x1: f(l.x1), y1: f(l.y1), x2: f(l.x2), y2: f(l.y2) }));
+      for (const [x, y] of [[l.x1, l.y1], [l.x2, l.y2]]) if (x >= 0 && x <= W) g.push(h('svg:line', { class: 'cy-lvl ' + k, x1: f(x - 7), x2: f(x + 7), y1: f(y), y2: f(y) }));
     }
     for (const q of cycM.pivots) {
       const x = tX(q.t); if (x < 0 || x > W) continue;
@@ -386,6 +411,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     for (const v of hv) {
       const x = tX(v.t); if (x < 0 || x > W) continue;
       g.push(h('svg:line', { class: 'cy-hv' + (v.past ? '' : ' next'), x1: f(x), x2: f(x), y1: 0, y2: H }));
+      g.push(h('svg:rect', { class: 'cy-hv-mk' + (v.past ? '' : ' next'), x: f(x - 1.8), y: 0, width: 3.6, height: 3.6 }));
       const el = h('div', { class: 'cy-hvt' + (v.past ? '' : ' next') }, h('b', null, v.past ? 'Halving ' + new Date(v.t).getUTCFullYear() : 'Next halving'),
         h('span', null, (v.past ? cmd(v.t) : '~' + cmy(v.t).replace("'", '20'))), h('span', null, sub(v.n - 1) + ' → ' + sub(v.n) + ' BTC'));
       el.style.left = xp(x) + '%'; lay.push(el);
@@ -397,10 +423,64 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const inX = r => r.left < wb.left + 4 ? wb.left + 4 - r.left : r.right > wb.right - 4 ? wb.right - 4 - r.right : 0;
     for (const e of cycLay.querySelectorAll('.cy-pt span, .cy-hvt')) { const dx = inX(e.getBoundingClientRect()); if (dx) e.style.marginLeft = dx + 'px'; }
     const placed = [...cycLay.querySelectorAll('.cy-pt span')].map(e => e.getBoundingClientRect());
-    for (const el of cycLay.querySelectorAll('.cy-lab')) {
-      const r = el.getBoundingClientRect(), dx = inX(r), down = r.top + r.height / 2 < wb.top + wb.height / 2; let dy = 0;
-      for (let n = 0; n < 12; n++) { const q = { left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy }, o = [...obs, ...placed].find(b => hit(q, b)); if (!o) break; dy += down ? o.bottom + 6 - q.top : o.top - 6 - q.bottom; }
-      el.style.marginLeft = dx + 'px'; el.style.marginTop = dy + 'px'; placed.push(el.getBoundingClientRect());
+
+
+
+    // cycle-clarity preview (Nik, Dec 15): place every phase label off the price line, off the dashed connectors, clear of the Layers panel,
+    // and never on or against a halving line or halving label. Keep each label inside / next to its own zone.
+    const kx = W / wrap.clientWidth, ky = H / wrap.clientHeight;
+    const toV = r => ({ left: (r.left - wb.left) * kx, right: (r.right - wb.left) * kx, top: (r.top - wb.top) * ky, bottom: (r.bottom - wb.top) * ky });
+    const fixed = [...obs.map(toV), ...[...cycLay.querySelectorAll('.cy-pt span, .cy-pt i, .cy-hvt, .cy-acc')].map(e => toV(e.getBoundingClientRect()))];
+    const hvX = [...cycG.querySelectorAll('.cy-hv')].map(e => +e.getAttribute('x1'));
+    const price = rows.map((r, i) => ({ x: sx(i), hi: sy(r.h), lo: sy(r.l) }));
+    const segs = links.map(l => [l.x1, l.y1, l.x2, l.y2]);
+    const area = q => Math.max(0, q.right - q.left) * Math.max(0, q.bottom - q.top);
+    const inter = (a, b) => area({ left: Math.max(a.left, b.left), right: Math.min(a.right, b.right), top: Math.max(a.top, b.top), bottom: Math.min(a.bottom, b.bottom) });
+    const pad = (q, m) => ({ left: q.left - m, right: q.right + m, top: q.top - m, bottom: q.bottom + m });
+    const segHits = (s4, q) => {
+      const [x1, y1, x2, y2] = s4, n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1)));
+      for (let k = 0; k <= n; k++) { const x = x1 + (x2 - x1) * k / n, y = y1 + (y2 - y1) * k / n; if (x >= q.left && x <= q.right && y >= q.top && y <= q.bottom) return true; }
+      return false;
+    };
+    const placedV = [];
+    const cost = q => {
+      let c = 0; const e = pad(q, 2.5);
+      for (const o of fixed) c += inter(e, o) * 60;
+      for (const o of placedV) c += inter(e, o) * 60;
+      for (const pt of price) if (pt.x >= e.left - 1 && pt.x <= e.right + 1 && pt.lo >= e.top && pt.hi <= e.bottom) c += 60 + (Math.min(pt.lo, e.bottom) - Math.max(pt.hi, e.top)) * 30;
+      for (const s4 of segs) if (segHits(s4, pad(q, 4))) c += 600;
+      for (const x of hvX) if (x > q.left - 8 && x < q.right + 8) c += 20000;
+      if (q.left < 1 || q.right > W - 1 || q.top < 1 || q.bottom > H - 36) c += 20000;
+      return c;
+    };
+    const zones = [];
+    const order = [...cycLay.querySelectorAll('.cy-lab')].sort((a, b) => ((a.dataset.link === 'bear1') ? -1 : +a.dataset.za) - ((b.dataset.link === 'bear1') ? -1 : +b.dataset.za));
+    for (const el of order) {
+      el.style.marginLeft = '0px'; el.style.marginTop = '0px';
+      const r0 = toV(el.getBoundingClientRect()), w = r0.right - r0.left, hh = r0.bottom - r0.top;
+      const za = +el.dataset.za, zb = +el.dataset.zb, zc = (za + zb) / 2;
+      let best = null;
+      for (let cx = w / 2 + 1; cx + w / 2 <= W - 1; cx += 1) {
+        const outside = Math.max(0, za - (cx - w / 2)) + Math.max(0, (cx + w / 2) - zb);
+        const gap = Math.max(0, za - (cx + w / 2), (cx - w / 2) - zb);
+        for (let top = 2; top + hh <= H - 36; top += 1.5) {
+          const q = { left: cx - w / 2, right: cx + w / 2, top, bottom: top + hh };
+          const c = cost(q) + outside * 3 + gap * 60 + Math.abs(cx - zc) * 0.3;
+          if (!best || c < best.c) best = { c, q, gap };
+        }
+      }
+      const q = best.q;
+      el.style.marginLeft = ((q.left + q.right) / 2 - (r0.left + r0.right) / 2) / kx + 'px';
+      el.style.marginTop = ((q.top + q.bottom) / 2 - (r0.top + r0.bottom) / 2) / ky + 'px';
+      placedV.push(pad(q, 1.5));
+      el.dataset.cost = best.c.toFixed(0);
+      zones.push({ el, q, za, zb, kind: el.dataset.zk, gap: best.gap });
+    }
+    for (const z of zones) {
+      if (!(z.gap > 0.5) || z.zb - z.za < 1) continue;
+      const cx = (z.q.left + z.q.right) / 2, toLeft = cx > z.zb, ex = toLeft ? z.q.left : z.q.right, tx = toLeft ? z.zb - 1 : z.za + 1;
+      const y = z.q.bottom + 2.5;
+      const pts = [[ex, z.q.bottom], [ex, y], [tx, y], [tx, y - 3]].map(v => f(v[0]) + ',' + f(v[1])).join(' ');
     }
   }
   function pairOf() { return (cfg.symbols.find(s => s.sym === cfg.selected) || cfg.symbols[0])?.pair; }
@@ -456,6 +536,10 @@ const sub = n => String(50 / 2 ** n);
 const wkTxt = w => w + ' wk · ' + (w / 52.18).toFixed(1) + ' yr';
 const pctTxt = p => p.kind === 'bull' ? (p.partial ? '≥ +' : '+') + Math.round(p.pct).toLocaleString('en-US') + '%' : '−' + Math.round(-p.pct) + '%' + (p.ongoing ? ' so far' : '');
 const estHalving = hgt => { const now = Date.now(), hh = hgt > 0 ? hgt : 840000 + Math.floor((now - Date.UTC(2024, 3, 20, 0, 9)) / 6e5), idx = Math.ceil((hh + 1) / EPOCH); return { t: etaOf(hh, idx, now), idx, live: hgt > 0 }; };
+// Accumulation rule (cycle-clarity preview): the base is the first 12 weekly candles after the cycle-bottom week. Its ceiling is the
+// highest weekly CLOSE of those 12 weeks. Accumulation runs from the bottom until the first later weekly close above that ceiling
+// (the breakout week); the breakout week starts the bull markup. Same rule for every cycle, computed from the Kraken weekly candles.
+const ACC_BASE_WK = 12;
 function cycleModel(rows) {
   if (!rows?.length) return null;
   const hiOf = r => r.h > 3 * Math.max(r.o, r.c) ? Math.max(r.o, r.c) : r.h, loOf = r => r.l < Math.min(r.o, r.c) / 3 ? Math.min(r.o, r.c) : r.l;   // skip single bad prints (Kraken has a $4,000 wick in the Nov 7 2013 week)
@@ -475,6 +559,13 @@ function cycleModel(rows) {
     const p = { kind, n: kind === 'bull' ? ++nb : ++nr, a, b, endT, pct: (b.v / a.v - 1) * 100, weeks: Math.round((endT - a.t) / WK), partial: !!a.start, ongoing: !!b.ongoing };
     if (kind === 'bear') { for (let i = b.i + 1; i < rows.length; i++) if (hiOf(rows[i]) > a.v) { p.retake = { t: rows[i].t, weeks: Math.round((rows[i].t - b.t) / WK) }; break; } if (!p.retake) p.need = (a.v / rows.at(-1).c - 1) * 100; }
     phases.push(p);
+  }
+  // cycle-clarity preview: accumulation after each confirmed cycle bottom (see ACC_BASE_WK rule below)
+  for (const p of phases) {
+    if (p.kind !== 'bull' || p.a.k !== 'bot' || p.a.i + ACC_BASE_WK >= rows.length) continue;
+    let mx = -Infinity, mi = -1;
+    for (let i = p.a.i + 1; i <= p.a.i + ACC_BASE_WK; i++) if (rows[i].c > mx) { mx = rows[i].c; mi = i; }
+    for (let i = p.a.i + ACC_BASE_WK + 1; i <= p.b.i; i++) if (rows[i].c > mx) { p.acc = { t: rows[i].t, i, c: rows[i].c, ceil: mx, ceilT: rows[mi].t, weeks: Math.round((rows[i].t - p.a.t) / WK) }; break; }
   }
   return { phases, pivots: seq.filter(q => !q.start), bulls: nb, bears: nr };
 }
