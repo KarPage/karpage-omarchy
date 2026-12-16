@@ -195,7 +195,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     for (const t of tiles.values()) t.el.setAttribute('aria-pressed', String(t.s.sym === sym));
     bus.emit('select', sym);
     const r = cfg.symbols.find(s => s.sym === sym);   // 0.6.5: the market bar refocuses on this row (second click or Esc returns it to the mixed bar)
-    if (r) bus.emit('tape:sym', { sym, name: (r.name || r.sym).toUpperCase(), pair: r.pair, stock: !!r.stock, src: r.src });
+    if (r) bus.emit('tape:sym', { sym, name: r.stock ? (r.name || r.sym).toUpperCase() : r.sym, pair: r.pair, stock: !!r.stock, src: r.src });
   }
   // Sparkline for EVERY tile: 24 hourly closes when the REST history has arrived (retried with backoff), otherwise an estimate from the 24 h open and
   // the live ticks seen since (dashed), so a tile never sits without a line.
