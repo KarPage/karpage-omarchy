@@ -663,3 +663,20 @@ html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:tpunder 2.8s ease-in-o
 @media (max-width: 374px) {
   html[data-layout=mobile] .w-clock .bigclock .lcd .lcd-temp{left:42%}
 }
+
+/* ===== 0.7.33 (Nik, Dec 15): phone World Radio, discreet station arrows + scroll-safe volume; phone timer without the OUTPUT row ===== */
+/* station arrows: no boxed buttons. Thin, dim chevrons; the tap area stays about 44 px tall and ~30 px wide */
+html[data-layout=mobile] .w-radio .rd-sw{position:relative;width:1.7rem;height:2.75rem;border:0;background:none;color:rgba(159,245,216,.5);font-size:0}
+html[data-layout=mobile] .w-radio .rd-sw::before{content:"";position:absolute;top:50%;left:50%;width:.46rem;height:.46rem;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor}
+html[data-layout=mobile] .w-radio .rd-sw.sw-n::before{transform:translate(-65%,-50%) rotate(45deg)}
+html[data-layout=mobile] .w-radio .rd-sw.sw-p::before{transform:translate(-35%,-50%) rotate(-135deg)}
+html[data-layout=mobile] .w-radio .rd-sw::after{content:"";position:absolute;inset:0 -.5rem}
+html[data-layout=mobile] .w-radio .rd-sw:active,html[data-layout=mobile] .w-radio .rd-sw.hit{background:none;color:#d8fff2;transform:none}
+html[data-layout=mobile] .w-radio .rd-mqrow{gap:.1rem}
+@media (max-width:360px){html[data-layout=mobile] .w-radio .rd-sw{width:1.5rem}}
+/* volume knob: keeps touch-action:none; vertical swipes scroll the page in JS, hold-then-drag or a sideways drag sets the volume.
+   The armed mark is a square stroke 3 px outside the knob. A CSS outline would follow the round knob. */
+html[data-layout=mobile] .w-radio .rd-vol.armed,html[data-layout=mobile] .w-radio .rd-vol.armed:focus,html[data-layout=mobile] .w-radio .rd-vol.armed:focus-visible{outline:none}
+html[data-layout=mobile] .w-radio .rd-vol.armed::before{content:"";position:absolute;z-index:6;inset:-4px;border:1px solid rgba(116,244,208,.75);border-radius:0;pointer-events:none}
+/* timer: the WAVE / SOUND / TRY output row goes on phones; nothing left in its place */
+html[data-layout=mobile] .w-timer .tg-sty{display:none}
