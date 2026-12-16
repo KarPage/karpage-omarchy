@@ -144,3 +144,36 @@ export function futSession(now = Date.now()) {
   const hours = g.state === 'closed' ? 'OPENS ' + ptParts(g.end).wd + ' ' + ptClock(g.end) + ' PT' : word + ' ' + ptRange(g.start, g.end) + ' PT';
   return { state: g.state, word, start: g.start, end: g.end, next: nx.state, verb: FUT_VERB[nx.state], hours, left: g.end - now };
 }
+
+// ---- 0.7.40 (Nik, Dec 16, 2026) · futures margin warning clock for the FUT strip.
+// Most widely used retail schedule (NinjaTrader, Tradovate, AMP, Optimus, Ironbeam, EdgeClear): reduced day-trade margin runs from the
+// 18:00 ET open until 15 min before the 17:00 ET daily close, i.e. it ends 16:45 ET = 1:45 PM PT; exchange (initial / overnight) margin is
+// required 16:45-17:00 ET = 1:45-2:00 PM PT. Day-trade margin returns when Globex reopens at 18:00 ET = 3:00 PM PT (Sun-Thu).
+// Built on futSession(), so ET rules + Intl keep DST right; labels in PT.
+export const MARGIN_WARN_MS = 30 * 60000;   // amber warning starts 30 min before day margin ends (1:15 PM PT)
+export const MARGIN_FINAL_MS = 5 * 60000;   // fast red pulse for the last 5 min before day margin ends (1:40 PM PT)
+const SUN_PRE_MIN = 12 * 60;                // Sunday pre-open look: from 12:00 PT Sunday until the 3:00 PM PT open
+export function futMargin(now = Date.now()) {
+  const f = futSession(now), e = local(FUT_ET, now);
+  const at1645 = at(FUT_ET, e.y, e.m, e.d, 16 * 60 + 45), at1700 = at(FUT_ET, e.y, e.m, e.d, 17 * 60);
+  const endTxt = ptClock(at1645) + ' PT';
+  let tone, tag = 'FUTURES', st, hr, cdEnd, cdLeft = false;
+  if (f.state === 'closed') {
+    const sun = local(PT, now), pre = dow(sun.y, sun.m, sun.d) === 0 && sun.min >= SUN_PRE_MIN;
+    tone = pre ? 'preopen' : 'closed'; st = pre ? 'PRE-OPEN · OPENS' : 'CLOSED · OPENS';
+    hr = ptParts(f.end).wd + ' ' + ptClock(f.end) + ' PT'; cdEnd = f.end;
+  } else if (f.state === 'break') {
+    tone = 'break'; st = 'CLOSED · DAILY BREAK'; hr = ptRange(f.start, f.end) + ' PT · OPENS ' + ptClock(f.end) + ' PT'; cdEnd = f.end;
+  } else if (f.state === 'late' && now >= at1645) {
+    tone = 'margin'; st = 'OVERNIGHT MARGIN'; hr = (dow(e.y, e.m, e.d) === 5 ? 'WEEKEND CLOSE ' : 'FUTURES CLOSE ') + ptClock(at1700) + ' PT'; cdEnd = at1700;
+  } else if ((f.state === 'day' || f.state === 'late') && at1645 - now <= MARGIN_FINAL_MS) {
+    tone = 'final'; st = 'CLOSE TRADES · DAY MARGIN ENDS ' + endTxt; hr = ''; cdEnd = at1645;
+  } else if ((f.state === 'day' || f.state === 'late') && at1645 - now <= MARGIN_WARN_MS) {
+    tone = 'warn'; st = 'DAY MARGIN ENDS ' + endTxt; hr = 'CLOSE TRADES'; cdEnd = at1645;
+  } else if (f.state === 'day' || f.state === 'late') {
+    tone = 'day'; st = 'OPEN · DAY MARGIN'; hr = 'ENDS ' + endTxt; cdEnd = at1645;
+  } else {
+    tone = 'overnight'; tag = 'FUTURES MARKETS'; st = 'OPEN OVERNIGHT · DAY MARGIN'; hr = ptRange(f.start, f.end).replace(':00', '') + ' PT'; cdEnd = f.end; cdLeft = true;
+  }
+  return { tone, tag, st, hr, cdEnd, cdLeft, left: cdEnd - now, session: f.state };
+}

@@ -233,20 +233,23 @@ export function mount(body, { panel }) {
   const EQN = ['60', '170', '310', '600', '1K', '3K', '6K', '12K', '14K', '16K'];
   const EQP = {   // [preamp, 60 … 16K] dB. Fitted against the real filter response; preamp keeps about half the peak boost as headroom
     FLAT:     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],   // untouched
-    VOICE:    [-1.5, -2, -1, -2, -1.5, 0.5, 2.5, 1, 0, 0.5, -0.5],   // trims low-mid mud, lifts presence (2-6 kHz): vocals and speech step forward
-    CRISP:    [-2, 0, 0.5, -0.5, -1.5, 0.5, 1.5, 2.5, 2.5, 1, 3],   // adds detail and air (3-16 kHz) to dull, low-bitrate streams
-    WARM:     [-1.5, 2.5, 2.5, 0, -0.5, 0, -1, -1.5, -2, -0.5, -2],   // fuller lows, softer top: tames harsh, fizzy streams
-    BASS:     [-2.5, 4.5, 3.5, -1, 0, 0, 0, 0, 0.5, 0, 0.5],   // deeper, tighter low end (60-170 Hz) without boom in the mids
-    'HI-FI':  [-1.5, 3, 1.5, -0.5, -1, -0.5, 1, 1.5, 2, 0.5, 2],   // loudness smile: fuller lows, cleaner mids, clearer top
+    VOICE:    [-5, -8, -6, -4, -1.5, 2.5, 6.5, 3, -1, -1.5, -2],   // preview Dec 16: sharp voice. Cuts rumble and low-mid mud (60-310 Hz), lifts presence (1-4.5 kHz)
+    CRISP:    [-9.5, -3, -2, -2.5, -3, -1, 2.5, 5, 6, 6, 6.5],   // preview Dec 16: crisp air. Strong 6-16 kHz lift, lows and low-mids pulled back
+    WARM:     [-4, 4, 5.5, 3.5, 1.5, 0, -2, -4, -5, -5, -5.5],   // preview Dec 16: warm and round. Fuller low-mids (60-310 Hz), softer top from 3 kHz up
+    BASS:     [-9.5, 11.5, 10, 3.5, -1, -1.5, -1, 0, 0, 0, 0],   // preview Dec 16: big boom. Heavy 60-170 Hz lift; PRE -9.5 keeps the peak near +2 dB
+    'HI-FI':  [-8, 7, 5, 1, -2.5, -3.5, -2, 2, 5, 5.5, 6],   // preview Dec 16: wide smile. Lows and highs up, mids scooped
   };
+  const EQV = 2;   // preview Dec 16: bump when EQP changes, so a saved named preset picks up its new curve once (USER curves are kept)
   const EQ_KEY = 'omakardeck.radio.eq.v1';
   const eq = (() => {
     const z = { on: false, p: 'FLAT', pre: 0, g: Array(10).fill(0) };
     try { const v = JSON.parse(localStorage.getItem(EQ_KEY)); if (!v || !Array.isArray(v.g) || v.g.length !== 10) return z;
       const c = x => clamp(Math.round((+x || 0) * 2) / 2, -12, 12);
-      return { on: !!v.on, p: v.p in EQP || v.p === 'USER' ? v.p : 'USER', pre: c(v.pre), g: v.g.map(c) }; } catch { return z; }
+      const p = v.p in EQP || v.p === 'USER' ? v.p : 'USER';
+      if (p !== 'USER' && v.v !== EQV) return { on: !!v.on, p, pre: EQP[p][0], g: EQP[p].slice(1) };
+      return { on: !!v.on, p, pre: c(v.pre), g: v.g.map(c) }; } catch { return z; }
   })();
-  const eqSave = () => { try { localStorage.setItem(EQ_KEY, JSON.stringify(eq)); } catch {} };
+  const eqSave = () => { try { localStorage.setItem(EQ_KEY, JSON.stringify({ ...eq, v: EQV })); } catch {} };
   const fmtDb = v => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + (Math.abs(v) % 1 ? Math.abs(v).toFixed(1) : Math.abs(v));
   const eqCol = (lab, aria, cls) => {
     const i = h('input', { class: 'eq-r', type: 'range', min: '-12', max: '12', step: '0.5', value: '0', 'aria-label': aria });
@@ -262,7 +265,9 @@ export function mount(body, { panel }) {
   const eGrid = EQF.map(f => { const x = (Math.log(f / 40) / Math.log(500) * 100).toFixed(1); return h('svg:line', { class: 'eq-gx', x1: x, y1: 2, x2: x, y2: 38 }); });
   const eSvg = h('svg:svg', { class: 'eq-svg', viewBox: '0 0 100 40', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, ...eGrid, eZero, eCurve);
   const eLamp = h('i', { class: 'eq-lamp' }), eStat = h('span', { class: 'eq-st' }, 'STANDBY'), eName = h('b', { class: 'eq-pn' }, 'FLAT');
-  const eVfd = h('div', { class: 'eq-vfd' }, h('div', { class: 'eq-vtop' }, h('span', { class: 'eq-stat' }, eLamp, eStat), eName), eSvg);
+  const eCv = h('canvas', { class: 'eq-live', 'aria-hidden': 'true' });   // preview Dec 16: live spectrum layer over the preset curve
+  const ePlot = h('div', { class: 'eq-plot' }, eSvg, eCv);
+  const eVfd = h('div', { class: 'eq-vfd' }, h('div', { class: 'eq-vtop' }, h('span', { class: 'eq-stat' }, eLamp, eStat), eName), ePlot);
   const eqFace = h('div', { class: 'hf-eq', role: 'group', 'aria-label': 'Graphic equalizer' },
     h('div', { class: 'eq-hd' }, h('span', { class: 'eq-ttl' }, 'GRAPHIC EQUALIZER', h('small', null, '10-BAND \u00b7 \u00b112 dB')), h('span', { class: 'eq-ctl' }, eOn, eBack)),
     ePre.el,
@@ -325,7 +330,7 @@ export function mount(body, { panel }) {
     if (s === 'live') { tAt = performance.now(); if (!tEl) tEl = setInterval(paintEl, 1000); } else if (tEl) { clearInterval(tEl); tEl = 0; acc += (performance.now() - tAt) / 1000; }
     indSt.classList.toggle('on', s === 'live'); indTu.classList.toggle('on', s === 'live');
     if (s === 'error' && !playing) stopScan();
-    paintEl(); runMeters(); if (eqLive) eqStat();
+    paintEl(); runMeters(); if (eqLive) { eqStat(); eqSync(); }
   };
   let acc = 0;
   const paintEl = () => { elLive.textContent = fmtT(acc + (mode === 'live' ? (performance.now() - tAt) / 1000 : 0)); };
@@ -773,6 +778,7 @@ export function mount(body, { panel }) {
     eqIn.gain.setTargetAtTime(Math.pow(10, eq.pre / 20), t, 0.02);
     eqNodes.forEach((b, n) => b.gain.setTargetAtTime(eq.g[n], t, 0.02));
   };
+  const eqY = new Float32Array(51);   // preset curve, viewBox y per 2% step (live display reads it)
   const eqCurve = () => {   // the true response of the 10 peaking filters + preamp (same RBJ math the browser runs), log 40 Hz-20 kHz
     const pts = [], W = 2 * Math.PI / 48000;
     for (let x = 0; x <= 100; x += 2) {
@@ -783,10 +789,73 @@ export function mount(body, { panel }) {
         const m = (b0, b1, b2) => { const re = b0 + b1 * c1 + b2 * c2, im = b1 * s1 + b2 * s2; return re * re + im * im; };
         g += 10 * Math.log10(m(1 + al * A, k, 1 - al * A) / m(1 + al / A, k, 1 - al / A));
       });
-      pts.push(x + ',' + (20 - clamp(g, -13, 13) * 1.4).toFixed(1));
+      const y = 20 - clamp(g, -13, 13) * 1.4; pts.push(x + ',' + y.toFixed(1)); eqY[x / 2] = y;
     }
     eCurve.setAttribute('points', pts.join(' '));
+    eqMorph();
   };
+
+  // ---------- preview Dec 16: LIVE preset display ----------
+  // Double display on the same green screen: the dim, still line is the preset curve (where the EQ is set). The bright line is that
+  // same curve brought alive: each point rides up and down with the real post-EQ level of its own frequency band (the LEVEL analyser's
+  // frequency data, same CORS path), so the line keeps the preset shape while it ripples with the music. A faint fill ties it to the still curve.
+  const eqLiveCtx = eCv.getContext('2d');
+  const EQN51 = 51, eqLv = new Float32Array(EQN51), eqAv = new Float32Array(EQN51), eqEx = new Float32Array(EQN51), eqFrom = new Float32Array(EQN51), eqShown = new Float32Array(EQN51), eqLy = new Float32Array(EQN51);
+  let eqBin = null, eqBinSr = 0, eqRaf = 0, eqSeen = true, eqMorphT = 0, eqLastP = null, eqFreq = null;
+  const eqBins = () => {
+    if (eqBin && eqBinSr === ctx.sampleRate) return eqBin;
+    eqBinSr = ctx.sampleRate; const hz = eqBinSr / an.fftSize;
+    return eqBin = Array.from({ length: EQN51 }, (_, i) => { const f = 40 * Math.pow(500, i / 50); return [Math.max(1, Math.floor(f / Math.SQRT2 / hz)), Math.max(2, Math.ceil(f * Math.SQRT2 / hz)), 1 / (1 + Math.pow(f / 14000, 2))]; });
+  };
+  const eqLiveOn = () => eqOpen && eqSeen && !document.hidden && !reduce.matches && useAn && !!an && (mode === 'live' || mode === 'buffering');
+  const eqKey = () => eq.p + eq.pre + eq.g.join();
+  const eqMorph = () => {   // preset change: both lines ease from the old shape to the new one in 240 ms
+    if (eqLastP !== null && eqLastP !== eqKey() && !reduce.matches && eqLiveOn()) { eqFrom.set(eqShown); eqMorphT = performance.now(); } else eqMorphT = 0;
+    eqLastP = eqKey();
+    if (!eqRaf && eqLiveOn()) eqRaf = requestAnimationFrame(eqDraw); else if (!eqLiveOn()) eqStill();
+  };
+  const eqStill = () => { if (eqRaf) cancelAnimationFrame(eqRaf); eqRaf = 0; eVfd.classList.remove('eq-anim'); };
+  const eqPath = (g, ys) => { g.beginPath(); for (let i = 0; i < EQN51; i++) i ? g.lineTo(i * 2, ys[i]) : g.moveTo(0, ys[i]); };
+  const eqDraw = now => {
+    eqRaf = 0;
+    if (!eqLiveOn()) { eqStill(); return; }
+    const w = eCv.clientWidth, hgt = eCv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    if (eCv.width !== Math.round(w * dpr) || eCv.height !== Math.round(hgt * dpr)) { eCv.width = Math.round(w * dpr); eCv.height = Math.round(hgt * dpr); }
+    const g = eqLiveCtx; g.setTransform(dpr * w / 100, 0, 0, dpr * hgt / 40, 0, 0);
+    g.clearRect(0, 0, 100, 40);
+    // band levels: max bin in a half-octave window around each curve point, dB -> 0..1, fast rise, slower fall, then 1-2-1 smoothing across bands
+    eqFreq ||= new Uint8Array(an.frequencyBinCount); an.smoothingTimeConstant = .45; an.getByteFrequencyData(eqFreq);   // livelier than the default .8 (frequency data only; the LEVEL meter reads time-domain data)
+    const bins = eqBins(), lo = an.minDecibels, hi = an.maxDecibels;
+    for (let i = 0; i < EQN51; i++) {
+      const [a, b, roll] = bins[i]; let m = 0; for (let k = a; k <= b && k < eqFreq.length; k++) if (eqFreq[k] > m) m = eqFreq[k];
+      const v = Math.pow(clamp((lo + m / 255 * (hi - lo) + 86) / 62, 0, 1), .7) * roll;
+      eqLv[i] += (v - eqLv[i]) * (v > eqLv[i] ? .5 : .14);
+      eqAv[i] += (eqLv[i] - eqAv[i]) * .025;   // slow average (~0.7 s) of this band
+    }
+    for (let i = 0; i < EQN51; i++) eqEx[i] = clamp(eqLv[i] + 2.4 * (eqLv[i] - eqAv[i]), 0, 1.2) * Math.min(1, eqLv[i] * 4);   // exaggerate each band's swing around its own average, so beats and swells read clearly
+    // reference curve (with the 240 ms preset morph)
+    const mt = eqMorphT ? Math.min(1, (now - eqMorphT) / 240) : 1, e = 1 - Math.pow(1 - mt, 3);
+    for (let i = 0; i < EQN51; i++) eqShown[i] = eqMorphT ? eqFrom[i] + (eqY[i] - eqFrom[i]) * e : eqY[i];
+    if (mt >= 1) eqMorphT = 0;
+    for (let i = 0; i < EQN51; i++) {
+      const a = eqEx[i > 0 ? i - 1 : 0], b = eqEx[i], c = eqEx[i < EQN51 - 1 ? i + 1 : i];
+      eqLy[i] = clamp(eqShown[i] + 2.5 - (a + 2 * b + c) / 4 * 15, 1.2, 38.8);   // rests 2.5 units under the preset curve; a loud band lifts it up to 15 units above
+    }
+    // faint fill between the still preset curve and the live line
+    eqPath(g, eqLy); for (let i = EQN51 - 1; i >= 0; i--) g.lineTo(i * 2, eqShown[i]); g.closePath();
+    g.fillStyle = 'rgba(116,244,208,.16)'; g.fill();
+    // still preset curve, dim
+    eqPath(g, eqShown); g.lineWidth = 1; g.strokeStyle = 'rgba(116,244,208,.5)'; g.setLineDash([2.2, 1.8]); g.stroke(); g.setLineDash([]);
+    // live line, bright
+    eqPath(g, eqLy); g.lineWidth = 1.7; g.strokeStyle = '#b8ffe6'; g.shadowColor = 'rgba(116,244,208,.85)'; g.shadowBlur = 3 * dpr; g.stroke(); g.shadowBlur = 0;
+    eVfd.classList.add('eq-anim');
+    eqRaf = requestAnimationFrame(eqDraw);
+  };
+  const eqSync = () => { if (eqLiveOn()) { if (!eqRaf) eqRaf = requestAnimationFrame(eqDraw); } else eqStill(); };
+  document.addEventListener('visibilitychange', eqSync);
+  reduce.addEventListener?.('change', eqSync);
+  new IntersectionObserver(en => { eqSeen = en[0].isIntersecting; eqSync(); }).observe(eVfd);
+
   const eqStat = () => {
     const s = !eq.on ? ['off', 'EQ OFF \u00b7 FLAT PATH'] : mode !== 'live' && mode !== 'buffering' ? ['idle', 'EQ ON \u00b7 PRESS PLAY'] : useAn ? ['live', 'EQ ON \u00b7 DSP LIVE'] : ['byp', 'BYPASS \u00b7 THIS STATION BLOCKS EQ'];
     eLamp.dataset.s = s[0]; eStat.textContent = s[1];
@@ -810,6 +879,7 @@ export function mount(body, { panel }) {
     eqOpen = open; root.dataset.eq = open ? '1' : ''; eqK.setAttribute('aria-pressed', String(open));
     eqK.setAttribute('aria-label', open ? 'Equalizer: back to the radio (E)' : 'Equalizer: open the 10-band EQ (E)');
     if (open) eqPaint();
+    eqSync();
   };
   eqK.addEventListener('click', () => eqView(!eqOpen));
   eBack.addEventListener('click', () => { eqView(false); eqK.focus({ preventScroll: true }); });
@@ -831,11 +901,11 @@ export function mount(body, { panel }) {
   addEventListener('keydown', onKey);
 
   // ---------- boot ----------
-  eqLive = true; eqPaint();
+  eqLive = true; eqPaint(); eqSync();
   paintVol(); setState('standby'); paintCountry();
   const tc = setInterval(paintTime, 1000);
   Promise.all([countryMeta(), countries().catch(() => [])]).then(([m, c]) => { M = m; cty = c; if (cty.length && !cty.some(x => x.cc === st.cc)) st.cc = 'US'; paintCountry(); });
   setCountry(st.cc, st.id);
   const ro = new ResizeObserver(() => list[idx] && marquee(list[idx].name.toUpperCase())); ro.observe(mq);
-  return { unmount() { tok++; playing = false; stopScan(); clearInterval(sleepT); removeEventListener('keydown', onKey); stopAudio(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); try { ctx?.close(); } catch {} } };
+  return { unmount() { tok++; playing = false; stopScan(); clearInterval(sleepT); removeEventListener('keydown', onKey); stopAudio(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); eqStill(); document.removeEventListener('visibilitychange', eqSync); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); try { ctx?.close(); } catch {} } };
 }
