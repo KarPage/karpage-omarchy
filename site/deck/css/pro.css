@@ -843,3 +843,23 @@ html[data-pro="1"][data-layout=standard] .w-clock .secs{font-size:clamp(1.6rem,c
 .tp-pin-a .tp-pv,.tp-pin-b .tp-pv{display:flex;align-items:center;flex:none;font-style:normal;font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--pn,var(--pc)) 50%,#fff);margin-left:-.45rem;padding:.16rem 0 .13rem .8rem;background:linear-gradient(color-mix(in srgb,var(--pn,var(--pc)) 75%,transparent),color-mix(in srgb,var(--pn,var(--pc)) 75%,transparent)) left center / .8rem 1px no-repeat}
 .tp-pin-a .tp-pc,.tp-pin-b .tp-pc{margin-left:-.45rem}
 .tp-pin-a[data-po] .tp-pv,.tp-pin-b[data-po] .tp-pv{color:var(--poa);background-image:linear-gradient(var(--poa),var(--poa))}
+
+
+/* clock-temp preview (Nik, Dec 15, t4949u): local weather icon + temperature above the amber seconds; sunrise / sunset block moved left to close the gap after the seconds. */
+.lcd-secw{display:contents}
+.lcd-temp{display:none}
+html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd .lcd-secw{position:relative;display:block;flex:none;align-self:flex-end}
+html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd .lcd-temp{position:absolute;left:50%;bottom:calc(100% + .45rem);transform:translateX(-50%);display:inline-flex;align-items:center;gap:.32rem;white-space:nowrap;font-family:var(--mono);font-size:.86rem;font-weight:600;letter-spacing:.03em;line-height:1;font-variant-numeric:tabular-nums;color:#9fd8c4;pointer-events:none}
+html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd .lcd-temp[hidden]{display:none}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp[data-t=cold]{color:#6cc4ff}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp[data-t=mild]{color:#efe4c8}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp[data-t=warm]{color:#f5b544}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .wx-ic{width:1.25em;height:1.25em;flex:none;overflow:visible;color:#cfe3ee}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .wx-ic .wx-sun,html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .wx-ic .wx-bolt{stroke:#f5b544}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .wx-ic .wx-moon{stroke:#9fb6d6}
+html[data-pro="1"][data-layout=standard] .w-clock .body.city-mode .lcd-temp{display:none}
+/* close the gap: the sunrise block follows the seconds in normal flow instead of being pinned to the right edge */
+html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd .lcd-sun{position:relative;right:auto;top:auto;transform:none;align-self:center;margin-left:1.6rem}
+html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd .lcd-temp{bottom:calc(100% + .5rem);gap:.38rem;font-size:.8rem}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .lt-v{display:flex;flex-direction:column;align-items:flex-start;gap:.22rem}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .wx-ic{width:1.7em;height:1.7em}
