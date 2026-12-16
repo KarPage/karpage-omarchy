@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.39
+
+Phone layout fit and phone radio volume knob.
+
+- Phone clock: the amber seconds stay clear of the temperature and sunrise/sunset. Sunrise times and the 24H toggle stay inside the clock frame, in 12-hour and 24-hour.
+- World clocks: day labels fit inside the time box.
+- Market tape: the change and the 1D label fit on narrow phones. The tape still swipes sideways.
+- Phone radio: a drag that starts on the volume knob changes volume right away, with no hold and no highlight. The page scrolls only when the drag starts off the knob.
+
 ## 0.7.38
 
 Phone LED ticker and desktop LED market bar sparklines.

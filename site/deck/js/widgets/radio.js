@@ -516,56 +516,26 @@ export function mount(body, { panel }) {
     vol.addEventListener('pointermove', mv); vol.addEventListener('pointerup', up); vol.addEventListener('pointercancel', up);
   });
 
-  // ---------- phone volume knob: a vertical swipe scrolls the page; volume changes only on a deliberate gesture ----------
-  // touch-action stays none on the knob, so the browser never takes the gesture over and every move reaches this code.
-  // Vertical move before the hold = page scroll (done here, with a short glide on release). Volume = press and hold still
-  // ~320 ms (the knob gets a square outline), then drag up/down; or drag sideways straight away.
+  // ---------- phone volume knob: volume takes priority over scroll (preview, Dec 15, 2026) ----------
+  // touch-action stays none on the knob, so the browser never scrolls from a touch that starts on it.
+  // Any drag on the knob sets the volume straight away, like the mouse drag: up or right = louder, down or left = quieter.
+  // No hold-to-arm, no armed outline, no JS page scroll. Page scroll still works from anywhere off the knob.
   {
-    const phone = () => document.documentElement.dataset.layout === 'mobile';
-    let g = null, holdT = 0, glideT = 0;
-    const stopGlide = () => { cancelAnimationFrame(glideT); glideT = 0; };
-    const end = () => { clearTimeout(holdT); g = null; vol.classList.remove('drag', 'armed'); };
-    const glide = v => {   // v: px per ms, positive = content moves up
-      let last = performance.now();
-      const step = now => { const dt = Math.min(40, now - last); last = now; v *= Math.pow(0.95, dt / 16); if (Math.abs(v) < 0.02) { glideT = 0; return; } const y0 = scrollY; scrollBy(0, v * dt); if (scrollY === y0) { glideT = 0; return; } glideT = requestAnimationFrame(step); };
-      glideT = requestAnimationFrame(step);
-    };
+    let g = null;
+    const end = () => { g = null; vol.classList.remove('drag'); };
     vol.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'touch' || !phone()) return;
-      stopGlide();
-      g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ly: e.clientY, v0: st.vol, mode: 'wait', axis: 'y', vel: 0, t: performance.now() };
+      if (e.pointerType !== 'touch' || document.documentElement.dataset.layout !== 'mobile') return;
+      g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, v0: st.vol, on: false };
       try { vol.setPointerCapture(e.pointerId); } catch {}
-      clearTimeout(holdT);
-      holdT = setTimeout(() => { if (g && g.mode === 'wait') { g.mode = 'vol'; g.axis = 'y'; g.x0 = g.x; g.y0 = g.y; g.v0 = st.vol; vol.classList.add('armed', 'drag'); } }, 320);
     });
     vol.addEventListener('pointermove', e => {
       if (!g || e.pointerId !== g.id) return;
-      g.x = e.clientX; g.y = e.clientY;
-      const dx = g.x - g.x0, dy = g.y - g.y0;
-      if (g.mode === 'wait') {
-        if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { clearTimeout(holdT); g.mode = 'scroll'; g.ly = g.y; }
-        else if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) { clearTimeout(holdT); g.mode = 'vol'; g.axis = 'x'; vol.classList.add('armed', 'drag'); }
-        else return;
-      }
-      if (g.mode === 'scroll') {
-        const now = performance.now(), d = g.ly - g.y;
-        if (now > g.t) g.vel = 0.7 * (d / (now - g.t)) + 0.3 * g.vel;
-        g.t = now; g.ly = g.y; scrollBy(0, d);
-        return;
-      }
-      if (g.mode === 'vol') {
-        const d = g.axis === 'x' ? dx : (Math.abs(dy) >= Math.abs(dx) ? -dy : dx);
-        setVol(g.v0 + d * 0.6);
-      }
+      const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+      if (!g.on) { if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return; g.on = true; vol.classList.add('drag'); }   // small slop so a tap never nudges the volume
+      const d = Math.abs(dy) >= Math.abs(dx) ? -dy : dx;
+      setVol(g.v0 + d * 0.6);
     });
-    vol.addEventListener('pointerup', e => {
-      if (!g || e.pointerId !== g.id) return;
-      const sc = g.mode === 'scroll', v = g.vel, fresh = performance.now() - g.t < 80;
-      end();
-      if (sc && fresh && Math.abs(v) > 0.15) glide(v);
-    });
-    for (const ev of ['pointercancel', 'lostpointercapture']) vol.addEventListener(ev, e => { if (g && e.pointerId === g.id) end(); });
-    addEventListener('touchstart', stopGlide, { passive: true, capture: true });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) vol.addEventListener(ev, e => { if (g && e.pointerId === g.id) end(); });
   }
 
   // ---------- country ----------
