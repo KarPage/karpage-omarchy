@@ -50,9 +50,27 @@ export function mount(body, { cfg, panel, save, toast }) {
   let cols = baseCols;
   // centre tile: a tile narrower than ~440 px cannot hold symbol + price + sparkline, so use fewer columns (never fewer than 3; a very narrow tile drops its sparkline instead)
   // (the last row stretches to fill) until the window is wide enough for 4 or more.
+  // PREVIEW (markets list): from an 8th symbol on, the PRO board keeps the first four as big cards on top and turns the bottom row into
+  // two compact lists side by side (symbol, price, 24 h change, small sparkline), with the SUMMARY as one short line between them. No scrolling.
+  const denseOn = () => { const root = document.documentElement; return cfg.symbols.length >= 8 && root.dataset.pro === '1' && root.dataset.layout === 'standard'; };
+  const clearDense = () => { body.classList.remove('mk-dense'); body.style.removeProperty('grid-template-rows'); for (const ch of body.children) { ch.style.removeProperty('grid-column'); ch.style.gridRow = ''; ch.classList.remove('mk-row', 'mk-big'); } const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = ''; sm.style.gridRow = ''; } };
+  const layoutDense = () => {
+    body.classList.add('mk-dense'); cols = 4;
+    body.style.setProperty('--mcols', '4'); body.dataset.rows = '2';
+    body.style.gridTemplateRows = 'minmax(0,6fr) auto repeat(6,minmax(0,1fr))';
+    const tl = [...body.querySelectorAll('.tile:not(.addtile)')];
+    tl.forEach((t, i) => { t.classList.toggle('mk-big', i < 4); t.classList.toggle('mk-row', i >= 4); t.style.gridColumn = ''; t.style.gridRow = ''; });
+    tl.slice(0, 4).forEach((t, i) => { t.style.setProperty('grid-column', String(i + 1), 'important'); t.style.gridRow = '1'; });
+    const ex = tl.slice(4), half = Math.ceil(ex.length / 2);
+    ex.forEach((t, i) => { const left = i < half, k = left ? i : i - half; t.style.setProperty('grid-column', left ? '1 / span 2' : '3 / span 2', 'important'); t.style.gridRow = String(3 + k); t.dataset.side = left ? 'l' : 'r'; });
+    const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = '1 / -1'; sm.style.gridRow = '2'; }
+    add.style.gridColumn = ''; add.style.gridRow = '';
+  };
   const setCols = () => {
     let c = baseCols; const w = body.clientWidth;
     if (document.documentElement.dataset.layout === 'center' && n > 4 && w > 0) while (c > 3 && w / c < 440) c--;
+    if (denseOn()) { layoutDense(); return true; }
+    if (body.classList.contains('mk-dense')) clearDense();
     if (c === cols && body.dataset.rows) return false;
     cols = c; body.style.setProperty('--mcols', String(Math.max(1, cols))); body.dataset.rows = String(Math.ceil(n / cols));
     for (const ch of body.children) ch.style.gridColumn = '';
@@ -104,6 +122,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     const root = document.documentElement, tl = [...body.querySelectorAll('.tile:not(.addtile)')];
     tl.forEach(t => t.classList.remove('mk-off')); sum.hidden = true;
     if (root.dataset.pro !== '1' || root.dataset.layout !== 'standard') return;
+    if (denseOn()) { sum.hidden = false; paintSum(); add.classList.remove('ed-show'); return; }   // preview: dense list keeps every row and the summary line
     const cs = getComputedStyle(body), rem = parseFloat(getComputedStyle(root).fontSize) || 16, gap = parseFloat(cs.rowGap) || 0;
     const room = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const t0 = tl[0], keep = body.style.gridAutoRows;   // natural row height: squeeze the row to 1 px and read what the tile's own content needs (so its text is never squashed)
