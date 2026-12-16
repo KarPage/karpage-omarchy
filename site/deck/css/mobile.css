@@ -674,10 +674,7 @@ html[data-layout=mobile] .w-radio .rd-sw::after{content:"";position:absolute;ins
 html[data-layout=mobile] .w-radio .rd-sw:active,html[data-layout=mobile] .w-radio .rd-sw.hit{background:none;color:#d8fff2;transform:none}
 html[data-layout=mobile] .w-radio .rd-mqrow{gap:.1rem}
 @media (max-width:360px){html[data-layout=mobile] .w-radio .rd-sw{width:1.5rem}}
-/* volume knob: keeps touch-action:none; vertical swipes scroll the page in JS, hold-then-drag or a sideways drag sets the volume.
-   The armed mark is a square stroke 3 px outside the knob. A CSS outline would follow the round knob. */
-html[data-layout=mobile] .w-radio .rd-vol.armed,html[data-layout=mobile] .w-radio .rd-vol.armed:focus,html[data-layout=mobile] .w-radio .rd-vol.armed:focus-visible{outline:none}
-html[data-layout=mobile] .w-radio .rd-vol.armed::before{content:"";position:absolute;z-index:6;inset:-4px;border:1px solid rgba(116,244,208,.75);border-radius:0;pointer-events:none}
+/* volume knob (preview, Dec 15, 2026): touch-action:none from radio.css, so a drag that starts on the knob sets the volume and never scrolls the page. Hold-to-arm and its square outline are gone. */
 /* timer: the WAVE / SOUND / TRY output row goes on phones; nothing left in its place */
 html[data-layout=mobile] .w-timer .tg-sty{display:none}
 
@@ -752,4 +749,93 @@ html[data-layout=mobile] .hf-eq .eq-hz{display:none}
   html[data-layout] .m-tk-spl{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:miter;stroke-linecap:butt;vector-effect:non-scaling-stroke}
   html[data-layout] .m-tk-spb{stroke:currentColor;stroke-opacity:.55;stroke-width:1;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
   html[data-layout] .m-tk-q:has(.m-tk-sp) .m-tk-sep{margin-left:.6rem}
+}
+
+/* ===== PREVIEW phone fit cleanup (Nik, Dec 15, 2026 11:02 PM): keep every number and label inside its frame with even padding. Phone layout only ===== */
+@media (max-width: 760px) {
+  /* local clock: sunrise / sunset block was flush on the LCD's right edge and the top line sat high */
+  html[data-layout=mobile] .w-clock .bigclock .lcd{padding-right:.85rem;padding-top:.95rem}
+  html[data-layout=mobile] .w-clock .digits{font-size:2.75rem}
+  /* world clocks: WED sat ~2 px from the time box edge; give the box even side padding and a slightly smaller time */
+  html[data-layout=mobile] .w-world .wtile .w-r{box-sizing:border-box;max-width:100%;padding-left:.5rem;padding-right:.55rem;gap:.3rem}
+  html[data-layout=mobile] .w-world .wtile .wtime{font-size:min(1.95rem,19.5cqw)}
+  html[data-layout=mobile] .w-world .wtile .wday{letter-spacing:.1em}
+}
+@media (max-width: 374px) {
+  html[data-layout=mobile] .w-clock .digits{font-size:2.45rem}
+  html[data-layout=mobile] .w-clock .bigclock .lcd{padding-right:.7rem}
+}
+@media (max-width: 340px) {
+  /* 320 px phones: the 24H toggle stuck out of the LCD's left edge and the sunrise times ran past its right edge */
+  html[data-layout=mobile] .w-clock .digits{font-size:2.25rem}
+  html[data-layout=mobile] .w-clock .secs{font-size:1.05rem}
+  html[data-layout=mobile] .w-clock .bigclock .lcd{gap:.25rem;padding-left:.4rem;padding-right:.6rem}
+  html[data-layout=mobile] .w-clock .lcd-hf .hf-c{min-width:1.3rem;padding:.22rem .08rem}
+  html[data-layout=mobile] .w-clock .bigclock .lcd .lcd-sun{margin-left:0;column-gap:.22rem}
+  html[data-layout=mobile] .w-clock .lcd-sun .ls-k{font-size:.46rem;letter-spacing:.04em}
+  html[data-layout=mobile] .w-clock .lcd-sun b{font-size:.72rem}
+  html[data-layout=mobile] .w-clock .lcd-sun .ls-next{font-size:.46rem;letter-spacing:.04em;gap:.2rem}
+  /* world clock digits ran past the time box; WED was clipped away */
+  html[data-layout=mobile] .w-world .wtile .wtime{font-size:min(1.6rem,17cqw)}
+  /* SYSTEM TIME badge was cut by the panel header edge */
+  html[data-layout=mobile] .p>.ph .chip-st{font-size:.44rem;letter-spacing:.06em;padding-left:.3rem;padding-right:.3rem}
+}
+
+/* phone radio display: the country / time / weather row was wider than the display, so the weather (and at 393 the flag) was cut off at the edges.
+   Weather now sits under the time, on the city line, so the flag, country, time and weather all fit inside the display with side padding. */
+@media (max-width: 760px) {
+  html[data-layout=mobile] .w-radio .hf-cbtn{box-sizing:border-box;width:100%;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'c1 c2' 'cap wx';column-gap:.5rem;row-gap:.22rem;padding:.2rem .55rem}
+  html[data-layout=mobile] .w-radio .hf-c1{min-width:0;max-width:100%}
+  html[data-layout=mobile] .w-radio .hf-cn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  html[data-layout=mobile] .w-radio .hf-cbtn>.hf-cap{justify-self:start;padding-left:calc(1.3rem + .4rem)}
+  html[data-layout=mobile] .w-radio .hf-wx{justify-self:end;align-self:center}
+}
+@media (max-width: 340px) {
+  html[data-layout=mobile] .w-radio .hf-cbtn{column-gap:.35rem;padding:.2rem .4rem}
+  html[data-layout=mobile] .w-radio .hf-cn{font-size:.78rem;letter-spacing:.03em}
+  html[data-layout=mobile] .w-radio .hf-flag{width:1rem;height:.75rem}
+  html[data-layout=mobile] .w-radio .hf-c1{gap:.3rem}
+  html[data-layout=mobile] .w-radio .hf-time{font-size:.95rem}
+  html[data-layout=mobile] .w-radio .hf-cbtn>.hf-cap{padding-left:calc(1rem + .3rem);font-size:9px}
+  /* 320 px: the clock header title is longer than the world clocks one, which pushed SYSTEM TIME past the header edge */
+  html[data-layout=mobile] .p>.ph .ttl{letter-spacing:.1em}
+  html[data-layout=mobile] .p>.ph .chip-st{font-size:.42rem;letter-spacing:.04em;padding-left:.25rem;padding-right:.25rem}
+}
+
+/* phone market tape (S&P 500 line): the quote kept its 375 px size on narrower phones, so the 1D label ran off the right edge at 360 and the change was cut at 320.
+   Below 375 px the quote scales with the screen width so name, price, change and 1D all fit with a right margin. The tape still swipes sideways. */
+@media (max-width: 374px) {
+  html[data-layout=mobile] .tape .tp-track .tp-l{font-size:calc(5.34vw - .02rem)}
+  html[data-layout=mobile] .tape .tp-track .tp-p{font-size:calc(6.19vw - .02rem)}
+  html[data-layout=mobile] .tape .tp-track .tp-c{font-size:calc(4.91vw - .02rem)}
+  html[data-layout=mobile] .tape .tp-track .tp-d{font-size:calc(3.63vw - .01rem)}
+  html[data-layout=mobile] .tape .tp-track .tp-q{gap:calc(2.35vw - .02rem)}
+  html[data-layout=mobile] .tape .tp-track .tp-sep{margin:0 calc(3.84vw - .03rem)}
+  html[data-layout=mobile] .tape .tp-track .tp-tri{width:calc(3.41vw - .01rem);height:calc(2.99vw - .01rem)}
+}
+
+/* phone local clock (Nik, Dec 16, 2026 12:01 AM): the temperature sits above the seconds but was wider than them and ignored by the row layout,
+   so it ran into the sunrise / sunset labels, and on 375 and 344 px phones the 24H toggle and the sunrise times stuck out of the LCD.
+   The seconds column now reserves the temperature width, and the big digits scale with the screen so toggle, digits, seconds, temperature
+   and sunrise / sunset all fit inside the LCD with side padding, in 12-hour and 24-hour. */
+@media (max-width: 760px) {
+  html[data-layout=mobile] .w-clock .bigclock .lcd .lcd-secw{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+  html[data-layout=mobile] .w-clock .bigclock .lcd .lcd-temp{position:static;left:auto;bottom:auto;transform:none;margin:0 0 .36rem}
+  html[data-layout=mobile] .w-clock .bigclock .lcd{gap:.4rem;padding-left:.45rem;padding-right:.6rem}
+  html[data-layout=mobile] .w-clock .bigclock .lcd .lcd-sun{margin-left:0}
+  html[data-layout=mobile] .w-clock .digits{font-size:min(2.75rem, calc(20vw - 2.45rem))}
+}
+@media (max-width: 374px) {
+  html[data-layout=mobile] .w-clock .bigclock .lcd{gap:.3rem;padding-left:.4rem;padding-right:.55rem}
+  html[data-layout=mobile] .w-clock .digits{font-size:min(2.45rem, calc(18vw - 1.72rem))}
+  html[data-layout=mobile] .w-clock .bigclock .lcd .lcd-sun{margin-left:0;column-gap:.3rem}
+  html[data-layout=mobile] .w-clock .lcd-sun .ls-k{font-size:.5rem;letter-spacing:.06em}
+  html[data-layout=mobile] .w-clock .lcd-sun b{font-size:.78rem}
+  html[data-layout=mobile] .w-clock .lcd-sun .ls-next{font-size:.5rem;letter-spacing:.06em;gap:.25rem}
+}
+@media (max-width: 340px) {
+  html[data-layout=mobile] .w-clock .bigclock .lcd{gap:.26rem;padding-left:.35rem;padding-right:.5rem}
+  html[data-layout=mobile] .w-clock .digits{font-size:calc(18vw - 1.72rem)}
+  html[data-layout=mobile] .w-clock .secs{font-size:1.05rem}
+  html[data-layout=mobile] .w-clock .lcd-hf .hf-c{min-width:1.3rem;padding:.22rem .08rem}
 }
