@@ -52,3 +52,13 @@ html[data-edit] .grid .w-markets .body>.tile:not(.addtile) .mtag{visibility:hidd
 @media (max-width:760px){html[data-edit] :is(.w-world,.w-markets) .ph .ttl::after{content:none}}
 @media (max-width:760px){html[data-edit] .tape>.tp-ed{white-space:normal;max-width:calc(100% - 1rem);width:max-content;flex-wrap:wrap;justify-content:center;text-align:center;letter-spacing:.08em}}
 @media (max-width:760px){html[data-edit] .w-markets .tile:not(.addtile){padding-right:2.3rem}}
+
+/* 0.7.16 (Nik): the diagonal hazard-stripe mark on the yellow-framed panels becomes a DONE control while editing (sharp corners; hidden outside edit mode) */
+.dgdone{display:none}
+html[data-edit] .grid>.p:is(.w-world,.w-markets)>.ph::before{display:none}
+html[data-edit] .grid>.p:is(.w-world,.w-markets)>.ph>.dgdone{display:inline-flex;flex:none;align-items:stretch;height:1.1rem;padding:0;margin:0;border:1px solid var(--amber-d);border-radius:0;background:#ffc23a;color:#10100f;cursor:pointer;
+  font:700 .58rem var(--mono);letter-spacing:.16em;text-transform:uppercase}
+html[data-edit] .dgdone::before{content:"";flex:none;width:1.25rem;border-right:1px solid var(--amber-d);background:repeating-linear-gradient(-45deg,var(--amber) 0 .12rem,#0b0a07 .12rem .24rem)}
+html[data-edit] .dgdone>span{display:flex;align-items:center;padding:0 .45rem 0 .5rem}
+html[data-edit] .dgdone:hover{background:#ffd56e}
+html[data-edit] .dgdone:focus-visible{background:#ffd56e;outline:2px solid #ffc23a;outline-offset:2px}

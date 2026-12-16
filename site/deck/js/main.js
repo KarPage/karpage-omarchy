@@ -16,9 +16,16 @@ import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
 
-export const VERSION = '0.7.15';
+export const VERSION = '0.7.16';
 export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'radio']);
+// 0.7.16 (Nik): in edit mode the diagonal hazard-stripe mark on the yellow-framed panels (World clocks, Markets) is a DONE control (hidden by CSS outside edit mode)
+const EDITABLE = new Set(['world', 'markets']);
+function editDone() {
+  const b = h('button', { class: 'dgdone', type: 'button', 'aria-label': 'Done editing' }, h('span', {}, 'Done'));
+  b.addEventListener('click', () => setEdit(false));
+  return b;
+}
 let cfg = load();
 const root = document.documentElement;
 // 0.7.10 (Nik): the website is a visitor's own board: clocks, markets and radio are theirs (browser storage), but sources are fixed: no Build mode, no news / proxy / link editing.
@@ -69,7 +76,17 @@ function placeMenu() {
     menuBtn.remove(); menu.remove();
   }
 }
-menuBtn.addEventListener('click', () => { const open = menu.hidden; setMenu(open); });
+// 0.7.16 (Nik): in edit mode the top-right MENU button reads DONE and exits edit mode
+const menuLabel = menuBtn.childNodes[1];
+function syncMenuBtn() {
+  const ed = root.dataset.edit === '1';
+  if (ed) setMenu(false);
+  menuLabel.textContent = ed ? 'Done' : 'Menu';
+  menuBtn.setAttribute('aria-label', ed ? 'Done editing' : 'Menu');
+  if (ed) { menuBtn.removeAttribute('aria-haspopup'); menuBtn.removeAttribute('aria-expanded'); menuBtn.removeAttribute('aria-controls'); }
+  else { menuBtn.setAttribute('aria-haspopup', 'menu'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-controls', 'hd-menu'); }
+}
+menuBtn.addEventListener('click', () => { if (root.dataset.edit === '1') { setEdit(false); return; } const open = menu.hidden; setMenu(open); });
 menu.addEventListener('click', e => { if (e.target.closest('button')) { setMenu(false); menuBtn.focus(); } });
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false); });
 menuBtn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); setMenu(true); } });
@@ -180,7 +197,7 @@ function render() {
     const W = WIDGETS[l.t]; const ix = String(i + 1).padStart(2, '0');
     const body = h('div', { class: 'body' });
     const panel = h('section', { class: `p w-${l.t}` + (CHIPPED.has(l.t) ? ' chip' : ''), 'data-ix': ix, 'aria-label': W.meta.title },
-      h('div', { class: 'ph' }, h('span', { class: 'ix' }, ix), h('span', { class: 'ttl' }, W.meta.title), h('span', { class: 'sp' }), W.meta.chip ? chip('connecting') : null, h('span', { class: 'ser' }, W.meta.serial)), body);
+      h('div', { class: 'ph' }, EDITABLE.has(l.t) ? editDone() : null, h('span', { class: 'ix' }, ix), h('span', { class: 'ttl' }, W.meta.title), h('span', { class: 'sp' }), W.meta.chip ? chip('connecting') : null, h('span', { class: 'ser' }, W.meta.serial)), body);
     for (const [k, v] of [['--w', l.w], ['--h', l.h], ['--pw', l.pw], ['--ph', l.ph]]) panel.style.setProperty(k, v);
     return [panel, body, W, l];
   });
@@ -278,6 +295,7 @@ function setEdit(on) {
   for (const r of document.querySelectorAll('.rm')) r.tabIndex = on ? 0 : -1;
   if (!on) toast('Edit mode off');
   bus.emit('edit', !!on);
+  syncMenuBtn();
   bus.emit('layout');
 }
 function build() { if (WEB) return; setEdit(false); document.body.classList.add('editing'); openEditor(cfg, next => { cfg = next; save(true); }, () => document.body.classList.remove('editing'), toast); }

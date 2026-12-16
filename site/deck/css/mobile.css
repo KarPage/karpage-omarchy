@@ -442,3 +442,7 @@ html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:tpunder 2.8s ease-in-o
   html[data-layout] .tape .tp-l{display:inline-flex;align-items:center;white-space:nowrap}
   html[data-layout] .tape .tp-l .tp-logo{flex:none;width:1em;height:1em;margin-right:.3em;vertical-align:baseline}
 }
+
+/* 0.7.16 phone: the chart full-screen button stays off on phones, like the 0.7.15 sketch bar (pan / zoom / axes are desktop full-screen features) */
+/* the invisible axis-stretch strips would also widen the phone page past the screen edge, so they are off too */
+@media (max-width:760px){html[data-layout] .w-chart .ch-fs,html[data-layout] .w-chart .ax-y,html[data-layout] .w-chart .ax-x{display:none}}
