@@ -777,3 +777,18 @@ html[data-layout=mobile] .tape .tp-frame .tp-gx[data-st=overnight] .tf-hr{displa
 
 /* 0.7.15 (Nik, Dec 15): the coin's real logo sits in front of its short name on the market bar (BTC, ETH, ADA, ...), in the coin's brand colour with a soft glow, so it reads without the ticker. */
 .tp-l .tp-logo{display:inline-block;width:.98em;height:.98em;margin-right:.32em;vertical-align:-.14em;fill:var(--lc);filter:drop-shadow(0 0 .22rem color-mix(in srgb,var(--lc) 55%,transparent))}
+
+/* 0.7.16 web: desktop only; the phone tape keeps its own NYSE strip and tag layout (mobile.css) */
+@media (min-width:761px){
+/* 0.7.16 (Nik, Dec 15, t4898u): the striped NYSE tab (pre-market / after-hours) drops its own left and top frame and joins the main ticker frame, so the main frame's top and left side are the tab's frame. The tab sits in the corner (0,0); only its right and bottom (notched) stripes remain. The content moves 2px up and 2px left of where it was and now clears every border. Open / closed (solid outline) are unchanged. Sharp corners. */
+.tp-pin-m.tp-tr{left:0;top:0;width:calc(10.2rem + 3px);height:calc(3.05rem + 3px);padding:calc(.22rem + 2px) .7rem .42rem calc(.5rem + 2px)}
+.tp-pin-m.tp-tr::before{inset:2px 0 0 2px}
+.tp-pin-m.tp-tr::after{inset:2px 2px 2px 2px}
+.tp-pin-m[data-tone=after].tp-tr::after{inset:2px 3px 3px 2px}
+
+/* 0.7.16 (Nik, t4898u): LONDON, FRANKFURT / HONG KONG tags fit their content (no fixed 19.6rem slack, so HONG KONG no longer floats away from CLOSED), still growing leftwards from the right edge. Both tags use the same gaps.
+   A thin 1px line runs from the upcoming-state box (OPENS / PRE-OPEN) to the arrow and the countdown, in that state's own colour, so the run reads as one chain. Sharp corners, no pills. */
+.tp-pin-a,.tp-pin-b{width:max-content}
+.tp-pin-a .tp-pl,.tp-pin-b .tp-pl{margin-right:0}
+.tp-pin-a .tp-pc,.tp-pin-b .tp-pc{margin-left:-.45rem;padding-left:.8rem;background:linear-gradient(color-mix(in srgb,var(--pn,var(--pc)) 75%,transparent),color-mix(in srgb,var(--pn,var(--pc)) 75%,transparent)) left center / .8rem 1px no-repeat}
+}

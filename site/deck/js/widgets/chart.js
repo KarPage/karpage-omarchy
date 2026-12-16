@@ -7,11 +7,11 @@ export const meta = { title: 'Chart', serial: 'CHT-0001', chip: true };
 // 0.3.7 preview: quick sketches (horizontal line · rectangle · freehand pen) live only in memory for this page load: never saved, never exported.
 // Shapes are anchored to time + price, so they follow the chart when it is panned or the range changes. Cleared on reload, on symbol change, or with the clear key.
 const sketches = [];
-const W = 500, H = 200, TOP = 14, BOT = 44;
+const W = 500, H = 200, TOP = 14, BOT = 44, MIN_N = 12;
 
 export function mount(body, { cfg, panel, save, toast }) {
   const ttl = panel.querySelector('.ttl'), st = panel.querySelector('.chip-st');
-  const btns = Object.keys(RANGES).map(r => h('button', { class: 'kc sm', 'aria-pressed': String(cfg.chartRange === r), onclick: () => { cfg.chartRange = r; save(); btns.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === r))); load(); } }, r));
+  const btns = Object.keys(RANGES).map(r => h('button', { class: 'kc sm', 'aria-pressed': String(cfg.chartRange === r), onclick: () => { cfg.chartRange = r; zoomN = null; yScale = 1; save(); btns.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === r))); load(); } }, r));
   const styles = [['line', 'Line'], ['candles', 'Candles']].map(([k, lab]) => h('button', { class: 'kc sm cstyle', type: 'button', 'aria-pressed': String((cfg.chartStyle || 'line') === k), onclick: () => { cfg.chartStyle = k; save(); styles.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); draw(); }, 'data-k': k }, lab));
   panel.querySelector('.ph .sp').after(h('span', { class: 'range styles', role: 'group', 'aria-label': 'Chart style' }, styles), h('span', { class: 'range' }, btns));
   const grid = h('svg:g', { class: 'cg' }), area = h('svg:polygon', { class: 'carea' }), vol = h('svg:g', { class: 'cvol' }), line = h('svg:polyline', { class: 'cline' });
@@ -27,16 +27,25 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   let tool = null;
   const toolBtns = Object.entries(tools).map(([k, [lab, icon]]) => h('button', { class: 'sk-b', type: 'button', 'data-tool': k, 'aria-pressed': 'false', 'aria-label': lab, title: lab + ' (H / R / P in full screen)', onclick: () => pickTool(k) }, icon));
   const clearBtn = h('button', { class: 'sk-b', type: 'button', 'aria-label': 'Clear sketches', title: 'Clear sketches (C in full screen)', onclick: () => clearSketch() }, ic('M3 3L11 11', 'M11 3L3 11'));
-  const fsBtn = h('button', { class: 'sk-b sk-fs', type: 'button', 'aria-label': 'Full screen chart', title: 'Full screen chart', 'aria-pressed': 'false', onclick: () => setFs(!fs) }, ic('M1 5V1H5', 'M9 1H13V5', 'M13 9V13H9', 'M5 13H1V9'));
-  const bar = h('div', { class: 'sk-bar', role: 'group', 'aria-label': 'Sketch tools' }, h('span', { class: 'sk-lab' }, 'Sketch'), toolBtns, clearBtn, h('span', { class: 'sk-sep' }), fsBtn,
-    h('span', { class: 'sk-hint' }, 'Drag or arrows: pan · H R P: draw · C: clear · Home: reset · Esc: exit'));
-  const wrap = h('div', { class: 'chart-wrap' }, svg, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar);
+  const icExpand = ['M5.6 5.6L1.5 1.5', 'M1.5 5V1.5H5', 'M8.4 5.6L12.5 1.5', 'M9 1.5H12.5V5', 'M5.6 8.4L1.5 12.5', 'M1.5 9V12.5H5', 'M8.4 8.4L12.5 12.5', 'M9 12.5H12.5V9'], icClose = ['M3 3L11 11', 'M11 3L3 11'];
+  const fsBtn = h('button', { class: 'ch-fs', type: 'button', 'aria-label': 'Full screen chart', title: 'Full screen chart', onclick: () => setFs(!fs) }, ic(...icExpand));
+  const axY = h('div', { class: 'ax-y', 'aria-hidden': 'true', title: 'Drag or scroll up / down: stretch the price scale · double-click: reset' }), axX = h('div', { class: 'ax-x', 'aria-hidden': 'true', title: 'Drag left / right: stretch the time scale · double-click: reset' });
+  const bar = h('div', { class: 'sk-bar', role: 'group', 'aria-label': 'Sketch tools' }, h('span', { class: 'sk-lab' }, 'Sketch'), toolBtns, clearBtn, h('span', { class: 'sk-sep' }),
+    h('span', { class: 'sk-hint' }, 'Wheel: zoom · Drag or arrows: pan · Drag the axes: stretch · H R P: draw · C: clear · Home: reset · Esc: exit'));
+  const wrap = h('div', { class: 'chart-wrap' }, svg, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn);
   const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
   const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
   body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));   // 0.6.6 (Nik): the BTC stats row under the chart is gone; its cells moved to the tape, the freed height goes to the chart
-  let rows = [], all = [], sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null;
+  let rows = [], all = [], sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null, zoomN = null, yScale = 1, rq = 0;
   // window of `all` that is on screen: the selected range, shifted back in time by panX candles (full screen only)
-  const rangeN = () => RANGES[cfg.chartRange][1] || all.length || 1;
+  const baseN = () => RANGES[cfg.chartRange][1] || all.length || 1;
+  const capN = () => Math.max(1, all.length), clampN = v => Math.min(capN(), Math.max(Math.min(MIN_N, capN()), v));
+  const visNf = () => clampN(zoomN ?? baseN());
+  const rangeN = () => Math.round(visNf());
+  // 0.7.16: smooth redraw (one per frame) for wheel zoom, drag pan and axis stretch
+  const sched = () => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; win(); draw(); }); };
+  // zoom the time window by factor f (>1 shows more candles), keeping the candle under the cursor fraction fr (0..1) in place
+  function zoomAt(f, fr) { if (!all.length) return; const n = visNf(), n2 = clampN(n * f), end = all.length - panX, idx = end - n + fr * n, end2 = idx + (1 - fr) * n2; zoomN = n2; panX = all.length - end2; sched(); }
   function win() { const n = rangeN(); panX = clamp(panX, 0, Math.max(0, all.length - n)); const end = all.length - Math.round(panX); rows = all.slice(Math.max(0, end - n), end); }
   const sx = i => cfg.chartStyle === 'candles' ? (i + 0.5) * W / rows.length : i * W / Math.max(1, rows.length - 1);
   const sy = v => TOP + (hi - v) / (hi - lo || 1) * (H - TOP - BOT);
@@ -76,7 +85,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const closes = rows.map(r => r.c);
     lo = Math.min(...rows.map(r => r.l)); hi = Math.max(...rows.map(r => r.h)); vmax = Math.max(...rows.map(r => r.v)) || 1;
     const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
-    { const sp = hi - lo; lo += panY * sp; hi += panY * sp; }   // vertical pan (full screen)
+    { const mid = (lo + hi) / 2, sp0 = (hi - lo) * yScale; lo = mid - sp0 / 2; hi = mid + sp0 / 2; const sp = hi - lo; lo += panY * sp; hi += panY * sp; }   // price-axis stretch, then vertical pan
     const pts = closes.map((c, i) => `${sx(i).toFixed(1)},${sy(c).toFixed(1)}`).join(' ');
     const candles = cfg.chartStyle === 'candles';
     line.setAttribute('points', candles ? '' : pts); area.setAttribute('points', candles ? '' : `0,${H} ${pts} ${W},${H}`);
@@ -92,6 +101,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     } else cand.replaceChildren();
     const bw = Math.max(0.8, W / rows.length * 0.6);
     vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
+    if (!fs) {
     // grid + labels: 4 nice price levels
     const step = nice((hi - lo) / 4); const lines = [], labs = [];
     let lastY = -1e9; const yh = ylab.clientHeight || 1; const minGap = Math.max(14, parseFloat(getComputedStyle(ylab).fontSize) * 1.6) * (H / yh);
@@ -107,6 +117,23 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       const s = h('span', null, fmtT(rows[i].t, ['1H', '24H'].includes(cfg.chartRange) ? 'hm' : ['5Y', 'ALL'].includes(cfg.chartRange) ? 'my' : 'day')); s.style.left = clamp(x / W * 100, 3, 97) + '%'; xl.push(s);
     }
     grid.replaceChildren(...lines); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
+    } else {
+    // full screen: a proper price scale (levels follow the zoom, minor lines between) and a calendar timeline
+    const yh = ylab.clientHeight || 1, target = clamp(Math.floor(yh / 30), 4, 28), raw = (hi - lo) / target || 1;
+    const pw = 10 ** Math.floor(Math.log10(raw)), mm = raw / pw, mant = [1, 2, 2.5, 5, 10].find(m => m >= mm - 1e-9) || 10, step = mant * pw, sub = mant === 2 ? 4 : 5, ms = step / sub;
+    let dec = 0; while (dec < 8 && Math.abs(step * 10 ** dec - Math.round(step * 10 ** dec)) > 1e-7 * Math.max(1, step * 10 ** dec)) dec++;
+    const fmtL = v => v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const lp = tickers.get(pairOf())?.last ?? closes.at(-1), tagH = ptag.offsetHeight || 22, lvY = sy(lp) / H * yh;
+    const lines = [], labs = [], xl = [];
+    for (let k = Math.ceil(lo / ms - 1e-9); k * ms < hi && lines.length < 400; k++) {
+      const v = k * ms, major = k % sub === 0, y = sy(v);
+      lines.push(h('svg:line', { class: major ? 'mj' : 'mn', x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1) }));
+      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, fmtL(k * ms)); t.style.top = (y / H * 100) + '%'; labs.push(t); }
+    }
+    const tk = timeTicks(rows[0].t, rows.at(-1).t, clamp(Math.floor((xlab.clientWidth || 800) / 92), 3, 16));
+    for (const t of tk) { const x = tX(t.t); if (!(x >= 0 && x <= W)) continue; lines.push(h('svg:line', { class: t.major ? 'mj' : '', y1: 0, y2: H, x1: x.toFixed(1), x2: x.toFixed(1) })); const t2 = h('span', { class: t.major ? 'mj' : '' }, t.text); t2.style.left = clamp(x / W * 100, 3, 97) + '%'; xl.push(t2); }
+    grid.replaceChildren(...lines); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
+    }
     // high / low of the visible time range: a short level line at the wick, label beside it (HIGH above, LOW below)
     let ih = 0, il = 0; rows.forEach((r, i) => { if (r.h > rows[ih].h) ih = i; if (r.l < rows[il].l) il = i; });
     const mk = (el, i, v, lab, txt) => {
@@ -168,7 +195,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     pct(tip, hp.x, hp.y); tip.classList.toggle('flip', hp.x > W * 0.7); tip.classList.toggle('low', hp.y < H * 0.18);
     tip.replaceChildren(h('b', null, fmtPrice(yP(hp.y))), h('em', null, ['5Y', 'ALL'].includes(cfg.chartRange) ? 'wk ' + fmtT(rows[i].t, 'full') : fmtT(rows[i].t, 'tip')));
   }
-  wrap.addEventListener('pointermove', e => { if (!rows.length) return; const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
+  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
   wrap.addEventListener('pointerleave', () => { hp = null; hov(); });
   // ----- sketches (memory only) -----
   const tX = t => { const t0 = rows[0].t, t1 = rows.at(-1).t; return sx(t1 > t0 ? (t - t0) / (t1 - t0) * (rows.length - 1) : 0); };
@@ -189,9 +216,9 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   function clearSketch() { sketches.length = 0; cur = null; drawSketch(); toast?.('Sketches cleared'); }
   function setFs(on) {
-    fs = on; panel.classList.toggle('fs', on); fsBtn.setAttribute('aria-pressed', String(on));
-    fsBtn.setAttribute('aria-label', on ? 'Exit full screen chart' : 'Full screen chart'); fsBtn.title = on ? 'Exit full screen (Esc)' : 'Full screen chart';
-    if (on) window.addEventListener('keydown', onKey, true); else { window.removeEventListener('keydown', onKey, true); panX = 0; panY = 0; drag = null; wrap.classList.remove('panning'); }
+    fs = on; panel.classList.toggle('fs', on); fsBtn.replaceChildren(ic(...(on ? icClose : icExpand)));
+    fsBtn.setAttribute('aria-label', on ? 'Close full screen' : 'Full screen chart'); fsBtn.title = on ? 'Close full screen (Esc)' : 'Full screen chart';
+    if (on) window.addEventListener('keydown', onKey, true); else { window.removeEventListener('keydown', onKey, true); drag = null; wrap.classList.remove('panning', 'stretching'); }
     win(); draw(); requestAnimationFrame(() => { draw(); requestAnimationFrame(draw); });
     fsBtn.focus();
   }
@@ -201,20 +228,24 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (k === 'Escape') { setFs(false); e.preventDefault(); e.stopPropagation(); return; }
     else if (k === 'ArrowLeft') panX += stepX; else if (k === 'ArrowRight') panX -= stepX;
     else if (k === 'ArrowUp') panY += 0.1; else if (k === 'ArrowDown') panY -= 0.1;
-    else if (k === 'Home') { panX = 0; panY = 0; }
+    else if (k === 'Home') { panX = 0; panY = 0; zoomN = null; yScale = 1; } else if (k === '+' || k === '=') zoomAt(1 / 1.25, 0.5); else if (k === '-' || k === '_') zoomAt(1.25, 0.5);
     else if (k.toLowerCase() === 'h') pickTool('h'); else if (k.toLowerCase() === 'r') pickTool('r'); else if (k.toLowerCase() === 'p') pickTool('p');
     else if (k.toLowerCase() === 'c') clearSketch();
     else hit = false;
     if (hit) { e.preventDefault(); e.stopPropagation(); win(); draw(); }
   }
   wrap.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('.sk-bar') || !rows.length) return;
+    if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs') || !rows.length) return;
     const b = wrap.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
-    if (tool) {
+    const ax = e.target.closest('.ax-y, .ax-x');
+    if (ax) {   // axis gestures: drag the price scale up / down to stretch vertically, the timeline left / right to stretch horizontally
+      e.preventDefault(); wrap.setPointerCapture(e.pointerId); wrap.classList.add('stretching');
+      drag = { axis: ax.classList.contains('ax-y') ? 'y' : 'x', x: e.clientX, y: e.clientY, ys0: yScale, n0: visNf(), b };
+    } else if (tool) {
       e.preventDefault(); wrap.setPointerCapture(e.pointerId);
       cur = tool === 'h' ? { k: 'h', p: yP(y) } : tool === 'r' ? { k: 'r', t1: xT(x), p1: yP(y), t2: xT(x), p2: yP(y) } : { k: 'p', pts: [[xT(x), yP(y)]] };
       drag = { b }; drawSketch();
-    } else if (fs) {
+    } else {
       e.preventDefault(); wrap.setPointerCapture(e.pointerId); wrap.classList.add('panning');
       drag = { pan: true, x: e.clientX, y: e.clientY, px: panX, py: panY, b };
     }
@@ -222,7 +253,9 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   wrap.addEventListener('pointermove', e => {
     if (!drag) return;
     const b = drag.b;
-    if (drag.pan) { panX = drag.px + (e.clientX - drag.x) / (b.width / Math.max(1, rows.length)); panY = drag.py + (e.clientY - drag.y) / (b.height * (H - TOP - BOT) / H); win(); draw(); return; }
+    if (drag.axis === 'y') { yScale = clamp(drag.ys0 * Math.exp(-(e.clientY - drag.y) / 220), 0.02, 40); sched(); return; }
+    if (drag.axis === 'x') { zoomN = clampN(drag.n0 * Math.exp(-(e.clientX - drag.x) / 260)); sched(); return; }
+    if (drag.pan) { panX = drag.px + (e.clientX - drag.x) / (b.width / Math.max(1, rows.length)); panY = drag.py + (e.clientY - drag.y) / (b.height * (H - TOP - BOT) / H); sched(); return; }
     const x = clamp((e.clientX - b.left) / b.width * W, 0, W), y = clamp((e.clientY - b.top) / b.height * H, 0, H);
     if (cur.k === 'h') cur.p = yP(y); else if (cur.k === 'r') { cur.t2 = xT(x); cur.p2 = yP(y); } else cur.pts.push([xT(x), yP(y)]);
     drawSketch();
@@ -230,11 +263,26 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const endDrag = () => {
     if (!drag) return;
     if (cur && (cur.k !== 'p' || cur.pts.length > 1) && (cur.k !== 'r' || cur.t1 !== cur.t2 || cur.p1 !== cur.p2)) sketches.push(cur);
-    cur = null; drag = null; wrap.classList.remove('panning'); drawSketch();
+    cur = null; drag = null; wrap.classList.remove('panning', 'stretching'); drawSketch();
   };
   wrap.addEventListener('pointerup', endDrag); wrap.addEventListener('pointercancel', endDrag);
+  // wheel / trackpad pinch (ctrl+wheel): zoom the time window around the pointer; over the price scale it stretches the price axis instead; sideways swipes pan
+  wrap.addEventListener('wheel', e => {
+    if (!rows.length || e.target.closest?.('.sk-bar, .ch-fs')) return;
+    e.preventDefault();
+    const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dy = e.deltaY * u, dx = e.deltaX * u;
+    if (e.target.closest?.('.ax-y')) { yScale = clamp(yScale * Math.exp(dy * 0.0016), 0.02, 40); sched(); return; }
+    const b = wrap.getBoundingClientRect();
+    if (!e.ctrlKey && Math.abs(dx) > Math.abs(dy)) { panX -= dx / (b.width / Math.max(1, rows.length)); sched(); return; }
+    zoomAt(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0016)), clamp((e.clientX - b.left) / b.width, 0, 1));
+  }, { passive: false });
+  wrap.addEventListener('dblclick', e => {
+    if (e.target.closest('.sk-bar, .ch-fs')) return;
+    if (e.target.closest('.ax-y')) { yScale = 1; panY = 0; } else if (e.target.closest('.ax-x')) zoomN = null; else if (!tool) { zoomN = null; yScale = 1; panX = 0; panY = 0; } else return;
+    sched();
+  });
   function pairOf() { return (cfg.symbols.find(s => s.sym === cfg.selected) || cfg.symbols[0])?.pair; }
-  async function load() {
+  async function load(keep) {
     const pair = pairOf(); const my = ++seq;
     if (!pair) { msg.textContent = 'No symbols · press E'; return; }
     const sel = cfg.symbols.find(s => s.pair === pair);
@@ -249,7 +297,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     setChip(st, 'connecting', 'OHLC');
     try {
       const r = await ohlc(pair, iv); if (my !== seq) return;
-      all = r; panX = 0; panY = 0; win(); msg.textContent = rows.length ? '' : 'No data for this range';
+      all = r; if (!keep) { panX = 0; panY = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
       setChip(st, 'live', 'Kraken OHLC · ' + cfg.chartRange); draw();
     } catch (e) {
       if (my !== seq) return;
@@ -258,7 +306,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       setTimeout(() => my === seq && load(), 30000);
     }
   }
-  const offSel = bus.on('select', () => { lastPx = null; sketches.length = 0; cur = null; load(); });
+  const offSel = bus.on('select', () => { lastPx = null; sketches.length = 0; cur = null; zoomN = null; yScale = 1; load(); });
   let tickDirty = false;
   // LAST follows the live ticker immediately on every tick (Nik, Dec 8); the chart line redraws at most once a second.
   let lastPx = null;
@@ -269,9 +317,31 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (all.length) { const r = all.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live(); }
   });
   const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } }, 1000);
-  const re = setInterval(() => !document.hidden && load(), 5 * 60000);
+  const re = setInterval(() => !document.hidden && load(true), 5 * 60000);
   load();
   return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); } };
+}
+// 0.7.16: calendar timeline for the full-screen chart. Picks the finest unit that keeps labels ~90px apart: minutes, hours, days, weeks, months, years; boundaries (midnight, month, year) are the bold labels.
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], p2 = n => String(n).padStart(2, '0');
+const T_UNITS = [[60000, 'm'], [120000, 'm'], [300000, 'm'], [600000, 'm'], [900000, 'm'], [1800000, 'm'], [3600000, 'm'], [7200000, 'm'], [10800000, 'm'], [21600000, 'm'], [43200000, 'm'], [86400000, 'd', 1], [172800000, 'd', 2], [604800000, 'w'], [2629800000, 'M', 1], [5259600000, 'M', 2], [7889400000, 'M', 3], [15778800000, 'M', 6], [31557600000, 'Y', 1], [63115200000, 'Y', 2], [157788000000, 'Y', 5], [315576000000, 'Y', 10]];
+function timeTicks(t0, t1, maxN) {
+  const span = t1 - t0, u = T_UNITS.find(x => span / x[0] <= maxN) || T_UNITS.at(-1), ms = u[0], kind = u[1], k = u[2] || 1, out = [], d0 = new Date(t0);
+  if (kind === 'm') {
+    const m0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
+    for (let t = m0 + Math.ceil((t0 - m0) / ms) * ms, n = 0; t <= t1 && n < 60; t += ms, n++) { const d = new Date(t), mid = d.getHours() === 0 && d.getMinutes() === 0; out.push({ t, major: mid, text: mid ? MON[d.getMonth()] + ' ' + d.getDate() : p2(d.getHours()) + ':' + p2(d.getMinutes()) }); }
+  } else if (kind === 'd' || kind === 'w') {
+    for (let d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()), n = 0; d.getTime() <= t1 && n < 400; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), n++) {
+      if (d.getTime() < t0) continue;
+      if (kind === 'w') { if (d.getDay() !== 1) continue; const first = d.getDate() <= 7; out.push({ t: d.getTime(), major: first, text: first && d.getMonth() === 0 ? String(d.getFullYear()) : MON[d.getMonth()] + ' ' + d.getDate() }); continue; }
+      if (k === 2 && Math.round((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000) % 2) continue;
+      const first = d.getDate() === 1; out.push({ t: d.getTime(), major: first, text: first ? (d.getMonth() === 0 ? String(d.getFullYear()) : MON[d.getMonth()]) : String(d.getDate()) });
+    }
+  } else if (kind === 'M') {
+    for (let y = d0.getFullYear(), m = d0.getMonth(), n = 0; n < 400; m++, n++) { if (m > 11) { m = 0; y++; } const t = new Date(y, m, 1).getTime(); if (t > t1) break; if (t < t0 || m % k) continue; out.push({ t, major: m === 0, text: m === 0 ? String(y) : MON[m] }); }
+  } else {
+    for (let y = Math.ceil(d0.getFullYear() / k) * k, n = 0; n < 100; y += k, n++) { const t = new Date(y, 0, 1).getTime(); if (t > t1) break; if (t >= t0) out.push({ t, major: true, text: String(y) }); }
+  }
+  return out;
 }
 // age label: minutes and hours for short ranges, days and weeks for longer ones, months and years for 1Y and up
 function ageText(t, live) {

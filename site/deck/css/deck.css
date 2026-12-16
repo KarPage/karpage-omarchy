@@ -1305,3 +1305,28 @@ html[data-layout=mobile] .w-chart .body{padding-left:.6rem}
 .mark .mk-age[data-d=r] u::after{right:0}.mark .mk-age[data-d=l] u::after{left:0}
 .mark .mk-at{position:absolute;white-space:nowrap;font-family:var(--mono);font-weight:400;font-size:calc(var(--yf,.5rem) * .78);letter-spacing:.14em;line-height:1;color:currentColor;opacity:.702}
 .mark.hi .mk-at{bottom:calc(var(--yf,.5rem) * .22)}.mark.lo .mk-at{top:calc(var(--yf,.5rem) * .22)}
+
+/* ===== 0.7.16 (Nik, Dec 15, t4899u-t4903u): chart full screen / close button, horizontal sketch tools in full screen, price scale + timeline, axis stretch ===== */
+.chart-wrap .ylab,.chart-wrap .xlab,.chart-wrap .ptag{pointer-events:none}
+.ch-fs{position:absolute;right:.35rem;top:.35rem;z-index:5;width:1.5rem;height:1.4rem;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);background:color-mix(in srgb,var(--panel) 88%,#000);border:1px solid var(--line2);border-radius:0;cursor:pointer}
+.ch-fs svg{width:.85rem;height:.85rem}
+.ch-fs:hover{color:var(--acc);border-color:var(--acc-d)}
+.ch-fs:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.w-chart.fs .ch-fs{width:2rem;height:1.9rem;color:var(--amber);border-color:var(--amber)}
+.w-chart.fs .ch-fs svg{width:1.05rem;height:1.05rem}
+.w-chart.fs .ch-fs:hover{background:var(--amber);color:#0a0f0d}
+.ax-y,.ax-x{position:absolute;z-index:3;touch-action:none}
+.ax-y{left:100%;top:0;bottom:0;width:calc(var(--yf) * 12.5 + 18px);cursor:ns-resize}
+.ax-x{left:0;right:0;top:100%;height:1.15rem;cursor:ew-resize}
+.chart-wrap.panning{cursor:grabbing}.chart-wrap.stretching{cursor:grabbing}
+.w-chart.fs .ax-y{border-left:1px solid var(--line2)}
+html .w-chart.fs .sk-bar{left:50%;top:.6rem;transform:translateX(-50%);flex-direction:row;align-items:center;gap:.25rem;padding:.2rem .3rem;border-left:1px solid var(--line2)}
+html .w-chart.fs .sk-lab{writing-mode:horizontal-tb;transform:none;padding:0 .4rem 0 .2rem;letter-spacing:.18em}
+html .w-chart.fs .sk-sep{width:1px;height:1rem;margin:0 .15rem}
+.cg line.mj{stroke:color-mix(in srgb,var(--acc) 26%,#0a1210)}
+.cg line.mn{stroke:color-mix(in srgb,var(--acc) 11%,#0a1210);stroke-dasharray:1 5}
+.w-chart.fs .ylab span{color:var(--mut);padding-left:.15rem}
+.w-chart.fs .ylab span::before{content:"";position:absolute;left:-.3rem;top:50%;width:.3rem;height:1px;background:var(--mut2)}
+.w-chart.fs .xlab span::before{content:"";position:absolute;left:50%;top:-.25rem;width:1px;height:.25rem;background:var(--mut2)}
+.w-chart.fs .xlab span.mj{color:var(--amber)}
+.w-chart:not(.fs) .sk-sep{display:none}
