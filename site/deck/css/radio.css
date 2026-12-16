@@ -823,6 +823,13 @@ html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.m
 .eq-z{stroke:rgba(116,244,208,.28);stroke-width:1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
 .eq-cv{fill:none;stroke:var(--vfd);stroke-width:1.6;stroke-linejoin:miter;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 2px rgba(116,244,208,.7))}
 .hf[data-eqs=off] .eq-cv,.hf[data-eqs=byp] .eq-cv{stroke:#6f766b;filter:none}
+/* preview Dec 16: live preset display. Canvas sits exactly over the curve SVG; while it draws, it carries the preset curve itself */
+.eq-plot{position:relative;min-width:0;min-height:0}
+.eq-plot>.eq-svg{display:block;height:100%}
+.eq-live{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+.eq-vfd.eq-anim .eq-live{display:block}
+.eq-vfd.eq-anim .eq-cv{opacity:0}
+.eq-cv{transition:opacity 220ms linear}
 .eq-pks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.22rem}
 .eq-pks .hf-key{min-width:0;padding:0 .1rem;letter-spacing:.08em}
 @media (prefers-reduced-motion:reduce){.hf-key.k-eq{transition:none}}

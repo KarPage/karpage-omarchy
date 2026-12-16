@@ -870,3 +870,48 @@ html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .wx-ic{width:1.7em;h
   .tape .tp-sparkl{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:miter;stroke-linecap:butt;vector-effect:non-scaling-stroke}
   .tape .tp-sparkb{stroke:currentColor;stroke-opacity:.55;stroke-width:1;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
 }
+
+/* ===== 0.7.40 (Nik, Dec 16, 2026) · futures margin warning clock on the FUT strip. Sharp square corners only. =====
+   Light-show escalation: calm blue + green outline (day) -> amber warning (30 min) -> fast red pulse (last 5 min) -> red overnight-margin window
+   -> dim steel daily break -> dim red weekend closed -> gold dashed Sunday pre-open -> green overnight. */
+.tp-gx[data-tone]{transition:none}
+.tp-gx[data-tone=day]{--fc:#62c4ff;outline:1px solid #2dff7a;outline-offset:1px;box-shadow:0 0 .35rem rgba(45,255,122,.45);border-style:solid}
+.tp-gx[data-tone=overnight]{--fc:#2dff7a;border-color:color-mix(in srgb,#2dff7a 60%,#000);box-shadow:0 0 .35rem rgba(45,255,122,.35);outline:0;border-style:solid}
+.tp-gx[data-tone=overnight] .tf-cd{color:#d8ffe6}
+.tp-gx[data-tone=overnight] .tf-tag{color:#04140a;background:#2dff7a}
+.tp-gx[data-tone=warn]{--fc:#ffc23a;outline:1px solid #ffc23a;outline-offset:1px;border-color:#ffc23a;border-style:solid;box-shadow:0 0 .45rem rgba(255,194,58,.6),0 0 1rem rgba(255,194,58,.25);animation:fm-amber 1.8s ease-in-out infinite}
+.tp-gx[data-tone=warn] .tf-tag{color:#1a1000;background:#ffc23a}
+.tp-gx[data-tone=warn] .tf-st{color:#ffd35c;text-shadow:0 0 .35rem rgba(255,194,58,.6)}
+.tp-gx[data-tone=warn] .tf-hr{color:#ffe2a0}
+.tp-gx[data-tone=warn] .tf-cd{color:#fff3d6}
+.tp-gx[data-tone=final]{--fc:#ff4a3d;outline:1px solid #ff4a3d;outline-offset:1px;border-color:#ff4a3d;border-style:solid;animation:fm-red .5s steps(2,jump-none) infinite}
+.tp-gx[data-tone=final] .tf-tag{color:#fff;background:#ff3b30}
+.tp-gx[data-tone=final] .tf-st{color:#ff6a5e;text-shadow:0 0 .4rem rgba(255,74,61,.8)}
+.tp-gx[data-tone=final] .tf-cd{color:#fff}
+.tp-gx[data-tone=margin]{--fc:#ff5a4e;outline:1px solid #ff5a4e;outline-offset:1px;border-color:#c8584e;border-style:solid;box-shadow:0 0 .5rem rgba(255,74,61,.55)}
+.tp-gx[data-tone=margin] .tf-tag{color:#fff;background:#c8403a}
+.tp-gx[data-tone=margin] .tf-st{color:#ff7a70}
+.tp-gx[data-tone=margin] .tf-hr{color:#f0b0aa}
+.tp-gx[data-tone=margin] .tf-cd{color:#ffe3e0}
+.tp-gx[data-tone=break]{--fc:#8fb4d6;outline:0;border-style:dashed;border-color:#6f8fb0;box-shadow:none}
+.tp-gx[data-tone=break] .tf-cd{color:#d6e6f4}
+.tp-gx[data-tone=closed]{--fc:#c8584e;outline:0;border-style:solid;border-color:color-mix(in srgb,#c8584e 70%,#000);box-shadow:none}
+.tp-gx[data-tone=closed] .tf-tag{color:#1a0605;background:#c8584e}
+.tp-gx[data-tone=closed] .tf-cd{color:#e8b4ae}
+.tp-gx[data-tone=preopen]{--fc:#e8c478;outline:0;border-style:dashed;border-color:#e8c478;box-shadow:0 0 .35rem rgba(232,196,120,.35)}
+.tp-gx[data-tone=preopen] .tf-tag{color:#1a1204;background:#e8c478}
+.tp-gx[data-tone=preopen] .tf-cd{color:#fbe9c4}
+.tp-gx .tf-hr[hidden]{display:none}
+@keyframes fm-amber{0%,100%{box-shadow:0 0 .35rem rgba(255,194,58,.45),0 0 .8rem rgba(255,194,58,.15)}50%{box-shadow:0 0 .7rem rgba(255,194,58,.85),0 0 1.4rem rgba(255,194,58,.4)}}
+@keyframes fm-red{0%{box-shadow:0 0 .25rem rgba(255,59,48,.4);background:#010403}100%{box-shadow:0 0 .9rem rgba(255,59,48,.95),0 0 1.8rem rgba(255,59,48,.5);background:#2a0503}}
+@keyframes fm-flip{0%{filter:brightness(2.2)}100%{filter:brightness(1)}}
+.tp-gx.fm-flip{animation:fm-flip 220ms ease-out}
+@media (prefers-reduced-motion:reduce){
+  .tp-gx[data-tone=warn]{animation:none;box-shadow:0 0 .6rem rgba(255,194,58,.75)}
+  .tp-gx[data-tone=final]{animation:none;background:#2a0503;box-shadow:0 0 .9rem rgba(255,59,48,.9)}
+  .tp-gx.fm-flip{animation:none}
+}
+/* phones: the longer margin labels stay on one line where they fit; allow wrap instead of overflow on very narrow screens */
+html[data-layout=mobile] .tape>.tp-gx[data-tone]{left:4px;max-width:calc(100% - 8px);height:auto;min-height:1.05rem;flex-wrap:wrap;row-gap:.05rem;padding:.04rem .4rem .06rem 0}
+html[data-layout=mobile] .tape>.tp-gx[data-tone] .tf-hr{display:inline}
+html[data-layout=mobile] .tape>.tp-gx[data-tone] .tf-tag{align-self:stretch}

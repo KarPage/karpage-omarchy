@@ -839,3 +839,37 @@ html[data-layout=mobile] .hf-eq .eq-hz{display:none}
   html[data-layout=mobile] .w-clock .secs{font-size:1.05rem}
   html[data-layout=mobile] .w-clock .lcd-hf .hf-c{min-width:1.3rem;padding:.22rem .08rem}
 }
+
+/* 0.7.40 (Nik): on the phone the deck only scrolls, turns knobs, and taps.
+   No text or image selection, no iOS long-press callout (Copy / Look Up / Translate), no image or link drag.
+   Edit mode is html[data-edit], set by setEdit() in js/main.js. Fields and that mode select normally.
+   Reorder tiles keep the selection lock from edit.css so a long-press still drags a clock or a market tile. */
+html[data-layout=mobile],
+html[data-layout=mobile] * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html[data-layout=mobile] {
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-layout=mobile] :is(img, svg, a, canvas) {
+  -webkit-user-drag: none;
+}
+html[data-layout=mobile] :is(input, textarea, select, [contenteditable]:not([contenteditable="false"])) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+html[data-layout=mobile][data-edit],
+html[data-layout=mobile][data-edit] * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+html[data-layout=mobile][data-edit] :is(.w-world .body > .wtile, .w-markets .body > .tile:not(.addtile)),
+html[data-layout=mobile][data-edit] :is(.w-world .body > .wtile, .w-markets .body > .tile:not(.addtile)) * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

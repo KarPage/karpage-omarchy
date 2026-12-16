@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.40
+
+Futures margin warning clock and World Radio EQ live display.
+
+- Futures margin warning clock: FUT strip shows day margin, amber warning from 1:15P PT, red final-minutes pulse 1:40-1:45P PT, overnight margin 1:45-2:00P PT, daily break, weekend and Sunday pre-open states. Cutoff follows the common retail schedule (day margin ends 15 min before the 5:00P ET close).
+- World Radio EQ: stronger VOICE, CRISP, WARM, BASS, and HI-FI presets. The green screen shows the still preset curve and a live line that keeps that shape while it ripples with the post-EQ level of each band.
+- Phone: long-press no longer opens the iOS Copy / Look Up / Translate menu or selection handles. Text and images cannot be selected or dragged. Scrolling, knobs, and taps are unchanged. Text fields and edit mode still select normally.
+
 ## 0.7.39
 
 Phone layout fit and phone radio volume knob.
