@@ -47,7 +47,7 @@ export function createTape(getCfg) {
   const logoOf = k => { const s = k === '@' ? fsym : k[0] === '$' ? mineOf(k) : null, sym = k === 'BTC' ? 'BTC' : s && !s.stock ? s.sym : ''; return sym ? coinLogo(sym) : null; };
   function prices() {
     const q = data?.q || {}, out = {};
-    const MS = !fsym && mine(); if (MS) for (const s of MS) { const t = tickers.get(s.pair), x = xd[s.y]?.q; if (t && t.last > 0) out[s.k] = { p: t.last, pct: t.pct, d: '24H' }; else if (x) out[s.k] = { p: x.p, pct: x.pct }; }
+    const MS = !fsym && mine(); if (MS) for (const s of MS) { const t = tickers.get(s.pair), x = xd[s.y]?.q; if (t && t.last > 0) out[s.k] = { p: t.last, pct: t.pct, d: '24H' }; else if (x) out[s.k] = s.src === 'yahoo' ? { p: x.p, pct: x.pct, d: 'FUT' } : { p: x.p, pct: x.pct }; }
     for (const k of KEYS) if (q[k]) out[k] = { p: q[k].p, pct: q[k].pct };
     const b = tickers.get('BTC/USD') || tickers.get('XBT/USD');
     if (b) out.BTC = { p: b.last, pct: b.pct };
@@ -59,8 +59,8 @@ export function createTape(getCfg) {
   const statOf = k => k[0] === '$' ? (k === '$BTC' ? data?.s?.BTC : xd[mineOf(k)?.y]?.s) : k === '@' ? (fsym?.sym === 'BTC' ? data?.s?.BTC : xd[fsym?.y]?.s) : REGIONAL[k] ? xd[REGIONAL[k]]?.s : data?.s?.[k];
   // stat cells for one symbol from its price and server stats: [{ lab, val, tone, kind }]
   function cells(k, p, s) {
-    if (k === '@') return focusCells(p, s, !fsym.stock);
-    if (k[0] === '$') return focusCells(p, s, !mineOf(k)?.stock);
+    if (k === '@') return focusCells(p, s, !fsym.stock && fsym.src !== 'yahoo');
+    if (k[0] === '$') return focusCells(p, s, !mineOf(k)?.stock && mineOf(k)?.src !== 'yahoo');
     const out = []; if (!fin(p)) return out;
     const maPct = s && fin(s.ma) && s.ma > 0 ? (p / s.ma - 1) * 100 : null;
     const athPct = s && fin(s.ath) && s.ath > 0 ? (p / s.ath - 1) * 100 : null;
@@ -120,7 +120,7 @@ export function createTape(getCfg) {
   }
   function quote(k, v, s) {
     const dir = dirOf(v?.pct);
-    const q = h('span', { class: 'tp-q', 'data-k': k, 'data-dir': dir, 'data-big': v?.pct != null && Math.abs(v.pct) >= BIG_PCT ? '1' : '0' },
+    const q = h('span', { class: 'tp-q' + (k[0] === '$' && mineOf(k)?.src === 'yahoo' ? ' tp-fut' : ''), 'data-k': k, 'data-dir': dir, 'data-big': v?.pct != null && Math.abs(v.pct) >= BIG_PCT ? '1' : '0' },
       h('b', { class: 'tp-l' }, logoOf(k), k === '@' ? fsym.name : k[0] === '$' ? mineLabel(mineOf(k) || { sym: k.slice(1) }) : NAMES[k]),
       h('span', { class: 'tp-p dseg' }, num(v?.p)),
       h('span', { class: 'tp-c dseg' }, dir === 'up' || dir === 'dn' ? tri() : null, pctTxt(v?.pct)),

@@ -680,3 +680,9 @@ html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .su b{font-size:1.1em}
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .su-feed{flex-direction:row;gap:.6rem;margin-left:auto;font-size:max(8.5px,.52rem)}
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .su-upd{flex:none;font-size:max(8.5px,.5rem)}
+
+/* futures on 04 Markets (CCOS-170): futures rows read as futures: steel-blue FUT / FUTURES tags (the tape's FUT colour), square, never pills */
+.xtag.futtag{color:#4f9bd6;border-color:#2f6a99}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .mtag.mfut{color:#4f9bd6;border-color:#2f6a99;background:rgba(79,155,214,.08)}
+/* edit mode: the × takes the FUTURES tag's place, so the small FUT tag stays beside the symbol */
+html[data-edit][data-pro="1"][data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .xtag.futtag{display:inline-block!important}

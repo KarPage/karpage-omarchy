@@ -9,7 +9,9 @@ export const meta = { title: 'Chart', serial: 'CHT-0001', chip: true };
 // 0.3.7 preview: quick sketches (horizontal line · rectangle · freehand pen) live only in memory for this page load: never saved, never exported.
 // Shapes are anchored to time + price, so they follow the chart when it is panned or the range changes. Cleared on reload, on symbol change, or with the clear key.
 const sketches = [];
-const W = 500, H = 200, TOP = 14, BOT = 44, MIN_N = 12;
+const W = 500, H = 200, TOP = 14, MIN_N = 12;
+// volume toggle revision (Nik, Dec 15): with volume off the price area takes the volume band too (bottom gap 6 instead of 44)
+let BOT = 44;
 
 export function mount(body, { cfg, panel, save, toast }) {
   const ttl = panel.querySelector('.ttl'), st = panel.querySelector('.chip-st');
@@ -43,20 +45,27 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     rsBtn.hidden = !show;
   }
   const axY = h('div', { class: 'ax-y', 'aria-hidden': 'true', title: 'Drag or scroll up / down: stretch the price scale · double-click: reset' }), axX = h('div', { class: 'ax-x', 'aria-hidden': 'true', title: 'Drag left / right: stretch the time scale · double-click: reset' });
-  const bar = h('div', { class: 'sk-bar', role: 'group', 'aria-label': 'Sketch tools' }, h('span', { class: 'sk-lab' }, 'Sketch'), toolBtns, clearBtn, h('span', { class: 'sk-sep' }),
-    h('span', { class: 'sk-hint' }, 'Wheel: zoom · Drag or arrows: pan · Drag the axes: stretch · H R P: draw · C: clear · G: grid · B: BTC cycles · Home: reset · Esc: exit'));
+  // volume toggle preview (Nik, Dec 15): short hint under the centered tools, full screen only
+  const skRow = h('div', { class: 'sk-row' }, h('span', { class: 'sk-lab' }, 'Sketch'), toolBtns, clearBtn);
+  const bar = h('div', { class: 'sk-bar', role: 'group', 'aria-label': 'Sketch tools' }, skRow,
+    h('span', { class: 'sk-hint', title: 'Wheel: zoom · Drag or arrows: pan · Drag the axes: stretch · H R P: draw · C: clear · G: grid · B: BTC cycles · V: volume · Home: reset · Esc: exit' }, 'Wheel zoom · Drag pan · H R P draw · G grid · B cycles · V volume · Esc exit'));
   // 0.7.18 preview (Nik, Dec 15): full-screen layer toggles on the left: GRID (clean slate) and BTC CYCLES (weekly bull / bear overlay, log scale). Memory only, off by default.
   const cycLay = h('div', { class: 'cyc-lay', 'aria-hidden': 'true' });
   const lbtn = (lab, icon, title, fn, on) => h('button', { class: 'fl-b', type: 'button', 'aria-pressed': String(!!on), title, onclick: fn }, icon, h('span', null, lab));
   const gridBtn = lbtn('Grid', ic('M1.5 1.5H12.5V12.5H1.5Z', 'M1.5 5.2H12.5', 'M1.5 8.8H12.5', 'M5.2 1.5V12.5', 'M8.8 1.5V12.5'), 'Background grid on / off (G)', () => setGrid(!gridOff), true);
   const cycBtn = lbtn('BTC cycles', ic('M1.5 1.5V12.5', 'M5.5 1.5V12.5', 'M9 1.5V12.5', 'M1.5 11L5.5 3L9 9.5L12.5 2.5'), 'Bitcoin bull and bear cycles: weekly, full history, log scale (B)', () => setCyc(!cycOn));
   const cycKey = h('div', { class: 'fl-key', hidden: true });
-  const rail = h('div', { class: 'fl-rail', role: 'group', 'aria-label': 'Chart layers' }, h('span', { class: 'fl-lab' }, 'Layers'), gridBtn, cycBtn, cycKey);
-  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn, rsBtn, rail);
+  // volume toggle preview (Nik, Dec 15): VOLUME layer toggle, on by default, remembered like the chart range / style (cfg.chartVolume)
+  const volIcon = () => ic('M2 12.5V8', 'M5 12.5V4', 'M8 12.5V6.5', 'M11 12.5V2.5', 'M1 12.5H13');
+  const volBtn = lbtn('Volume', volIcon(), 'Volume bars on / off (V)', () => setVol(!volOff), true);
+  const rail = h('div', { class: 'fl-rail', role: 'group', 'aria-label': 'Chart layers' }, h('span', { class: 'fl-lab' }, 'Layers'), gridBtn, cycBtn, volBtn, cycKey);
+  // board chart: small square volume toggle just left of the full-screen button (left of the reset button when it shows)
+  const vbBtn = h('button', { class: 'ch-fs ch-vol', type: 'button', 'aria-label': 'Volume bars', 'aria-pressed': 'true', title: 'Volume bars on / off', onclick: () => setVol(!volOff) }, volIcon());
+  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn, rsBtn, vbBtn, rail);
   const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
   const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
   body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));   // 0.6.6 (Nik): the BTC stats row under the chart is gone; its cells moved to the tape, the freed height goes to the chart
-  let gridOff = false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false;
+  let gridOff = false, volOff = cfg.chartVolume === false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false;
   let rows = [], all = [], sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null, zoomN = null, yScale = 1, rq = 0;
   // window of `all` that is on screen: the selected range, shifted back in time by panX candles (full screen only)
   const baseN = () => (cycOn ? 0 : RANGES[cfg.chartRange][1]) || all.length || 1;
@@ -103,6 +112,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   function draw() {
     if (!rows.length) return;
+    BOT = volOff ? 6 : 44;
     const closes = rows.map(r => r.c);
     lo = Math.min(...rows.map(r => r.l)); hi = Math.max(...rows.map(r => r.h)); vmax = Math.max(...rows.map(r => r.v)) || 1;
     if (cycOn) { const fut = nextHalv && rows.at(-1) === all.at(-1) ? Math.max(0, (nextHalv.t - rows.at(-1).t) / WK) + 16 : 0; xr = rows.length > 1 ? (rows.length - 1) / (rows.length - 1 + fut) : 1; } else xr = 1;
@@ -123,7 +133,8 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       }));
     } else cand.replaceChildren();
     const bw = Math.max(0.8, W * xr / rows.length * 0.6);
-    vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
+    if (volOff) vol.replaceChildren(); else vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
+
     if (!fs) {
     // grid + labels: 4 nice price levels
     const step = nice((hi - lo) / 4); const lines = [], labs = [];
@@ -176,7 +187,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     age(mhi, ih, 'r'); age(mlo, il, 'l');
     }
     live(); hov();
-    drawSketch(); syncReset(); drawCyc();
+    drawSketch(); syncReset(); syncVol(); drawCyc();
     const k = tickers.get(pairOf());
     S[0][1].textContent = fmtPrice(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
     S[1][1].textContent = fmtPrice(rows[0].o);
@@ -258,7 +269,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     else if (k === 'Home') { panX = 0; panY = 0; zoomN = null; yScale = 1; } else if (k === '+' || k === '=') zoomAt(1 / 1.25, 0.5); else if (k === '-' || k === '_') zoomAt(1.25, 0.5);
     else if (k.toLowerCase() === 'h') pickTool('h'); else if (k.toLowerCase() === 'r') pickTool('r'); else if (k.toLowerCase() === 'p') pickTool('p');
     else if (k.toLowerCase() === 'c') clearSketch();
-    else if (k.toLowerCase() === 'g') setGrid(!gridOff); else if (k.toLowerCase() === 'b') setCyc(!cycOn);
+    else if (k.toLowerCase() === 'v') setVol(!volOff); else if (k.toLowerCase() === 'g') setGrid(!gridOff); else if (k.toLowerCase() === 'b') setCyc(!cycOn);
     else hit = false;
     if (hit) { e.preventDefault(); e.stopPropagation(); win(); draw(); }
   }
@@ -310,6 +321,8 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     sched();
   });
   // ----- 0.7.18 preview: layers (grid / BTC cycles) -----
+  function setVol(off) { volOff = off; cfg.chartVolume = !off; save(); draw(); }
+  function syncVol() { volBtn.setAttribute('aria-pressed', String(!volOff)); vbBtn.setAttribute('aria-pressed', String(!volOff)); vbBtn.classList.toggle('rs-on', !rsBtn.hidden); }
   function setGrid(off) { gridOff = off; gridBtn.setAttribute('aria-pressed', String(!off)); draw(); }
   async function setCyc(on, quiet) {
     if (on === cycOn) return;
@@ -395,10 +408,10 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const pair = pairOf(); const my = ++seq;
     if (!pair) { msg.textContent = 'No symbols · press E'; return; }
     const sel = cfg.symbols.find(s => s.pair === pair);
-    if (sel?.src === 'finnhub') {
+    if (sel?.src === 'finnhub' || sel?.src === 'yahoo') {
       rows = []; all = []; line.setAttribute('points', ''); area.setAttribute('points', ''); cand.replaceChildren(); vol.replaceChildren();
       ttl.textContent = 'Chart · ' + sel.sym;
-      msg.textContent = getFinnhubKey() ? `${sel.sym} · Finnhub free plan has no chart candles (price shows in Markets)` : `${sel.sym} · needs data key · add your free Finnhub key in build mode (E)`;
+      msg.textContent = sel.src === 'yahoo' ? sel.sym + ' · futures show in Markets and the market bar (no chart candles yet)' : getFinnhubKey() ? `${sel.sym} · Finnhub free plan has no chart candles (price shows in Markets)` : `${sel.sym} · needs data key · add your free Finnhub key in build mode (E)`;
       setChip(st, 'off', 'No candles'); return;
     }
     sym = pair.split('/')[0].replace(/x$/, ''); ttl.textContent = 'Chart · ' + pair.replace('x/', ' x / ').replace('/', ' / ');
