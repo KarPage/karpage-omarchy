@@ -32,6 +32,9 @@ export function createTape(getCfg) {
   const el = h('section', { class: 'tape', tabindex: '0', role: 'region', 'aria-label': 'Market tape. L or Enter pauses and resumes it.', 'aria-keyshortcuts': 'L' }, track);
   let data = null, timer = 0, calTimer = 0, sesTimer = 0, active = false, paused = false, hold = false, ok = false;
   let x = 0, half = 0, last = performance.now(), raf = 0, sig = '';
+  // 0.7.25: 0.6.9 lead-in (11rem, NYSE tab 10.2rem + margin) applied as a constant offset, so each loop still starts clear of the NYSE tab but no empty lead sits between loops
+  const LEAD = () => 11 * (parseFloat(getComputedStyle(root).fontSize) || 16);
+  const place = () => { run.style.transform = 'translate3d(' + (x + LEAD()).toFixed(1) + 'px,0,0)'; };
   let mkt = 'NY', fsym = null, xd = {};   // market focus (light localStorage preference), symbol focus (never persisted), Yahoo extras by symbol
   try { const j = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (j && (j.q || j.s)) data = { q: j.q || {}, s: j.s || {}, at: j.at || 0 }; } catch {}
   try { const f = localStorage.getItem(FKEY); if (f === 'EU' || f === 'HK') mkt = f; xd = JSON.parse(localStorage.getItem(XKEY) || '{}') || {}; } catch {}
@@ -230,7 +233,7 @@ export function createTape(getCfg) {
       const soon = left <= SOON_MS, warn = i.closing && left <= WARN_MS; pins[k].e.classList.toggle('tp-soon', soon); pins[k].e.classList.toggle('tp-warn', warn); for (const g of SEG[k]) { const sg = frameEl.querySelector('.tp-fs-' + g); sg.classList.toggle('tp-soon', soon); sg.classList.toggle('tp-warn', warn); } }
   }
   function sectionNodes() {
-    const P = prices(), out = [h('i', { class: 'tp-lead', 'aria-hidden': 'true' })];   // 0.6.9 (Nik): lead-in gap so each loop starts clear of the NYSE tab
+    const P = prices(), out = [];   // 0.7.25: the 0.6.9 lead-in is no longer a spacer inside every loop (it showed as a wide gap at each loop seam); it is a fixed offset of the whole run instead (see LEAD)
     if (fsym) { if (P['@']) out.push(...quote('@', P['@'], statOf('@')), sep()); if (!fsym.stock) out.push(...always(), sep()); return out; }
     const MS = mine();
     if (MS) { for (const s of MS) { if (!P[s.k]) continue; out.push(...quote(s.k, P[s.k], statOf(s.k)), sep()); } }
@@ -253,12 +256,12 @@ export function createTape(getCfg) {
       if (AL && AL.text === text) return;
       if (!AL) AL = { kids: [...run.childNodes], x, half, text };
       AL.text = text; const L = alertLane(text, 'tp-g'); AL.g = L.g; AL.item = L.item; AL.clone = L.clone;
-      AL.g.prepend(h('i', { class: 'tp-lead', 'aria-hidden': 'true' }));   // same lead-in gap as the normal tape, so the first note starts clear of the NYSE tab
+      // 0.7.25: alert lane uses the same fixed run offset instead of an in-loop lead spacer
       x = 0; run.replaceChildren(AL.g); fillAlert(); el.classList.add('tm-alert'); el.setAttribute('aria-label', 'Timer finished: ' + text);
     } else if (AL) {
       const a = AL; AL = null; run.replaceChildren(...a.kids); x = a.x; half = a.half; el.classList.remove('tm-alert');
       el.setAttribute('aria-label', 'Market tape. L or Enter pauses and resumes it.');
-      run.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)'; measure(); if (a.dirty) paint();
+      place(); measure(); if (a.dirty) paint();
     }
   }
   bus.on('timer:alert', ({ on, text }) => setAlert(on, text));
@@ -370,11 +373,11 @@ export function createTape(getCfg) {
     if (active && half > 0 && !mobq.matches) {
       if (!hold && !paused && !reduce.matches) x -= SPEED * dt;
       x = ((x % half) - half) % half;
-      run.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
+      place();
     }
     raf = requestAnimationFrame(frame);
   }
-  const shift = d => { if (half > 0) { x = (((x + d) % half) - half) % half; run.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)'; } };
+  const shift = d => { if (half > 0) { x = (((x + d) % half) - half) % half; place(); } };
   function setPaused(p) { paused = p; el.classList.toggle('paused', p); el.setAttribute('data-paused', p ? '1' : '0'); }
   const toggle = () => setPaused(!paused);
   el.addEventListener('pointerenter', () => { hold = true; });
