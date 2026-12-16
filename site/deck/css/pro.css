@@ -863,3 +863,10 @@ html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd .lcd-sun{positi
 html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd .lcd-temp{bottom:calc(100% + .5rem);gap:.38rem;font-size:.8rem}
 html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .lt-v{display:flex;flex-direction:column;align-items:flex-start;gap:.22rem}
 html[data-pro="1"][data-layout=standard] .w-clock .lcd-temp .wx-ic{width:1.7em;height:1.7em}
+
+/* PREVIEW (Nik, Dec 15, 2026): desktop LED market bar sparkline after each quote's change, same design as the phone ticker sparkline. Desktop only, sharp corners. */
+@media (min-width: 761px) {
+  .tape .tp-spark{display:block;flex:none;align-self:center;width:3.6rem;height:1.7rem;margin:0 -.3rem 0 -.2rem;overflow:visible;filter:drop-shadow(0 0 .3rem color-mix(in srgb,currentColor 55%,transparent))}
+  .tape .tp-sparkl{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:miter;stroke-linecap:butt;vector-effect:non-scaling-stroke}
+  .tape .tp-sparkb{stroke:currentColor;stroke-opacity:.55;stroke-width:1;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
+}
