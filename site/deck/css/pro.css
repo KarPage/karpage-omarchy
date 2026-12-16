@@ -769,3 +769,11 @@ html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-tag{grid-area:1/1;a
 html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-st{grid-area:1/2}
 html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-hr{grid-area:2/1;margin-left:.45rem;padding-top:0}
 html[data-layout=mobile] .tape>.tp-gx[data-st=overnight] .tf-cd{grid-area:2/2;padding-top:0}}
+html[data-layout=mobile] .tape .tp-frame .tp-gx[data-st=overnight] .tf-hr{display:inline}
+/* 0.7.15 (Nik, Dec 15): the NYSE tab's countdown was touching the bottom border stripes and its bottom edge looked eaten. The tab is 0.3rem taller with a roomier bottom padding, so the digits sit clear of the frame in every state.
+   On the yellow/black striped tab (tp-tr) the countdown also gets a solid dark backing and a dark outline instead of the amber glow, so it no longer blends into the stripes. Sharp corners. */
+.tp-pin-m{height:3.05rem;padding-bottom:.42rem}
+.tp-pin-m.tp-tr .tp-pc{background:#010403;padding:.06rem .22rem .06rem 0;margin-left:-.02rem;box-shadow:0 0 0 .14rem #010403;text-shadow:1px 0 0 #010403,-1px 0 0 #010403,0 1px 0 #010403,0 -1px 0 #010403}
+
+/* 0.7.15 (Nik, Dec 15): the coin's real logo sits in front of its short name on the market bar (BTC, ETH, ADA, ...), in the coin's brand colour with a soft glow, so it reads without the ticker. */
+.tp-l .tp-logo{display:inline-block;width:.98em;height:.98em;margin-right:.32em;vertical-align:-.14em;fill:var(--lc);filter:drop-shadow(0 0 .22rem color-mix(in srgb,var(--lc) 55%,transparent))}

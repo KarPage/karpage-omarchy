@@ -436,4 +436,9 @@ html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:tpunder 2.8s ease-in-o
   html[data-layout] .tape .tp-pin-a .tp-sx,html[data-layout] .tape .tp-pin-b .tp-sx{margin:0 -.04rem}
   html[data-layout] .tape .tp-pin-a .tp-pc,html[data-layout] .tape .tp-pin-b .tp-pc{grid-column:2;grid-row:1;font-size:.66rem;padding-left:0;margin-left:0;background:none;letter-spacing:0;justify-self:end;color:color-mix(in srgb,var(--pn,var(--pc)) 30%,#fff)}
   html[data-layout] .tape .tp-pin-a .tp-pc::before,html[data-layout] .tape .tp-pin-b .tp-pc::before{display:none}
+
+  /* 0.7.15: phone tape: coin logos scale with the name (0.98em), the NYSE tab is a flat strip so the desktop tab clearance / dark backing is not needed */
+  html[data-layout=mobile] .tape .tp-pin-m .tp-pc{background:none;box-shadow:none;padding:0;margin:0;text-shadow:none}
+  html[data-layout] .tape .tp-l{display:inline-flex;align-items:center;white-space:nowrap}
+  html[data-layout] .tape .tp-l .tp-logo{flex:none;width:1em;height:1em;margin-right:.3em;vertical-align:baseline}
 }

@@ -13,6 +13,7 @@ import { halving } from './halving.js';
 import { tickers } from './kraken.js';
 import { nextEvents, countdown } from './macro.js';
 import { clFront } from './cl-front.js';
+import { coinLogo } from './coins.js';
 import { futSession, ptStamp, ptClock } from './session.js';
 import { num, sgn, fin, REGIONAL, STATE_COLOR, SOON_MS, WARN_MS, slots, marketInfo, cd, yahooSym, wantY, itemKeys, toggleSym, focusCells } from './focus.js';
 
@@ -22,7 +23,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const mobq = matchMedia('(max-width: 760px)');   // web mobile: the tape is a static swipe row under a sticky session strip
 const pctTxt = sgn;
 const dirOf = p => p == null || !isFinite(p) ? 'na' : p > 0.004 ? 'up' : p < -0.004 ? 'dn' : 'flat';
-const NAMES = { SPX: 'S&P 500', IXIC: 'NASDAQ', GOLD: 'GOLD', DXY: 'DXY', CL: 'CRUDE', ES: 'ES', NQ: 'NQ', BTC: 'BITCOIN', FTSE: 'FTSE 100', DAX: 'DAX', HSI: 'HANG SENG' };
+const NAMES = { SPX: 'S&P 500', IXIC: 'NASDAQ', GOLD: 'GOLD', DXY: 'DXY', CL: 'CRUDE', ES: 'ES', NQ: 'NQ', BTC: 'BTC', FTSE: 'FTSE 100', DAX: 'DAX', HSI: 'HANG SENG' };
 const FKEY = 'omakardeck.tape.focus.v1', XKEY = 'omakardeck.tape.x.v1', FULL = { NY: 'New York', EU: 'Europe', HK: 'Hong Kong' };
 
 export function createTape(getCfg) {
@@ -41,7 +42,9 @@ export function createTape(getCfg) {
   // 0.7.10 (Nik): once the visitor edits 04 Markets (cfg.tapeMine), the loop shows their picks instead of the preloaded indices; sessions, futures pins and the macro calendar stay
   const mine = () => { const c = getCfg(); return c.tapeMine && c.symbols?.length ? c.symbols.map(s => ({ ...s, k: '$' + s.sym, y: yahooSym(s) })) : null; };
   const mineOf = k => mine()?.find(s => s.k === k);
-  const mineLabel = s => s.stock ? s.sym : s.sym === 'BTC' ? 'BITCOIN' : (s.name || s.sym).toUpperCase();
+  const mineLabel = s => s.sym;   // 0.7.15 (Nik): short symbols (BTC, ETH, ADA), never BITCOIN / ETHEREUM / CARDANO
+  // 0.7.15 (Nik): the coin's logo sits in front of its short name (BTC, ETH, ADA...) on crypto labels; stocks and indices have none
+  const logoOf = k => { const s = k === '@' ? fsym : k[0] === '$' ? mineOf(k) : null, sym = k === 'BTC' ? 'BTC' : s && !s.stock ? s.sym : ''; return sym ? coinLogo(sym) : null; };
   function prices() {
     const q = data?.q || {}, out = {};
     const MS = !fsym && mine(); if (MS) for (const s of MS) { const t = tickers.get(s.pair), x = xd[s.y]?.q; if (t && t.last > 0) out[s.k] = { p: t.last, pct: t.pct, d: '24H' }; else if (x) out[s.k] = { p: x.p, pct: x.pct }; }
@@ -118,7 +121,7 @@ export function createTape(getCfg) {
   function quote(k, v, s) {
     const dir = dirOf(v?.pct);
     const q = h('span', { class: 'tp-q', 'data-k': k, 'data-dir': dir, 'data-big': v?.pct != null && Math.abs(v.pct) >= BIG_PCT ? '1' : '0' },
-      h('b', { class: 'tp-l' }, k === '@' ? fsym.name : k[0] === '$' ? mineLabel(mineOf(k) || { sym: k.slice(1) }) : NAMES[k]),
+      h('b', { class: 'tp-l' }, logoOf(k), k === '@' ? fsym.name : k[0] === '$' ? mineLabel(mineOf(k) || { sym: k.slice(1) }) : NAMES[k]),
       h('span', { class: 'tp-p dseg' }, num(v?.p)),
       h('span', { class: 'tp-c dseg' }, dir === 'up' || dir === 'dn' ? tri() : null, pctTxt(v?.pct)),
       h('small', { class: 'tp-d' }, v?.d || (k === 'BTC' ? '24H' : '1D')));
