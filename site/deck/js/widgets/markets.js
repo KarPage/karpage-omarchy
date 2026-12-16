@@ -53,7 +53,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   // (the last row stretches to fill) until the window is wide enough for 4 or more.
   // PREVIEW (markets list): from an 8th symbol on, the PRO board keeps the first four as big cards on top and turns the bottom row into
   // two compact lists side by side (symbol, price, 24 h change, small sparkline), with the SUMMARY as one short line between them. No scrolling.
-  const denseOn = () => { const root = document.documentElement; return cfg.symbols.length >= 8 && root.dataset.pro === '1' && root.dataset.layout === 'standard'; };
+  const denseOn = () => { const root = document.documentElement; return cfg.symbols.length >= 8 && ((root.dataset.pro === '1' && root.dataset.layout === 'standard') || root.dataset.layout === 'mobile'); };   // 0.7.32: phone uses the same big cards + summary squares
   const clearDense = () => { body.classList.remove('mk-dense'); body.style.removeProperty('grid-template-rows'); for (const ch of body.children) { ch.style.removeProperty('grid-column'); ch.style.gridRow = ''; ch.classList.remove('mk-row', 'mk-big'); } const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = ''; sm.style.gridRow = ''; } };
   const layoutDense = () => {
     body.classList.add('mk-dense'); cols = 4;
@@ -61,11 +61,14 @@ export function mount(body, { cfg, panel, save, toast }) {
     body.style.gridTemplateRows = 'minmax(0,6fr) auto repeat(6,minmax(0,1fr))';
     const tl = [...body.querySelectorAll('.tile:not(.addtile)')];
     tl.forEach((t, i) => { t.classList.toggle('mk-big', i < 4); t.classList.toggle('mk-row', i >= 4); t.style.gridColumn = ''; t.style.gridRow = ''; });
-    tl.slice(0, 4).forEach((t, i) => { t.style.setProperty('grid-column', `${1 + 3 * i} / span 3`, 'important'); t.style.gridRow = '1'; });
+    const mob = document.documentElement.dataset.layout === 'mobile';   // 0.7.32: phone stacks the four big cards 2 x 2
+    tl.slice(0, 4).forEach((t, i) => { t.style.setProperty('grid-column', mob ? `${1 + 6 * (i % 2)} / span 6` : `${1 + 3 * i} / span 3`, 'important'); t.style.gridRow = mob ? String(1 + Math.floor(i / 2)) : '1'; });
+    if (mob) body.style.gridTemplateRows = 'auto auto auto repeat(3,auto)';
     // 0.7.30: the summary symbols sit in a 3-column grid of direction-coloured tiles (symbol, price, change)
     const ex = tl.slice(4), tc = ex.length <= 9 ? 3 : Math.ceil(ex.length / 3), span = 12 / tc;
     ex.forEach((t, i) => { t.style.setProperty('grid-column', `${1 + span * (i % tc)} / span ${span}`, 'important'); t.style.gridRow = String(3 + Math.floor(i / tc)); delete t.dataset.side; });
-    const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = '1 / -1'; sm.style.gridRow = '2'; }
+    const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = '1 / -1'; sm.style.gridRow = mob ? '3' : '2'; }
+    if (mob) ex.forEach((t, i) => { t.style.gridRow = String(4 + Math.floor(i / tc)); });
     add.style.gridColumn = ''; add.style.gridRow = '';
   };
   const setCols = () => {
@@ -123,6 +126,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   const prune = () => {
     const root = document.documentElement, tl = [...body.querySelectorAll('.tile:not(.addtile)')];
     tl.forEach(t => t.classList.remove('mk-off')); sum.hidden = true;
+    if (root.dataset.layout === 'mobile' && denseOn()) { sum.hidden = false; paintSum(); add.classList.remove('ed-show'); return; }   // 0.7.32
     if (root.dataset.pro !== '1' || root.dataset.layout !== 'standard') return;
     if (denseOn()) { sum.hidden = false; paintSum(); add.classList.remove('ed-show'); return; }   // preview: dense list keeps every row and the summary line
     const cs = getComputedStyle(body), rem = parseFloat(getComputedStyle(root).fontSize) || 16, gap = parseFloat(cs.rowGap) || 0;

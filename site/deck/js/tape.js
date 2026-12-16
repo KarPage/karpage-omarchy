@@ -216,6 +216,7 @@ export function createTape(getCfg) {
       p.l.textContent = k === 'm' ? i.name : ({ EU: 'LONDON, FRANKFURT', HK: 'HONG KONG' }[i.m] || i.tag);   // 0.7.13: corner tags show LONDON, FRANKFURT / HONG KONG in full
       if (k === 'm') p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' ' + i.full);
       else p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), h('span', { class: 'tp-sn' }, i.short), h('i', { class: 'tp-sx', 'aria-hidden': 'true' }), h('span', { class: 'tp-sv' }, i.verb.replace(/ IN$/, '')));   // 0.7.13: corner tags = current state (filled) > upcoming state (outlined) > countdown p.v.textContent = k === 'm' ? i.verb.replace(/ IN$/, '') + ' ' + ptStamp(i.end, now) + ' PT' : '';
+      if (k === 'm' && mobq.matches) p.v.textContent = i.verb.replace(/ IN$/, '') + ' ' + ptStamp(i.end, now) + ' PT';   // 0.7.32: phone NYSE tab shows the XPS line (PRE-MKT 1:00A PT); desktop web unchanged
       if (k !== 'm') p.v.textContent = laTagTime(i.end, now);   // 0.7.24: corner tags show the LA clock time of the upcoming change
       if (k !== 'm') { const host = mobq.matches ? p.s : p.v.parentNode; if (p.v.parentNode !== host) host.append(p.v); }   // 0.7.24 web: on the phone the time sits after the upcoming-state box on the second line
       p.e.title = FULL[i.m] + ' · ' + i.full;
