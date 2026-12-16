@@ -446,3 +446,5 @@ html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:tpunder 2.8s ease-in-o
 /* 0.7.16 phone: the chart full-screen button stays off on phones, like the 0.7.15 sketch bar (pan / zoom / axes are desktop full-screen features) */
 /* the invisible axis-stretch strips would also widen the phone page past the screen edge, so they are off too */
 @media (max-width:760px){html[data-layout] .w-chart .ch-fs,html[data-layout] .w-chart .ax-y,html[data-layout] .w-chart .ax-x{display:none}}
+/* 0.7.18 phone: the full-screen layer controls (grid / BTC cycles) and the cycle overlay stay off on phones, like the full-screen button */
+@media (max-width:760px){html[data-layout] .w-chart .fl-rail,html[data-layout] .w-chart .cyc-lay,html[data-layout] .w-chart .cyc-g{display:none}}
