@@ -1,0 +1,6 @@
+/* OmaKarDeck web fill (Nik, Dec 15, 2026): above the mobile breakpoint the desktop board fills the browser edge to edge at every size.
+   Replaces the 0.7.28 fixed/letterboxed stage (fit.css). js/fill.js pins the 1600x1178 design-size layout rules (so window-size media
+   queries no longer switch the desktop board) and sets --fk and the --rw-* row weights below. Type scales evenly from the design shape
+   (times --fk, which only drops below 1 on very wide windows, to give the chart row more height); the panels stretch to fill. */
+html[data-webfill="1"]{font-size:calc(var(--fk,1) * min(calc(100vw / 120),calc(100vh / 88.35)))!important}
+html[data-webfill="1"][data-pro="1"][data-layout=standard] .grid{grid-template-rows:repeat(4,minmax(var(--rt,5.7rem),var(--rw-t,1fr))) 4.6rem repeat(5,minmax(var(--rc,2.5rem),var(--rw-c,.93fr))) repeat(3,minmax(var(--rm,3.9rem),var(--rw-m,.783fr)))!important}
