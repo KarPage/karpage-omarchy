@@ -1,6 +1,8 @@
 import { h, bus, setChip, fmtPrice, fmtCompact, pathPoints, clamp } from '../util.js';
 import { tickers, ohlc } from '../kraken.js';
 import { getFinnhubKey } from '../config.js';
+import { loadChain } from '../btc.js';
+import { EPOCH, etaOf } from '../halving.js';
 
 const RANGES = { '1H': [1, 60], '24H': [15, 96], '7D': [60, 168], '30D': [240, 180], '1Y': [1440, 365], '5Y': [10080, 260], 'ALL': [10080, 0] };   // 5Y and ALL are weekly candles (Kraken serves ~690 weeks, back to Oct 2013); ALL = every candle Kraken has
 export const meta = { title: 'Chart', serial: 'CHT-0001', chip: true };
@@ -14,10 +16,10 @@ export function mount(body, { cfg, panel, save, toast }) {
   const btns = Object.keys(RANGES).map(r => h('button', { class: 'kc sm', 'aria-pressed': String(cfg.chartRange === r), onclick: () => { cfg.chartRange = r; zoomN = null; yScale = 1; save(); btns.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === r))); load(); } }, r));
   const styles = [['line', 'Line'], ['candles', 'Candles']].map(([k, lab]) => h('button', { class: 'kc sm cstyle', type: 'button', 'aria-pressed': String((cfg.chartStyle || 'line') === k), onclick: () => { cfg.chartStyle = k; save(); styles.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); draw(); }, 'data-k': k }, lab));
   panel.querySelector('.ph .sp').after(h('span', { class: 'range styles', role: 'group', 'aria-label': 'Chart style' }, styles), h('span', { class: 'range' }, btns));
-  const grid = h('svg:g', { class: 'cg' }), area = h('svg:polygon', { class: 'carea' }), vol = h('svg:g', { class: 'cvol' }), line = h('svg:polyline', { class: 'cline' });
+  const cycG = h('svg:g', { class: 'cyc-g', 'aria-hidden': 'true' }), grid = h('svg:g', { class: 'cg' }), area = h('svg:polygon', { class: 'carea' }), vol = h('svg:g', { class: 'cvol' }), line = h('svg:polyline', { class: 'cline' });
   const cx1 = h('svg:line', { class: 'cross' }), cx2 = h('svg:line', { class: 'cross' }), hv = h('svg:line', { class: 'hcross' }), hx = h('svg:line', { class: 'hcross' });
   const cand = h('svg:g', { class: 'ccand' }), sk = h('svg:g', { class: 'sketch', 'clip-path': 'url(#skclip)' });
-  const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, grid, area, vol, line, cand, sk, cx1, cx2, hv, hx, h('svg:clipPath', { id: 'skclip' }, h('svg:rect', { x: 0, y: 0, width: W, height: H })));
+  const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, cycG, grid, area, vol, line, cand, sk, cx1, cx2, hv, hx, h('svg:clipPath', { id: 'skclip' }, h('svg:rect', { x: 0, y: 0, width: W, height: H })));
   const ylab = h('div', { class: 'ylab' }), xlab = h('div', { class: 'xlab' });
   const mhi = h('div', { class: 'mark hi' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot ptr' }), plink = h('div', { class: 'plink' }), tip = h('div', { class: 'ctip' }), ptag = h('div', { class: 'ptag', 'aria-label': 'Live price' });
   const msg = h('div', { class: 'cmsg' }, 'Loading…');
@@ -42,14 +44,22 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   const axY = h('div', { class: 'ax-y', 'aria-hidden': 'true', title: 'Drag or scroll up / down: stretch the price scale · double-click: reset' }), axX = h('div', { class: 'ax-x', 'aria-hidden': 'true', title: 'Drag left / right: stretch the time scale · double-click: reset' });
   const bar = h('div', { class: 'sk-bar', role: 'group', 'aria-label': 'Sketch tools' }, h('span', { class: 'sk-lab' }, 'Sketch'), toolBtns, clearBtn, h('span', { class: 'sk-sep' }),
-    h('span', { class: 'sk-hint' }, 'Wheel: zoom · Drag or arrows: pan · Drag the axes: stretch · H R P: draw · C: clear · Home: reset · Esc: exit'));
-  const wrap = h('div', { class: 'chart-wrap' }, svg, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn, rsBtn);
+    h('span', { class: 'sk-hint' }, 'Wheel: zoom · Drag or arrows: pan · Drag the axes: stretch · H R P: draw · C: clear · G: grid · B: BTC cycles · Home: reset · Esc: exit'));
+  // 0.7.18 preview (Nik, Dec 15): full-screen layer toggles on the left: GRID (clean slate) and BTC CYCLES (weekly bull / bear overlay, log scale). Memory only, off by default.
+  const cycLay = h('div', { class: 'cyc-lay', 'aria-hidden': 'true' });
+  const lbtn = (lab, icon, title, fn, on) => h('button', { class: 'fl-b', type: 'button', 'aria-pressed': String(!!on), title, onclick: fn }, icon, h('span', null, lab));
+  const gridBtn = lbtn('Grid', ic('M1.5 1.5H12.5V12.5H1.5Z', 'M1.5 5.2H12.5', 'M1.5 8.8H12.5', 'M5.2 1.5V12.5', 'M8.8 1.5V12.5'), 'Background grid on / off (G)', () => setGrid(!gridOff), true);
+  const cycBtn = lbtn('BTC cycles', ic('M1.5 1.5V12.5', 'M5.5 1.5V12.5', 'M9 1.5V12.5', 'M1.5 11L5.5 3L9 9.5L12.5 2.5'), 'Bitcoin bull and bear cycles: weekly, full history, log scale (B)', () => setCyc(!cycOn));
+  const cycKey = h('div', { class: 'fl-key', hidden: true });
+  const rail = h('div', { class: 'fl-rail', role: 'group', 'aria-label': 'Chart layers' }, h('span', { class: 'fl-lab' }, 'Layers'), gridBtn, cycBtn, cycKey);
+  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn, rsBtn, rail);
   const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
   const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
   body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));   // 0.6.6 (Nik): the BTC stats row under the chart is gone; its cells moved to the tape, the freed height goes to the chart
+  let gridOff = false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false;
   let rows = [], all = [], sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null, zoomN = null, yScale = 1, rq = 0;
   // window of `all` that is on screen: the selected range, shifted back in time by panX candles (full screen only)
-  const baseN = () => RANGES[cfg.chartRange][1] || all.length || 1;
+  const baseN = () => (cycOn ? 0 : RANGES[cfg.chartRange][1]) || all.length || 1;
   const capN = () => Math.max(1, all.length), clampN = v => Math.min(capN(), Math.max(Math.min(MIN_N, capN()), v));
   const visNf = () => clampN(zoomN ?? baseN());
   const rangeN = () => Math.round(visNf());
@@ -58,8 +68,8 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   // zoom the time window by factor f (>1 shows more candles), keeping the candle under the cursor fraction fr (0..1) in place
   function zoomAt(f, fr) { if (!all.length) return; const n = visNf(), n2 = clampN(n * f), end = all.length - panX, idx = end - n + fr * n, end2 = idx + (1 - fr) * n2; zoomN = n2; panX = all.length - end2; sched(); }
   function win() { const n = rangeN(); panX = clamp(panX, 0, Math.max(0, all.length - n)); const end = all.length - Math.round(panX); rows = all.slice(Math.max(0, end - n), end); }
-  const sx = i => cfg.chartStyle === 'candles' ? (i + 0.5) * W / rows.length : i * W / Math.max(1, rows.length - 1);
-  const sy = v => TOP + (hi - v) / (hi - lo || 1) * (H - TOP - BOT);
+  const sx = i => cfg.chartStyle === 'candles' ? (i + 0.5) * W * xr / rows.length : i * W * xr / Math.max(1, rows.length - 1);   // xr < 1 only with BTC cycles on: leaves room on the right for the next halving
+  const tv = v => logY ? Math.log10(Math.max(v, 1e-9)) : v, sy = v => TOP + (hi - tv(v)) / (hi - lo || 1) * (H - TOP - BOT);   // logY (BTC cycles only): lo / hi are log10 prices
   function pct(el, x, y) { el.style.left = (x / W * 100) + '%'; el.style.top = (y / H * 100) + '%'; }
   const wbLeft = () => wrap.getBoundingClientRect().left;
   // 0.7.9 preview (Nik, Dec 15): how long ago the high / low happened, on a very thin line that continues the level line (HIGH runs right, LOW runs left).
@@ -95,13 +105,15 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (!rows.length) return;
     const closes = rows.map(r => r.c);
     lo = Math.min(...rows.map(r => r.l)); hi = Math.max(...rows.map(r => r.h)); vmax = Math.max(...rows.map(r => r.v)) || 1;
+    if (cycOn) { const fut = nextHalv && rows.at(-1) === all.at(-1) ? Math.max(0, (nextHalv.t - rows.at(-1).t) / WK) + 16 : 0; xr = rows.length > 1 ? (rows.length - 1) / (rows.length - 1 + fut) : 1; } else xr = 1;
+    logY = cycOn; if (logY) { lo = Math.log10(Math.max(lo, 1e-9)); hi = Math.log10(Math.max(hi, 1e-9)); }
     const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
     { const mid = (lo + hi) / 2, sp0 = (hi - lo) * yScale; lo = mid - sp0 / 2; hi = mid + sp0 / 2; const sp = hi - lo; lo += panY * sp; hi += panY * sp; }   // price-axis stretch, then vertical pan
     const pts = closes.map((c, i) => `${sx(i).toFixed(1)},${sy(c).toFixed(1)}`).join(' ');
     const candles = cfg.chartStyle === 'candles';
-    line.setAttribute('points', candles ? '' : pts); area.setAttribute('points', candles ? '' : `0,${H} ${pts} ${W},${H}`);
+    line.setAttribute('points', candles ? '' : pts); area.setAttribute('points', candles ? '' : `0,${H} ${pts} ${xr < 1 ? sx(rows.length - 1).toFixed(1) : W},${H}`);
     if (candles) {
-      const slot = W / rows.length, bw = Math.max(1, slot * 0.62);
+      const slot = W * xr / rows.length, bw = Math.max(1, slot * 0.62);
       cand.replaceChildren(...rows.map((r, i) => {
         const x = (i + 0.5) * slot, up = r.c >= r.o;
         const yo = sy(r.o), yc = sy(r.c), top = Math.min(yo, yc), bh = Math.max(0.8, Math.abs(yo - yc));
@@ -110,7 +122,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
           h('svg:rect', { class: 'body', x: (x - bw / 2).toFixed(1), y: top.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1) }));
       }));
     } else cand.replaceChildren();
-    const bw = Math.max(0.8, W / rows.length * 0.6);
+    const bw = Math.max(0.8, W * xr / rows.length * 0.6);
     vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
     if (!fs) {
     // grid + labels: 4 nice price levels
@@ -127,23 +139,23 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       lines.push(h('svg:line', { y1: 0, y2: H, x1: x.toFixed(1), x2: x.toFixed(1) }));
       const s = h('span', null, fmtT(rows[i].t, ['1H', '24H'].includes(cfg.chartRange) ? 'hm' : ['5Y', 'ALL'].includes(cfg.chartRange) ? 'my' : 'day')); s.style.left = clamp(x / W * 100, 3, 97) + '%'; xl.push(s);
     }
-    grid.replaceChildren(...lines); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
+    grid.replaceChildren(...(fs && gridOff ? [] : lines)); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
     } else {
     // full screen: a proper price scale (levels follow the zoom, minor lines between) and a calendar timeline
     const yh = ylab.clientHeight || 1, target = clamp(Math.floor(yh / 30), 4, 28), raw = (hi - lo) / target || 1;
     const pw = 10 ** Math.floor(Math.log10(raw)), mm = raw / pw, mant = [1, 2, 2.5, 5, 10].find(m => m >= mm - 1e-9) || 10, step = mant * pw, sub = mant === 2 ? 4 : 5, ms = step / sub;
     let dec = 0; while (dec < 8 && Math.abs(step * 10 ** dec - Math.round(step * 10 ** dec)) > 1e-7 * Math.max(1, step * 10 ** dec)) dec++;
     const fmtL = v => v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-    const lp = tickers.get(pairOf())?.last ?? closes.at(-1), tagH = ptag.offsetHeight || 22, lvY = sy(lp) / H * yh;
+    const lp = (cycOn ? null : tickers.get(pairOf())?.last) ?? closes.at(-1), tagH = ptag.offsetHeight || 22, lvY = sy(lp) / H * yh;
     const lines = [], labs = [], xl = [];
-    for (let k = Math.ceil(lo / ms - 1e-9); k * ms < hi && lines.length < 400; k++) {
+    if (logY) logLevels(lines, labs, yh, lvY, tagH); else for (let k = Math.ceil(lo / ms - 1e-9); k * ms < hi && lines.length < 400; k++) {
       const v = k * ms, major = k % sub === 0, y = sy(v);
       lines.push(h('svg:line', { class: major ? 'mj' : 'mn', x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1) }));
       if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, fmtL(k * ms)); t.style.top = (y / H * 100) + '%'; labs.push(t); }
     }
-    const tk = timeTicks(rows[0].t, rows.at(-1).t, clamp(Math.floor((xlab.clientWidth || 800) / 92), 3, 16));
+    const tk = timeTicks(rows[0].t, xr < 1 ? xT(W) : rows.at(-1).t, clamp(Math.floor((xlab.clientWidth || 800) / 92), 3, 16));
     for (const t of tk) { const x = tX(t.t); if (!(x >= 0 && x <= W)) continue; lines.push(h('svg:line', { class: t.major ? 'mj' : '', y1: 0, y2: H, x1: x.toFixed(1), x2: x.toFixed(1) })); const t2 = h('span', { class: t.major ? 'mj' : '' }, t.text); t2.style.left = clamp(x / W * 100, 3, 97) + '%'; xl.push(t2); }
-    grid.replaceChildren(...lines); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
+    grid.replaceChildren(...(fs && gridOff ? [] : lines)); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
     }
     // high / low of the visible time range: a short level line at the wick, label beside it (HIGH above, LOW below)
     let ih = 0, il = 0; rows.forEach((r, i) => { if (r.h > rows[ih].h) ih = i; if (r.l < rows[il].l) il = i; });
@@ -157,11 +169,14 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
         if (tb.left < bb.right && tb.right > bb.left && tb.top < bb.bottom && tb.bottom > bb.top) { el.dataset.side = 'r'; const dx = bb.right - (wbLeft(el) + x / W * wrap.clientWidth) + 8; el.style.setProperty('--mkx', dx + 'px'); el.style.setProperty('--mkl', dx + 'px'); }
       }
     };
+    mhi.style.display = mlo.style.display = cycOn ? 'none' : '';   // BTC cycles marks its own tops and bottoms
+    if (!cycOn) {
     mk(mhi, ih, rows[ih].h, 'HIGH', fmtPrice(rows[ih].h));
     mk(mlo, il, rows[il].l, 'LOW', fmtPrice(rows[il].l));
     age(mhi, ih, 'r'); age(mlo, il, 'l');
+    }
     live(); hov();
-    drawSketch(); syncReset();
+    drawSketch(); syncReset(); drawCyc();
     const k = tickers.get(pairOf());
     S[0][1].textContent = fmtPrice(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
     S[1][1].textContent = fmtPrice(rows[0].o);
@@ -173,7 +188,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   // the mouse gets its own label that follows the pointer and reads the price under it. The live tag never moves with the mouse.
   let ptP = null, ptPair = null, ptTimer = 0;
   function live() {
-    const k = tickers.get(pairOf()), p = k?.last ?? all.at(-1)?.c; if (p == null || !rows.length) return;
+    const k = cycOn ? null : tickers.get(pairOf()), p = k?.last ?? all.at(-1)?.c; if (p == null || !rows.length) return;
     const y = sy(p), off = y < 0 ? 'up' : y > H ? 'dn' : '', cur = rows.at(-1) === all.at(-1), x = sx(rows.length - 1);
     const t = fmtPrice(p);
     if (ptag.dataset.v !== t) {
@@ -200,18 +215,18 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   function hov() {
     if (!hp || !rows.length) { hv.style.display = hx.style.display = tip.style.display = 'none'; return; }
-    const n = rows.length, i = clamp(cfg.chartStyle === 'candles' ? Math.floor(hp.x / W * n) : Math.round(hp.x / W * (n - 1)), 0, n - 1), x = sx(i);
+    const n = rows.length, i = clamp(cfg.chartStyle === 'candles' ? Math.floor(hp.x / xr / W * n) : Math.round(hp.x / xr / W * (n - 1)), 0, n - 1), x = sx(i);
     for (const [l, a] of [[hv, ['x1', x, 'x2', x, 'y1', 0, 'y2', H]], [hx, ['x1', 0, 'x2', W, 'y1', hp.y, 'y2', hp.y]]]) for (let j = 0; j < a.length; j += 2) l.setAttribute(a[j], a[j + 1]);
     hv.style.display = hx.style.display = tip.style.display = '';
     pct(tip, hp.x, hp.y); tip.classList.toggle('flip', hp.x > W * 0.7); tip.classList.toggle('low', hp.y < H * 0.18);
-    tip.replaceChildren(h('b', null, fmtPrice(yP(hp.y))), h('em', null, ['5Y', 'ALL'].includes(cfg.chartRange) ? 'wk ' + fmtT(rows[i].t, 'full') : fmtT(rows[i].t, 'tip')));
+    tip.replaceChildren(h('b', null, fmtPrice(yP(hp.y))), h('em', null, cycOn || ['5Y', 'ALL'].includes(cfg.chartRange) ? 'wk ' + fmtT(rows[i].t, 'full') : fmtT(rows[i].t, 'tip')));
   }
-  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
+  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar, .fl-rail')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
   wrap.addEventListener('pointerleave', () => { hp = null; hov(); });
   // ----- sketches (memory only) -----
   const tX = t => { const t0 = rows[0].t, t1 = rows.at(-1).t; return sx(t1 > t0 ? (t - t0) / (t1 - t0) * (rows.length - 1) : 0); };
-  const xT = x => { const n = rows.length, t0 = rows[0].t, t1 = rows.at(-1).t, f = cfg.chartStyle === 'candles' ? x * n / W - 0.5 : x * (n - 1) / Math.max(1, W) ; return n > 1 ? t0 + f / (n - 1) * (t1 - t0) : t0; };
-  const pY = p => sy(p), yP = y => hi - (y - TOP) / (H - TOP - BOT) * (hi - lo);
+  const xT = x => { const n = rows.length, t0 = rows[0].t, t1 = rows.at(-1).t, f = cfg.chartStyle === 'candles' ? x / xr * n / W - 0.5 : x / xr * (n - 1) / Math.max(1, W) ; return n > 1 ? t0 + f / (n - 1) * (t1 - t0) : t0; };
+  const pY = p => sy(p), yP = y => { const u = hi - (y - TOP) / (H - TOP - BOT) * (hi - lo); return logY ? 10 ** u : u; };
   function drawSketch() {
     if (!rows.length) { sk.replaceChildren(); return; }
     const f = v => v.toFixed(1);
@@ -227,6 +242,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   function clearSketch() { sketches.length = 0; cur = null; drawSketch(); toast?.('Sketches cleared'); }
   function setFs(on) {
+    if (!on && cycOn) setCyc(false, true);
     fs = on; panel.classList.toggle('fs', on); fsBtn.replaceChildren(ic(...(on ? icClose : icExpand)));
     fsBtn.setAttribute('aria-label', on ? 'Close full screen' : 'Full screen chart'); fsBtn.title = on ? 'Close full screen (Esc)' : 'Full screen chart';
     if (on) window.addEventListener('keydown', onKey, true); else { window.removeEventListener('keydown', onKey, true); drag = null; wrap.classList.remove('panning', 'stretching'); }
@@ -242,11 +258,12 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     else if (k === 'Home') { panX = 0; panY = 0; zoomN = null; yScale = 1; } else if (k === '+' || k === '=') zoomAt(1 / 1.25, 0.5); else if (k === '-' || k === '_') zoomAt(1.25, 0.5);
     else if (k.toLowerCase() === 'h') pickTool('h'); else if (k.toLowerCase() === 'r') pickTool('r'); else if (k.toLowerCase() === 'p') pickTool('p');
     else if (k.toLowerCase() === 'c') clearSketch();
+    else if (k.toLowerCase() === 'g') setGrid(!gridOff); else if (k.toLowerCase() === 'b') setCyc(!cycOn);
     else hit = false;
     if (hit) { e.preventDefault(); e.stopPropagation(); win(); draw(); }
   }
   wrap.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs') || !rows.length) return;
+    if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs, .fl-rail') || !rows.length) return;
     const b = wrap.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
     const ax = e.target.closest('.ax-y, .ax-x');
     if (ax) {   // axis gestures: drag the price scale up / down to stretch vertically, the timeline left / right to stretch horizontally
@@ -279,7 +296,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   wrap.addEventListener('pointerup', endDrag); wrap.addEventListener('pointercancel', endDrag);
   // wheel / trackpad pinch (ctrl+wheel): zoom the time window around the pointer; over the price scale it stretches the price axis instead; sideways swipes pan
   wrap.addEventListener('wheel', e => {
-    if (!rows.length || e.target.closest?.('.sk-bar, .ch-fs')) return;
+    if (!rows.length || e.target.closest?.('.sk-bar, .ch-fs, .fl-rail')) return;
     e.preventDefault();
     const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dy = e.deltaY * u, dx = e.deltaX * u;
     if (e.target.closest?.('.ax-y')) { yScale = clamp(yScale * Math.exp(dy * 0.0016), 0.02, 40); sched(); return; }
@@ -288,10 +305,91 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     zoomAt(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0016)), clamp((e.clientX - b.left) / b.width, 0, 1));
   }, { passive: false });
   wrap.addEventListener('dblclick', e => {
-    if (e.target.closest('.sk-bar, .ch-fs')) return;
+    if (e.target.closest('.sk-bar, .ch-fs, .fl-rail')) return;
     if (e.target.closest('.ax-y')) { yScale = 1; panY = 0; } else if (e.target.closest('.ax-x')) zoomN = null; else if (!tool) { zoomN = null; yScale = 1; panX = 0; panY = 0; } else return;
     sched();
   });
+  // ----- 0.7.18 preview: layers (grid / BTC cycles) -----
+  function setGrid(off) { gridOff = off; gridBtn.setAttribute('aria-pressed', String(!off)); draw(); }
+  async function setCyc(on, quiet) {
+    if (on === cycOn) return;
+    if (on) {
+      cycBtn.setAttribute('aria-pressed', 'true'); cycBtn.classList.add('busy');
+      let r; try { r = await ohlc(CYC_PAIR, 10080); } catch { r = null; }
+      cycBtn.classList.remove('busy');
+      if (!r?.length || !fs || cycOn) { cycBtn.setAttribute('aria-pressed', String(cycOn)); if (!r?.length) toast?.('BTC weekly data unavailable'); return; }
+      cycSave = { all, zoomN, panX, panY, yScale }; cycOn = true; cycM = cycleModel(r);
+      all = r; zoomN = null; panX = 0; panY = 0; yScale = 1; wrap.classList.add('cyc-on'); setChip(st, 'live', 'Kraken OHLC · 1W · cycles');
+      nextHalv = estHalving(0); renderKey();
+      loadChain().then(c => { const hgt = c?.height?.v; if (cycOn && hgt > 0) { nextHalv = estHalving(hgt); win(); draw(); } }).catch(() => {});
+    } else {
+      cycOn = false; cycBtn.setAttribute('aria-pressed', 'false'); wrap.classList.remove('cyc-on'); cycKey.hidden = true;
+      if (cycSave) ({ all, zoomN, panX, panY, yScale } = cycSave);
+      cycSave = null; logY = false; xr = 1; setChip(st, 'live', 'Kraken OHLC · ' + cfg.chartRange);
+    }
+    win(); draw(); if (!quiet) requestAnimationFrame(draw);
+  }
+  function renderKey() {
+    if (!cycM) return;
+    const now = cycM.phases.some(p => p.ongoing);
+    cycKey.replaceChildren(
+      h('span', { class: 'k-bull' }, h('i'), 'Bull run'), h('span', { class: 'k-bear' }, h('i'), 'Bear market'), h('span', { class: 'k-hv' }, h('i'), 'Halving'),
+      h('span', { class: 'k-sum' }, h('b', null, cycM.bulls + ' bull runs'), ' · ', h('b', null, cycM.bears + ' bear markets'), now ? ' (1 now)' : ''),
+      h('span', { class: 'k-src' }, 'BTC/USD · weekly · log'), h('span', { class: 'k-src' }, 'Kraken OHLC · ' + cmy(all[0]?.t) + ' → now'));
+    cycKey.hidden = false;
+  }
+  function logLevels(lines, labs, yh, lvY, tagH) {
+    for (let e = Math.floor(lo) - 1; e <= Math.ceil(hi) + 1; e++) for (let m = 1; m <= 9; m++) {
+      const v = m * 10 ** e, u = Math.log10(v); if (u < lo || u > hi) continue;
+      const major = m === 1 || m === 2 || m === 5, y = sy(v);
+      lines.push(h('svg:line', { class: major ? 'mj' : 'mn', x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1) }));
+      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, v.toLocaleString('en-US', { maximumFractionDigits: 2 })); t.style.top = (y / H * 100) + '%'; labs.push(t); }
+    }
+  }
+  function drawCyc() {
+    if (!cycOn || !cycM || !rows.length) { cycG.replaceChildren(); cycLay.replaceChildren(); return; }
+    const f = v => v.toFixed(1), xp = x => x / W * 100, g = [], lay = [];
+    const span = (a, b) => { let mn = H, mx = 0; for (const r of rows) { if (r.t < a || r.t > b) continue; const y = sy(r.c); if (y < mn) mn = y; if (y > mx) mx = y; } return [mn, mx]; };
+    if (xr < 1) { const xn = sx(rows.length - 1); g.push(h('svg:rect', { class: 'cy-fut', x: f(xn), y: 0, width: f(W - xn), height: H })); }
+    for (const p of cycM.phases) {
+      const xa = clamp(tX(p.a.t), 0, W), xb = clamp(tX(p.endT), 0, W); if (xb - xa < 0.3) continue;
+      g.push(h('svg:rect', { class: 'cy-band ' + p.kind, x: f(xa), y: 0, width: f(xb - xa), height: H }));
+      const d = p.endT - p.a.t, [mn, mx] = span(p.a.t + d * 0.15, p.endT - d * 0.15), up = mn - TOP > (H - BOT) - mx;
+      const L = [h('b', null, (p.kind === 'bull' ? 'Bull run ' : 'Bear market ') + p.n + (p.ongoing ? ' · now' : '')), h('strong', null, pctTxt(p)),
+        h('span', null, wkTxt(p.weeks) + (p.ongoing ? ' so far' : '')), h('span', null, cmy(p.a.t) + ' → ' + (p.ongoing ? 'now' : cmy(p.b.t)))];
+      if (p.partial) L.push(h('em', null, "Kraken data starts Oct '13"));
+      if (p.kind === 'bear') L.push(h('em', null, p.retake ? 'Recovered: past prior top ' + cmy(p.retake.t) + ', ' + p.retake.weeks + ' wk after low' : 'Needs +' + Math.round(p.need).toLocaleString('en-US') + '% to retake top'));
+      const el = h('div', { class: 'cy-lab ' + p.kind }, L);
+      el.style.left = xp((xa + xb) / 2) + '%'; el.style.top = ((up ? (TOP + mn) / 2 : (mx + H - BOT) / 2) / H * 100) + '%';
+      lay.push(el);
+    }
+    for (const q of cycM.pivots) {
+      const x = tX(q.t); if (x < 0 || x > W) continue;
+      const el = h('div', { class: 'cy-pt ' + q.k }, h('i'), h('span', null, (q.k === 'top' ? 'Top ' : q.ongoing ? 'Low so far ' : 'Bottom ') + usd(q.v) + ' · ' + cmy(q.t)));
+      pct(el, x, sy(q.v)); lay.push(el);
+    }
+    const hv = HALVINGS.map(([dt, n]) => ({ t: Date.parse(dt + 'T00:00:00Z'), n, past: true }));
+    if (nextHalv) hv.push({ t: nextHalv.t, n: nextHalv.idx, past: false });
+    for (const v of hv) {
+      const x = tX(v.t); if (x < 0 || x > W) continue;
+      g.push(h('svg:line', { class: 'cy-hv' + (v.past ? '' : ' next'), x1: f(x), x2: f(x), y1: 0, y2: H }));
+      const el = h('div', { class: 'cy-hvt' + (v.past ? '' : ' next') }, h('b', null, v.past ? 'Halving ' + new Date(v.t).getUTCFullYear() : 'Next halving'),
+        h('span', null, (v.past ? cmd(v.t) : '~' + cmy(v.t).replace("'", '20'))), h('span', null, sub(v.n - 1) + ' → ' + sub(v.n) + ' BTC'));
+      el.style.left = xp(x) + '%'; lay.push(el);
+    }
+    cycG.replaceChildren(...g); cycLay.replaceChildren(...lay);
+    // keep the labels inside the plot and clear of the layer rail, the sketch bar, the top / bottom tags and each other
+    const wb = wrap.getBoundingClientRect(), obs = [rail, bar].map(e => e.getBoundingClientRect()).filter(r => r.width);
+    const hit = (a, b) => a.left < b.right + 4 && a.right + 4 > b.left && a.top < b.bottom + 4 && a.bottom + 4 > b.top;
+    const inX = r => r.left < wb.left + 4 ? wb.left + 4 - r.left : r.right > wb.right - 4 ? wb.right - 4 - r.right : 0;
+    for (const e of cycLay.querySelectorAll('.cy-pt span, .cy-hvt')) { const dx = inX(e.getBoundingClientRect()); if (dx) e.style.marginLeft = dx + 'px'; }
+    const placed = [...cycLay.querySelectorAll('.cy-pt span')].map(e => e.getBoundingClientRect());
+    for (const el of cycLay.querySelectorAll('.cy-lab')) {
+      const r = el.getBoundingClientRect(), dx = inX(r), down = r.top + r.height / 2 < wb.top + wb.height / 2; let dy = 0;
+      for (let n = 0; n < 12; n++) { const q = { left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy }, o = [...obs, ...placed].find(b => hit(q, b)); if (!o) break; dy += down ? o.bottom + 6 - q.top : o.top - 6 - q.bottom; }
+      el.style.marginLeft = dx + 'px'; el.style.marginTop = dy + 'px'; placed.push(el.getBoundingClientRect());
+    }
+  }
   function pairOf() { return (cfg.symbols.find(s => s.sym === cfg.selected) || cfg.symbols[0])?.pair; }
   async function load(keep) {
     const pair = pairOf(); const my = ++seq;
@@ -308,6 +406,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     setChip(st, 'connecting', 'OHLC');
     try {
       const r = await ohlc(pair, iv); if (my !== seq) return;
+      if (cycOn) { if (cycSave) cycSave.all = r; return; }
       all = r; if (!keep) { panX = 0; panY = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
       setChip(st, 'live', 'Kraken OHLC · ' + cfg.chartRange); draw();
     } catch (e) {
@@ -317,7 +416,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       setTimeout(() => my === seq && load(), 30000);
     }
   }
-  const offSel = bus.on('select', () => { lastPx = null; sketches.length = 0; cur = null; zoomN = null; yScale = 1; load(); });
+  const offSel = bus.on('select', () => { if (cycOn) setCyc(false, true); lastPx = null; sketches.length = 0; cur = null; zoomN = null; yScale = 1; load(); });
   let tickDirty = false;
   // LAST follows the live ticker immediately on every tick (Nik, Dec 8); the chart line redraws at most once a second.
   let lastPx = null;
@@ -325,12 +424,46 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (pair !== pairOf()) return;
     const b = S[0][1]; if (lastPx != null && t.last !== lastPx) { b.dataset.dir = t.last > lastPx ? 'up' : 'dn'; b.classList.remove('blip'); void b.offsetWidth; b.classList.add('blip'); }
     lastPx = t.last; b.textContent = fmtPrice(t.last);
-    if (all.length) { const r = all.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live(); }
+    const arr = cycOn ? (cycSave?.all || []) : all; if (arr.length) { const r = arr.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live(); }
   });
   const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } }, 1000);
   const re = setInterval(() => !document.hidden && load(true), 5 * 60000);
   load();
   return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); } };
+}
+// ----- 0.7.18 preview: Bitcoin cycle model (pure, from the chart's own Kraken weekly candles) -----
+const CYC_PAIR = 'BTC/USD', WK = 6048e5, MONU = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+// Widely cited cycle tops and bottoms (UTC). The week and price used are looked up in the weekly candles within ±10 weeks of each date.
+const CYCLE_PIVOTS = [['2013-12-04', 'top'], ['2015-01-14', 'bot'], ['2017-12-17', 'top'], ['2018-12-15', 'bot'], ['2021-11-10', 'top'], ['2022-11-21', 'bot'], ['2025-10-06', 'top']];
+const HALVINGS = [['2012-11-28', 1], ['2016-07-09', 2], ['2020-05-11', 3], ['2024-04-20', 4]];   // block 210k, 420k, 630k, 840k
+const cmy = t => t == null ? '' : MONU[new Date(t).getUTCMonth()] + " '" + String(new Date(t).getUTCFullYear()).slice(2);
+const cmd = t => MONU[new Date(t).getUTCMonth()] + ' ' + new Date(t).getUTCDate() + ' ' + new Date(t).getUTCFullYear();
+const usd = v => '$' + (v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2));
+const sub = n => String(50 / 2 ** n);
+const wkTxt = w => w + ' wk · ' + (w / 52.18).toFixed(1) + ' yr';
+const pctTxt = p => p.kind === 'bull' ? (p.partial ? '≥ +' : '+') + Math.round(p.pct).toLocaleString('en-US') + '%' : '−' + Math.round(-p.pct) + '%' + (p.ongoing ? ' so far' : '');
+const estHalving = hgt => { const now = Date.now(), hh = hgt > 0 ? hgt : 840000 + Math.floor((now - Date.UTC(2024, 3, 20, 0, 9)) / 6e5), idx = Math.ceil((hh + 1) / EPOCH); return { t: etaOf(hh, idx, now), idx, live: hgt > 0 }; };
+function cycleModel(rows) {
+  if (!rows?.length) return null;
+  const hiOf = r => r.h > 3 * Math.max(r.o, r.c) ? Math.max(r.o, r.c) : r.h, loOf = r => r.l < Math.min(r.o, r.c) / 3 ? Math.min(r.o, r.c) : r.l;   // skip single bad prints (Kraken has a $4,000 wick in the Nov 7 2013 week)
+  const piv = [];
+  for (const [d, k] of CYCLE_PIVOTS) {
+    const t = Date.parse(d + 'T00:00:00Z'); let b = null;
+    rows.forEach((r, i) => { if (Math.abs(r.t - t) > 10 * WK) return; const v = k === 'top' ? hiOf(r) : loOf(r); if (!b || (k === 'top' ? v > b.v : v < b.v)) b = { i, t: r.t, v, k }; });
+    if (b) piv.push(b);
+  }
+  if (!piv.length) return null;
+  const last = piv.at(-1);
+  if (last.k === 'top' && last.i < rows.length - 1) { let b = null; for (let i = last.i + 1; i < rows.length; i++) { const v = loOf(rows[i]); if (!b || v < b.v) b = { i, t: rows[i].t, v, k: 'bot', ongoing: true }; } piv.push(b); }
+  const seq = piv[0].k === 'top' ? [{ i: 0, t: rows[0].t, v: loOf(rows[0]), k: 'bot', start: true }, ...piv] : piv;
+  const phases = []; let nb = 0, nr = 0;
+  for (let j = 1; j < seq.length; j++) {
+    const a = seq[j - 1], b = seq[j], kind = b.k === 'top' ? 'bull' : 'bear', endT = b.ongoing ? rows.at(-1).t : b.t;
+    const p = { kind, n: kind === 'bull' ? ++nb : ++nr, a, b, endT, pct: (b.v / a.v - 1) * 100, weeks: Math.round((endT - a.t) / WK), partial: !!a.start, ongoing: !!b.ongoing };
+    if (kind === 'bear') { for (let i = b.i + 1; i < rows.length; i++) if (hiOf(rows[i]) > a.v) { p.retake = { t: rows[i].t, weeks: Math.round((rows[i].t - b.t) / WK) }; break; } if (!p.retake) p.need = (a.v / rows.at(-1).c - 1) * 100; }
+    phases.push(p);
+  }
+  return { phases, pivots: seq.filter(q => !q.start), bulls: nb, bears: nr };
 }
 // 0.7.16: calendar timeline for the full-screen chart. Picks the finest unit that keeps labels ~90px apart: minutes, hours, days, weeks, months, years; boundaries (midnight, month, year) are the bold labels.
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], p2 = n => String(n).padStart(2, '0');
