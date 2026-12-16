@@ -448,3 +448,17 @@ html[data-layout] .tape .tp-pin.tp-warn.tp-soon{animation:tpunder 2.8s ease-in-o
 @media (max-width:760px){html[data-layout] .w-chart .ch-fs,html[data-layout] .w-chart .ax-y,html[data-layout] .w-chart .ax-x{display:none}}
 /* 0.7.18 phone: the full-screen layer controls (grid / BTC cycles) and the cycle overlay stay off on phones, like the full-screen button */
 @media (max-width:760px){html[data-layout] .w-chart .fl-rail,html[data-layout] .w-chart .cyc-lay,html[data-layout] .w-chart .cyc-g{display:none}}
+
+/* 0.7.24 (Nik, Dec 15): phone LONDON, FRANKFURT / HONG KONG tags show the LA time of the next change on the second line, right after the upcoming-state box ([CLOSED > OPENS] WED 12:00A). The phone keeps its grid, so the top line (city name, countdown) is unchanged; no chain line. Sharp corners. */
+@media (max-width: 760px) {
+  html[data-layout] .tape .tp-pin-a .tp-ps,html[data-layout] .tape .tp-pin-b .tp-ps{align-items:center;gap:.18rem}
+  html[data-layout] .tape .tp-pin-a .tp-ps,html[data-layout] .tape .tp-pin-b .tp-ps{flex-wrap:nowrap}
+  html[data-layout] .tape .tp-pin-a .tp-ps .tp-pv,html[data-layout] .tape .tp-pin-b .tp-ps .tp-pv{flex:none;margin-left:auto;padding:0;background:none;font-size:.56rem;letter-spacing:.02em;white-space:nowrap}
+}
+/* 0.7.24: narrow phones (under 375 px): smaller state boxes and time so [CLOSED > OPENS] WED 12:00A stays on one line */
+@media (max-width: 374px) {
+  html[data-layout] .tape .tp-pin-a .tp-ps,html[data-layout] .tape .tp-pin-b .tp-ps{gap:.1rem;letter-spacing:0}
+  html[data-layout] .tape .tp-pin-a .tp-sn,html[data-layout] .tape .tp-pin-b .tp-sn{padding:.16rem .12rem .13rem}
+  html[data-layout] .tape .tp-pin-a .tp-sv,html[data-layout] .tape .tp-pin-b .tp-sv{padding:.12rem .1rem .09rem}
+  html[data-layout] .tape .tp-pin-a .tp-ps .tp-pv,html[data-layout] .tape .tp-pin-b .tp-ps .tp-pv{font-size:.5rem;letter-spacing:0}
+}

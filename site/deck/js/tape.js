@@ -170,6 +170,14 @@ export function createTape(getCfg) {
   el.append(futEl);
   let fut = null;
   // 0.7.14 (Nik, Dec 15): overnight FUT sticker spelled out so a stranger can read it: [FUTURES MARKETS] OPEN OVERNIGHT · 3PM–6:30AM PT · 14:44:13 LEFT. Other futures states keep the short FUT sticker.
+  // 0.7.24 (Nik, Dec 15): LA time of the next session change for the LONDON, FRANKFURT / HONG KONG corner tags, following the clock's 12/24 setting.
+  const laDay = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  function laTagTime(ms, now) {
+    const h12 = !!getCfg().clock?.hour12;
+    const o = {}; for (const q of new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: h12 ? 'h12' : 'h23', hour: h12 ? 'numeric' : '2-digit', minute: '2-digit' }).formatToParts(ms)) o[q.type] = q.value;
+    const t = h12 ? (+o.hour % 12 || 12) + ':' + o.minute + (/p/i.test(o.dayPeriod) ? 'P' : 'A') : o.hour + ':' + o.minute;
+    return laDay(ms) === laDay(now) ? t : new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short' }).toUpperCase() + ' ' + t;
+  }
   const shortClock = ms => ptClock(ms).replace(':00', '').replace(/A$/, 'AM').replace(/P$/, 'PM');
   function nightWords() {
     const on = fut.state === 'overnight';
@@ -205,6 +213,8 @@ export function createTape(getCfg) {
       p.l.textContent = k === 'm' ? i.name : ({ EU: 'LONDON, FRANKFURT', HK: 'HONG KONG' }[i.m] || i.tag);   // 0.7.13: corner tags show LONDON, FRANKFURT / HONG KONG in full
       if (k === 'm') p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' ' + i.full);
       else p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), h('span', { class: 'tp-sn' }, i.short), h('i', { class: 'tp-sx', 'aria-hidden': 'true' }), h('span', { class: 'tp-sv' }, i.verb.replace(/ IN$/, '')));   // 0.7.13: corner tags = current state (filled) > upcoming state (outlined) > countdown p.v.textContent = k === 'm' ? i.verb.replace(/ IN$/, '') + ' ' + ptStamp(i.end, now) + ' PT' : '';
+      if (k !== 'm') p.v.textContent = laTagTime(i.end, now);   // 0.7.24: corner tags show the LA clock time of the upcoming change
+      if (k !== 'm') { const host = mobq.matches ? p.s : p.v.parentNode; if (p.v.parentNode !== host) host.append(p.v); }   // 0.7.24 web: on the phone the time sits after the upcoming-state box on the second line
       p.e.title = FULL[i.m] + ' · ' + i.full;
       p.e.setAttribute('aria-label', (k === 'm' ? FULL[i.m] + ' markets, focused, ' : 'Focus the bar on ' + FULL[i.m] + ', ') + i.full.toLowerCase());
       p.e.setAttribute('aria-pressed', String(k === 'm'));
@@ -405,7 +415,9 @@ export function createTape(getCfg) {
     if (on) { last = performance.now(); paint(); load(); loadTip(); raf = requestAnimationFrame(frame); calTimer = setInterval(refresh, 15 * 60000); sesTimer = setInterval(tickPins, 1000); }
     else { clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); run.style.transform = ''; }
   }
+  const offH12 = bus.on('clock:hour12', () => { if (active) updateSession(); });   // 0.7.24: corner-tag times follow the 12/24 toggle
   const offMode = bus.on('layoutmode', sync);
   mobq.addEventListener('change', () => { sync(); if (active) paint(); });
-  return { el, sync, toggle, destroy() { offMine(); offTick(); offKey(); offMode(); offSym(); document.removeEventListener('keydown', onEsc); ro.disconnect(); clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); } };
+  mobq.addEventListener('change', () => { for (const k of ['a', 'b']) { const p = pins[k]; const host = mobq.matches ? p.s : p.c.parentNode; if (p.v.parentNode !== host) { if (mobq.matches) host.append(p.v); else host.insertBefore(p.v, p.c); } } if (active) updateSession(); });   // 0.7.24 web: move the corner-tag time between the phone and desktop spots
+  return { el, sync, toggle, destroy() { offH12(); offMine(); offTick(); offKey(); offMode(); offSym(); document.removeEventListener('keydown', onEsc); ro.disconnect(); clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); } };
 }
