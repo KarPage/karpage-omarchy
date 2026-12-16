@@ -656,3 +656,27 @@ html:not([data-theme=jade]) .hf-sq{color:var(--fp-ink);background:linear-gradien
 
 /* v3: list arrows on the COUNTRY / STATION keys, station arrows round the name, full country name in the display (phone layout only) */
 .rd-sw,.hf-cn,.kv-a{display:none}
+
+/* PREVIEW: dense Markets list (8+ symbols). Top row = first four big cards; bottom = two compact lists side by side; SUMMARY = one short line between. */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense{grid-template-columns:repeat(4,minmax(0,1fr))!important;column-gap:.4rem;row-gap:2px;overflow:hidden}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense>.addtile{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x){display:grid!important;grid-template-columns:2.8rem minmax(1.6rem,1fr) 3.7rem 3.75rem!important;grid-template-rows:minmax(0,1fr)!important;align-items:center!important;column-gap:.3rem;row-gap:0;padding:0 .4rem 0 .4rem;min-height:0;overflow:hidden;border:1px solid var(--line);border-left:.2rem solid var(--tc,var(--acc-d));container-type:inline-size}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .t-top{grid-column:1!important;grid-row:1!important;align-self:center!important;gap:.2rem}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .t-top .sym{font-size:.9rem;font-weight:800;color:#fff;line-height:1}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .mtag{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .sw{grid-column:2!important;grid-row:1!important;display:block;position:relative;height:66%;min-height:0;align-self:center!important;margin:0 .15rem 0 0}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .sw .spark{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-height:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .spark .srail{display:none}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .spark polyline{stroke-width:1.5}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .sdot{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .price{grid-column:3!important;grid-row:1!important;justify-self:end!important;align-self:center!important;font-size:.96rem!important;font-weight:800;line-height:1;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .chg{grid-column:4!important;grid-row:1!important;justify-self:stretch!important;align-self:center!important;justify-content:center;margin:0!important;padding:.1rem .2rem .08rem;font-size:max(10px,.66rem)!important;border-radius:0}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .hl,html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .stale{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum:not([hidden]){display:flex;flex-direction:row;align-items:center;gap:.5rem;height:1.3rem;padding:0 .5rem;margin:1px 0 0;border:1px solid var(--line);border-left:.2rem solid var(--amber);background:repeating-linear-gradient(135deg,rgba(245,181,68,.06) 0 .35rem,transparent .35rem .7rem),var(--panel2);overflow:hidden;white-space:nowrap}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .t-top{flex:none}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .sym{font-size:.66rem;letter-spacing:.12em}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .su-blk{display:flex;gap:.25rem;flex:none}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .su{padding:.06rem .35rem;font-size:max(9.5px,.6rem)}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .su b{font-size:1.1em}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .su-feed{flex-direction:row;gap:.6rem;margin-left:auto;font-size:max(8.5px,.52rem)}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .msum .su-upd{flex:none;font-size:max(8.5px,.5rem)}
