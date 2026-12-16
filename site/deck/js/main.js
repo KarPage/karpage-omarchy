@@ -16,7 +16,7 @@ import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
 
-export const VERSION = '0.7.36';
+export const VERSION = '0.7.37';
 export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'radio']);
 // 0.7.16 (Nik): in edit mode the diagonal hazard-stripe mark on the yellow-framed panels (World clocks, Markets) is a DONE control (hidden by CSS outside edit mode)
@@ -334,7 +334,11 @@ addEventListener('keydown', e => {
   if (typing || $('dialog[open]')) return;
   const k = e.key.toLowerCase();
   if (k === ' ' && !t.matches('button,a,[role=slider]')) { e.preventDefault(); bus.emit('key:play'); }
-  else if (k === 'e') setEdit(!root.dataset.edit); else if (k === 't') cycleTheme(); else if (k === 'f') fullscreen();
+  else if (k === 'e') {   // 0.7.37: E opens the World Radio equalizer while that key is on screen. E still leaves edit mode.
+    if (root.dataset.edit) { e.preventDefault(); setEdit(false); }
+    else if (document.querySelector('.w-radio .k-eq')) return;
+    else setEdit(true);
+  } else if (k === 't') cycleTheme(); else if (k === 'f') fullscreen();
   else if (k === 'n') bus.emit('key:news');
   else if (k === 'y') bus.emit('year:open');
   else if (k === 'm' && root.dataset.pro === '1') setMenu(menu.hidden);
