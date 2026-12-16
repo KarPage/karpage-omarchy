@@ -31,7 +31,10 @@ export function mount(body, { cfg, panel }) {
   const hm = h('span', { class: 'live' }), ss = h('span', { class: 'live' });
   const lab = h('div', { class: 'tzlab' });
   const ttl = panel.querySelector('.ttl'), chipSt = panel.querySelector('.chip-st');   // header answers: which city is this clock showing?
-  const apEl = h('span', { class: 'lcd-ap', hidden: !cfg.clock.hour12 });
+  const apEl = h('span', { class: 'lcd-ap', hidden: true });   // 0.7.22: AM/PM lives in the left-side 24H / AM-PM toggle
+  // 0.7.22 (Nik): left-side hour-format toggle, two stacked square cells: 24H on top, AM/PM below; the lit cell is the active mode
+  const hf24 = h('span', { class: 'hf-c hf-24' }, '24H'), hf12 = h('span', { class: 'hf-c hf-12' });
+  const hfBtn = h('button', { class: 'lcd-hf', type: 'button' }, hf24, hf12);
   const big = h('div', { class: 'seg7 digits dseg' + (cfg.clock.blink ? ' blink' : '') }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, ...hmNodes('88:88')), hm);
   const sess = sessionStrip();   // 0.4.0 EVA session strip (US market session, lit from real time)
   // clock-sun preview: small sunrise / sunset group in the empty LCD space right of the seconds (absolute, so digits and seconds never move)
@@ -71,9 +74,9 @@ export function mount(body, { cfg, panel }) {
   }
   const sec = h('div', { class: 'seg7 secs dseg' }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88'), ss);
   // The main card is one keyboard stop: Enter / Space opens the in-deck Oma Year view (a Y key cap shows it).
-  const card = h('div', { class: 'wrap clk-card', role: 'button', tabindex: '0', 'aria-label': 'Clock · open Oma Year', 'aria-keyshortcuts': 'Y Enter' },
+  const card = h('div', { class: 'wrap clk-card', role: 'button', tabindex: '0', 'aria-label': 'Clock · switch 12 / 24-hour', 'aria-keyshortcuts': 'Enter' },
     h('div', { class: 'dateline' }, dow, dm, h('div', { class: 'dmeta' }, wk, dmeta1, h('br'), dmeta2)),
-    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, big, cfg.clock.seconds ? sec : null, apEl, sunBox), lab, sess.el));
+    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, hfBtn, big, cfg.clock.seconds ? sec : null, apEl, sunBox), lab, sess.el));
   // City info block (only when a world-clock tile is selected)
   const info = h('div', { class: 'cinfo', hidden: true });
   const localBtn = h('button', { class: 'kc sm clocal', type: 'button', title: 'Back to local time (Esc)' }, h('span', { class: 'kc sm' }, 'Esc'), ' Local');
@@ -85,9 +88,13 @@ export function mount(body, { cfg, panel }) {
   localBtn.hidden = true;
 
   let sel = selection.tile;   // selected world zone {z, city}; in-memory only, LOCAL again after reload
-  const openYear = () => bus.emit('year:open');
-  card.addEventListener('click', openYear);
-  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openYear(); } });
+  // 0.7.22 (Nik): the clock no longer opens Oma Year (bad UX); a click, Enter or Space on the clock switches 24-hour <-> 12-hour AM/PM. Oma Year stays on the Y key.
+  const toggleHour = () => { cfg.clock.hour12 = !cfg.clock.hour12; bus.emit('cfg:save'); bus.emit('clock:hour12', cfg.clock.hour12); sunKey = ''; lastDay = ''; tick(); };
+  card.addEventListener('click', toggleHour);
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleHour(); } });
+  hfBtn.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); toggleHour(); });
+  hfBtn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleHour(); } });
+  const paintHF = ap => { const h12 = cfg.clock.hour12; hf12.textContent = ap; hfBtn.dataset.mode = h12 ? '12' : '24'; hfBtn.setAttribute('aria-pressed', String(h12)); hfBtn.title = h12 ? '12-hour · click for 24-hour' : '24-hour · click for 12-hour AM/PM'; hfBtn.setAttribute('aria-label', h12 ? '12-hour time, ' + ap + '. Switch to 24-hour' : '24-hour time. Switch to 12-hour AM/PM'); };
   localBtn.addEventListener('click', e => { e.stopPropagation(); bus.emit('world:local'); card.focus(); });
   const offSel = bus.on('world:select', t => { sel = t && t.z ? t : null; lastDay = ''; tick(); });
 
@@ -102,7 +109,7 @@ export function mount(body, { cfg, panel }) {
     if (cfg.clock.hour12) H = H % 12 || 12;
     hm.replaceChildren(...hmNodes(pad(H) + ':' + pad(z.mm)));
     ss.textContent = pad(z.ss);
-    apEl.textContent = ap;
+    apEl.textContent = ap; paintHF(ap);
     const dayKey = `${z.y}-${z.m}-${z.d}|${sel ? sel.z.label + sel.z.tz : 'local'}`;
     if (dayKey !== lastDay) {
       lastDay = dayKey;

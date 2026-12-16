@@ -819,3 +819,21 @@ html[data-pro="1"][data-layout=standard] .w-clock .lcd-sun .ls-next{grid-column:
 html[data-pro="1"][data-layout=standard] .w-clock .lcd-sun .ls-next .ls-ic{width:.9rem;height:.9rem;color:var(--sun)}
 html[data-pro="1"][data-layout=standard] .w-clock .body.city-mode .lcd-sun{display:none}
 html[data-pro="1"][data-layout=standard] .w-clock .lcd-sun .ls-next.two .ls-nt{display:flex;flex-direction:column;align-items:flex-start;gap:.12rem;line-height:1.1}
+
+/* ---- 0.7.22 (Nik): local clock calendar line brighter + bigger; left-side square 24H / AM-PM toggle (digits a touch smaller to make room) ---- */
+.w-clock .dateline .dmeta{color:#cfe0d8;font-weight:500}
+.w-clock .dateline .dmeta b{color:#f3d48c;font-weight:700}
+html[data-layout=standard] .w-clock .dateline .dmeta{font-size:.72rem;letter-spacing:.15em}
+html[data-layout=standard] .w-clock .dateline .dmeta>span:last-of-type::before{color:#7f9a8f}
+.wap[hidden]{display:none!important}
+.lcd-hf{display:none}
+html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd .lcd-hf{display:flex;flex-direction:column;align-self:center;flex:none;gap:0;margin:0 .45rem 0 0;padding:0;border:1px solid var(--line2);background:#030a09;font-family:var(--mono);cursor:pointer;border-radius:0;position:relative;z-index:2}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-hf .hf-c{display:block;min-width:2rem;padding:.28rem .22rem;font-size:.62rem;font-weight:600;letter-spacing:.12em;line-height:1;text-align:center;color:#5f7a70;border-radius:0}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-hf .hf-12{border-top:1px solid var(--line2)}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-hf[data-mode="24"] .hf-24,html[data-pro="1"][data-layout=standard] .w-clock .lcd-hf[data-mode="12"] .hf-12{color:var(--acc-ink);background:var(--acc)}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-hf[data-mode="24"] .hf-12{color:#9fb8ad}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-hf:hover{border-color:var(--acc)}
+html[data-pro="1"][data-layout=standard] .w-clock .lcd-hf:focus-visible{outline:1px solid var(--acc);outline-offset:2px}
+html[data-pro="1"][data-layout=standard] .w-clock .digits{font-size:clamp(4.2rem,min(calc(100cqh - 13rem),13.55cqw),10.6rem)}
+html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd{gap:.6rem}
+html[data-pro="1"][data-layout=standard] .w-clock .secs{font-size:clamp(1.6rem,calc(min(calc(100cqh - 13rem),12.6cqw) * .383),3.7rem)}
