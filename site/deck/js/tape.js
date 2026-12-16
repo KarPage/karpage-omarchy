@@ -200,6 +200,7 @@ export function createTape(getCfg) {
       el.style.setProperty('--f' + k, c); p.e.style.setProperty('--pc', c); p.e.dataset.st = i.tone;
       p.e.dataset.tone = i.tone; p.e.classList.toggle('tp-tr', i.tone === 'pre' || i.tone === 'after' || i.tone === 'lunch');
       p.e.style.setProperty('--pn', STATE_COLOR[i.next] || c);
+      p.e.toggleAttribute('data-po', k !== 'm' && i.tone === 'closed' && /^PRE-OPEN\b/.test(i.verb));   // 0.7.17: corner tag closed, upcoming state PRE-OPEN -> amber right third
       for (const g of SEG[k]) { const seg = frameEl.querySelector('.tp-fs-' + g); seg.dataset.tone = i.tone; seg.classList.toggle('tp-tr', i.tone === 'pre' || i.tone === 'after' || i.tone === 'lunch'); seg.style.setProperty('--pn', STATE_COLOR[i.next] || c); }
       p.l.textContent = k === 'm' ? i.name : ({ EU: 'LONDON, FRANKFURT', HK: 'HONG KONG' }[i.m] || i.tag);   // 0.7.13: corner tags show LONDON, FRANKFURT / HONG KONG in full
       if (k === 'm') p.s.replaceChildren(h('i', { class: 'tp-pd', 'aria-hidden': 'true' }), ' ' + i.full);
@@ -215,6 +216,7 @@ export function createTape(getCfg) {
   function tickPins() {   // every second: only the countdown text; the next change re-reads the sessions
     const now = Date.now(); tickFut(now);
     for (const k of SLOTS) { const i = infos[k]; if (!i) continue; const left = i.end - now; if (left <= 0) { updateSession(); return; } pins[k].c.textContent = cd(left, k === 'm');
+      if (pins[k].e.hasAttribute('data-po')) pins[k].e.style.setProperty('--pob', Math.min(1, Math.max(0, 1 - left / 3600000)).toFixed(3));   // 0.7.17: brighten over the last hour before pre-open
       const soon = left <= SOON_MS, warn = i.closing && left <= WARN_MS; pins[k].e.classList.toggle('tp-soon', soon); pins[k].e.classList.toggle('tp-warn', warn); for (const g of SEG[k]) { const sg = frameEl.querySelector('.tp-fs-' + g); sg.classList.toggle('tp-soon', soon); sg.classList.toggle('tp-warn', warn); } }
   }
   function sectionNodes() {

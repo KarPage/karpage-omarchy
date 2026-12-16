@@ -1330,3 +1330,8 @@ html .w-chart.fs .sk-sep{width:1px;height:1rem;margin:0 .15rem}
 .w-chart.fs .xlab span::before{content:"";position:absolute;left:50%;top:-.25rem;width:1px;height:.25rem;background:var(--mut2)}
 .w-chart.fs .xlab span.mj{color:var(--amber)}
 .w-chart:not(.fs) .sk-sep{display:none}
+
+/* 0.7.17 chart reset: reset button sits immediately left of the full-screen button, same square size and style */
+.ch-reset{right:calc(.35rem + 1.5rem + .25rem)}
+.w-chart.fs .ch-reset{right:calc(.35rem + 2rem + .3rem)}
+.ch-reset[hidden]{display:none}
