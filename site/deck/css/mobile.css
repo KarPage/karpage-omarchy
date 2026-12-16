@@ -680,3 +680,26 @@ html[data-layout=mobile] .w-radio .rd-vol.armed,html[data-layout=mobile] .w-radi
 html[data-layout=mobile] .w-radio .rd-vol.armed::before{content:"";position:absolute;z-index:6;inset:-4px;border:1px solid rgba(116,244,208,.75);border-radius:0;pointer-events:none}
 /* timer: the WAVE / SOUND / TRY output row goes on phones; nothing left in its place */
 html[data-layout=mobile] .w-timer .tg-sty{display:none}
+
+/* ===== 0.7.34 (Nik, Dec 15, 2026): phone layout only. The finance ticker under the OMAKARDECK title gets the XPS LED market-tape look
+   (near-black glass, inset frame, dot-matrix overlay, amber stencil names, glowing DSEG digits, ▲/▼ and glowing amber squares), a little thicker,
+   and scrolls slowly on its own via transform (js/mobile.js). Reduced motion: still, manually swipeable as before. Desktop never shows .m-tk. ===== */
+@media (max-width: 760px) {
+  html[data-layout] .m-tk{position:relative;height:2.05rem;margin:0 0 .45rem;background-color:#010403;
+    background-image:repeating-linear-gradient(90deg,transparent 0 .17rem,rgba(1,3,2,.42) .19rem .22rem),repeating-linear-gradient(0deg,transparent 0 .18rem,rgba(1,3,2,.42) .18rem .22rem);
+    border:1px solid var(--line2);border-top-color:var(--line2);border-bottom-color:var(--line2);border-radius:0;
+    box-shadow:inset 0 0 0 2px #030807,inset 0 0 0 3px var(--line),inset 0 0 1rem rgba(0,0,0,.9);
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 .9rem,#000 calc(100% - .9rem),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 .9rem,#000 calc(100% - .9rem),transparent 100%)}
+  html[data-layout] .m-tk:not(.m-tk-man){overflow-x:auto}
+  html[data-layout] .m-tk-in{height:100%;align-items:center;will-change:transform}
+  html[data-layout] .m-tk-row{align-items:center;height:100%}
+  html[data-layout] .m-tk-q{align-items:center;gap:.42rem;padding:0 0 0 .7rem;border-right:0;font-size:.9rem;line-height:1}
+  html[data-layout] .m-tk-q b{font-family:BSS,var(--sans);font-size:.86rem;font-weight:700;letter-spacing:.12em;color:var(--amber);text-shadow:0 0 .45rem rgba(245,181,68,.55)}
+  html[data-layout] .m-tk-p{font-size:.92rem;letter-spacing:.04em;color:#fff;text-shadow:0 0 .25rem rgba(255,255,255,.8),0 0 .7rem rgba(200,255,235,.5)}
+  html[data-layout] .m-tk-c{display:inline-flex;align-items:center;gap:.26rem;font-size:.78rem;letter-spacing:.03em;text-shadow:0 0 .35rem color-mix(in srgb,currentColor 65%,transparent),0 0 .8rem color-mix(in srgb,currentColor 35%,transparent)}
+  html[data-layout] .m-tk-q[data-dir=up] .m-tk-c{color:#2dff7a}
+  html[data-layout] .m-tk-q[data-dir=dn] .m-tk-c{color:#ff3b30}
+  html[data-layout] .m-tk-tri{display:block;width:.5rem;height:.42rem;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 .25rem currentColor)}
+  html[data-layout] .m-tk-q[data-dir=dn] .m-tk-tri{clip-path:polygon(0 0,100% 0,50% 100%)}
+  html[data-layout] .m-tk-sep{display:block;flex:none;width:.3rem;height:.3rem;margin:0 .35rem 0 .75rem;background:var(--amber);box-shadow:0 0 .4rem rgba(245,181,68,.7)}
+}
