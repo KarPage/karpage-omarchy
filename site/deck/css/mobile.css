@@ -703,3 +703,23 @@ html[data-layout=mobile] .w-timer .tg-sty{display:none}
   html[data-layout] .m-tk-q[data-dir=dn] .m-tk-tri{clip-path:polygon(0 0,100% 0,50% 100%)}
   html[data-layout] .m-tk-sep{display:block;flex:none;width:.3rem;height:.3rem;margin:0 .35rem 0 .75rem;background:var(--amber);box-shadow:0 0 .4rem rgba(245,181,68,.7)}
 }
+
+/* PREVIEW: pull-to-refresh indicator, phone layout only. Sharp corners, deck colours, mono label.
+   overscroll-behavior-y: contain on the root turns off the browser's own pull-to-refresh (Chrome on Android, Safari on iOS)
+   so one pull never reloads twice; the deck's own pull (js/pull.js) does the refresh in the browser and in the installed app. */
+@media (max-width: 760px) {
+  html{overscroll-behavior-y:contain}
+  .m-ptr{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top,0px) + 21px);display:flex;align-items:center;gap:.5rem;
+    padding:.3rem .5rem .3rem .45rem;border:1px solid var(--line2);border-left:.2rem solid var(--acc);background:rgba(6,10,12,.96);
+    color:var(--mut);font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;border-radius:0;
+    pointer-events:none;opacity:0;transform:translate(-50%,-50%);transition:opacity .12s linear;
+    font-size:calc(.6rem * var(--m-ptr-k,1));padding:calc(.3rem * var(--m-ptr-k,1)) calc(.5rem * var(--m-ptr-k,1)) calc(.3rem * var(--m-ptr-k,1)) calc(.45rem * var(--m-ptr-k,1));gap:calc(.5rem * var(--m-ptr-k,1))}
+  .m-ptr.back{transition:opacity .18s linear,transform .2s ease-out}
+  .m-ptr.on{opacity:1}
+  .m-ptr-ar{flex:none;width:calc(.5rem * var(--m-ptr-k,1));height:calc(.5rem * var(--m-ptr-k,1));margin-top:-.18rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+  .m-ptr.ready .m-ptr-ar{margin-top:.18rem;transform:rotate(225deg)}
+  .m-ptr.ready{border-color:var(--acc);color:var(--acc)}
+  .m-ptr.busy .m-ptr-ar{animation:m-ptr-blink .6s steps(2,end) infinite}
+  @keyframes m-ptr-blink{50%{opacity:.2}}
+  @media (prefers-reduced-motion: reduce){.m-ptr,.m-ptr.back{transition:none}.m-ptr.busy .m-ptr-ar{animation:none}}
+}
