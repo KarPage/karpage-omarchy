@@ -52,12 +52,12 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   // 0.7.18 preview (Nik, Dec 15): full-screen layer toggles on the left: GRID (clean slate) and BTC CYCLES (weekly bull / bear overlay, log scale). Memory only, off by default.
   const cycLay = h('div', { class: 'cyc-lay', 'aria-hidden': 'true' });
   const lbtn = (lab, icon, title, fn, on) => h('button', { class: 'fl-b', type: 'button', 'aria-pressed': String(!!on), title, onclick: fn }, icon, h('span', null, lab));
-  const gridBtn = lbtn('Grid', ic('M1.5 1.5H12.5V12.5H1.5Z', 'M1.5 5.2H12.5', 'M1.5 8.8H12.5', 'M5.2 1.5V12.5', 'M8.8 1.5V12.5'), 'Background grid on / off (G)', () => setGrid(!gridOff), true);
+  const gridBtn = lbtn('Grid', ic('M1.5 1.5H12.5V12.5H1.5Z', 'M1.5 5.2H12.5', 'M1.5 8.8H12.5', 'M5.2 1.5V12.5', 'M8.8 1.5V12.5'), 'Background grid on / off (G)', () => setGrid(!gridOff));
   const cycBtn = lbtn('BTC cycles', ic('M1.5 1.5V12.5', 'M5.5 1.5V12.5', 'M9 1.5V12.5', 'M1.5 11L5.5 3L9 9.5L12.5 2.5'), 'Bitcoin bull and bear cycles: weekly, full history, log scale (B)', () => setCyc(!cycOn));
   const cycKey = h('div', { class: 'fl-key', hidden: true });
   // volume toggle preview (Nik, Dec 15): VOLUME layer toggle, on by default, remembered like the chart range / style (cfg.chartVolume)
   const volIcon = () => ic('M2 12.5V8', 'M5 12.5V4', 'M8 12.5V6.5', 'M11 12.5V2.5', 'M1 12.5H13');
-  const volBtn = lbtn('Volume', volIcon(), 'Volume bars on / off (V)', () => setVol(!volOff), true);
+  const volBtn = lbtn('Volume', volIcon(), 'Volume bars on / off (V)', () => setVol(!volOff));
   const rail = h('div', { class: 'fl-rail', role: 'group', 'aria-label': 'Chart layers' }, h('span', { class: 'fl-lab' }, 'Layers'), gridBtn, cycBtn, volBtn, cycKey);
   // board chart: small square volume toggle just left of the full-screen button (left of the reset button when it shows)
   const vbBtn = h('button', { class: 'ch-fs ch-vol', type: 'button', 'aria-label': 'Volume bars', 'aria-pressed': 'true', title: 'Volume bars on / off', onclick: () => setVol(!volOff) }, volIcon());
@@ -65,7 +65,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
   const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
   body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));   // 0.6.6 (Nik): the BTC stats row under the chart is gone; its cells moved to the tape, the freed height goes to the chart
-  let gridOff = false, volOff = cfg.chartVolume === false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false;
+  let gridOff = true, volOff = cfg.chartVolume === false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false;
   let rows = [], all = [], sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null, zoomN = null, yScale = 1, rq = 0;
   // window of `all` that is on screen: the selected range, shifted back in time by panX candles (full screen only)
   const baseN = () => (cycOn ? 0 : RANGES[cfg.chartRange][1]) || all.length || 1;
@@ -377,33 +377,24 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       const x1 = tX(p.a.t), y1 = sy(p.a.v), x2 = tX(p.b.t), y2 = sy(p.b.v);
       if (x2 > x1 && x2 >= 0 && x1 <= W) links.push({ p, x1, y1, x2, y2 });
       const d = p.endT - p.a.t, [mn, mx] = span(p.a.t + d * 0.15, p.endT - d * 0.15), up = mn - TOP > (H - BOT) - mx;
-      const L = [h('b', null, (p.kind === 'bull' ? 'Bull run ' : 'Bear market ') + p.n + (p.ongoing ? ' · now' : '')), h('strong', null, pctTxt(p)),
-        h('span', { class: 'px' }, usd(p.a.v) + ' → ' + usd(p.b.v)),
-        h('span', null, wkTxt(p.weeks) + (p.ongoing ? ' so far' : '')), h('span', null, cmy(p.a.t) + ' → ' + (p.ongoing ? 'now' : cmy(p.b.t)))];
-      if (p.acc) L.push(h('em', { class: 'acc' }, 'Incl. accumulation ' + p.acc.weeks + ' wk to ' + cmy(p.acc.t)));
-      if (p.partial) L.push(h('em', null, "Kraken data starts Oct '13"));
-      if (p.kind === 'bear') L.push(h('em', null, p.retake ? 'Recovered: past prior top ' + cmy(p.retake.t) + ', ' + p.retake.weeks + ' wk after low' : 'Needs +' + Math.round(p.need).toLocaleString('en-US') + '% to retake top'));
+      // cycle-clean preview (Nik, Dec 15): one short plain label per zone, no detail lines
+      const L = [h('b', null, (p.kind === 'bull' ? 'Bull run ' : 'Bear market ') + p.n + (p.ongoing ? ' · now' : '')), h('strong', null, pctTxt(p))];
       const el = h('div', { class: 'cy-lab ' + p.kind }, L);
       // sit the label on its connector (midpoint), so the % reads as the move along that line
       const lk = links.find(l => l.p === p);
       if (lk) { el.style.left = xp((lk.x1 + lk.x2) / 2) + '%'; el.style.top = ((lk.y1 + lk.y2) / 2 / H * 100) + '%'; el.dataset.link = p.kind + p.n; }
       else { el.style.left = xp((xa + xb) / 2) + '%'; el.style.top = ((up ? (TOP + mn) / 2 : (mx + H - BOT) / 2) / H * 100) + '%'; }
-      el.dataset.za = f(xa); el.dataset.zb = f(xb); el.dataset.zk = p.kind;
+      el.dataset.za = f(p.kind === 'bull' ? xk : xa); el.dataset.zb = f(xb); el.dataset.acc = p.acc ? '1' : '';   // cycle-clean: bull label stays in its green part, not over the blue accumulation el.dataset.zk = p.kind;
       lay.push(el);
       if (p.acc && xk - xa > 0.3) {
-        const al = h('div', { class: 'cy-acc' }, h('b', null, 'Accumulation'), h('span', null, p.acc.weeks + ' wk'), h('span', null, cmy(p.a.t) + ' → ' + cmy(p.acc.t)));
-        al.style.left = xp((xa + xk) / 2) + '%'; lay.push(al);
+        const al = h('div', { class: 'cy-acc' }, h('b', null, 'Accumulation'));
+        al.style.left = xp((xa + xk) / 2) + '%'; al.dataset.za = f(xa); al.dataset.zb = f(xk); lay.push(al);
       }
     }
-    for (const l of links) {
-      const k = l.p.kind;
-      g.push(h('svg:line', { class: 'cy-link-bg', x1: f(l.x1), y1: f(l.y1), x2: f(l.x2), y2: f(l.y2) }));
-      g.push(h('svg:line', { class: 'cy-link ' + k, x1: f(l.x1), y1: f(l.y1), x2: f(l.x2), y2: f(l.y2) }));
-      for (const [x, y] of [[l.x1, l.y1], [l.x2, l.y2]]) if (x >= 0 && x <= W) g.push(h('svg:line', { class: 'cy-lvl ' + k, x1: f(x - 7), x2: f(x + 7), y1: f(y), y2: f(y) }));
-    }
+    // cycle-clean preview: dashed start-to-end connectors and level ticks removed (clutter)
     for (const q of cycM.pivots) {
       const x = tX(q.t); if (x < 0 || x > W) continue;
-      const el = h('div', { class: 'cy-pt ' + q.k }, h('i'), h('span', null, (q.k === 'top' ? 'Top ' : q.ongoing ? 'Low so far ' : 'Bottom ') + usd(q.v) + ' · ' + cmy(q.t)));
+      const el = h('div', { class: 'cy-pt ' + q.k }, h('i'));   // cycle-clean preview: top / bottom text removed, marker kept
       pct(el, x, sy(q.v)); lay.push(el);
     }
     const hv = HALVINGS.map(([dt, n]) => ({ t: Date.parse(dt + 'T00:00:00Z'), n, past: true }));
@@ -412,8 +403,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       const x = tX(v.t); if (x < 0 || x > W) continue;
       g.push(h('svg:line', { class: 'cy-hv' + (v.past ? '' : ' next'), x1: f(x), x2: f(x), y1: 0, y2: H }));
       g.push(h('svg:rect', { class: 'cy-hv-mk' + (v.past ? '' : ' next'), x: f(x - 1.8), y: 0, width: 3.6, height: 3.6 }));
-      const el = h('div', { class: 'cy-hvt' + (v.past ? '' : ' next') }, h('b', null, v.past ? 'Halving ' + new Date(v.t).getUTCFullYear() : 'Next halving'),
-        h('span', null, (v.past ? cmd(v.t) : '~' + cmy(v.t).replace("'", '20'))), h('span', null, sub(v.n - 1) + ' → ' + sub(v.n) + ' BTC'));
+      const el = h('div', { class: 'cy-hvt' + (v.past ? '' : ' next') }, h('b', null, v.past ? 'Halving ' + new Date(v.t).getUTCFullYear() : 'Next halving'));   // cycle-clean preview: one line
       el.style.left = xp(x) + '%'; lay.push(el);
     }
     cycG.replaceChildren(...g); cycLay.replaceChildren(...lay);
@@ -430,6 +420,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     // and never on or against a halving line or halving label. Keep each label inside / next to its own zone.
     const kx = W / wrap.clientWidth, ky = H / wrap.clientHeight;
     const toV = r => ({ left: (r.left - wb.left) * kx, right: (r.right - wb.left) * kx, top: (r.top - wb.top) * ky, bottom: (r.bottom - wb.top) * ky });
+    const railB = toV(rail.getBoundingClientRect()).bottom;
     const fixed = [...obs.map(toV), ...[...cycLay.querySelectorAll('.cy-pt span, .cy-pt i, .cy-hvt, .cy-acc')].map(e => toV(e.getBoundingClientRect()))];
     const hvX = [...cycG.querySelectorAll('.cy-hv')].map(e => +e.getAttribute('x1'));
     const price = rows.map((r, i) => ({ x: sx(i), hi: sy(r.h), lo: sy(r.l) }));
@@ -475,6 +466,11 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       placedV.push(pad(q, 1.5));
       el.dataset.cost = best.c.toFixed(0);
       zones.push({ el, q, za, zb, kind: el.dataset.zk, gap: best.gap });
+    }
+    // cycle-clean preview: an ACCUMULATION label shows only when it fits inside its own blue band
+    for (const al of cycLay.querySelectorAll('.cy-acc')) {
+      const q = toV(al.getBoundingClientRect());
+      if (q.right - q.left > +al.dataset.zb - +al.dataset.za - 1) al.remove();
     }
     for (const z of zones) {
       if (!(z.gap > 0.5) || z.zb - z.za < 1) continue;

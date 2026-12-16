@@ -1408,3 +1408,6 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 .cy-hvt.next{border-style:solid;border-top-style:dashed}
 .cy-tie{fill:none;stroke-width:1;vector-effect:non-scaling-stroke}
 .cy-tie.bull{stroke:#7ff0c4}.cy-tie.bear{stroke:#ff8a82}
+/* cycle-clean preview: compact ACCUMULATION tag */
+.cy-acc{font-size:.56rem;letter-spacing:.06em;padding:.1rem .22rem}
+.cy-acc b{letter-spacing:.08em}
