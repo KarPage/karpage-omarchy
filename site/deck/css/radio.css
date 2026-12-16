@@ -741,3 +741,21 @@ html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.m
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .chg{font-size:8.5px!important;padding:.03rem .22rem!important}
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big:not(.addtile):not(.x){row-gap:0!important;padding:.1rem .25rem .1rem .3rem!important}
 }
+
+/* 0.7.31 (tile arrows + tick flash, Dec 15 2026): summary squares. Resting colour follows the % badge: up = green, down = red.
+   Big direction arrow to the right of the price. Each square flashes on its own price tick and settles back. Sharp corners only. */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x)[data-sq=dn]{--sq:#ff6a4a}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x)[data-sq=dn] .chg{color:#1c0600!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x) .price::after{
+  content:"";display:inline-block;width:.66em;height:.76em;margin-left:.26em;vertical-align:.04em;
+  background:color-mix(in srgb,var(--sq) 30%,#fff);clip-path:polygon(50% 0,100% 100%,0 100%)}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x)[data-sq=dn] .price::after{clip-path:polygon(0 0,100% 0,50% 100%)}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x)::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x)>*{position:relative;z-index:1}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row.tk-up::before{background:radial-gradient(ellipse at 50% 50%,#d8fff0 0,#5dffbf 45%,#1fe39a 100%);animation:mk-tick .7s ease-out both}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row.tk-dn::before{background:radial-gradient(ellipse at 50% 50%,#ffe0d6 0,#ff8a6a 45%,#ff5530 100%);animation:mk-tick .7s ease-out both}
+@keyframes mk-tick{0%{opacity:.92}18%{opacity:.8}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row.tk-up::before,html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row.tk-dn::before{animation:none;opacity:0}
+}

@@ -244,10 +244,19 @@ export function mount(body, { cfg, panel, save, toast }) {
     const H = hi ?? t.hl24?.h, L = lo ?? t.hl24?.l;
     t.hlF.textContent = H > 0 && L > 0 ? 'H ' + fmtHL(H) + '  L ' + fmtHL(L) : ''; t.hlC.textContent = H > 0 && L > 0 ? 'H' + fmtK(H) + ' L' + fmtK(L) : '';
   }
-  const chgBlock = (t, up, pct, g) => { t.chg.className = 'chg ' + (up ? 'up' : 'dn'); t.chg.replaceChildren(h('i', { class: 'tri' }), h('span', { class: 'ar', 'aria-hidden': 'true' }, up ? '▲' : '▼'), (up ? '+' : '−') + Math.abs(pct ?? 0).toFixed(2) + '%', h('span', { class: 'g' }, g)); };
+  // 0.7.31 (tile arrows): the whole summary square flashes green / red on its own price tick, then settles back to its resting colour
+  const tileFlash = (t, prev, next) => {
+    if (prev == null || !(next > 0) || next === prev || !t.el.classList.contains('mk-row')) return;
+    const c = next > prev ? 'tk-up' : 'tk-dn';
+    t.el.classList.remove('tk-up', 'tk-dn'); void t.el.offsetWidth; t.el.classList.add(c);
+    clearTimeout(t.tkT); t.tkT = setTimeout(() => t.el.classList.remove('tk-up', 'tk-dn'), 700);
+  };
+  const chgBlock = (t, up, pct, g) => { t.el.dataset.sq = up ? 'up' : 'dn';   // resting tile colour follows the % badge (data-dir is overwritten by the sparkline trend)
+    t.chg.className = 'chg ' + (up ? 'up' : 'dn'); t.chg.replaceChildren(h('i', { class: 'tri' }), h('span', { class: 'ar', 'aria-hidden': 'true' }, up ? '▲' : '▼'), (up ? '+' : '−') + Math.abs(pct ?? 0).toFixed(2) + '%', h('span', { class: 'g' }, g)); };
   function paintY(t) {   // 0.7.12 futures tile: Yahoo quote, day change vs the previous settle, intraday line
     const q = t.yq; if (!q) { t.price.textContent = '—'; t.stale.textContent = 'FUTURES · LOADING'; return; }
     const up = (q.pct ?? 0) >= 0; t.mm.set(q.pct);
+    tileFlash(t, t.lastPx, q.p);
     if (t.lastPx != null && q.p !== t.lastPx) { const cls = q.p > t.lastPx ? 'f-up' : 'f-dn'; t.price.classList.add(cls); setTimeout(() => t.price.classList.remove(cls), 450); }
     t.lastPx = q.p; t.price.textContent = fmtTile(q.p);
     chgBlock(t, up, q.pct, 'DAY'); t.el.dataset.dir = up ? 'up' : 'dn'; t.stale.textContent = 'DELAYED · YAHOO';
@@ -265,6 +274,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     }
     const up = (k.pct ?? 0) >= 0;
     t.mm.set(k.pct);
+    tileFlash(t, t.lastPx, k.last);
     if (t.lastPx != null && k.last !== t.lastPx) {
       const cls = k.last > t.lastPx ? 'f-up' : 'f-dn';
       t.price.classList.add(cls); setTimeout(() => t.price.classList.remove(cls), 450);
@@ -291,7 +301,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     t.mm.set(q.dp);
     chgBlock(t, up, q.dp, 'DAY'); t.el.dataset.dir = up ? 'up' : 'dn';
     t.stale.textContent = 'FINNHUB';
-    if (q.c > 0) { t.lastPx = q.c; drawSpark(t, q.c, q.pc > 0 ? q.pc : null, q.h, q.l); paintHL(t, q.h, q.l); }
+    if (q.c > 0) { tileFlash(t, t.lastPx, q.c); t.lastPx = q.c; drawSpark(t, q.c, q.pc > 0 ? q.pc : null, q.h, q.l); paintHL(t, q.h, q.l); }
   }
   async function loadFH(t) {
     if (!getFinnhubKey()) { paintFH(t); return; }
