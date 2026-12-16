@@ -461,11 +461,64 @@ export function mount(body, { panel }) {
   vol.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setVol(st.vol + (e.key === 'ArrowUp' ? 5 : -5)); } else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); setVol(e.key === 'Home' ? 0 : 100); } });
   vol.addEventListener('wheel', e => { e.preventDefault(); setVol(st.vol + (e.deltaY < 0 ? 4 : -4)); }, { passive: false });
   vol.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' && document.documentElement.dataset.layout === 'mobile') return;   // phone: handled by the touch logic below
     const y0 = e.clientY, v0 = st.vol; vol.setPointerCapture(e.pointerId); vol.classList.add('drag');
     const mv = ev => setVol(v0 + (y0 - ev.clientY) * 0.6);
     const up = () => { vol.classList.remove('drag'); vol.removeEventListener('pointermove', mv); vol.removeEventListener('pointerup', up); vol.removeEventListener('pointercancel', up); };
     vol.addEventListener('pointermove', mv); vol.addEventListener('pointerup', up); vol.addEventListener('pointercancel', up);
   });
+
+  // ---------- phone volume knob: a vertical swipe scrolls the page; volume changes only on a deliberate gesture ----------
+  // touch-action stays none on the knob, so the browser never takes the gesture over and every move reaches this code.
+  // Vertical move before the hold = page scroll (done here, with a short glide on release). Volume = press and hold still
+  // ~320 ms (the knob gets a square outline), then drag up/down; or drag sideways straight away.
+  {
+    const phone = () => document.documentElement.dataset.layout === 'mobile';
+    let g = null, holdT = 0, glideT = 0;
+    const stopGlide = () => { cancelAnimationFrame(glideT); glideT = 0; };
+    const end = () => { clearTimeout(holdT); g = null; vol.classList.remove('drag', 'armed'); };
+    const glide = v => {   // v: px per ms, positive = content moves up
+      let last = performance.now();
+      const step = now => { const dt = Math.min(40, now - last); last = now; v *= Math.pow(0.95, dt / 16); if (Math.abs(v) < 0.02) { glideT = 0; return; } const y0 = scrollY; scrollBy(0, v * dt); if (scrollY === y0) { glideT = 0; return; } glideT = requestAnimationFrame(step); };
+      glideT = requestAnimationFrame(step);
+    };
+    vol.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || !phone()) return;
+      stopGlide();
+      g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ly: e.clientY, v0: st.vol, mode: 'wait', axis: 'y', vel: 0, t: performance.now() };
+      try { vol.setPointerCapture(e.pointerId); } catch {}
+      clearTimeout(holdT);
+      holdT = setTimeout(() => { if (g && g.mode === 'wait') { g.mode = 'vol'; g.axis = 'y'; g.x0 = g.x; g.y0 = g.y; g.v0 = st.vol; vol.classList.add('armed', 'drag'); } }, 320);
+    });
+    vol.addEventListener('pointermove', e => {
+      if (!g || e.pointerId !== g.id) return;
+      g.x = e.clientX; g.y = e.clientY;
+      const dx = g.x - g.x0, dy = g.y - g.y0;
+      if (g.mode === 'wait') {
+        if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { clearTimeout(holdT); g.mode = 'scroll'; g.ly = g.y; }
+        else if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) { clearTimeout(holdT); g.mode = 'vol'; g.axis = 'x'; vol.classList.add('armed', 'drag'); }
+        else return;
+      }
+      if (g.mode === 'scroll') {
+        const now = performance.now(), d = g.ly - g.y;
+        if (now > g.t) g.vel = 0.7 * (d / (now - g.t)) + 0.3 * g.vel;
+        g.t = now; g.ly = g.y; scrollBy(0, d);
+        return;
+      }
+      if (g.mode === 'vol') {
+        const d = g.axis === 'x' ? dx : (Math.abs(dy) >= Math.abs(dx) ? -dy : dx);
+        setVol(g.v0 + d * 0.6);
+      }
+    });
+    vol.addEventListener('pointerup', e => {
+      if (!g || e.pointerId !== g.id) return;
+      const sc = g.mode === 'scroll', v = g.vel, fresh = performance.now() - g.t < 80;
+      end();
+      if (sc && fresh && Math.abs(v) > 0.15) glide(v);
+    });
+    for (const ev of ['pointercancel', 'lostpointercapture']) vol.addEventListener(ev, e => { if (g && e.pointerId === g.id) end(); });
+    addEventListener('touchstart', stopGlide, { passive: true, capture: true });
+  }
 
   // ---------- country ----------
   let pool = [];
@@ -518,7 +571,8 @@ export function mount(body, { panel }) {
     if (!pk.hidden) return;
     pk.hidden = false; cBtn.setAttribute('aria-expanded', 'true'); q.value = seed; sortBy = 'n'; sN.setAttribute('aria-pressed', 'true'); sA.setAttribute('aria-pressed', 'false');
     place(); act = 0; renderList(); if (!seed) { act = Math.max(0, hits.findIndex(c => c.cc === st.cc)); renderList(); }
-    q.focus(); q.setSelectionRange(q.value.length, q.value.length);
+    if (document.documentElement.dataset.layout !== 'mobile') { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }   // phone: no autofocus, so the keyboard stays closed until the search box is tapped
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
   const closePop = (focus = true) => { if (pk.hidden) return; pk.hidden = true; shade.hidden = true; cBtn.setAttribute('aria-expanded', 'false'); if (focus) cBtn.focus(); };
   const choose = cc => { closePop(); if (cc && cc !== st.cc) { stopScan(); setCountry(cc); } };
@@ -585,7 +639,8 @@ export function mount(body, { panel }) {
     spk.hidden = false; vfd.setAttribute('aria-expanded', 'true'); sq.value = '';
     spTitle.textContent = 'Stations \u00B7 ' + cname(st.cc);
     sAct = 0; renderS(); sAct = Math.max(0, sHits.findIndex(x => x.i === idx)); renderS();
-    placeS(); sq.focus();
+    placeS(); if (document.documentElement.dataset.layout !== 'mobile') sq.focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
   const closeS = (focus = true) => { if (spk.hidden) return; spk.hidden = true; sShade.hidden = true; vfd.setAttribute('aria-expanded', 'false'); if (focus) vfd.focus(); };
   const tuneTo = i => {
