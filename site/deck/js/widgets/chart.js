@@ -29,10 +29,21 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const clearBtn = h('button', { class: 'sk-b', type: 'button', 'aria-label': 'Clear sketches', title: 'Clear sketches (C in full screen)', onclick: () => clearSketch() }, ic('M3 3L11 11', 'M11 3L3 11'));
   const icExpand = ['M5.6 5.6L1.5 1.5', 'M1.5 5V1.5H5', 'M8.4 5.6L12.5 1.5', 'M9 1.5H12.5V5', 'M5.6 8.4L1.5 12.5', 'M1.5 9V12.5H5', 'M8.4 8.4L12.5 12.5', 'M9 12.5H12.5V9'], icClose = ['M3 3L11 11', 'M11 3L3 11'];
   const fsBtn = h('button', { class: 'ch-fs', type: 'button', 'aria-label': 'Full screen chart', title: 'Full screen chart', onclick: () => setFs(!fs) }, ic(...icExpand));
+  // 0.7.17 chart reset: square button beside the full-screen button; shown only once the chart has been zoomed, panned or stretched
+  const icReset = ['M3 4.5H9.5L11.5 6.5V11.5H3V4.5', 'M5.6 2L3 4.5L5.6 7'];
+  const rsBtn = h('button', { class: 'ch-fs ch-reset', type: 'button', 'aria-label': 'Reset chart view', title: 'Reset chart view (Home)', hidden: true, onclick: () => { resetView(); fsBtn.focus(); } }, ic(...icReset));
+  function resetView() { zoomN = null; yScale = 1; panX = 0; panY = 0; win(); draw(); }
+  function syncReset() {
+    const moved = (zoomN != null && Math.abs(visNf() - clampN(baseN())) > 1e-6) || Math.abs(yScale - 1) > 1e-6 || Math.abs(panX) > 1e-6 || Math.abs(panY) > 1e-6;
+    const show = moved && rows.length > 0;
+    if (rsBtn.hidden === !show) return;
+    if (!show && document.activeElement === rsBtn) fsBtn.focus();
+    rsBtn.hidden = !show;
+  }
   const axY = h('div', { class: 'ax-y', 'aria-hidden': 'true', title: 'Drag or scroll up / down: stretch the price scale · double-click: reset' }), axX = h('div', { class: 'ax-x', 'aria-hidden': 'true', title: 'Drag left / right: stretch the time scale · double-click: reset' });
   const bar = h('div', { class: 'sk-bar', role: 'group', 'aria-label': 'Sketch tools' }, h('span', { class: 'sk-lab' }, 'Sketch'), toolBtns, clearBtn, h('span', { class: 'sk-sep' }),
     h('span', { class: 'sk-hint' }, 'Wheel: zoom · Drag or arrows: pan · Drag the axes: stretch · H R P: draw · C: clear · Home: reset · Esc: exit'));
-  const wrap = h('div', { class: 'chart-wrap' }, svg, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn);
+  const wrap = h('div', { class: 'chart-wrap' }, svg, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn, rsBtn);
   const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
   const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
   body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));   // 0.6.6 (Nik): the BTC stats row under the chart is gone; its cells moved to the tape, the freed height goes to the chart
@@ -150,7 +161,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     mk(mlo, il, rows[il].l, 'LOW', fmtPrice(rows[il].l));
     age(mhi, ih, 'r'); age(mlo, il, 'l');
     live(); hov();
-    drawSketch();
+    drawSketch(); syncReset();
     const k = tickers.get(pairOf());
     S[0][1].textContent = fmtPrice(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
     S[1][1].textContent = fmtPrice(rows[0].o);

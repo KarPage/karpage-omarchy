@@ -792,3 +792,17 @@ html[data-layout=mobile] .tape .tp-frame .tp-gx[data-st=overnight] .tf-hr{displa
 .tp-pin-a .tp-pl,.tp-pin-b .tp-pl{margin-right:0}
 .tp-pin-a .tp-pc,.tp-pin-b .tp-pc{margin-left:-.45rem;padding-left:.8rem;background:linear-gradient(color-mix(in srgb,var(--pn,var(--pc)) 75%,transparent),color-mix(in srgb,var(--pn,var(--pc)) 75%,transparent)) left center / .8rem 1px no-repeat}
 }
+
+/* 0.7.17 web: desktop only; the phone tape keeps its own tag layout (mobile.css) */
+@media (min-width:761px){
+/* 0.7.17 pre-open amber (Nik, Dec 15, t4911u): a corner tag (HONG KONG / LONDON, FRANKFURT) that is CLOSED with PRE-OPEN coming up keeps its name and CLOSED box red. The right part, from the small arrow before the PRE-OPEN box through the countdown, turns solid amber, and the tag outline on that side turns solid amber too. No stripes. Over the last hour before pre-open the amber brightens slightly (--pob 0 -> 1, set each second). Colours only: no size, spacing or layout change. Sharp corners. */
+.tp-pin-a[data-po],.tp-pin-b[data-po]{--poa:color-mix(in srgb,#ffc23a,#ffe08a calc(var(--pob,0) * 45%))}
+.tp-pin-a[data-po]::before{background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 80%,#000) 0 57%,var(--poa) 57% 100%)}
+.tp-pin-b[data-po]::before{background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 80%,#000) 0 57%,var(--poa) 57% 100%)}
+.tp-pin-a[data-po] .tp-sx,.tp-pin-b[data-po] .tp-sx{border-color:var(--poa)}
+.tp-pin-a[data-po] .tp-sv,.tp-pin-b[data-po] .tp-sv{color:var(--poa);outline-color:var(--poa)}
+.tp-pin-a[data-po] .tp-pc,.tp-pin-b[data-po] .tp-pc{color:var(--poa);background-image:linear-gradient(var(--poa),var(--poa))}
+.tp-pin-a[data-po] .tp-pc::before,.tp-pin-b[data-po] .tp-pc::before{color:var(--poa)}
+/* last 5 min: the existing crossfade animation on the tag outline would repaint the whole outline; keep the red/amber split steady instead */
+.tp-pin-a[data-po].tp-soon::before,.tp-pin-b[data-po].tp-soon::before{animation:none}
+}
