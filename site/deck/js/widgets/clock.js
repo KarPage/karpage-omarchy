@@ -3,6 +3,7 @@ import { topo } from '../art.js';
 import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
 import { sessionStrip } from '../eva.js';
 import { selection, cityFor, diffHours, dayDelta, sunMoon, hmNodes } from './world.js';
+import { CITIES } from '../cities.js';
 
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -33,11 +34,46 @@ export function mount(body, { cfg, panel }) {
   const apEl = h('span', { class: 'lcd-ap', hidden: !cfg.clock.hour12 });
   const big = h('div', { class: 'seg7 digits dseg' + (cfg.clock.blink ? ' blink' : '') }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, ...hmNodes('88:88')), hm);
   const sess = sessionStrip();   // 0.4.0 EVA session strip (US market session, lit from real time)
+  // clock-sun preview: small sunrise / sunset group in the empty LCD space right of the seconds (absolute, so digits and seconds never move)
+  const sunRows = {};
+  const sunIcon = kind => {   // square hairline marks: sun over a horizon, arrow up (rise) or down (set)
+    const g = h('svg:svg', { class: 'ls-ic ' + kind, viewBox: '0 0 16 16', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.1', 'stroke-linejoin': 'miter', 'stroke-linecap': 'butt' },
+      h('svg:path', { d: 'M1.5 11.5h13' }), h('svg:path', { d: 'M4.6 11.5a3.4 3.4 0 0 1 6.8 0' }),
+      h('svg:path', { d: 'M8 2.2v2.4M3.2 4.2l1.4 1.4M12.8 4.2l-1.4 1.4' }), h('svg:path', { d: 'M1.5 14h3M11.5 14h3' }));
+    g.append(kind === 'rise' ? h('svg:path', { d: 'M8 15.2v-2.6M6.9 13.7 8 12.6l1.1 1.1' }) : h('svg:path', { d: 'M8 12.6v2.6M6.9 14.1 8 15.2l1.1-1.1' }));
+    return g;
+  };
+  const sunRow = kind => { const t = h('b'), lab = h('span', { class: 'ls-k' }, kind === 'rise' ? 'SUNRISE' : 'SUNSET'); sunRows[kind] = t; return h('div', { class: 'ls-row ' + kind }, lab, t); };
+  const sunNext = h('div', { class: 'ls-next' });
+  const sunBox = h('div', { class: 'lcd-sun', 'aria-hidden': 'true' }, sunRow('rise'), sunRow('set'), sunNext);
+  let sunKey = '';
+  const sunHM = (tz, t) => { if (t == null) return '—'; const q = zoned(tz, t); return cfg.clock.hour12 ? `${q.hh % 12 || 12}:${pad(q.mm)}${q.hh >= 12 ? 'P' : 'A'}` : `${pad(q.hh)}:${pad(q.mm)}`; };
+  const sunLeft = m => { m = Math.max(0, Math.ceil(m)); return m >= 60 ? `${Math.floor(m / 60)}H ${pad(m % 60)}M` : `${m}M`; };
+  function paintSun(tz, label, ms, city) {
+    const key = tz + '|' + label + '|' + Math.floor(ms / 60000);
+    if (key === sunKey) return; sunKey = key;
+    const c = city || (() => { const hit = CITIES.find(x => x[2] === tz && x[0].toLowerCase() === (label || '').toLowerCase()) || CITIES.find(x => x[2] === tz); return hit ? { lat: hit[3], lon: hit[4] } : null; })();
+    if (!c) { sunBox.hidden = true; return; }
+    sunBox.hidden = false;
+    const st = sunTimes(tz, c.lat, c.lon, ms);
+    sunRows.rise.textContent = st.polar ? '—' : sunHM(tz, st.rise);
+    sunRows.set.textContent = st.polar ? '—' : sunHM(tz, st.set);
+    let txt = '', next = '';
+    if (st.polar) txt = st.polar === 'day' ? 'POLAR DAY' : 'POLAR NIGHT';
+    else if (st.rise != null && ms < st.rise) { next = 'rise'; txt = 'SUNRISE IN ' + sunLeft((st.rise - ms) / 60000); }
+    else if (st.set != null && ms < st.set) { next = 'set'; txt = 'SUNSET IN ' + sunLeft((st.set - ms) / 60000); }
+    else { const tm = sunTimes(tz, c.lat, c.lon, ms + 864e5); next = 'rise'; txt = tm.rise == null ? 'NIGHT' : 'SUNRISE IN ' + sunLeft((tm.rise - ms) / 60000); }
+    // long countdowns (hours) wrap onto a second line so the group never grows left into the seconds
+    const sp = txt.lastIndexOf(' IN '); const two = sp > 0;   // always two lines: a one-line 'SUNRISE IN 52M' is wider than the rows and would reach the seconds
+    sunNext.classList.toggle('two', two);
+    sunNext.replaceChildren(...(next ? [sunIcon(next)] : []), ...(two ? [h('span', { class: 'ls-nt' }, h('span', null, txt.slice(0, sp)), h('span', null, 'IN ' + txt.slice(sp + 4)))] : [txt]));
+    sunBox.dataset.next = next;
+  }
   const sec = h('div', { class: 'seg7 secs dseg' }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88'), ss);
   // The main card is one keyboard stop: Enter / Space opens the in-deck Oma Year view (a Y key cap shows it).
   const card = h('div', { class: 'wrap clk-card', role: 'button', tabindex: '0', 'aria-label': 'Clock · open Oma Year', 'aria-keyshortcuts': 'Y Enter' },
     h('div', { class: 'dateline' }, dow, dm, h('div', { class: 'dmeta' }, wk, dmeta1, h('br'), dmeta2)),
-    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, big, cfg.clock.seconds ? sec : null, apEl), lab, sess.el));
+    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, big, cfg.clock.seconds ? sec : null, apEl, sunBox), lab, sess.el));
   // City info block (only when a world-clock tile is selected)
   const info = h('div', { class: 'cinfo', hidden: true });
   const localBtn = h('button', { class: 'kc sm clocal', type: 'button', title: 'Back to local time (Esc)' }, h('span', { class: 'kc sm' }, 'Esc'), ' Local');
@@ -89,6 +125,7 @@ export function mount(body, { cfg, panel }) {
       lab.replaceChildren(h('b', null, sel.z.label.toUpperCase()), h('br'), h('span', null, vs), h('br'), h('span', null, hrs));
       ttl.textContent = 'Clock · ' + sel.z.label; setChip(chipSt, 'live', vs.toUpperCase() + ' · ' + hrs.split(' ')[0]); panel.classList.add('citysel');
       paintInfo(c, ms, tz);
+      paintSun(tz, sel.z.label, ms, c);
       strip.hidden = false; info.hidden = false; localBtn.hidden = false;
       body.classList.add('city-mode');
     } else {
@@ -96,6 +133,7 @@ export function mount(body, { cfg, panel }) {
       ttl.textContent = 'Clock · Local'; setChip(chipSt, 'live', 'System time'); panel.classList.remove('citysel');
       strip.hidden = true; info.hidden = true; localBtn.hidden = true;
       body.classList.remove('city-mode');
+      paintSun(tz, lz.city, ms, null);
     }
   }
   let infoKey = '';

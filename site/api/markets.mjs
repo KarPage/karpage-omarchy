@@ -72,7 +72,12 @@ const hist = async (k) => statsOf((await series(HIST[k])).rows, k !== 'BTC');
 async function xsym(sym) {
   const { rows, meta } = await series(sym);
   const p = num(meta.regularMarketPrice) ?? rows.at(-1).c, prev = rows.at(-2)?.c;
-  return { q: { p, pct: prev ? +((p - prev) / prev * 100).toFixed(3) : null, t: (num(meta.regularMarketTime) || 0) * 1000 }, s: statsOf(rows) };
+  const q = { p, pct: prev ? +((p - prev) / prev * 100).toFixed(3) : null, t: (num(meta.regularMarketTime) || 0) * 1000 };
+  if (/=F$/.test(sym)) {   // 0.7.12: futures rows on 04 Markets also need the previous close, the day range and a short intraday line
+    if (prev != null) q.pc = r2(prev); const hi = num(meta.regularMarketDayHigh) ?? rows.at(-1).h, lo = num(meta.regularMarketDayLow) ?? rows.at(-1).l; if (hi != null) q.h = r2(hi); if (lo != null) q.l = r2(lo);
+    try { const r = (await getJSON(yurl(sym, 'interval=60m&range=2d')))?.chart?.result?.[0]; const c = (r?.indicators?.quote?.[0]?.close || []).map(num).filter(v => v != null).slice(-24); if (c.length > 3) q.sp = c.map(r2); } catch {}
+  }
+  return { q, s: statsOf(rows) };
 }
 async function btcMa() {
   const j = await getJSON('https://api.kraken.com/0/public/OHLC?pair=BTC/USD&interval=10080');

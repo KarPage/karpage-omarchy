@@ -6,6 +6,7 @@ import { quote as fhQuote } from '../finnhub.js';
 import { tickers, feed, watch, ohlc } from '../kraken.js';
 import { moveMeter } from '../eva.js';
 import { sortable, moveItem } from '../reorder.js';
+import { FUTURES, isFut, futQuotes } from '../futures.js';
 
 export const meta = { title: 'Markets', serial: 'MKT-0001', chip: true };
 const nf = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -32,12 +33,12 @@ export function mount(body, { cfg, panel, save, toast }) {
     rm.addEventListener('click', e => { e.stopPropagation(); removeSymbol(i); });
     rm.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); removeSymbol(i); } });
     const el = h('button', { class: 'tile', 'data-i': i, 'aria-pressed': String(cfg.selected === s.sym), 'aria-label': `${s.sym} ${s.name}`, onclick: () => document.documentElement.dataset.edit ? changeSymbol(i, el) : select(s.sym) },
-      h('div', { class: 't-top' }, h('span', { class: 'sym', text: s.sym }), s.stock ? h('span', { class: 'xtag', title: 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote' }, 'x') : null, h('span', { class: 'mtag', title: s.stock ? (s.src === 'finnhub' ? 'US stock (Finnhub quote)' : 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote') : 'Crypto pair on Kraken' }, s.stock ? (s.src === 'finnhub' ? 'STOCK' : 'xSTOCK') : 'CRYPTO'), h('span', { class: 'tidx' }, '.' + String(i + 1).padStart(2, '0'))),
+      h('div', { class: 't-top' }, h('span', { class: 'sym', text: s.sym }), isFut(s) ? h('span', { class: 'xtag futtag', title: 'Futures contract (Yahoo front month)' }, 'FUT') : s.stock ? h('span', { class: 'xtag', title: 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote' }, 'x') : null, h('span', { class: 'mtag' + (isFut(s) ? ' mfut' : ''), title: isFut(s) ? 'Futures · Yahoo front-month contract, delayed quote' : s.stock ? (s.src === 'finnhub' ? 'US stock (Finnhub quote)' : 'Kraken tokenized stock (xStock): tracks the share price, not an official exchange quote') : 'Crypto pair on Kraken' }, isFut(s) ? 'FUTURES' : s.stock ? (s.src === 'finnhub' ? 'STOCK' : 'xSTOCK') : 'CRYPTO'), h('span', { class: 'tidx' }, '.' + String(i + 1).padStart(2, '0'))),
       h('div', { class: 'tname', text: s.name || s.pair }), price, chg, sw, hl, stale, rm, mm.el);
     // 0.7.10 edit mode: Alt + arrow moves the focused ticker one place (keyboard twin of drag and drop)
     el.addEventListener('keydown', e => { if (!document.documentElement.dataset.edit || !e.altKey) return; const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (d == null) return; e.preventDefault(); e.stopPropagation(); moveSym(i, i + d, true); });
     body.append(el);
-    tiles.set(s.pair, { s, el, price, chg, poly, fill, spark, sdot, hlF, hlC, stale, mm, hist: [], hl24: null, live: [], liveAt: 0, open: null, dirty: true, lastPx: null, ohlcLast: null });
+    tiles.set(s.pair, { s, el, price, chg, poly, fill, spark, sdot, hlF, hlC, stale, mm, hist: [], hl24: null, yq: null, live: [], liveAt: 0, open: null, dirty: true, lastPx: null, ohlcLast: null });
   });
   // Add-symbol tile: same type-to-search flow as the world-clock city swap.
   const add = h('button', { class: 'tile addtile', type: 'button', 'aria-keyshortcuts': '/', 'aria-label': 'Add a symbol' },
@@ -90,7 +91,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   const paintSum = () => {
     let up = 0, dn = 0, at = 0, stocks = 0, fh = 0;
     for (const t of tiles.values()) {
-      const k = t.s.src === 'finnhub' ? null : tickers.get(t.s.pair), pct = k ? k.pct : t.fh?.dp;
+      const k = t.s.src === 'finnhub' || isFut(t.s) ? null : tickers.get(t.s.pair), pct = k ? k.pct : isFut(t.s) ? t.yq?.pct : t.fh?.dp;
       if (Number.isFinite(pct)) (pct >= 0 ? up++ : dn++);
       if (k?.at > at && !k.stale) at = k.at;
       if (t.s.stock) { stocks++; if (t.s.src === 'finnhub') fh++; }
@@ -140,6 +141,8 @@ export function mount(body, { cfg, panel, save, toast }) {
   const items = XSTOCKS.map(t => ({ label: t, sub: 'Kraken xStock · keyless', keys: [t, t + 'x'], data: { src: 'kraken', sym: t, pair: t + 'x/USD', stock: true } }));
   const CRYPTO = [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['XRP', 'XRP'], ['DOGE', 'Dogecoin'], ['ADA', 'Cardano'], ['LINK', 'Chainlink'], ['DOT', 'Polkadot'], ['AVAX', 'Avalanche'], ['LTC', 'Litecoin'], ['BNB', 'BNB'], ['TRX', 'TRON'], ['SUI', 'Sui'], ['TON', 'Toncoin'], ['SHIB', 'Shiba Inu'], ['PEPE', 'Pepe'], ['HBAR', 'Hedera'], ['XLM', 'Stellar'], ['BCH', 'Bitcoin Cash'], ['UNI', 'Uniswap'], ['AAVE', 'Aave'], ['NEAR', 'NEAR'], ['APT', 'Aptos'], ['ATOM', 'Cosmos'], ['XMR', 'Monero'], ['ETC', 'Ethereum Classic'], ['FIL', 'Filecoin'], ['ARB', 'Arbitrum'], ['OP', 'Optimism'], ['INJ', 'Injective'], ['RENDER', 'Render'], ['TAO', 'Bittensor'], ['POL', 'Polygon']];
   for (const [t, n] of CRYPTO) items.push({ label: t, sub: n + ' · Kraken · keyless', keys: [t, n], data: { src: 'kraken', sym: t, pair: t + '/USD', stock: false } });
+  // 0.7.12: futures (Yahoo =F front month). Typing the symbol, the index or 'fut' lists them in this order.
+  FUTURES.forEach(([t, n, p, d], i) => items.push({ label: t, sub: 'Futures · ' + d, rank: i * 0.01, keys: [t, n, 'futures', 'fut', p, ...({ ES: ['sp500', 'spx'], NQ: ['nasdaq', 'ndx'], YM: ['dow', 'djia'], RTY: ['russell', 'rut'], CL: ['crude', 'oil', 'wti'], GC: ['gold'], SI: ['silver'], NG: ['natgas', 'gas'], ZN: ['10y', 'treasury', 'bond'] }[t] || [])], data: { src: 'yahoo', sym: t, name: n, pair: p, stock: false } }));
   function addSearch(initial, host = add) {
     openSearch(host, {
       items, initial, placeholder: 'Ticker…', label: 'Add symbol',
@@ -169,7 +172,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     if (cfg.symbols.some(s => s.pair === d.pair)) { toast?.('Already on the board · ' + d.sym); return; }
     if (cfg.symbols.length >= 16) { toast?.('16 symbols max'); return; }
     cfg.symbols.push({ sym: d.sym, name: d.name || (d.stock ? d.sym + ' xStock' : d.sym), pair: d.pair, stock: !!d.stock, src: d.src });
-    cfg.selected = d.sym; mine();
+    if (!isFut(d)) cfg.selected = d.sym; mine();
     document.querySelector(`.w-markets .tile[data-i="${cfg.symbols.length - 1}"]`)?.focus();
   }
   // 0.7.10 (Nik): any Markets edit makes the market tape follow these picks (the preloaded tape is the default until then)
@@ -188,7 +191,7 @@ export function mount(body, { cfg, panel, save, toast }) {
         const d = r.data, old = cfg.symbols[i];
         if (cfg.symbols.some((s, j) => j !== i && s.pair === d.pair)) { toast?.('Already on the board · ' + d.sym); return; }
         cfg.symbols[i] = { sym: d.sym, name: d.name || (d.stock ? d.sym + ' xStock' : d.sym), pair: d.pair, stock: !!d.stock, src: d.src };
-        if (cfg.selected === old.sym) cfg.selected = d.sym;
+        if (cfg.selected === old.sym) cfg.selected = isFut(d) ? (cfg.symbols.find(x => !isFut(x))?.sym ?? cfg.selected) : d.sym;
         mine(); toast?.(old.sym + ' → ' + d.sym);
         document.querySelector(`.w-markets .tile[data-i="${i}"]`)?.focus();
       },
@@ -204,12 +207,14 @@ export function mount(body, { cfg, panel, save, toast }) {
   function removeSymbol(i) {
     if (cfg.symbols.length <= 1) { toast?.('Keep at least one symbol'); return; }
     const [gone] = cfg.symbols.splice(i, 1);
-    if (cfg.selected === gone.sym) cfg.selected = cfg.symbols[0].sym;
+    if (cfg.selected === gone.sym) cfg.selected = (cfg.symbols.find(x => !isFut(x)) || cfg.symbols[0]).sym;
     mine();
     toast?.('Removed · ' + gone.sym);
     const rms = document.querySelectorAll('.w-markets .tile .rm'); (rms[Math.min(i, rms.length - 1)])?.focus();
   }
   function select(sym) {
+    const fr = cfg.symbols.find(x => x.sym === sym);   // a futures tile focuses the market bar only; the chart keeps its Kraken symbol
+    if (isFut(fr)) { bus.emit('tape:sym', { sym, name: (fr.name || fr.sym).toUpperCase(), pair: fr.pair, stock: false, src: 'yahoo' }); return; }
     cfg.selected = sym; save();
     for (const t of tiles.values()) t.el.setAttribute('aria-pressed', String(t.s.sym === sym));
     bus.emit('select', sym);
@@ -239,7 +244,17 @@ export function mount(body, { cfg, panel, save, toast }) {
     t.hlF.textContent = H > 0 && L > 0 ? 'H ' + fmtHL(H) + '  L ' + fmtHL(L) : ''; t.hlC.textContent = H > 0 && L > 0 ? 'H' + fmtK(H) + ' L' + fmtK(L) : '';
   }
   const chgBlock = (t, up, pct, g) => { t.chg.className = 'chg ' + (up ? 'up' : 'dn'); t.chg.replaceChildren(h('i', { class: 'tri' }), h('span', { class: 'ar', 'aria-hidden': 'true' }, up ? '▲' : '▼'), (up ? '+' : '−') + Math.abs(pct ?? 0).toFixed(2) + '%', h('span', { class: 'g' }, g)); };
+  function paintY(t) {   // 0.7.12 futures tile: Yahoo quote, day change vs the previous settle, intraday line
+    const q = t.yq; if (!q) { t.price.textContent = '—'; t.stale.textContent = 'FUTURES · LOADING'; return; }
+    const up = (q.pct ?? 0) >= 0; t.mm.set(q.pct);
+    if (t.lastPx != null && q.p !== t.lastPx) { const cls = q.p > t.lastPx ? 'f-up' : 'f-dn'; t.price.classList.add(cls); setTimeout(() => t.price.classList.remove(cls), 450); }
+    t.lastPx = q.p; t.price.textContent = fmtTile(q.p);
+    chgBlock(t, up, q.pct, 'DAY'); t.el.dataset.dir = up ? 'up' : 'dn'; t.stale.textContent = 'DELAYED · YAHOO';
+    if (q.sp?.length > 3) { t.hist = q.sp; t.hl24 = { h: Math.max(...q.sp), l: Math.min(...q.sp) }; }
+    drawSpark(t, q.p, q.pc > 0 ? q.pc : null, q.h, q.l); paintHL(t, q.h, q.l);
+  }
   function paint(t) {
+    if (isFut(t.s)) return paintY(t);
     if (t.s.src === 'finnhub') return paintFH(t);
     const k = tickers.get(t.s.pair);
     if (!k || !(k.last > 0)) {
@@ -265,7 +280,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   let sn = 0;
   const iv = setInterval(() => { let any = false; for (const t of tiles.values()) if (t.dirty) { t.dirty = false; paint(t); any = true; } if (any && ++fq % 6 === 1) requestAnimationFrame(fit); if (!sum.hidden && ++sn % 4 === 0) paintSum(); }, 500);
   let fq = 0;
-  watch(cfg.symbols.filter(s => s.src !== 'finnhub').map(s => s.pair));
+  watch(cfg.symbols.filter(s => s.src !== 'finnhub' && !isFut(s)).map(s => s.pair));
   function paintFH(t) {
     if (!getFinnhubKey()) { t.price.textContent = '—'; t.chg.textContent = ''; t.stale.textContent = 'NEEDS DATA KEY · BUILD MODE (E)'; t.el.classList.add('nokey'); return; }
     const q = t.fh; if (!q) return;
@@ -291,6 +306,13 @@ export function mount(body, { cfg, panel, save, toast }) {
       catch { await sleep(3000 * (a + 1) ** 2); }
     }
   };
-  for (const t of tiles.values()) { if (t.s.src === 'finnhub') loadFH(t); else loadHist(t); }
-  return { unmount() { offSort(); alive = false; offTick(); offState(); offFH(); clearInterval(iv); clearInterval(fhIv); } };
+  async function loadY() {   // futures quotes: one proxy call per 3 symbols, then every minute (the proxy caches 4 min)
+    const ps = [...tiles.values()].filter(t => isFut(t.s)).map(t => t.s.pair); if (!ps.length) return;
+    const x = await futQuotes(cfg, ps); if (!alive) return;
+    for (const t of tiles.values()) if (isFut(t.s) && x[t.s.pair]?.q) { t.yq = x[t.s.pair].q; paintY(t); }
+    requestAnimationFrame(fit);
+  }
+  const yIv = setInterval(() => { if (!document.hidden) loadY(); }, 60000); loadY();
+  for (const t of tiles.values()) { if (isFut(t.s)) continue; if (t.s.src === 'finnhub') loadFH(t); else loadHist(t); }
+  return { unmount() { offSort(); alive = false; offTick(); offState(); offFH(); clearInterval(iv); clearInterval(fhIv); clearInterval(yIv); } };
 }

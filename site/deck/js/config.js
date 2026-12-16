@@ -30,6 +30,7 @@ export const DEFAULTS = {
   selected: 'BTC',
   chartRange: '24H',
   chartStyle: 'line',   // 'line' | 'candles'
+  chartVolume: true,    // volume toggle preview: volume bars on the chart
   feeds: DEFAULT_FEEDS,
   newsProxy: '/api/rss',
   x: { enabled: false, handle: 'XDevelopers' },
@@ -54,6 +55,7 @@ const int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d;
 const https = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
 const validTz = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
 const PAIR = /^[A-Za-z0-9.]{1,16}\/[A-Z]{3,5}$/;
+const YPAIR = /^[A-Z0-9]{1,6}=F$/;   // 0.7.12: a Yahoo futures symbol (ES=F)
 const SYM = /^[A-Za-z0-9.]{1,16}(\/[A-Z]{3,5})?$/;   // Finnhub symbols have no quote currency
 
 export function sanitize(c) {
@@ -75,11 +77,12 @@ export function sanitize(c) {
     if (str(z.country, 40)) o.country = str(z.country, 40);
     return o;
   }) : d.zones;
-  o.symbols = Array.isArray(c.symbols) ? c.symbols.filter(s => s && SYM.test(s.pair) && (s.src === 'finnhub' || PAIR.test(s.pair))).slice(0, 16).map(s => ({ sym: str(s.sym, 8).toUpperCase() || s.pair.split('/')[0], name: str(s.name, 24), pair: s.pair, stock: !!s.stock, src: s.src === 'finnhub' ? 'finnhub' : 'kraken' })) : d.symbols.map(s => ({ ...s, src: 'kraken' }));
+  o.symbols = Array.isArray(c.symbols) ? c.symbols.filter(s => s && (s.src === 'yahoo' ? YPAIR.test(s.pair) : SYM.test(s.pair) && (s.src === 'finnhub' || PAIR.test(s.pair)))).slice(0, 16).map(s => ({ sym: str(s.sym, 8).toUpperCase() || s.pair.split('/')[0], name: str(s.name, 24), pair: s.pair, stock: !!s.stock, src: s.src === 'finnhub' ? 'finnhub' : s.src === 'yahoo' ? 'yahoo' : 'kraken' })) : d.symbols.map(s => ({ ...s, src: 'kraken' }));
   o.selected = str(c.selected, 8) || d.selected;
   o.chartRange = ['1H', '24H', '7D', '30D', '1Y', '5Y', 'ALL'].includes(c.chartRange) ? c.chartRange : d.chartRange;
   o.tapeMine = c.tapeMine === true;
   o.chartStyle = c.chartStyle === 'candles' ? 'candles' : 'line';
+  o.chartVolume = c.chartVolume !== false;
   o.feeds = Array.isArray(c.feeds) ? c.feeds.filter(f => typeof f === 'string' && /^[a-z0-9-]{1,24}$/.test(f)).slice(0, 8) : d.feeds;
   o.newsProxy = typeof c.newsProxy === 'string' && (/^\/[\w/.-]*$/.test(c.newsProxy) || https(c.newsProxy)) ? c.newsProxy : d.newsProxy;
   o.x = { enabled: !!c.x?.enabled, handle: /^\w{1,15}$/.test(c.x?.handle || '') ? c.x.handle : d.x.handle };

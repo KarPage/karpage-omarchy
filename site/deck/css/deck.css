@@ -1374,3 +1374,14 @@ html .w-chart.fs .sk-sep{width:1px;height:1rem;margin:0 .15rem}
 .cy-hvt{position:absolute;bottom:.35rem;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-family:var(--mono);font-size:.5rem;letter-spacing:.1em;line-height:1.35;color:var(--amber);text-transform:uppercase;white-space:nowrap;padding:.14rem .38rem;background:color-mix(in srgb,var(--bg) 86%,transparent);border:1px solid var(--amber-d);border-radius:0}
 .cy-hvt b{font-weight:600;letter-spacing:.14em}.cy-hvt span{color:var(--mut)}
 .cy-hvt.next{border-style:dashed}
+
+/* volume toggle preview (Nik, Dec 15): board volume button left of full-screen / reset; full-screen sketch bar with centered tools and a quiet hint underneath */
+.ch-vol{right:calc(.35rem + 1.5rem + .25rem)}
+.ch-vol.rs-on{right:calc(.35rem + 3rem + .5rem)}
+.ch-vol[aria-pressed=false]{opacity:.55}
+.ch-vol[aria-pressed=false] svg{opacity:.8}
+.w-chart.fs .ch-vol{display:none}
+.sk-row{display:contents}
+html .w-chart.fs .sk-bar{flex-direction:column;align-items:center;gap:.18rem;padding:.22rem .3rem .2rem}
+html .w-chart.fs .sk-row{display:flex;align-items:center;justify-content:center;gap:.25rem}
+html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut);opacity:1;padding:.02rem .3rem 0;text-align:center}
