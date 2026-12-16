@@ -4,6 +4,7 @@ import { zoned, offsetMin, sunTimes, dayNight } from '../sun.js';
 import { sessionStrip } from '../eva.js';
 import { selection, cityFor, diffHours, dayDelta, sunMoon, hmNodes } from './world.js';
 import { CITIES } from '../cities.js';
+import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, wxTone } from '../wx.js';
 
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -73,10 +74,29 @@ export function mount(body, { cfg, panel }) {
     sunBox.dataset.next = next;
   }
   const sec = h('div', { class: 'seg7 secs dseg' }, h('span', { class: 'ghost', 'aria-hidden': 'true' }, '88'), ss);
+  // clock-temp preview (Nik, Dec 15): local weather icon + temperature above the amber seconds. Same Open-Meteo source, both units and tone colours as World Clocks.
+  const tempEl = h('div', { class: 'lcd-temp', hidden: true, 'aria-hidden': 'true' });
+  const secWrap = h('div', { class: 'lcd-secw' }, tempEl, sec);
+  let tempKey = '';
+  function paintTemp(tz, label, local) {
+    const hit = local ? (CITIES.find(x => x[2] === tz && x[0].toLowerCase() === (label || '').toLowerCase()) || CITIES.find(x => x[2] === tz)) : null;
+    if (!hit) { tempEl.hidden = true; tempKey = ''; return; }
+    wxNeed(hit[3], hit[4]);
+    const w = wxGet(hit[3], hit[4]);
+    if (!w) { tempEl.hidden = true; tempKey = ''; return; }
+    const key = w.temp + '|' + w.code + '|' + w.day;
+    tempEl.hidden = false;
+    if (key === tempKey) return; tempKey = key;
+    tempEl.dataset.t = wxTone(w.temp);
+    tempEl.replaceChildren(wxIcon(w.code, w.day), h('span', { class: 'lt-v' }, h('span', null, Math.round(w.temp) + '°C'), h('span', null, Math.round(w.temp * 9 / 5 + 32) + '°F')));
+    tempEl.title = '';
+  }
+  wxSub(() => paintTemp(tempTz, tempLabel, tempLocal));
+  let tempTz = '', tempLabel = '', tempLocal = true;
   // The main card is one keyboard stop: Enter / Space opens the in-deck Oma Year view (a Y key cap shows it).
   const card = h('div', { class: 'wrap clk-card', role: 'button', tabindex: '0', 'aria-label': 'Clock · switch 12 / 24-hour', 'aria-keyshortcuts': 'Enter' },
     h('div', { class: 'dateline' }, dow, dm, h('div', { class: 'dmeta' }, wk, dmeta1, h('br'), dmeta2)),
-    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, hfBtn, big, cfg.clock.seconds ? sec : null, apEl, sunBox), lab, sess.el));
+    h('div', { class: 'bigclock' }, h('div', { class: 'lcd', 'aria-hidden': 'false' }, hfBtn, big, cfg.clock.seconds ? secWrap : null, apEl, sunBox), lab, sess.el));
   // City info block (only when a world-clock tile is selected)
   const info = h('div', { class: 'cinfo', hidden: true });
   const localBtn = h('button', { class: 'kc sm clocal', type: 'button', title: 'Back to local time (Esc)' }, h('span', { class: 'kc sm' }, 'Esc'), ' Local');
@@ -133,6 +153,7 @@ export function mount(body, { cfg, panel }) {
       ttl.textContent = 'Clock · ' + sel.z.label; setChip(chipSt, 'live', vs.toUpperCase() + ' · ' + hrs.split(' ')[0]); panel.classList.add('citysel');
       paintInfo(c, ms, tz);
       paintSun(tz, sel.z.label, ms, c);
+      tempTz = tz; tempLabel = sel.z.label; tempLocal = false; paintTemp(tz, sel.z.label, false);
       strip.hidden = false; info.hidden = false; localBtn.hidden = false;
       body.classList.add('city-mode');
     } else {
@@ -141,6 +162,7 @@ export function mount(body, { cfg, panel }) {
       strip.hidden = true; info.hidden = true; localBtn.hidden = true;
       body.classList.remove('city-mode');
       paintSun(tz, lz.city, ms, null);
+      tempTz = tz; tempLabel = lz.city; tempLocal = true; paintTemp(tz, lz.city, true);
     }
   }
   let infoKey = '';
