@@ -837,3 +837,9 @@ html[data-pro="1"][data-layout=standard] .w-clock .lcd-hf:focus-visible{outline:
 html[data-pro="1"][data-layout=standard] .w-clock .digits{font-size:clamp(4.2rem,min(calc(100cqh - 13rem),13.55cqw),10.6rem)}
 html[data-pro="1"][data-layout=standard] .w-clock .bigclock .lcd{gap:.6rem}
 html[data-pro="1"][data-layout=standard] .w-clock .secs{font-size:clamp(1.6rem,calc(min(calc(100cqh - 13rem),12.6cqw) * .383),3.7rem)}
+
+
+/* 0.7.24 (Nik, Dec 15): LONDON, FRANKFURT / HONG KONG corner tags show the LA clock time of the upcoming change between the upcoming-state box and the countdown. Same font and size as the tag, coloured like the upcoming-state box but a touch dimmer; the countdown stays the brightest. The thin chain line moves from the countdown onto the time, so the run stays one chain: [OPENS] -- 12:00A -> -5H19M. Sharp corners. */
+.tp-pin-a .tp-pv,.tp-pin-b .tp-pv{display:flex;align-items:center;flex:none;font-style:normal;font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--pn,var(--pc)) 50%,#fff);margin-left:-.45rem;padding:.16rem 0 .13rem .8rem;background:linear-gradient(color-mix(in srgb,var(--pn,var(--pc)) 75%,transparent),color-mix(in srgb,var(--pn,var(--pc)) 75%,transparent)) left center / .8rem 1px no-repeat}
+.tp-pin-a .tp-pc,.tp-pin-b .tp-pc{margin-left:-.45rem}
+.tp-pin-a[data-po] .tp-pv,.tp-pin-b[data-po] .tp-pv{color:var(--poa);background-image:linear-gradient(var(--poa),var(--poa))}
