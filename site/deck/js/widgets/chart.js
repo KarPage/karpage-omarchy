@@ -1,4 +1,4 @@
-import { h, bus, setChip, fmtPrice, fmtCompact, pathPoints, clamp } from '../util.js';
+import { h, bus, setChip, fmtPrice, fmtCompact, clamp } from '../util.js';
 import { tickers, ohlc } from '../kraken.js';
 import { getFinnhubKey } from '../config.js';
 import { loadChain } from '../btc.js';
@@ -16,12 +16,11 @@ let BOT = 44;
 export function mount(body, { cfg, panel, save, toast }) {
   const ttl = panel.querySelector('.ttl'), st = panel.querySelector('.chip-st');
   const btns = Object.keys(RANGES).map(r => h('button', { class: 'kc sm', 'aria-pressed': String(cfg.chartRange === r), onclick: () => { cfg.chartRange = r; zoomN = null; yScale = 1; save(); btns.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === r))); load(); } }, r));
-  const styles = [['line', 'Line'], ['candles', 'Candles']].map(([k, lab]) => h('button', { class: 'kc sm cstyle', type: 'button', 'aria-pressed': String((cfg.chartStyle || 'line') === k), onclick: () => { cfg.chartStyle = k; save(); styles.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); draw(); }, 'data-k': k }, lab));
-  panel.querySelector('.ph .sp').after(h('span', { class: 'range styles', role: 'group', 'aria-label': 'Chart style' }, styles), h('span', { class: 'range' }, btns));
-  const cycG = h('svg:g', { class: 'cyc-g', 'aria-hidden': 'true' }), grid = h('svg:g', { class: 'cg' }), area = h('svg:polygon', { class: 'carea' }), vol = h('svg:g', { class: 'cvol' }), line = h('svg:polyline', { class: 'cline' });
+  panel.querySelector('.ph .sp').after(h('span', { class: 'range' }, btns));
+  const cycG = h('svg:g', { class: 'cyc-g', 'aria-hidden': 'true' }), grid = h('svg:g', { class: 'cg' }), vol = h('svg:g', { class: 'cvol' });
   const cx1 = h('svg:line', { class: 'cross' }), cx2 = h('svg:line', { class: 'cross' }), hv = h('svg:line', { class: 'hcross' }), hx = h('svg:line', { class: 'hcross' });
   const cand = h('svg:g', { class: 'ccand' }), sk = h('svg:g', { class: 'sketch', 'clip-path': 'url(#skclip)' });
-  const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, cycG, grid, area, vol, line, cand, sk, cx1, cx2, hv, hx, h('svg:clipPath', { id: 'skclip' }, h('svg:rect', { x: 0, y: 0, width: W, height: H })));
+  const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, cycG, grid, vol, cand, sk, cx1, cx2, hv, hx, h('svg:clipPath', { id: 'skclip' }, h('svg:rect', { x: 0, y: 0, width: W, height: H })));
   const ylab = h('div', { class: 'ylab' }), xlab = h('div', { class: 'xlab' });
   const mhi = h('div', { class: 'mark hi' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot ptr' }), plink = h('div', { class: 'plink' }), tip = h('div', { class: 'ctip' }), ptag = h('div', { class: 'ptag', 'aria-label': 'Live price' });
   const msg = h('div', { class: 'cmsg' }, 'Loading…');
@@ -77,7 +76,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   // zoom the time window by factor f (>1 shows more candles), keeping the candle under the cursor fraction fr (0..1) in place
   function zoomAt(f, fr) { if (!all.length) return; const n = visNf(), n2 = clampN(n * f), end = all.length - panX, idx = end - n + fr * n, end2 = idx + (1 - fr) * n2; zoomN = n2; panX = all.length - end2; sched(); }
   function win() { const n = rangeN(); panX = clamp(panX, 0, Math.max(0, all.length - n)); const end = all.length - Math.round(panX); rows = all.slice(Math.max(0, end - n), end); }
-  const sx = i => cfg.chartStyle === 'candles' ? (i + 0.5) * W * xr / rows.length : i * W * xr / Math.max(1, rows.length - 1);   // xr < 1 only with BTC cycles on: leaves room on the right for the next halving
+  const sx = i => (i + 0.5) * W * xr / rows.length;   // xr < 1 only with BTC cycles on: leaves room on the right for the next halving
   const tv = v => logY ? Math.log10(Math.max(v, 1e-9)) : v, sy = v => TOP + (hi - tv(v)) / (hi - lo || 1) * (H - TOP - BOT);   // logY (BTC cycles only): lo / hi are log10 prices
   function pct(el, x, y) { el.style.left = (x / W * 100) + '%'; el.style.top = (y / H * 100) + '%'; }
   const wbLeft = () => wrap.getBoundingClientRect().left;
@@ -119,10 +118,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     logY = cycOn; if (logY) { lo = Math.log10(Math.max(lo, 1e-9)); hi = Math.log10(Math.max(hi, 1e-9)); }
     const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
     { const mid = (lo + hi) / 2, sp0 = (hi - lo) * yScale; lo = mid - sp0 / 2; hi = mid + sp0 / 2; const sp = hi - lo; lo += panY * sp; hi += panY * sp; }   // price-axis stretch, then vertical pan
-    const pts = closes.map((c, i) => `${sx(i).toFixed(1)},${sy(c).toFixed(1)}`).join(' ');
-    const candles = cfg.chartStyle === 'candles';
-    line.setAttribute('points', candles ? '' : pts); area.setAttribute('points', candles ? '' : `0,${H} ${pts} ${xr < 1 ? sx(rows.length - 1).toFixed(1) : W},${H}`);
-    if (candles) {
+    {
       const slot = W * xr / rows.length, bw = Math.max(1, slot * 0.62);
       cand.replaceChildren(...rows.map((r, i) => {
         const x = (i + 0.5) * slot, up = r.c >= r.o;
@@ -131,7 +127,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
           h('svg:line', { class: 'wick', x1: x.toFixed(1), x2: x.toFixed(1), y1: sy(r.h).toFixed(1), y2: sy(r.l).toFixed(1) }),
           h('svg:rect', { class: 'body', x: (x - bw / 2).toFixed(1), y: top.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1) }));
       }));
-    } else cand.replaceChildren();
+    }
     const bw = Math.max(0.8, W * xr / rows.length * 0.6);
     if (volOff) vol.replaceChildren(); else vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
 
@@ -218,7 +214,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     cx1.style.display = cur ? '' : 'none'; cx2.style.display = off ? 'none' : '';
     const show = cur && !off;
     dot.style.display = 'none'; plink.style.display = show ? '' : 'none';
-    const slot = W / rows.length, half = (cfg.chartStyle === 'candles' ? slot * 0.31 : 0) + 3;
+    const slot = W / rows.length, half = slot * 0.31 + 3;
     pct(dot, Math.min(W, x + half), y);
     const cw = wrap.clientWidth || 1, gapPx = ptag.offsetLeft - cw;
     plink.style.left = '100%'; plink.style.top = (y / H * 100) + '%';
@@ -226,7 +222,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   function hov() {
     if (!hp || !rows.length) { hv.style.display = hx.style.display = tip.style.display = 'none'; return; }
-    const n = rows.length, i = clamp(cfg.chartStyle === 'candles' ? Math.floor(hp.x / xr / W * n) : Math.round(hp.x / xr / W * (n - 1)), 0, n - 1), x = sx(i);
+    const n = rows.length, i = clamp(Math.floor(hp.x / xr / W * n), 0, n - 1), x = sx(i);
     for (const [l, a] of [[hv, ['x1', x, 'x2', x, 'y1', 0, 'y2', H]], [hx, ['x1', 0, 'x2', W, 'y1', hp.y, 'y2', hp.y]]]) for (let j = 0; j < a.length; j += 2) l.setAttribute(a[j], a[j + 1]);
     hv.style.display = hx.style.display = tip.style.display = '';
     pct(tip, hp.x, hp.y); tip.classList.toggle('flip', hp.x > W * 0.7); tip.classList.toggle('low', hp.y < H * 0.18);
@@ -236,7 +232,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   wrap.addEventListener('pointerleave', () => { hp = null; hov(); });
   // ----- sketches (memory only) -----
   const tX = t => { const t0 = rows[0].t, t1 = rows.at(-1).t; return sx(t1 > t0 ? (t - t0) / (t1 - t0) * (rows.length - 1) : 0); };
-  const xT = x => { const n = rows.length, t0 = rows[0].t, t1 = rows.at(-1).t, f = cfg.chartStyle === 'candles' ? x / xr * n / W - 0.5 : x / xr * (n - 1) / Math.max(1, W) ; return n > 1 ? t0 + f / (n - 1) * (t1 - t0) : t0; };
+  const xT = x => { const n = rows.length, t0 = rows[0].t, t1 = rows.at(-1).t, f = x / xr * n / W - 0.5; return n > 1 ? t0 + f / (n - 1) * (t1 - t0) : t0; };
   const pY = p => sy(p), yP = y => { const u = hi - (y - TOP) / (H - TOP - BOT) * (hi - lo); return logY ? 10 ** u : u; };
   function drawSketch() {
     if (!rows.length) { sk.replaceChildren(); return; }
@@ -485,7 +481,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (!pair) { msg.textContent = 'No symbols · press E'; return; }
     const sel = cfg.symbols.find(s => s.pair === pair);
     if (sel?.src === 'finnhub' || sel?.src === 'yahoo') {
-      rows = []; all = []; line.setAttribute('points', ''); area.setAttribute('points', ''); cand.replaceChildren(); vol.replaceChildren();
+      rows = []; all = []; cand.replaceChildren(); vol.replaceChildren();
       ttl.textContent = 'Chart · ' + sel.sym;
       msg.textContent = sel.src === 'yahoo' ? sel.sym + ' · futures show in Markets and the market bar (no chart candles yet)' : getFinnhubKey() ? `${sel.sym} · Finnhub free plan has no chart candles (price shows in Markets)` : `${sel.sym} · needs data key · add your free Finnhub key in build mode (E)`;
       setChip(st, 'off', 'No candles'); return;
