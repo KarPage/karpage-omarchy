@@ -1,0 +1,31 @@
+{
+  "id": "/deck",
+  "name": "OmaKarDeck",
+  "short_name": "OmaKarDeck",
+  "description": "OmaKarDeck: a bespoke, local-first home dashboard. Clock, world time, live prices, news, music.",
+  "start_url": "/deck",
+  "scope": "/deck",
+  "display": "standalone",
+  "background_color": "#060a0c",
+  "theme_color": "#060a0c",
+  "icons": [
+    {
+      "src": "/deck/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/deck/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/deck/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
