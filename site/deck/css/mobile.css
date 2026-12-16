@@ -745,3 +745,11 @@ html[data-layout=mobile] .hf-eq .eq-db{font-size:.44rem}
 html[data-layout=mobile] .hf-eq .eq-pks{grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
 html[data-layout=mobile] .hf-eq .eq-pks .hf-key{font-size:max(10px,.6rem)}
 html[data-layout=mobile] .hf-eq .eq-hz{display:none}
+
+/* PREVIEW (Nik, Dec 15, 2026): small sparkline beside each quote on the phone LED ticker (js/mobile.js). Sharp corners, LED glow, phone only. */
+@media (max-width: 760px) {
+  html[data-layout] .m-tk-sp{display:block;flex:none;align-self:center;width:2.7rem;height:1.25rem;margin:0 0 0 .12rem;overflow:visible;filter:drop-shadow(0 0 .22rem color-mix(in srgb,currentColor 55%,transparent))}
+  html[data-layout] .m-tk-spl{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:miter;stroke-linecap:butt;vector-effect:non-scaling-stroke}
+  html[data-layout] .m-tk-spb{stroke:currentColor;stroke-opacity:.55;stroke-width:1;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
+  html[data-layout] .m-tk-q:has(.m-tk-sp) .m-tk-sep{margin-left:.6rem}
+}

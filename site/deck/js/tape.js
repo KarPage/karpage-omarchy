@@ -121,6 +121,81 @@ export function createTape(getCfg) {
     try { const d = await loadChain(), before = chainSig(); chain = { ...chain, ...Object.fromEntries(Object.entries(d).filter(([, e]) => e?.v)) }; if (chainSig() !== before) refresh(); } catch {}
     setTimeout(loadTip, 5 * 60000);
   }
+  // PREVIEW (Nik, Dec 15, 2026): desktop LED market bar gets the same small sparkline as the approved phone ticker, after each quote's change
+  // (after the change and its 1D / 24H / FUT tag). Green #2dff7a when the quote is up, red #ff3b30 when down, dashed baseline at the first point,
+  // soft fade under the line, sharp joins. Desktop only (> 760px). Real history only; a quote without a series gets no chart:
+  //  - GOLD (GC=F), CRUDE (CL=F), ES, NQ: /api/markets?y= returns q.sp = the last 24 hourly Yahoo closes for =F futures. One call every 4 min.
+  //  - BTC and 04 MARKETS picks / a focused symbol on Kraken: that symbol's 04 MARKETS tile sparkline (24 hourly Kraken closes), only once the
+  //    tile's real history has arrived (the tile marks its estimate with class "est").
+  //  - a futures pick / focused future: q.sp already kept by the tape in xd (loadX).
+  //  - S&P 500, NASDAQ, DXY, FTSE, DAX, HANG SENG: the deck has no series for them, so no chart.
+  const dkq = matchMedia('(min-width: 761px)');
+  const dkSpark = new Map();
+  let dkFutAt = 0, dkFutBusy = false, dkGrad = 0, dkT = 0;
+  const DK_FUT = { GOLD: 'GC=F', CL: 'CL=F', ES: 'ES=F', NQ: 'NQ=F' };
+  const dkPts = v => { v = (v || []).filter(n => isFinite(n)); if (v.length < 4) return null;
+    let top = Math.max(...v), bot = Math.min(...v); if (!(top > bot)) { top = bot * 1.001 + 1e-9; bot *= .999; }
+    return v.map((n, i) => (i / (v.length - 1) * 100).toFixed(1) + ',' + (27 - (n - bot) / (top - bot) * 24).toFixed(1)).join(' '); };
+  const dkTile = sym => { for (const t of document.querySelectorAll('.w-markets .tile:not(.addtile)')) { if (t.querySelector('.sym')?.textContent.trim() !== sym) continue;
+      const sp = t.querySelector('.spark'), pts = sp?.querySelector('polyline')?.getAttribute('points') || ''; return sp && !sp.classList.contains('est') && pts.split(' ').length >= 3 ? pts : null; } return null; };
+  function dkSeries(k) {
+    if (DK_FUT[k]) return dkSpark.get(DK_FUT[k]) || null;
+    if (k === 'BTC' || k === '$BTC') return dkTile('BTC');
+    if (k[0] === '$' || k === '@') { const s = k === '@' ? fsym : mineOf(k); if (!s) return null;
+      if (s.src === 'yahoo') return dkPts(xd[s.y]?.q?.sp);
+      return dkTile(s.sym); }
+    return null;
+  }
+  async function dkFutures() {
+    if (dkFutBusy || Date.now() - dkFutAt < EVERY) return;
+    dkFutBusy = true; dkFutAt = Date.now();
+    try {
+      const ys = Object.values(DK_FUT), x = {};   // the proxy takes 3 symbols per call
+      for (let i = 0; i < ys.length; i += 3) {
+        const r = await fetch(proxy() + '?y=' + ys.slice(i, i + 3).join(','), { signal: AbortSignal.timeout(14000) });
+        const j = r.ok ? await r.json() : null; if (j?.x) Object.assign(x, j.x);
+      }
+      for (const y of ys) { if (!(y in x)) continue; const pts = dkPts(x[y]?.q?.sp); if (pts) dkSpark.set(y, pts); else dkSpark.delete(y); }
+      dkSync();
+    } catch {} finally { dkFutBusy = false; }
+  }
+  function dkEl(pts, d) {
+    const ys = pts.split(' ').map(t => t.split(',')), y0 = ys[0][1], id = 'tp-sg' + (++dkGrad);
+    const col = d === 'up' ? '#2dff7a' : d === 'dn' ? '#ff3b30' : '#9fb3ad';
+    const line = ys.map(a => a.join(',')).join(' L');
+    const svg = h('svg:svg', { class: 'tp-spark', viewBox: '0 0 100 30', preserveAspectRatio: 'none', 'aria-hidden': 'true', style: { color: col } },
+      h('svg:defs', null, h('svg:linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 },
+        h('svg:stop', { offset: '0', 'stop-color': col, 'stop-opacity': '.38' }),
+        h('svg:stop', { offset: '1', 'stop-color': col, 'stop-opacity': '0' }))),
+      h('svg:path', { class: 'tp-sparkf', d: 'M' + line + ' L100,30 L0,30Z', fill: 'url(#' + id + ')' }),
+      h('svg:line', { class: 'tp-sparkb', x1: 0, x2: 100, y1: y0, y2: y0 }),
+      h('svg:polyline', { class: 'tp-sparkl', points: pts }));
+    svg.dataset.sig = pts + '|' + d;
+    return svg;
+  }
+  function dkSync() {   // add, update or remove sparks in place, so the scroll never jumps
+    if (!active || AL) return;
+    const desk = dkq.matches; if (desk) dkFutures();
+    let changed = false;
+    for (const q of run.querySelectorAll('.tp-q[data-k]')) {
+      const k = q.dataset.k; if (k === 'CLF') continue;
+      const pts = desk && q.querySelector('.tp-c') ? dkSeries(k) : null, cur = q.querySelector('.tp-spark'), d = q.dataset.dir || 'flat';
+      if (!pts) { if (cur) { cur.remove(); changed = true; } continue; }
+      const sig = pts + '|' + d; if (cur && cur.dataset.sig === sig) continue;
+      const svg = dkEl(pts, d);
+      if (cur) cur.replaceWith(svg); else (q.querySelector('.tp-d') || q.querySelector('.tp-c')).after(svg);
+      changed = true;
+    }
+    // the cloned second loop must not repeat gradient ids
+    const gs = [...run.children]; if (gs.length > 1) for (const sv of gs.slice(1).flatMap(g => [...g.querySelectorAll('.tp-spark')])) {
+      const gr = sv.querySelector('linearGradient'), pa = sv.querySelector('.tp-sparkf'); if (!gr || gr.id.endsWith('c')) continue;
+      const id = gr.id + 'c'; gr.id = id; pa.setAttribute('fill', 'url(#' + id + ')'); }
+    if (changed) measure();
+  }
+  const dkSoon = () => { clearTimeout(dkT); dkT = setTimeout(dkSync, 60); };
+  dkq.addEventListener('change', dkSoon);
+  setInterval(() => { if (active && dkq.matches) dkSync(); }, 3000);   // tile histories arrive on their own schedule
+
   function quote(k, v, s) {
     const dir = dirOf(v?.pct);
     const q = h('span', { class: 'tp-q' + (k[0] === '$' && mineOf(k)?.src === 'yahoo' ? ' tp-fut' : ''), 'data-k': k, 'data-dir': dir, 'data-big': v?.pct != null && Math.abs(v.pct) >= BIG_PCT ? '1' : '0' },
@@ -277,6 +352,7 @@ export function createTape(getCfg) {
     while (g1.getBoundingClientRect().width < w && n++ < 8) g1.append(...sectionNodes());
     const g2 = g1.cloneNode(true); g2.setAttribute('aria-hidden', 'true');
     run.append(g2);
+    dkSync();
     requestAnimationFrame(measure);
   }
   function measure() {
@@ -298,6 +374,7 @@ export function createTape(getCfg) {
       const cs = cells(k, v.p, statOf(k)), els = box.children;
       cs.forEach((c, i) => { const e = els[i]; if (!e) return; e.dataset.tone = c.tone; e.firstElementChild.textContent = c.lab; e.lastElementChild.textContent = c.val; });
     }
+    dkSync();
   }
   let bt = 0; const offTick = bus.on('tick', ({ pair }) => { if (!active || !(fsym ? pair === fsym.pair : /^(BTC|XBT)\/USD$/.test(pair) || !!mine()?.some(s => s.pair === pair)) || bt) return; bt = setTimeout(() => { bt = 0; refresh(); }, 1000); });
 
