@@ -30,7 +30,7 @@ export const DEFAULTS = {
   selected: 'BTC',
   chartRange: '24H',
   chartStyle: 'line',   // 'line' | 'candles'
-  chartVolume: true,    // volume toggle preview: volume bars on the chart
+  chartVolume: false,    // volume toggle preview: volume bars on the chart
   feeds: DEFAULT_FEEDS,
   newsProxy: '/api/rss',
   x: { enabled: false, handle: 'XDevelopers' },
@@ -82,7 +82,7 @@ export function sanitize(c) {
   o.chartRange = ['1H', '24H', '7D', '30D', '1Y', '5Y', 'ALL'].includes(c.chartRange) ? c.chartRange : d.chartRange;
   o.tapeMine = c.tapeMine === true;
   o.chartStyle = c.chartStyle === 'candles' ? 'candles' : 'line';
-  o.chartVolume = c.chartVolume !== false;
+  o.chartVolume = c.chartVolume === true;   // cycle-clean preview: volume off unless saved on
   o.feeds = Array.isArray(c.feeds) ? c.feeds.filter(f => typeof f === 'string' && /^[a-z0-9-]{1,24}$/.test(f)).slice(0, 8) : d.feeds;
   o.newsProxy = typeof c.newsProxy === 'string' && (/^\/[\w/.-]*$/.test(c.newsProxy) || https(c.newsProxy)) ? c.newsProxy : d.newsProxy;
   o.x = { enabled: !!c.x?.enabled, handle: /^\w{1,15}$/.test(c.x?.handle || '') ? c.x.handle : d.x.handle };
