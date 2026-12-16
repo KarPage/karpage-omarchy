@@ -82,16 +82,66 @@ function tkItems() {
   for (const q of document.querySelectorAll('.tape .tp-run .tp-q[data-k]:not(.tp-fut)')) {
     const l = q.querySelector('.tp-l')?.textContent.trim(), p = q.querySelector('.tp-p')?.textContent.trim(), c = q.querySelector('.tp-c')?.textContent.trim();
     if (!l || !p || p === '—' || seen.has(l)) continue;
-    seen.add(l); out.push({ l, p, c: c || '', d: q.dataset.dir || 'flat' });
+    seen.add(l); out.push({ l, k: q.dataset.k, p, c: c || '', d: q.dataset.dir || 'flat' });
   }
   for (const t of document.querySelectorAll('.w-markets .tile:not(.addtile)')) {
     const l = t.querySelector('.sym')?.textContent.trim(), p = t.querySelector('.price')?.textContent.trim(), ch = t.querySelector('.chg');
     if (!l || !p || p === '—') continue;
     const name = l === 'BTC' ? 'BITCOIN' : l;
     if (seen.has(name) || seen.has(l)) continue;
-    seen.add(l); out.push({ l, p, c: (ch?.textContent || '').trim().replace(/\s*(24H|1D)$/, ''), d: ch?.classList.contains('up') ? 'up' : ch?.classList.contains('dn') ? 'dn' : 'flat' });
+    seen.add(l); out.push({ l, t: l, p, c: (ch?.textContent || '').trim().replace(/\s*(24H|1D)$/, ''), d: ch?.classList.contains('up') ? 'up' : ch?.classList.contains('dn') ? 'dn' : 'flat' });
   }
   return out;
+}
+
+// PREVIEW (Nik, Dec 15, 2026): one small sparkline beside each quote on the phone LED ticker, green when the quote is up and red when it is down
+// (the quote's own change colour), with a dashed baseline at the first point and a soft fade under the line, like an iPhone stocks widget.
+// Only real price history the deck already loads is drawn; a quote without a series gets no chart:
+//  - 04 MARKETS tiles (BTC, ETH, SOL, XRP, AAPL, NVDA, TSLA, SPY ...): the tile's own sparkline, 24 hourly Kraken closes. Used only once the real
+//    history has arrived (the tile marks its open/live-tick estimate with class "est"); the tile scales it to its 24 h high / low, kept as is.
+//  - GOLD (GC=F) and CRUDE (CL=F): the deck's own /api/markets?y= proxy, which returns q.sp = the last 24 hourly Yahoo closes for =F futures
+//    (the same series the futures tiles draw). One call every 4 min, phone only.
+//  - S&P 500, NASDAQ, DXY: the deck gets only price, change and stats for these, no series, so they show no chart.
+const tkSpark = new Map();   // label -> points string in a 0 0 100 30 box
+let tkFutAt = 0, tkFutBusy = false, tkGrad = 0;
+const TK_FUT = { GOLD: 'GC=F', CRUDE: 'CL=F' };
+function tkTileSparks() {
+  for (const t of document.querySelectorAll('.w-markets .tile:not(.addtile)')) {
+    const sym = t.querySelector('.sym')?.textContent.trim(), sp = t.querySelector('.spark');
+    const pts = sp?.querySelector('polyline')?.getAttribute('points') || '';
+    if (!sym || !sp) continue;
+    if (sp.classList.contains('est') || pts.split(' ').length < 3) tkSpark.delete(sym); else tkSpark.set(sym, pts);
+  }
+}
+async function tkFutSparks() {
+  if (tkFutBusy || Date.now() - tkFutAt < 4 * 60000) return;
+  tkFutBusy = true; tkFutAt = Date.now();
+  try {
+    let proxy = '/api/markets'; try { proxy = (JSON.parse(localStorage.getItem('omakardeck.config.v1') || '{}').newsProxy || '/api/rss').replace(/[^/]*$/, 'markets'); } catch {}
+    const r = await fetch(proxy + '?y=' + Object.values(TK_FUT).join(','), { signal: AbortSignal.timeout(14000) });
+    const j = r.ok ? await r.json() : null; if (!j?.x) return;
+    for (const [lab, y] of Object.entries(TK_FUT)) {
+      const v = (j.x[y]?.q?.sp || []).filter(n => isFinite(n));
+      if (v.length < 4) { tkSpark.delete(lab); continue; }
+      let top = Math.max(...v), bot = Math.min(...v); if (!(top > bot)) { top = bot * 1.001 + 1e-9; bot *= .999; }
+      tkSpark.set(lab, v.map((n, i) => (i / (v.length - 1) * 100).toFixed(1) + ',' + (27 - (n - bot) / (top - bot) * 24).toFixed(1)).join(' '));
+    }
+    tkPaint();
+  } catch {} finally { tkFutBusy = false; }
+}
+function tkSparkOf(i) { return tkSpark.get(i.t || (i.k === 'BTC' ? 'BTC' : i.l)) || null; }
+function tkSparkEl(pts, d) {
+  const ys = pts.split(' ').map(s => s.split(','));
+  const y0 = ys[0][1], id = 'm-tk-g' + (++tkGrad);
+  const col = d === 'up' ? '#2dff7a' : d === 'dn' ? '#ff3b30' : '#9fb3ad';
+  const line = ys.map(a => a.join(',')).join(' L');
+  return h('svg:svg', { class: 'm-tk-sp', viewBox: '0 0 100 30', preserveAspectRatio: 'none', 'aria-hidden': 'true', style: { color: col } },
+    h('svg:defs', null, h('svg:linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 },
+      h('svg:stop', { offset: '0', 'stop-color': col, 'stop-opacity': '.38' }),
+      h('svg:stop', { offset: '1', 'stop-color': col, 'stop-opacity': '0' }))),
+    h('svg:path', { class: 'm-tk-spf', d: 'M' + line + ' L100,30 L0,30Z', fill: 'url(#' + id + ')' }),
+    h('svg:line', { class: 'm-tk-spb', x1: 0, x2: 100, y1: y0, y2: y0 }),
+    h('svg:polyline', { class: 'm-tk-spl', points: pts }));
 }
 const tkAuto = () => !!tk && !tkReduce.matches;
 function tkHalf() { return tk.firstChild.firstChild?.offsetWidth || 0; }
@@ -103,13 +153,16 @@ function tkPlace() {
 }
 function tkPaint() {
   if (!tk) return;
-  const items = tkItems(), sig = JSON.stringify(items);
+  const items = tkItems(); tkTileSparks(); tkFutSparks();
+  for (const i of items) i.s = tkSparkOf(i);
+  const sig = JSON.stringify(items);
   if (sig === tkSig) return;
   tkSig = sig;
   const quote = i => h('span', { class: 'm-tk-q', 'data-dir': i.d },
     h('b', null, i.l),
     h('span', { class: 'm-tk-p dseg' }, i.p),
     i.c ? h('span', { class: 'm-tk-c dseg' }, (i.d === 'up' || i.d === 'dn') ? h('i', { class: 'm-tk-tri', 'aria-hidden': 'true' }) : null, i.c) : null,
+    i.s ? tkSparkEl(i.s, i.d) : null,
     h('i', { class: 'm-tk-sep', 'aria-hidden': 'true' }));
   const row = dup => h('span', dup ? { class: 'm-tk-row', 'aria-hidden': 'true' } : { class: 'm-tk-row' }, ...items.map(quote));
   const manual = !tkAuto();
