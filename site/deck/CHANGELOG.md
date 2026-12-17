@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.42
+
+Markets tiles keep the ticker, the price, and the change.
+
+- The summary grid follows the number of symbols on the board, from 1 to 20. It is no longer a fixed three or four rows. Each summary row stays tall enough for all three lines.
+- On a short window, including full screen, that height comes from the four big cards. On a tall window the big cards stop growing, and the summary grid uses the room.
+- In edit mode the remove button stays in the corner of a summary tile and no longer covers the ticker.
+
 ## 0.7.41
 
 Keyless US stocks in the add-market picker, and 20 symbols on the board.

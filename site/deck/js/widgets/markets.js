@@ -62,7 +62,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   // PREVIEW (markets list): from an 8th symbol on, the PRO board keeps the first four as big cards on top and turns the bottom row into
   // two compact lists side by side (symbol, price, 24 h change, small sparkline), with the SUMMARY as one short line between them. No scrolling.
   const denseOn = () => { const root = document.documentElement; return cfg.symbols.length >= 8 && ((root.dataset.pro === '1' && root.dataset.layout === 'standard') || root.dataset.layout === 'mobile'); };   // 0.7.32: phone uses the same big cards + summary squares
-  const clearDense = () => { body.classList.remove('mk-dense'); delete body.dataset.mrows; body.style.removeProperty('grid-template-rows'); for (const ch of body.children) { ch.style.removeProperty('grid-column'); ch.style.gridRow = ''; ch.classList.remove('mk-row', 'mk-big'); } const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = ''; sm.style.gridRow = ''; } };
+  const clearDense = () => { body.classList.remove('mk-dense'); delete body.dataset.mrows; body.style.removeProperty('--mrows'); body.style.removeProperty('grid-template-rows'); for (const ch of body.children) { ch.style.removeProperty('grid-column'); ch.style.gridRow = ''; ch.classList.remove('mk-row', 'mk-big'); } const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = ''; sm.style.gridRow = ''; } };
   const layoutDense = () => {
     body.classList.add('mk-dense'); cols = 4;
     body.style.setProperty('--mcols', '4'); body.dataset.rows = '2';
@@ -70,11 +70,13 @@ export function mount(body, { cfg, panel, save, toast }) {
     tl.forEach((t, i) => { t.classList.toggle('mk-big', i < 4); t.classList.toggle('mk-row', i >= 4); t.style.gridColumn = ''; t.style.gridRow = ''; });
     const mob = document.documentElement.dataset.layout === 'mobile';   // 0.7.32: phone stacks the four big cards 2 x 2
     tl.slice(0, 4).forEach((t, i) => { t.style.setProperty('grid-column', mob ? `${1 + 6 * (i % 2)} / span 6` : `${1 + 3 * i} / span 3`, 'important'); t.style.gridRow = mob ? String(1 + Math.floor(i / 2)) : '1'; });
-    // 0.7.30: summary tiles. 0.7.41: 13–16 of them use four columns and a fourth, slightly tighter row. 12 and under stay on three rows.
+    // 0.7.30: summary tiles. 0.7.42: --mrows is the real row count (1–4). Desktop row heights live in radio.css and follow it.
     const ex = tl.slice(4), nRow = ex.length > 12 ? 4 : 3, tc = ex.length <= 9 ? 3 : Math.ceil(ex.length / nRow), span = 12 / tc;
     const used = ex.length ? Math.ceil(ex.length / tc) : 1;
     body.dataset.mrows = String(used);
-    body.style.gridTemplateRows = mob ? 'auto auto auto repeat(' + used + ',auto)' : 'minmax(0,6fr) auto repeat(' + used + ',minmax(0,1fr))';
+    body.style.setProperty('--mrows', String(used));
+    if (mob) body.style.gridTemplateRows = 'auto auto auto repeat(' + used + ',auto)';
+    else body.style.removeProperty('grid-template-rows');
     ex.forEach((t, i) => { t.style.setProperty('grid-column', `${1 + span * (i % tc)} / span ${span}`, 'important'); t.style.gridRow = String((mob ? 4 : 3) + Math.floor(i / tc)); delete t.dataset.side; });
     const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = '1 / -1'; sm.style.gridRow = mob ? '3' : '2'; }
     add.style.gridColumn = ''; add.style.gridRow = '';
