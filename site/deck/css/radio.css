@@ -689,6 +689,8 @@ html[data-edit][data-pro="1"][data-layout=standard] .grid .w-markets .body .tile
 
 /* 0.7.30: Markets summary as direction-coloured tiles in a 3-column grid (symbol, price, change inside). Sharp corners only. */
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense{grid-template-columns:repeat(12,minmax(0,1fr))!important;column-gap:.3rem;row-gap:.3rem;grid-template-rows:minmax(0,4.2fr) auto repeat(3,minmax(0,1.3fr))!important;container:mkb / size}
+/* 0.7.41: 16 summary tiles (20 symbols) add a fourth row. The big cards give up a little height; each summary row is slightly shorter. Sharp corners. */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense[data-mrows="4"]{grid-template-rows:minmax(0,3.6fr) auto repeat(4,minmax(0,1fr))!important;row-gap:.22rem}
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x){
   --sq:#3fd8a4;
   display:grid!important;grid-template-columns:max-content max-content max-content!important;grid-template-rows:minmax(0,1fr)!important;

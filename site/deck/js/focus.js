@@ -40,7 +40,7 @@ export function cd(ms, hms = false) {
 }
 
 // Yahoo symbol of a 04 MARKETS row (crypto trades as XXX-USD, share classes use a dash); BTC keeps the tape's own stats
-export const yahooSym = f => f.src === 'yahoo' ? f.pair : f.stock ? f.sym.replace(/\./g, '-') : f.sym + '-USD';
+export const yahooSym = f => f.src === 'yahoo' || f.src === 'ystock' ? f.pair : f.stock ? f.sym.replace(/\./g, '-') : f.sym + '-USD';
 export const wantY = (m, f) => f ? (f.sym === 'BTC' ? [] : [f.y]) : REGION_ITEMS[m].map(k => REGIONAL[k]);
 // quote keys of the loop in order: a symbol focus shows only that symbol; a regional focus puts its indices first
 export const itemKeys = (m, f, base) => f ? ['@'] : [...REGION_ITEMS[m], ...base];

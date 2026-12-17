@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.41
+
+Keyless US stocks in the add-market picker, and 20 symbols on the board.
+
+- Search lists ASST (Strive, Inc.), XBCI (NEOS Boosted Bitcoin High Income ETF), FBTC (Fidelity Wise Origin Bitcoin Fund), SATS (Strive 15.00% Series A Preferred), and STRK (Strategy 8.00% Series A Preferred). They price through the same Yahoo proxy as futures, with no data key. STRK is the preferred share. It is never the Kraken STRK/USD token.
+- A short Yahoo history still returns the quote. SATS has about 41 daily rows, so the 200-day average and the 52-week range are left out. Tiles show a dash, or nothing, when a stat is missing.
+- The board holds 20 symbols. Four big cards and 16 summary tiles still fit on the desktop board and the phone. The summary rows are a little tighter.
+
 ## 0.7.40
 
 Futures margin warning clock and World Radio EQ live display.
