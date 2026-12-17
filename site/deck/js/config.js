@@ -55,7 +55,9 @@ const https = u => { try { const x = new URL(u); return x.protocol === 'https:' 
 const validTz = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
 const PAIR = /^[A-Za-z0-9.]{1,16}\/[A-Z]{3,5}$/;
 const YPAIR = /^[A-Z0-9]{1,6}=F$/;   // 0.7.12: a Yahoo futures symbol (ES=F)
+const YSTOCK = /^[A-Z][A-Z0-9.]{0,7}$/;   // 0.7.41: a Yahoo equity ticker (ASST). Not a futures =F pair.
 const SYM = /^[A-Za-z0-9.]{1,16}(\/[A-Z]{3,5})?$/;   // Finnhub symbols have no quote currency
+const MAX_SYMBOLS = 20;
 
 export function sanitize(c) {
   const d = structuredClone(DEFAULTS);
@@ -76,7 +78,9 @@ export function sanitize(c) {
     if (str(z.country, 40)) o.country = str(z.country, 40);
     return o;
   }) : d.zones;
-  o.symbols = Array.isArray(c.symbols) ? c.symbols.filter(s => s && (s.src === 'yahoo' ? YPAIR.test(s.pair) : SYM.test(s.pair) && (s.src === 'finnhub' || PAIR.test(s.pair)))).slice(0, 16).map(s => ({ sym: str(s.sym, 8).toUpperCase() || s.pair.split('/')[0], name: str(s.name, 24), pair: s.pair, stock: !!s.stock, src: s.src === 'finnhub' ? 'finnhub' : s.src === 'yahoo' ? 'yahoo' : 'kraken' })) : d.symbols.map(s => ({ ...s, src: 'kraken' }));
+  const srcOf = s => s.src === 'finnhub' ? 'finnhub' : s.src === 'yahoo' ? 'yahoo' : s.src === 'ystock' ? 'ystock' : 'kraken';
+  const okSym = s => s && (s.src === 'yahoo' ? YPAIR.test(s.pair) : s.src === 'ystock' ? YSTOCK.test(String(s.pair || '').toUpperCase()) : SYM.test(s.pair) && (s.src === 'finnhub' || PAIR.test(s.pair)));
+  o.symbols = Array.isArray(c.symbols) ? c.symbols.filter(okSym).slice(0, MAX_SYMBOLS).map(s => { const src = srcOf(s), pair = src === 'ystock' ? String(s.pair).toUpperCase() : s.pair; return { sym: str(s.sym, 8).toUpperCase() || pair.split('/')[0], name: str(s.name, 48), pair, stock: src === 'ystock' || !!s.stock, src }; }) : d.symbols.map(s => ({ ...s, src: 'kraken' }));
   o.selected = str(c.selected, 8) || d.selected;
   o.chartRange = ['1H', '24H', '7D', '30D', '1Y', '5Y', 'ALL'].includes(c.chartRange) ? c.chartRange : d.chartRange;
   o.tapeMine = c.tapeMine === true;

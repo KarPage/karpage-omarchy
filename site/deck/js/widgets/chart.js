@@ -480,10 +480,10 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const pair = pairOf(); const my = ++seq;
     if (!pair) { msg.textContent = 'No symbols · press E'; return; }
     const sel = cfg.symbols.find(s => s.pair === pair);
-    if (sel?.src === 'finnhub' || sel?.src === 'yahoo') {
+    if (sel?.src === 'finnhub' || sel?.src === 'yahoo' || sel?.src === 'ystock') {
       rows = []; all = []; cand.replaceChildren(); vol.replaceChildren();
       ttl.textContent = 'Chart · ' + sel.sym;
-      msg.textContent = sel.src === 'yahoo' ? sel.sym + ' · futures show in Markets and the market bar (no chart candles yet)' : getFinnhubKey() ? `${sel.sym} · Finnhub free plan has no chart candles (price shows in Markets)` : `${sel.sym} · needs data key · add your free Finnhub key in build mode (E)`;
+      msg.textContent = sel.src === 'yahoo' ? sel.sym + ' · futures show in Markets and the market bar (no chart candles yet)' : sel.src === 'ystock' ? sel.sym + ' · US stock shows in Markets (no chart candles yet)' : getFinnhubKey() ? `${sel.sym} · Finnhub free plan has no chart candles (price shows in Markets)` : `${sel.sym} · needs data key · add your free Finnhub key in build mode (E)`;
       setChip(st, 'off', 'No candles'); return;
     }
     sym = pair.split('/')[0].replace(/x$/, ''); ttl.textContent = 'Chart · ' + pair.replace('x/', ' x / ').replace('/', ' / ');

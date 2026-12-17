@@ -62,10 +62,10 @@ export function openEditor(cfg0, apply, onClose, toast) {
     } else if (tab === 'Symbols') {
       pane.replaceChildren(h('h4', null, 'Ticker tiles · Kraken pairs (e.g. BTC/USD, ETH/EUR, NVDAx/USD for tokenized stocks)'),
         ...cfg.symbols.map((s, i) => h('div', { class: 'frow', style: { gridTemplateColumns: '1.5rem .7fr 1fr 1fr auto auto auto auto' } }, h('span', { class: 'tidx' }, String(i + 1).padStart(2, '0')),
-          field(s.sym, v => s.sym = v.toUpperCase(), { 'aria-label': 'Symbol', maxlength: 8 }), field(s.name, v => s.name = v, { 'aria-label': 'Name', maxlength: 24 }), field(s.pair, v => { s.pair = v.trim(); s.stock = /x\//.test(s.pair); }, { 'aria-label': 'Kraken pair' }),
+          field(s.sym, v => s.sym = v.toUpperCase(), { 'aria-label': 'Symbol', maxlength: 8 }), field(s.name, v => s.name = v, { 'aria-label': 'Name', maxlength: 48 }), field(s.pair, v => { s.pair = v.trim(); s.stock = /x\//.test(s.pair); }, { 'aria-label': 'Kraken pair' }),
           h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: s.stock, onchange: e => s.stock = e.target.checked }), 'xStock'),
           btn('↑', () => i && cfg.symbols.splice(i - 1, 0, cfg.symbols.splice(i, 1)[0]), { disabled: !i }), btn('↓', () => cfg.symbols.splice(i + 1, 0, cfg.symbols.splice(i, 1)[0]), { disabled: i === cfg.symbols.length - 1 }), btn('✕', () => cfg.symbols.splice(i, 1), { class: 'kc sm danger' }))),
-        cfg.symbols.length < 16 ? btn('+ Add symbol', () => cfg.symbols.push({ sym: 'DOGE', name: 'Dogecoin', pair: 'DOGE/USD', stock: false })) : null,
+        cfg.symbols.length < 20 ? btn('+ Add symbol', () => cfg.symbols.push({ sym: 'DOGE', name: 'Dogecoin', pair: 'DOGE/USD', stock: false })) : null,
         h('p', { class: 'note' }, 'xStocks are Kraken tokenized stocks: they trade 24/7 and track the share price, but are not official exchange quotes. Real quotes with your own free Finnhub key: optional, entered here and kept on this device only.'),
         h('div', { class: 'frow', style: { gridTemplateColumns: '10rem 1fr' } }, h('span', { class: 'note' }, 'Finnhub key (optional)'), h('input', { class: 'fld', type: 'password', autocomplete: 'off', spellcheck: 'false', value: getFinnhubKey(), placeholder: 'Free key from finnhub.io · stays on this device, never exported', onchange: e => { setFinnhubKey(e.target.value); bus.emit('finnhub'); } })));
     } else if (tab === 'News') {

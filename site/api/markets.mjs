@@ -56,25 +56,32 @@ async function series(sym) {
   const res = (await getJSON(yurl(sym, 'interval=1d&range=10y')))?.chart?.result?.[0]; if (!res) throw new Error('no history');
   const ts = res.timestamp || [], Q = res.indicators?.quote?.[0] || {};
   const rows = ts.map((t, i) => ({ t: t * 1000, c: num(Q.close?.[i]), h: num(Q.high?.[i]), l: num(Q.low?.[i]) })).filter(r => r.c != null);
-  if (rows.length < 200) throw new Error('short history');
-  return { rows, meta: res.meta || {} };
+  const meta = res.meta || {};
+  // 0.7.41: a new listing (SATS, ~41 daily rows) still returns a quote. Stats that need 200 rows are omitted, not failed.
+  if (!rows.length && num(meta.regularMarketPrice) == null) throw new Error('no history');
+  return { rows, meta };
 }
 function statsOf(rows, withMa = true) {
   const out = {};
-  if (withMa) { const c = rows.slice(-200).map(r => r.c); out.ma = r2(c.reduce((a, b) => a + b, 0) / 200); out.maKind = '200D'; }
-  out.ath = r2(Math.max(...rows.map(r => r.h ?? r.c)));
+  if (withMa && rows.length >= 200) { const c = rows.slice(-200).map(r => r.c); const ma = c.reduce((a, b) => a + b, 0) / c.length; if (Number.isFinite(ma)) { out.ma = r2(ma); out.maKind = '200D'; } }
+  const highs = rows.map(r => r.h ?? r.c).filter(v => Number.isFinite(v));
+  if (highs.length) out.ath = r2(Math.max(...highs));
   const cut = Date.now() - 365 * 86400_000, yr = rows.filter(r => r.t >= cut);
-  if (yr.length > 200) { out.hi52 = r2(Math.max(...yr.map(r => r.h ?? r.c))); out.lo52 = r2(Math.min(...yr.map(r => r.l ?? r.c))); }
+  if (yr.length > 200) { const hi = Math.max(...yr.map(r => r.h ?? r.c)), lo = Math.min(...yr.map(r => r.l ?? r.c)); if (Number.isFinite(hi) && Number.isFinite(lo)) { out.hi52 = r2(hi); out.lo52 = r2(lo); } }
   return out;
 }
 const hist = async (k) => statsOf((await series(HIST[k])).rows, k !== 'BTC');
 // any one Yahoo symbol: quote (price from the chart meta, day change vs the previous daily close) + the same stats
 async function xsym(sym) {
   const { rows, meta } = await series(sym);
-  const p = num(meta.regularMarketPrice) ?? rows.at(-1).c, prev = rows.at(-2)?.c;
+  const last = rows.at(-1);
+  const p = num(meta.regularMarketPrice) ?? last?.c;
+  if (p == null) throw new Error('no price');
+  const prev = rows.length >= 2 ? rows.at(-2).c : num(meta.chartPreviousClose) ?? num(meta.previousClose);
   const q = { p, pct: prev ? +((p - prev) / prev * 100).toFixed(3) : null, t: (num(meta.regularMarketTime) || 0) * 1000 };
-  if (/=F$/.test(sym)) {   // 0.7.12: futures rows on 04 Markets also need the previous close, the day range and a short intraday line
-    if (prev != null) q.pc = r2(prev); const hi = num(meta.regularMarketDayHigh) ?? rows.at(-1).h, lo = num(meta.regularMarketDayLow) ?? rows.at(-1).l; if (hi != null) q.h = r2(hi); if (lo != null) q.l = r2(lo);
+  // Futures and keyless US stocks (plain tickers) need the previous close, the day range and a short intraday line. Indices stay quote + stats.
+  if (/=F$/.test(sym) || /^[A-Z][A-Z0-9.]{0,7}$/.test(sym)) {
+    if (prev != null) q.pc = r2(prev); const hi = num(meta.regularMarketDayHigh) ?? last?.h, lo = num(meta.regularMarketDayLow) ?? last?.l; if (hi != null) q.h = r2(hi); if (lo != null) q.l = r2(lo);
     try { const r = (await getJSON(yurl(sym, 'interval=60m&range=2d')))?.chart?.result?.[0]; const c = (r?.indicators?.quote?.[0]?.close || []).map(num).filter(v => v != null).slice(-24); if (c.length > 3) q.sp = c.map(r2); } catch {}
   }
   return { q, s: statsOf(rows) };
