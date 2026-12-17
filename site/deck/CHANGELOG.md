@@ -1,5 +1,12 @@
 # OmaKarDeck
 
+## 0.7.43
+
+Timer keys match World Radio's key height on desktop.
+
+- Removed the legacy 0.6.20 `30px` height floor on desktop timer controls (`.w-timer .kb`, `.tw-nbox`, `.tw-sw`), whose higher selector specificity overrode the newer `.twm .kb` key rules and kept desktop timer keys stretched to 30px.
+- Timer keys now share World Radio's `1.5rem` / `1.65rem` key height scale, `6.5px` font floor, and `+0.5rem` hero key (`START`) height across Chromium, Firefox, and WebKit. Mobile timer touch targets are unchanged.
+
 ## 0.7.42
 
 Markets tiles keep the ticker, the price, and the change.

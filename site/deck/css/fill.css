@@ -7,7 +7,7 @@ html[data-webfill="1"][data-pro="1"][data-layout=standard] .grid{grid-template-r
 
 
 /* Preview revision (Dec 15, 2026): web timer keys in narrow side-by-side panels, keeping each key's normal size and shape.
-   The key text has a 7px floor and the keys a 30px height floor, so on narrow desktop windows the one-row key strip is wider
+   The key text has a 6.5px floor, so on narrow desktop windows the one-row key strip is wider
    than the timer panel and the right keys (WAVE, SOUND, TRY) are cut off. js/fill.js picks a fit only when a key is cut off:
    data-kfit="wrap" puts the keys on two rows with their group labels, data-kfit="wrap2" does the same without the group labels,
    data-kwide="2" gives the timer two more columns of the bottom row. */
