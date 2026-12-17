@@ -533,9 +533,7 @@ html[data-pro="1"][data-layout=standard] .tw{grid-template-columns:minmax(0,22.5
 /* 0.6.20 (Nik): CRUDE (CL=F, NYMEX WTI front month): CL + FUT sticker in the ES futures style, then CONTRACT / EXCHANGE / LAST TRADE cells */
 html[data-pro="1"] .tp-clf{margin-left:1.3rem}
 
-/* web 0.6.20: on narrow decks (1321) the root font is ~11 px, so the 2.2rem timer controls shrink to ~24 px. Keep every timer control at least 30 px tall there; the readout shrinks to fit, nothing clips. */
-html[data-pro="1"][data-layout=standard] .w-timer .kb,html[data-pro="1"][data-layout=standard] .w-timer .tw-nbox{height:max(2.2rem,30px)}
-html[data-pro="1"][data-layout=standard] .w-timer .tw-sw{height:max(2.2rem,30px)}
+/* 0.7.43: removed legacy 0.6.20 30px height floor on .w-timer .kb/.tw-nbox/.tw-sw — its higher specificity overrode .twm .kb and stretched desktop timer keys to 30px. */
 /* web 0.6.20: at 1321 the timer body is only ~117 px tall; trim the timer's own header and the panel padding/row gap so four 30 px control rows fit without touching. Timer panel only. */
 @media (max-width: 1400px) {
   html[data-pro="1"][data-layout=standard] .w-timer .ph{height:1.5rem}
@@ -580,7 +578,7 @@ html[data-layout=mobile] .wwx{padding-right:0;font-size:.7rem}
    the countdown in the same smoked VFD glass with seven-segment digits, and piano-key groups (MODE, RUN, MINUTES, PULSE, OUTPUT)
    with START as the hero key. Strip, glass and key row share the radio's heights and baselines.
    ===================================================================== */
-html[data-pro="1"][data-layout=standard] .tw.twm{container-type:size;container-name:tm;
+html[data-pro="1"][data-layout=standard] .tw.twm{--kh:1.5rem;container-type:size;container-name:tm;
   grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
   grid-template-areas:"st st st st st" "read read read note note" "mo rn mn pu ou";column-gap:.6rem;row-gap:.36rem;padding:.34rem .9rem .42rem;position:absolute;
   font-family:var(--mono);color:#d9dcc4;
@@ -636,7 +634,7 @@ html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-rows:auto minmax(
 .twm .tg-run .tgb,.twm .tw-act{}
 
 /* piano keys */
-.twm .kb{position:relative;height:1.5rem;min-width:1.7rem;padding:0 .34rem;gap:.26rem;font-size:max(7px,.5rem);font-weight:700;letter-spacing:.08em;
+.twm .kb{position:relative;height:var(--kh,1.5rem);min-width:1.7rem;padding:0 .34rem;gap:.26rem;font-size:max(6.5px,.46rem);font-weight:700;letter-spacing:.08em;line-height:1;
   background:linear-gradient(180deg,#f1eedb 0,#ddd9c0 42%,#c4c0a6 100%);color:#1d2317;border:1px solid #0c0f09;
   box-shadow:inset 0 1px 0 #fbf9ec,inset 0 -2px 0 rgba(0,0,0,.22),0 2px 0 #0a0d07,0 3px 4px rgba(0,0,0,.5)}
 .twm .kb .kl{width:.34rem;height:.34rem;background:#7d8168;border:0;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
@@ -660,7 +658,7 @@ html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-rows:auto minmax(
 .twm .tg-run .kb{background:linear-gradient(180deg,#2f372a 0,#1f251b 45%,#141810 100%);color:#ecebd6;border-color:#070905;
   box-shadow:inset 0 1px 0 rgba(230,236,206,.18),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 0 #050703,0 3px 4px rgba(0,0,0,.55)}
 .twm .tg-run .kb:hover:not(:disabled){background:linear-gradient(180deg,#3a4333 0,#272e22 45%,#1a1f15 100%);color:#fff}
-.twm .kb.kb-go{min-width:4.6rem;height:calc(1.5rem + .28rem);color:#9dffb0;border-color:#2f6b4c}
+.twm .kb.kb-go{min-width:4.6rem;height:calc(var(--kh,1.5rem) + .5rem);font-size:max(7.5px,.58rem);color:#9dffb0;border-color:#2f6b4c}
 .twm .kb.kb-go:hover:not(:disabled){color:#d4ffe6;border-color:#5fd39a}
 .twm .kb.kb-go[data-run="1"]{color:#ffd27a;border-color:#8a6a2a;background:linear-gradient(180deg,#3a3426 0,#26221a 45%,#181510 100%)}
 .twm .kb.kb-go:disabled{color:#6f7a62}
@@ -678,10 +676,11 @@ html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-columns:auto auto
 /* 0.7.4 TIMER fit: groups keep their natural width; compact keys (state shown by the lit lamp + brighter face, small lamps) so all five groups fit one row at 1024-1920 */
 .twm .tg,.twm .tw-modes,.twm .tw-slot{min-width:max-content}
 html[data-pro="1"][data-layout=standard] .tw.twm{grid-template-columns:max-content max-content max-content max-content max-content;justify-content:space-between;column-gap:.45rem}
-.twm .kb{height:1.65rem;min-width:1.25rem;padding:0 .2rem;gap:.2rem;letter-spacing:.05em}
+.twm .kb{height:var(--kh,1.5rem);min-width:1.25rem;padding:0 .2rem;gap:.2rem;letter-spacing:.05em}
 .twm .kb .kl{width:.28rem;height:.28rem}
 .twm .tgb{gap:.16rem}
-.twm .kb.kb-go{min-width:4.2rem;height:calc(1.65rem + .28rem)}
+.twm .kb.kb-go{min-width:4.2rem;height:calc(var(--kh,1.5rem) + .5rem)}
+@container tm (max-aspect-ratio:19/5){.twm .kb{height:1.65rem}.twm .kb.kb-go{height:calc(1.65rem + .5rem)}}
 .twm .tw-ml .kt{letter-spacing:.06em}
 @container tm (max-width:44rem){
   html[data-pro="1"][data-layout=standard] .tw.twm{column-gap:.3rem;padding-left:.7rem;padding-right:.7rem}
