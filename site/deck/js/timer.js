@@ -22,6 +22,48 @@ const ICO = {
   stop: () => svg(h('svg:rect', { x: 3.5, y: 3.5, width: 9, height: 9, fill: 'currentColor' })),
 };
 
+// 0.7.44 (Nik): idle marquee letters in the digits' LCD segment style: 14-segment glyphs (a b c d e f g1 g2 h i j k l m), drawn once as inline SVG.
+const SEG14 = {
+  a: '1.1,.3 9.1,.3 8.4,1.4 1.9,1.4',
+  b: '9.25,.55 8.85,7.45 8.2,8 7.75,7.45 8.15,1.65',
+  c: '8.8,8 8.4,15.05 7.3,13.95 7.7,8.55',
+  d: '.95,15.3 8.3,15.3 7.6,14.2 1.75,14.2',
+  e: '1.25,8 1.55,8.55 1.15,13.95 .1,15.05 .5,8.55',
+  f: '1.7,.55 2.1,1.65 1.7,7.45 1.2,8 .6,7.45 1.05,1.65',
+  g1: '1.45,7.8 2.05,7.3 4.6,7.3 5,7.8 4.55,8.3 2,8.3',
+  g2: '5.4,7.8 5.8,7.3 8.35,7.3 8.75,7.8 8.15,8.3 5.85,8.3',
+  h: '2.45,1.9 4.55,7 3.8,7.15 1.9,2.5',
+  i: '5.15,1.7 4.95,7.05 4.5,7.45 4.2,7.05 4.45,1.7',
+  j: '7.85,1.9 5.95,7.15 5.2,7 7.1,2.5',
+  k: '1.85,13.1 3.75,8.45 4.5,8.6 2.4,13.7',
+  l: '4.95,8.55 4.75,13.9 4.3,13.9 4.15,8.55 4.55,8.15',
+  m: '5.9,8.6 6.65,8.45 7.6,13.7 7.05,13.1',
+  dot: '4.5,7 5.6,7 5.5,8.6 4.4,8.6',
+};
+// lit segments per character
+const CH14 = { A: 'abcefg1g2', C: 'adef', D: 'abcdil', E: 'adefg1g2', I: 'adil', K: 'efg1jm', M: 'bcefhj', O: 'abcdef', P: 'abefg1g2',
+  R: 'abefg1g2m', S: 'acdfg1g2', T: 'ail', Y: 'hjl', '\u00B7': 'dot', ' ': '' };
+const MQ_TEXT = 'OMAKARDECK TIMER \u00B7 READY \u00B7 PRESS START';
+const SVGNS = 'http://www.w3.org/2000/svg';
+function seg14Text(text) {
+  const chars = [...text], step = 12.6, svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + chars.length * step + ' 16'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  chars.forEach((ch, n) => {
+    const g = document.createElementNS(SVGNS, 'g'); g.setAttribute('transform', 'translate(' + (n * step + 1) + ' 0) skewX(-4)');
+    const on = CH14[ch].split(/\s+/).join('');
+    const lit = new Set(on.match(/g1|g2|dot|[a-m]/g) || []);
+    for (const [k, pts] of Object.entries(SEG14)) {
+      if (k === 'dot' && ch !== '\u00B7') continue;
+      if (k !== 'dot' && ch === '\u00B7') continue;
+      const p = document.createElementNS(SVGNS, 'polygon'); p.setAttribute('points', pts);
+      if (!lit.has(k)) p.setAttribute('class', 'off');
+      g.append(p);
+    }
+    svg.append(g);
+  });
+  return svg;
+}
+
 // ---- focus pulse while a countdown runs: every interval one slow WAVE plays, with an optional soft OM sound.
 const PKEY = 'omakardeck.timer.pulse.v1', IVS = [[0, 'OFF'], [5, '5S'], [15, '15S'], [30, '30S'], [60, '1M']];
 let AC = null;
@@ -133,9 +175,13 @@ export function mountTimer(body) {
   // 0.6.18: 7-segment LCD digits like the big clock (DSEG7, dim ghost segments, square colon dots); ice-blue so it stays apart from the amber seconds
   const dgGhost = h('span', { class: 'ghost', 'aria-hidden': 'true' }), dgLive = h('span', { class: 'live' });
   // 0.6.18: at 0 the readout box alternates the 00:00 with the NOTE (or TIME'S UP); click on the box dismisses
+  // 0.7.44 (Nik): while idle at READY the dimmed readout scrolls "OMAKARDECK TIMER \u00B7 READY \u00B7 PRESS START" as an LCD ticker (CSS animation only)
+  const mqTrack = h('div', { class: 'tw-mqt' }, ...[0, 1, 2, 3].map(() => h('span', { class: 'tw-mqi' }, seg14Text(MQ_TEXT))));
+  const mq = h('div', { class: 'tw-mq', 'aria-hidden': 'true' }, mqTrack);
+  mq.append(h('div', { class: 'tw-mqs' }, seg14Text('OMAKARDECK TIMER'), seg14Text('READY \u00B7 PRESS START')));
   const msg = h('div', { class: 'tw-msg', 'aria-hidden': 'true' }), dig = h('span', { class: 'tw-dig seg7 dseg' }, dgGhost, dgLive), modeTxt = h('span', { class: 'tw-mtxt' }), stTxt = h('span', { class: 'tw-sttxt' });
   const read = h('div', { class: 'tw-read', role: 'timer', 'aria-label': 'Timer readout' },
-    h('div', { class: 'tw-st' }, modeTxt, h('span', { class: 'tw-state' }, h('i', { class: 'kl', 'aria-hidden': 'true' }), stTxt)), h('div', { class: 'tw-digbox' }, dig, msg));
+    h('div', { class: 'tw-st' }, modeTxt, h('span', { class: 'tw-state' }, h('i', { class: 'kl', 'aria-hidden': 'true' }), stTxt)), h('div', { class: 'tw-digbox' }, dig, msg, mq));
 
   // 0.6.19: one guarded toggle switch (cockpit style) between COUNTDOWN and STOPWATCH; the active side is lit
   const setMode = m => { if (!S.run && !S.fired && S.mode !== m) { S.mode = m; reset(); } };
@@ -262,6 +308,14 @@ export function mountTimer(body) {
     paint();
   }
 
+  // 0.7.44: idle screensaver. On while READY and the timer has not been touched for SAVE_MS; any pointer / key / focus inside the timer wakes it.
+  const SAVE_MS = 4000;
+  let awake = false, wakeT = 0, saver = null;
+  const setSaver = on => { if (on !== saver) { saver = on; root.dataset.saver = on ? '1' : '0'; } };
+  const syncSaver = () => setSaver(root.dataset.state === 'ready' && !awake);
+  const wake = () => { awake = true; syncSaver(); clearTimeout(wakeT); wakeT = setTimeout(() => { awake = false; syncSaver(); }, SAVE_MS); };
+  for (const ev of ['pointerdown', 'keydown', 'focusin', 'input']) root.addEventListener(ev, wake);
+
   let lastTxt = '', alertWas = false;
   const setTxt = (b, t) => { const k = b.querySelector('.kt'); if (k.textContent !== t) k.textContent = t; };
   function paint() {
@@ -276,6 +330,7 @@ export function mountTimer(body) {
     const idle = !S.run && !S.fired && (down ? S.left === S.dur : S.el === 0 && !S.laps.length);
     const state = S.fired ? 'DONE' : S.run ? 'RUNNING' : paused ? 'PAUSED' : 'READY';
     root.dataset.state = state.toLowerCase();
+    syncSaver();
     modeTxt.textContent = down ? 'COUNTDOWN · ' + Math.round(S.dur / 60000) + ' MIN' : LABEL[m];
     stTxt.textContent = state;
     // START / PAUSE / RESUME: icon + word, so it is obvious what a press will do
@@ -317,5 +372,5 @@ export function mountTimer(body) {
     if (S.fired) return dismiss();
     if (root.contains(document.activeElement)) (S.run ? pause() : start()); else go.focus();
   });
-  return { unmount() { loop(false); offKey(); offQ(); document.removeEventListener('visibilitychange', onVis); removeEventListener('keydown', onKey, true); clearTimeout(pt); wave.stop(); wave.el.remove(); } };
+  return { unmount() { loop(false); clearTimeout(wakeT); offKey(); offQ(); document.removeEventListener('visibilitychange', onVis); removeEventListener('keydown', onKey, true); clearTimeout(pt); wave.stop(); wave.el.remove(); } };
 }
