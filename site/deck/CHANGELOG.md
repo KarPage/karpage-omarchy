@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.44
+
+Timer idle display and RUN keys.
+
+- While the timer is idle at READY and untouched for 4 s, the readout dims and scrolls "OMAKARDECK TIMER · READY · PRESS START" as a looping 14-segment LCD ticker in the digits' style. The scroll is one CSS transform animation. With prefers-reduced-motion the text stands still on two centred lines.
+- Any touch, key or focus inside the timer, or START, brings the full-brightness readout back at once.
+- RUN keys: idle shows one wide START. Running splits it into PAUSE | RESET, paused into RESUME | RESET, and RESET returns to the single START. Key heights are unchanged from 0.7.43 and still match World Radio.
+
 ## 0.7.43
 
 Timer keys match World Radio's key height on desktop.
