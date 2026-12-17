@@ -10,7 +10,7 @@ html[data-edit] .ft>*{opacity:.35}
 @media (prefers-reduced-motion:no-preference){.grid>.p,.tape>*,.hd .w-news{transition:opacity .18s,filter .18s}}
 /* each clock / ticker: thin amber frame, grab cursor, a square × in the top-right corner (no strip, so nothing shifts) */
 html[data-edit] .w-world .body>.wtile,html[data-edit] .w-markets .body>.tile:not(.addtile){cursor:grab;outline:1px dashed rgba(255,194,58,.5);outline-offset:-1px;touch-action:none;user-select:none}
-html[data-edit] .rm{top:0!important;right:0!important;bottom:auto!important;left:auto!important;width:1.55rem!important;height:1.55rem!important;font-size:1.05rem!important;
+html[data-edit] .rm{position:absolute!important;top:0!important;right:0!important;bottom:auto!important;left:auto!important;width:1.55rem!important;height:1.55rem!important;font-size:1.05rem!important;
   color:#ffc23a!important;background:#1a1206!important;border:0!important;border-left:1px solid #ffc23a!important;border-bottom:1px solid #ffc23a!important;z-index:4}
 html[data-edit] .rm:hover,html[data-edit] .rm:focus-visible{background:#ff6a4a!important;color:#10100f!important;border-color:#ff6a4a!important}
 /* drag and drop */

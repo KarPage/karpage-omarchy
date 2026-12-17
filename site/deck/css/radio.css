@@ -687,10 +687,12 @@ html[data-pro="1"][data-layout=standard] .grid .w-markets .body .tile:not(.addti
 /* edit mode: the × takes the FUTURES tag's place, so the small FUT tag stays beside the symbol */
 html[data-edit][data-pro="1"][data-layout=standard] .grid .w-markets .body .tile:not(.addtile):not(.x) .xtag.futtag{display:inline-block!important}
 
-/* 0.7.30: Markets summary as direction-coloured tiles in a 3-column grid (symbol, price, change inside). Sharp corners only. */
-html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense{grid-template-columns:repeat(12,minmax(0,1fr))!important;column-gap:.3rem;row-gap:.3rem;grid-template-rows:minmax(0,4.2fr) auto repeat(3,minmax(0,1.3fr))!important;container:mkb / size}
-/* 0.7.41: 16 summary tiles (20 symbols) add a fourth row. The big cards give up a little height; each summary row is slightly shorter. Sharp corners. */
-html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense[data-mrows="4"]{grid-template-rows:minmax(0,3.6fr) auto repeat(4,minmax(0,1fr))!important;row-gap:.22rem}
+/* 0.7.30: Markets summary as direction-coloured tiles (symbol, price, change inside). Sharp corners only.
+   0.7.42: --mrows is how many summary rows there actually are (1–4, from markets.js). Each of those rows keeps a floor tall enough for the three lines.
+   The big-card row takes what is left, and stops at 11.5rem so a tall window does not stretch the sparkline. minmax(0, …fr) used to let either side shrink to nothing. */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense{grid-template-columns:repeat(12,minmax(0,1fr))!important;column-gap:.3rem;row-gap:.3rem;grid-template-rows:minmax(6.4rem,11.5rem) auto repeat(var(--mrows,3),minmax(6.15rem,1fr))!important;container:mkb / size}
+/* Four summary rows: the floor is a hair lower so a short column still leaves the big cards a sparkline. Three lines still fit. */
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense[data-mrows="4"]{grid-template-rows:minmax(6.4rem,11.5rem) auto repeat(4,minmax(5.45rem,1fr))!important}
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x){
   --sq:#3fd8a4;
   display:grid!important;grid-template-columns:max-content max-content max-content!important;grid-template-rows:minmax(0,1fr)!important;
@@ -742,6 +744,13 @@ html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.m
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .price{font-size:13px!important}
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .chg{font-size:8.5px!important;padding:.03rem .22rem!important}
 html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big:not(.addtile):not(.x){row-gap:0!important;padding:.1rem .25rem .1rem .3rem!important}
+}
+/* 0.7.42: a short markets column (full screen, short laptop). The rem floors above already keep the summary rows.
+   Drop the big-card high/low line and let the sparkline shrink so those rows still fit. */
+@container mkb (max-height:280px){
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .hl{display:none!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .sw{min-height:0!important}
+html[data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big:not(.addtile):not(.x){grid-template-rows:auto auto auto minmax(0,1fr)!important;row-gap:.04rem!important;padding:.12rem .28rem .1rem .32rem!important}
 }
 
 /* 0.7.31 (tile arrows + tick flash, Dec 15 2026): summary squares. Resting colour follows the % badge: up = green, down = red.
