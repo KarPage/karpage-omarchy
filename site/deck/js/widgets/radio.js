@@ -11,7 +11,7 @@ import { h, bus, clamp, setChip } from '../util.js';
 import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, wxTone, WX_TEXT } from '../wx.js';
 import { loadRegistry, loadSkin, mountSkin, MODES } from './radio-skin.js';
 
-export const meta = { title: 'World radio', serial: 'RAD-0006', chip: true };
+export const meta = { title: 'KP Radio', full: 'KarPage World Radio', serial: 'RAD-0006', chip: true };
 const KEY = 'omakardeck.radio.v1';
 const HOSTS = ['de1', 'de2', 'fi1'].map(s => 'https://' + s + '.api.radio-browser.info');   // official mirrors (all.api.radio-browser.info lists them)
 const MAX = 40, POOL = 120, TIMEOUT = 9000, SKIPS = 6, CORS_WAIT = 3500;
@@ -132,7 +132,7 @@ export function mount(body, { panel }) {
   const st = load();
   const SKIN_KEY = 'omakardeck.radio.skin.v1';
   let skinId = (() => { try { const v = localStorage.getItem(SKIN_KEY); return v && /^[a-z0-9-]{1,32}$/.test(v) ? v : 'rack'; } catch { return 'rack'; } })();
-  let skinReg = { skins: [{ id: 'rack', name: 'RACK', kind: 'builtin' }, { id: 'unit-07', name: 'UNIT-07', kind: 'hardware' }] };
+  let skinReg = { skins: [{ id: 'rack', name: 'RACK', kind: 'builtin' }, { id: 'unit-07', name: 'UNIT-07', kind: 'hardware' }, { id: 'unit-08', name: 'UNIT-08', kind: 'hardware' }] };
   let powered = true, knobMode = 'TUNE', memSel = 0, skinUi = null, skinSync = () => {};
   const chipEl = panel.querySelector('.chip-st');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -899,7 +899,7 @@ export function mount(body, { panel }) {
 
   // ---------- keyboard: C country · 1-6 memory (Shift stores) · B band · A scan · U mute · Z sleep · E equalizer ----------
   const onKey = e => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !root.isConnected || !root.offsetParent) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !body.isConnected || !body.offsetParent) return;
     if (e.target.matches?.('input,textarea,select') || document.querySelector('dialog[open]') || !spk.hidden) return;
     const k = e.key.toLowerCase(), dg = /^Digit([1-6])$/.exec(e.code || '');
     if (dg) { e.preventDefault(); const i = +dg[1] - 1; if (e.shiftKey) storePreset(i); else recallPreset(i); flash(pKeys[i]); return; }
@@ -921,8 +921,8 @@ export function mount(body, { panel }) {
   setCountry(st.cc, st.id);
   const ro = new ResizeObserver(() => list[idx] && marquee(list[idx].name.toUpperCase())); ro.observe(mq);
 
-  // ---- 0.7.45 hardware skins: RACK is the built-in faceplate; UNIT-07 (and later folders) mount from skin.json ----
-  const skinSw = h('span', { class: 'rd-skin', role: 'group', 'aria-label': 'Radio skin' });
+  // ---- 0.7.46 hardware skins: RACK is the built-in faceplate; UNIT-07 / UNIT-08 mount from skin.json ----
+  const skinSw = h('span', { class: 'rd-skin', role: 'group', 'aria-label': 'KP Radio skin' });
   panel.querySelector('.ph .sp')?.after(skinSw);
   const paintSkinSw = () => {
     skinSw.replaceChildren(...skinReg.skins.map(s => h('button', { type: 'button', 'data-skin': s.id, 'aria-pressed': String(s.id === skinId) }, s.name)));
@@ -933,19 +933,30 @@ export function mount(body, { panel }) {
     state: () => ({
       powered, knobMode, memSel, vol: st.vol, band: st.band, bands: BANDS.length, bandName: BANDS[st.band][0],
       cc: st.cc, country: cname(st.cc), station: list[idx]?.name || '', idx, n: list.length,
-      status: mode, scan: !!scanT, clock: clockTxt(),
-      memLabel: presets[memSel]?.name || ''
+      status: mode, scan: !!scanT, clock: clockTxt(), skin: skinId,
+      genre: list[idx]?.tag || '', codec: list[idx]?.codec || '', kbps: list[idx]?.kbps || 0,
+      memLabel: presets[memSel]?.name || '',
+      presets: presets.map((p, i) => p ? { ...p, cur: p.id === list[idx]?.id } : { cur: false, i })
     }),
     countries: () => cty,
     stations: () => list,
+    presets: () => presets.slice(0, 4).map((p, i) => p ? { ...p, i, cur: p.id === list[idx]?.id } : { i, cur: false, name: '' }),
+    skins: () => skinReg.skins,
+    setSkin: id => setSkin(id),
     setCountry: cc => { if (cc && cc !== st.cc) { stopScan(); setCountry(cc); } },
     tuneTo: i => { if (i == null || i < 0 || i >= list.length) return; stopScan(); if (i !== idx) { fail.dir = 1; idx = i; paint(); save(); } if (playing) { clearTimeout(deb); start(); } },
     step: d => { if (powered) uStep(d); },
+    prev: () => { if (powered) uStep(-1); },
+    next: () => { if (powered) uStep(1); },
     setVol: v => { if (powered) setVol(v); },
     cycleBand: d => { if (powered) setBand(st.band + d); },
     cycleMem: d => { memSel = (memSel + d + 6) % 6; skinSync(); },
     recallMem: () => { if (presets[memSel]) recallPreset(memSel); else storePreset(memSel); },
+    preset: i => { if (powered) recallPreset(i); },
+    storePreset: i => { if (powered) storePreset(i); },
     playPause: () => { if (powered) setPlaying(!(mode === 'live' || mode === 'buffering')); },
+    play: () => { if (!powered) return; if (mode === 'live' || mode === 'buffering') setPlaying(false); else setPlaying(true); },
+    stop: () => { if (powered) setPlaying(false); },
     scan: () => { if (!powered) return; scanT ? stopScan() : startScan(); },
     cycleMode: () => { knobMode = MODES[(MODES.indexOf(knobMode) + 1) % MODES.length]; skinSync(); },
     setPower: on => {
@@ -959,6 +970,7 @@ export function mount(body, { panel }) {
   const hardwareSkin = id => skinReg.skins.some(s => s.id === id && s.kind === 'hardware');
   const showRack = () => {
     skinUi?.unmount(); skinUi = null; skinSync = () => {};
+    document.documentElement.style.removeProperty('--hw-tone');
     body.classList.remove('rd-hw'); root.hidden = false;
     if (!powered) { powered = true; }
     paintSkinSw(); markSkin();

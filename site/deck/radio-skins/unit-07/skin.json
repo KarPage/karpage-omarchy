@@ -1,68 +1,164 @@
 {
   "id": "unit-07",
   "name": "UNIT-07",
+  "title": "UNIT-07 Olive",
   "chassis": "chassis.webp",
-  "aspect": [1238, 2632],
+  "chassisFallback": "chassis.jpg",
+  "aspect": [
+    720,
+    1280
+  ],
+  "tone": "#2a2c28",
   "palette": {
     "lcdInk": "#2a1404",
     "lcdDim": "#6b3a10",
-    "lcdMute": "#8a4e16",
-    "lcdBg": "#e09220",
-    "lcdOff": "#3a2208"
+    "lcdBg": "#6b3a0c",
+    "lcdOff": "#3a2208",
+    "glow": "#ffb24a"
   },
   "screen": {
-    "x": 15.832,
-    "y": 8.7386,
-    "w": 67.9321,
-    "h": 27.5836,
-    "insetTop": 8.2
+    "x": 0.151389,
+    "y": 0.11875,
+    "w": 0.688889,
+    "h": 0.2625
   },
   "controls": {
-    "channel_knob": {
+    "volume": {
       "type": "knob",
-      "action": "knob",
-      "sprite": "knob-channel.webp",
-      "x": 17.1244,
-      "y": 46.2386,
-      "w": 21.9709,
-      "h": 10.3343
+      "action": "volume",
+      "x": 0.183333,
+      "y": 0.474219,
+      "w": 0.2,
+      "h": 0.1125,
+      "sprite": "knob-volume.webp"
     },
-    "power_switch": {
+    "tune": {
+      "type": "knob",
+      "action": "tune",
+      "x": 0.133333,
+      "y": 0.6125,
+      "w": 0.15,
+      "h": 0.084375,
+      "sprite": "knob-tune.webp"
+    },
+    "power": {
       "type": "switch",
       "action": "power",
+      "x": 0.594444,
+      "y": 0.457813,
+      "w": 0.225,
+      "h": 0.082812,
       "sprite": "switch-pwr.webp",
-      "spriteOff": "switch-pwr-off.webp",
-      "x": 61.5509,
-      "y": 45.1368,
-      "w": 20.6785,
-      "h": 5.9271
+      "spriteOff": "switch-pwr-off.webp"
     },
-    "scan_btn": {
+    "prev": {
+      "type": "button",
+      "action": "prev",
+      "x": 0.455556,
+      "y": 0.584375,
+      "w": 0.141667,
+      "h": 0.101562,
+      "lit": "pulse"
+    },
+    "play": {
+      "type": "button",
+      "action": "play",
+      "x": 0.608333,
+      "y": 0.58125,
+      "w": 0.163889,
+      "h": 0.107813,
+      "lit": "play"
+    },
+    "next": {
+      "type": "button",
+      "action": "next",
+      "x": 0.780556,
+      "y": 0.584375,
+      "w": 0.141667,
+      "h": 0.101562,
+      "lit": "pulse"
+    },
+    "stop": {
+      "type": "button",
+      "action": "stop",
+      "x": 0.136111,
+      "y": 0.798438,
+      "w": 0.158333,
+      "h": 0.060937,
+      "lit": "stop"
+    },
+    "scan": {
       "type": "button",
       "action": "scan",
-      "sprite": "btn-scan.webp",
-      "x": 45.8805,
-      "y": 58.5866,
-      "w": 13.2472,
-      "h": 5.8511
+      "x": 0.331944,
+      "y": 0.8,
+      "w": 0.154167,
+      "h": 0.058594,
+      "lit": "scan"
     },
-    "ptt_btn": {
-      "type": "button",
-      "action": "ptt",
-      "sprite": "btn-ptt.webp",
-      "x": 59.7738,
-      "y": 58.1307,
-      "w": 19.8708,
-      "h": 6.6109
-    },
-    "mode_btn": {
+    "mode": {
       "type": "button",
       "action": "mode",
-      "sprite": "btn-mode.webp",
-      "x": 81.4216,
-      "y": 58.6626,
-      "w": 11.7932,
-      "h": 5.6991
+      "x": 0.522222,
+      "y": 0.8,
+      "w": 0.144444,
+      "h": 0.058594,
+      "lit": "mode"
+    },
+    "country": {
+      "type": "button",
+      "action": "country",
+      "x": 0.711111,
+      "y": 0.8,
+      "w": 0.145833,
+      "h": 0.058594,
+      "lit": "country"
+    },
+    "m1": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.136111,
+      "y": 0.876563,
+      "w": 0.158333,
+      "h": 0.06875,
+      "mem": 0,
+      "lit": "mem"
+    },
+    "m2": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.330556,
+      "y": 0.878125,
+      "w": 0.155556,
+      "h": 0.06875,
+      "mem": 1,
+      "lit": "mem"
+    },
+    "m3": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.511111,
+      "y": 0.876563,
+      "w": 0.158333,
+      "h": 0.064062,
+      "mem": 2,
+      "lit": "mem"
+    },
+    "m4": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.702778,
+      "y": 0.876563,
+      "w": 0.161111,
+      "h": 0.064062,
+      "mem": 3,
+      "lit": "mem"
     }
-  }
+  },
+  "softkeys": [
+    "stations",
+    "favs",
+    "country",
+    "skin"
+  ]
 }

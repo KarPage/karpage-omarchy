@@ -1,5 +1,16 @@
 # OmaKarDeck
 
+## 0.7.46
+
+KarPage World Radio hardware skins: UNIT-07 Olive and UNIT-08 Titanium.
+
+- The radio panel title is the compact name KP Radio. The full product name KarPage World Radio is used for the panel label and editor.
+- Aura Corp UNIT-07 is removed. RACK ships with Nik’s UNIT-07 Olive and UNIT-08 Titanium chassis, measured from the 720×1280 masters.
+- Header switcher `RACK | UNIT-07 | UNIT-08` is persisted in localStorage.
+- Dual VOLUME and TUNE knobs drag, wheel, and click-step, with an amber notch and lit arc. Transport, SCAN / MODE / COUNTRY, PWR, and M1–M4 light when active.
+- The amber LCD shows station, country/genre, status/bitrate, a visualizer, and square STATIONS / FAVS / COUNTRY / SKIN soft-keys.
+- Hardware skins lock to 9:16, fill phones and PWA standalone with safe-area insets, and stay undistorted on desktop. Power off stops audio and dims the LCD.
+
 ## 0.7.45
 
 World Radio hardware skins, with UNIT-07 as the first unofficial proof-of-concept.

@@ -72,6 +72,20 @@ function share() {
     const addC = Math.min(E * c / sum, capC - c); c += addC; E -= addC;
     const tm = t + m; t += E * t / tm; m += E * m / tm;
   }
+  if (hw) {
+    // 9:16 chassis is height-limited in the short radio panel; grow the bottom rows so the unit stays readable.
+    const radio = document.querySelector('.grid > .w-radio');
+    const pw = radio?.getBoundingClientRect().width || 0;
+    const head = radio?.querySelector('.ph')?.getBoundingClientRect().height || 24;
+    const want = Math.min(H * 0.46, pw > 40 ? Math.min(pw, 280) * 1280 / 720 + head + 10 : m);
+    if (want > m + 1) {
+      let need = want - m;
+      const minC = 5 * RC * r * 0.78, minT = 4 * RT * r * 0.82;
+      const takeC = Math.min(need, Math.max(0, c - minC)); c -= takeC; need -= takeC;
+      const takeT = Math.min(need, Math.max(0, t - minT)); t -= takeT; need -= takeT;
+      m = want - need;
+    }
+  }
   root.style.setProperty('--rw-t', (t / 4).toFixed(3) + 'fr');
   root.style.setProperty('--rw-c', (c / 5).toFixed(3) + 'fr');
   root.style.setProperty('--rw-m', (m / 3).toFixed(3) + 'fr');

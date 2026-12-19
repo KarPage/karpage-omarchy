@@ -1,0 +1,170 @@
+{
+  "id": "unit-08",
+  "name": "UNIT-08",
+  "title": "UNIT-08 Titanium",
+  "chassis": "chassis.webp",
+  "chassisFallback": "chassis.jpg",
+  "aspect": [
+    720,
+    1280
+  ],
+  "tone": "#3a3c3c",
+  "palette": {
+    "lcdInk": "#2a1404",
+    "lcdDim": "#6b3a10",
+    "lcdBg": "#b87018",
+    "lcdOff": "#3a2208",
+    "glow": "#ffb24a"
+  },
+  "screen": {
+    "x": 0.175,
+    "y": 0.145313,
+    "w": 0.658333,
+    "h": 0.171875
+  },
+  "lamp": {
+    "x": 0.177778,
+    "y": 0.592187,
+    "w": 0.030556,
+    "h": 0.017188
+  },
+  "controls": {
+    "volume": {
+      "type": "knob",
+      "action": "volume",
+      "x": 0.441667,
+      "y": 0.495312,
+      "w": 0.394444,
+      "h": 0.221875,
+      "sprite": "knob-volume.webp"
+    },
+    "tune": {
+      "type": "knob",
+      "action": "tune",
+      "x": 0.125,
+      "y": 0.666406,
+      "w": 0.133333,
+      "h": 0.075,
+      "sprite": "knob-tune.webp"
+    },
+    "power": {
+      "type": "switch",
+      "action": "power",
+      "x": 0.147222,
+      "y": 0.48125,
+      "w": 0.088889,
+      "h": 0.082812,
+      "sprite": "switch-pwr.webp",
+      "spriteOff": "switch-pwr-off.webp"
+    },
+    "prev": {
+      "type": "button",
+      "action": "prev",
+      "x": 0.105556,
+      "y": 0.35625,
+      "w": 0.188889,
+      "h": 0.060937,
+      "lit": "pulse"
+    },
+    "play": {
+      "type": "button",
+      "action": "play",
+      "x": 0.3,
+      "y": 0.35625,
+      "w": 0.197222,
+      "h": 0.060937,
+      "lit": "play"
+    },
+    "stop": {
+      "type": "button",
+      "action": "stop",
+      "x": 0.502778,
+      "y": 0.35625,
+      "w": 0.194444,
+      "h": 0.060937,
+      "lit": "stop"
+    },
+    "next": {
+      "type": "button",
+      "action": "next",
+      "x": 0.702778,
+      "y": 0.35625,
+      "w": 0.191667,
+      "h": 0.060937,
+      "lit": "pulse"
+    },
+    "scan": {
+      "type": "button",
+      "action": "scan",
+      "x": 0.148611,
+      "y": 0.808594,
+      "w": 0.198611,
+      "h": 0.045312,
+      "lit": "scan"
+    },
+    "mode": {
+      "type": "button",
+      "action": "mode",
+      "x": 0.401389,
+      "y": 0.809375,
+      "w": 0.191667,
+      "h": 0.044531,
+      "lit": "mode"
+    },
+    "country": {
+      "type": "button",
+      "action": "country",
+      "x": 0.645833,
+      "y": 0.809375,
+      "w": 0.198611,
+      "h": 0.044531,
+      "lit": "country"
+    },
+    "m1": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.158333,
+      "y": 0.875781,
+      "w": 0.141667,
+      "h": 0.042969,
+      "mem": 0,
+      "lit": "mem"
+    },
+    "m2": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.3375,
+      "y": 0.875781,
+      "w": 0.140278,
+      "h": 0.042969,
+      "mem": 1,
+      "lit": "mem"
+    },
+    "m3": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.516667,
+      "y": 0.875781,
+      "w": 0.140278,
+      "h": 0.042969,
+      "mem": 2,
+      "lit": "mem"
+    },
+    "m4": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.695833,
+      "y": 0.875781,
+      "w": 0.141667,
+      "h": 0.042969,
+      "mem": 3,
+      "lit": "mem"
+    }
+  },
+  "softkeys": [
+    "stations",
+    "favs",
+    "country",
+    "skin"
+  ]
+}

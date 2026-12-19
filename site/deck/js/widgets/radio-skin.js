@@ -1,9 +1,14 @@
-// Data-driven World Radio hardware skins. A skin is a folder: chassis.webp + sliced controls + skin.json.
-// The renderer never branches on skin id; new hardware is a new folder plus a registry row.
+// Data-driven KP Radio hardware skins. A skin is a folder: chassis + sliced knobs/switches + skin.json.
+// The renderer never branches on skin id; a new unit is a new folder plus a registry row.
 import { h, clamp } from '../util.js';
 
 const ROOT = new URL('../../radio-skins/', import.meta.url);
+const SOFT = { stations: 'Stations', favs: 'Favs', country: 'Country', skin: 'Skin' };
 const MODES = ['TUNE', 'VOL', 'BAND', 'MEM'];
+const LABEL = {
+  volume: 'Volume', tune: 'Tune', power: 'Power', play: 'Play', stop: 'Stop',
+  prev: 'Previous station', next: 'Next station', scan: 'Scan', mode: 'Mode', country: 'Country'
+};
 
 export const skinRoot = ROOT;
 export const loadRegistry = () => fetch(new URL('skins.json', ROOT), { cache: 'force-cache' }).then(r => r.json());
@@ -14,19 +19,19 @@ export async function loadSkin(id) {
 }
 
 const asset = (man, name) => new URL(name, man.base).href;
+const pct = v => ((v <= 1 ? v * 100 : v) + '%');
 const place = (el, box) => {
-  el.style.left = box.x + '%';
-  el.style.top = box.y + '%';
-  el.style.width = box.w + '%';
-  el.style.height = box.h + '%';
+  el.style.left = pct(box.x);
+  el.style.top = pct(box.y);
+  el.style.width = pct(box.w);
+  el.style.height = pct(box.h);
 };
+const ang = (t) => -135 + clamp(t, 0, 1) * 270;
 
-function knobAngle(state) {
-  if (state.knobMode === 'VOL') return -135 + state.vol * 2.7;
-  if (state.knobMode === 'BAND') return -135 + (state.band / Math.max(1, state.bands - 1)) * 270;
-  if (state.knobMode === 'MEM') return -120 + state.memSel * 48;
+function knobTurn(spec, state) {
+  if (spec.action === 'volume') return state.vol / 100;
   const n = state.n || 1;
-  return n > 1 ? -135 + 270 * state.idx / (n - 1) : 0;
+  return n > 1 ? state.idx / (n - 1) : 0;
 }
 
 export function mountSkin(host, man, radio) {
@@ -37,28 +42,29 @@ export function mountSkin(host, man, radio) {
   if (pal.lcdInk) stage.style.setProperty('--lcd-ink', pal.lcdInk);
   if (pal.lcdBg) stage.style.setProperty('--lcd-bg', pal.lcdBg);
   if (pal.lcdOff) stage.style.setProperty('--lcd-off', pal.lcdOff);
+  if (pal.glow) stage.style.setProperty('--hw-glow', pal.glow);
+  if (man.tone) stage.style.setProperty('--hw-tone', man.tone);
 
   const chassis = h('img', { class: 'hw-chassis', src: asset(man, man.chassis), alt: '', decoding: 'async', draggable: 'false' });
+  if (man.chassisFallback) chassis.addEventListener('error', () => { chassis.src = asset(man, man.chassisFallback); }, { once: true });
+
   const screen = h('div', { class: 'hw-screen' });
   place(screen, man.screen);
-  if (man.screen.insetTop != null) screen.style.setProperty('--lcd-top', man.screen.insetTop + 'cqh');
+  if (pal.lcdBg) screen.style.background = pal.lcdBg;
 
-  const ctyBtn = h('button', { class: 'hw-cty', type: 'button', 'aria-haspopup': 'dialog' });
-  const ctyName = h('b', { class: 'hw-lcd-k' });
-  const clockEl = h('span', { class: 'hw-lcd-clock' }, '--:--:--');
-  ctyBtn.append(ctyName);
-  const stnBtn = h('button', { class: 'hw-stn', type: 'button', 'aria-haspopup': 'dialog' }, '—');
-  const chEl = h('span', null, 'CH --/--');
+  const stnBtn = h('button', { class: 'hw-stn', type: 'button' }, '—');
+  const subEl = h('div', { class: 'hw-lcd-sub' }, '—');
   const stEl = h('span', { class: 'hw-live' }, h('i', { 'aria-hidden': 'true' }), h('span', null, 'OFF'));
-  const bars = h('div', { class: 'hw-bars', 'aria-hidden': 'true' }, ...Array.from({ length: 10 }, () => h('i')));
-  const metaL = h('span', null, 'VOL --');
-  const metaR = h('span', null, 'TUNE');
-  const lcd = h('div', { class: 'hw-lcd' },
-    h('div', { class: 'hw-lcd-top' }, ctyBtn, clockEl),
-    stnBtn,
-    h('div', { class: 'hw-lcd-row' }, chEl, stEl),
-    bars,
-    h('div', { class: 'hw-lcd-meta' }, metaL, metaR));
+  const rateEl = h('span', { class: 'hw-rate' }, '');
+  const bars = h('div', { class: 'hw-bars', 'aria-hidden': 'true' }, ...Array.from({ length: 12 }, () => h('i')));
+  const soft = h('div', { class: 'hw-soft' });
+  const softBtns = {};
+  for (const id of man.softkeys || ['stations', 'favs', 'country', 'skin']) {
+    const b = h('button', { class: 'hw-softk', type: 'button', 'data-soft': id }, SOFT[id] || id);
+    softBtns[id] = b;
+    soft.append(b);
+  }
+  const lcd = h('div', { class: 'hw-lcd' }, stnBtn, subEl, h('div', { class: 'hw-lcd-row' }, stEl, rateEl), bars, soft);
 
   const q = h('input', { type: 'search', maxlength: 40, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Filter' });
   const listEl = h('ul', { role: 'listbox' });
@@ -68,20 +74,29 @@ export function mountSkin(host, man, radio) {
     h('div', { class: 'hw-pick-h' }, pickTitle, h('span', { class: 'sp' }), pickX), q, listEl);
   screen.append(lcd, pick);
 
-  const nodes = { channel_knob: null, power_switch: null, scan_btn: null, ptt_btn: null, mode_btn: null };
-  const mkCtrl = (id, spec) => {
-    const type = spec.type;
-    const tag = type === 'knob' ? 'div' : 'button';
-    const el = h(tag, {
-      class: type === 'knob' ? 'hw-knob' : type === 'switch' ? 'hw-sw' : 'hw-btn',
-      ...(tag === 'button' ? { type: 'button' } : { role: 'slider', tabindex: '0' }),
-      'data-ctrl': id,
-      'data-action': spec.action || id
-    });
+  const nodes = {};
+  const mkKnob = (id, spec) => {
+    const el = h('div', { class: 'hw-knob', role: 'slider', tabindex: '0', 'data-ctrl': id, 'data-action': spec.action, 'aria-label': LABEL[spec.action] || id });
     place(el, spec);
     const img = h('img', { src: asset(man, spec.sprite), alt: '', draggable: 'false', decoding: 'async' });
-    el.append(img);
+    const fx = h('div', { class: 'hw-knob-fx', 'aria-hidden': 'true' }, h('i', { class: 'hw-arc' }), h('i', { class: 'hw-notch' }));
+    el.append(img, fx);
     el._img = img;
+    el._spec = spec;
+    nodes[id] = el;
+    stage.append(el);
+    return el;
+  };
+  const mkBtn = (id, spec) => {
+    const sw = spec.type === 'switch';
+    const el = h('button', { class: sw ? 'hw-sw' : 'hw-btn', type: 'button', 'data-ctrl': id, 'data-action': spec.action, 'data-lit': spec.lit || '', 'aria-label': spec.mem != null ? 'Memory ' + (spec.mem + 1) : (LABEL[spec.action] || id) });
+    if (spec.mem != null) el.dataset.mem = String(spec.mem);
+    place(el, spec);
+    if (spec.sprite) {
+      const img = h('img', { src: asset(man, spec.sprite), alt: '', draggable: 'false', decoding: 'async' });
+      el.append(img);
+      el._img = img;
+    }
     el._spec = spec;
     nodes[id] = el;
     stage.append(el);
@@ -89,8 +104,21 @@ export function mountSkin(host, man, radio) {
   };
 
   stage.append(chassis, screen);
-  for (const [id, spec] of Object.entries(man.controls || {})) mkCtrl(id, spec);
+  let lamp = null;
+  if (man.lamp) {
+    lamp = h('i', { class: 'hw-lamp', 'aria-hidden': 'true' });
+    place(lamp, man.lamp);
+    stage.append(lamp);
+  }
+  for (const [id, spec] of Object.entries(man.controls || {})) {
+    if (spec.type === 'knob') mkKnob(id, spec);
+    else mkBtn(id, spec);
+  }
   const root = h('div', { class: 'hw', 'data-off': '0' }, stage);
+  if (man.tone) {
+    root.style.setProperty('--hw-tone', man.tone);
+    document.documentElement.style.setProperty('--hw-tone', man.tone);
+  }
   host.append(root);
 
   let pickKind = '';
@@ -102,6 +130,12 @@ export function mountSkin(host, man, radio) {
     if (pickKind === 'country') {
       hits = radio.countries().filter(c => !t || c.name.toLowerCase().includes(t) || c.cc.toLowerCase() === t);
       listEl.replaceChildren(...hits.map((c, i) => h('li', { role: 'option', 'data-cc': c.cc, 'aria-selected': String(i === act), class: c.cc === radio.state().cc ? 'cur' : '' }, c.cc + '  ' + c.name)));
+    } else if (pickKind === 'favs') {
+      hits = radio.presets().map((p, i) => ({ p, i })).filter(x => !t || (x.p?.name || '').toLowerCase().includes(t) || ('m' + (x.i + 1)).includes(t));
+      listEl.replaceChildren(...hits.map((x, k) => h('li', { role: 'option', 'data-mem': String(x.i), 'aria-selected': String(k === act), class: x.p?.cur ? 'cur' : '' }, 'M' + (x.i + 1) + '  ' + (x.p?.name || 'EMPTY'))));
+    } else if (pickKind === 'skin') {
+      hits = radio.skins().filter(s => !t || s.name.toLowerCase().includes(t));
+      listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: s.id === radio.state().skin ? 'cur' : '' }, s.name)));
     } else {
       hits = radio.stations().map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t));
       listEl.replaceChildren(...(hits.length ? hits.map((x, k) => h('li', { role: 'option', 'data-i': String(x.i), 'aria-selected': String(k === act), class: x.i === radio.state().idx ? 'cur' : '' }, String(x.i + 1).padStart(2, '0') + '  ' + x.s.name)) : [h('li', { 'aria-disabled': 'true' }, 'NO MATCH')]));
@@ -110,21 +144,29 @@ export function mountSkin(host, man, radio) {
     listEl.children[act]?.scrollIntoView({ block: 'nearest' });
   };
   const openPick = kind => {
-    if (!radio.state().powered) return;
+    if (kind === 'station') kind = 'stations';
+    if (!radio.state().powered && kind !== 'skin') return;
     pickKind = kind; pick.hidden = false; q.value = ''; act = 0;
-    pickTitle.textContent = kind === 'country' ? 'Country' : 'Station';
-    q.placeholder = kind === 'country' ? 'SEARCH COUNTRY' : 'SEARCH STATION';
+    pickTitle.textContent = kind === 'country' ? 'Country' : kind === 'favs' ? 'Favs' : kind === 'skin' ? 'Skin' : 'Stations';
+    q.placeholder = 'SEARCH ' + pickTitle.textContent.toUpperCase();
+    q.hidden = kind === 'favs' || kind === 'skin';
     renderPick();
-    if (document.documentElement.dataset.layout !== 'mobile') q.focus();
+    if (document.documentElement.dataset.layout !== 'mobile' && !q.hidden) q.focus();
   };
   const chooseHit = () => {
     const hit = hits[act]; if (!hit) return;
     if (pickKind === 'country') radio.setCountry(hit.cc);
+    else if (pickKind === 'favs') radio.preset(hit.i);
+    else if (pickKind === 'skin') radio.setSkin(hit.id);
     else radio.tuneTo(hit.i);
     closePick();
   };
-  ctyBtn.addEventListener('click', () => pick.hidden || pickKind !== 'country' ? openPick('country') : closePick());
-  stnBtn.addEventListener('click', () => pick.hidden || pickKind !== 'station' ? openPick('station') : closePick());
+  const togglePick = kind => pick.hidden || pickKind !== kind ? openPick(kind) : closePick();
+  stnBtn.addEventListener('click', () => togglePick('stations'));
+  softBtns.stations?.addEventListener('click', () => togglePick('stations'));
+  softBtns.favs?.addEventListener('click', () => togglePick('favs'));
+  softBtns.country?.addEventListener('click', () => togglePick('country'));
+  softBtns.skin?.addEventListener('click', () => togglePick('skin'));
   pickX.addEventListener('click', closePick);
   q.addEventListener('input', () => { act = 0; renderPick(); });
   q.addEventListener('keydown', e => {
@@ -136,65 +178,66 @@ export function mountSkin(host, man, radio) {
   listEl.addEventListener('click', e => {
     const li = e.target.closest('li'); if (!li) return;
     if (li.dataset.cc) { radio.setCountry(li.dataset.cc); closePick(); }
+    else if (li.dataset.mem != null) { radio.preset(+li.dataset.mem); closePick(); }
+    else if (li.dataset.skin) { radio.setSkin(li.dataset.skin); closePick(); }
     else if (li.dataset.i != null) { radio.tuneTo(+li.dataset.i); closePick(); }
   });
 
-  const knob = nodes.channel_knob;
-  const applyKnob = state => { if (knob) knob.style.setProperty('--hw-a', knobAngle(state).toFixed(2) + 'deg'); };
-  const stepFromKnob = d => {
-    const s = radio.state();
-    if (!s.powered) return;
-    if (s.knobMode === 'VOL') radio.setVol(s.vol + d * 4);
-    else if (s.knobMode === 'BAND') radio.cycleBand(d);
-    else if (s.knobMode === 'MEM') radio.cycleMem(d);
-    else radio.step(d);
-  };
-
-  if (knob) {
-    knob.setAttribute('aria-label', 'Channel select');
-    knob.setAttribute('aria-valuemin', '0');
-    knob.setAttribute('aria-valuemax', '100');
+  const bindKnob = el => {
+    const action = el._spec.action;
+    el.setAttribute('aria-label', action === 'volume' ? 'Volume' : 'Tune');
+    el.setAttribute('aria-valuemin', '0');
+    el.setAttribute('aria-valuemax', '100');
+    const step = d => {
+      const s = radio.state();
+      if (!s.powered) return;
+      if (action === 'volume') radio.setVol(s.vol + d * 4);
+      else radio.step(d);
+    };
     let drag = null;
-    const ang = (e, box) => Math.atan2(e.clientY - (box.top + box.height / 2), e.clientX - (box.left + box.width / 2));
-    knob.addEventListener('pointerdown', e => {
+    const polar = (e, box) => Math.atan2(e.clientY - (box.top + box.height / 2), e.clientX - (box.left + box.width / 2));
+    el.addEventListener('pointerdown', e => {
       if (!radio.state().powered) return;
-      const box = knob.getBoundingClientRect();
-      drag = { id: e.pointerId, a0: ang(e, box), last: 0, moved: false, box };
-      try { knob.setPointerCapture(e.pointerId); } catch {}
+      const box = el.getBoundingClientRect();
+      drag = { id: e.pointerId, a0: polar(e, box), y0: e.clientY, last: 0, moved: false, box, mode: '' };
+      try { el.setPointerCapture(e.pointerId); } catch {}
     });
-    knob.addEventListener('pointermove', e => {
+    el.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.id) return;
-      const a = ang(e, drag.box);
-      let d = (a - drag.a0) * 180 / Math.PI;
-      if (d > 180) d -= 360; if (d < -180) d += 360;
-      const step = radio.state().knobMode === 'VOL' ? 8 : 14;
-      const n = Math.trunc((d - drag.last) / step);
+      const dy = drag.y0 - e.clientY;
+      const a = polar(e, drag.box);
+      let da = (a - drag.a0) * 180 / Math.PI;
+      if (da > 180) da -= 360; if (da < -180) da += 360;
+      if (!drag.mode && (Math.abs(dy) > 6 || Math.abs(da) > 8)) drag.mode = Math.abs(dy) >= Math.abs(da) ? 'v' : 'c';
+      const raw = drag.mode === 'v' ? dy / 7 : da / (action === 'volume' ? 8 : 14);
+      const n = Math.trunc(raw - drag.last);
       if (!n) return;
-      drag.moved = true; drag.last += n * step;
-      stepFromKnob(n);
+      drag.moved = true; drag.last += n;
+      step(n);
     });
     const end = e => {
       if (!drag || (e && e.pointerId !== drag.id)) return;
       const tapped = !drag.moved;
       drag = null;
-      if (tapped) {
-        const s = radio.state();
-        if (s.knobMode === 'MEM') radio.recallMem();
-        else stepFromKnob(e?.shiftKey ? -1 : 1);
-      }
+      if (tapped && action === 'tune') step(e?.shiftKey ? -1 : 1);
     };
-    knob.addEventListener('pointerup', end);
-    knob.addEventListener('pointercancel', () => { drag = null; });
-    knob.addEventListener('wheel', e => { e.preventDefault(); if (!e.deltaY) return; stepFromKnob(e.deltaY > 0 ? -1 : 1); }, { passive: false });
-    knob.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); stepFromKnob(1); }
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); stepFromKnob(-1); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); radio.state().knobMode === 'MEM' ? radio.recallMem() : stepFromKnob(1); }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', () => { drag = null; });
+    el.addEventListener('wheel', e => { e.preventDefault(); if (!e.deltaY) return; step(e.deltaY > 0 ? -1 : 1); }, { passive: false });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); step(-1); }
+      else if ((e.key === 'Enter' || e.key === ' ') && action === 'tune') { e.preventDefault(); step(1); }
     });
-  }
+  };
+  for (const el of Object.values(nodes)) if (el.classList.contains('hw-knob')) bindKnob(el);
 
+  const pulse = el => {
+    el.classList.add('pulse');
+    clearTimeout(el._pulse);
+    el._pulse = setTimeout(() => el.classList.remove('pulse'), 180);
+  };
   const bindBtn = (el, fn) => {
-    if (!el) return;
     const down = () => el.classList.add('down');
     const up = () => el.classList.remove('down');
     el.addEventListener('pointerdown', down);
@@ -203,63 +246,86 @@ export function mountSkin(host, man, radio) {
     el.addEventListener('pointercancel', up);
     el.addEventListener('click', fn);
   };
-  bindBtn(nodes.power_switch, () => radio.setPower(!radio.state().powered));
-  bindBtn(nodes.scan_btn, () => { if (radio.state().powered) radio.scan(); });
-  bindBtn(nodes.ptt_btn, () => { if (radio.state().powered) radio.playPause(); });
-  bindBtn(nodes.mode_btn, () => { if (radio.state().powered) radio.cycleMode(); });
+  for (const el of Object.values(nodes)) {
+    if (!el.classList.contains('hw-btn') && !el.classList.contains('hw-sw')) continue;
+    const action = el._spec.action;
+    if (action === 'power') bindBtn(el, () => radio.setPower(!radio.state().powered));
+    else if (action === 'play') bindBtn(el, () => { if (radio.state().powered) radio.play(); });
+    else if (action === 'stop') bindBtn(el, () => { if (radio.state().powered) radio.stop(); });
+    else if (action === 'prev') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.prev(); });
+    else if (action === 'next') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.next(); });
+    else if (action === 'scan') bindBtn(el, () => { if (radio.state().powered) radio.scan(); });
+    else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.cycleBand(1); });
+    else if (action === 'country') bindBtn(el, () => { if (radio.state().powered) togglePick('country'); });
+    else if (action === 'mem') {
+      let hold = 0, held = false;
+      el.addEventListener('pointerdown', () => { held = false; clearTimeout(hold); hold = setTimeout(() => { held = true; radio.storePreset(+el.dataset.mem); }, 650); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => clearTimeout(hold));
+      bindBtn(el, () => { if (held) { held = false; return; } if (radio.state().powered) radio.preset(+el.dataset.mem); });
+    }
+  }
 
   let meterT = 0;
   const paintBars = state => {
     const live = state.powered && (state.status === 'live' || state.status === 'buffering');
-    const sig = !state.powered ? 0 : state.status === 'live' ? 0.72 : state.status === 'buffering' ? 0.35 : state.status === 'paused' ? 0.12 : 0;
-    const vu = !live ? 0 : clamp((state.level ?? sig) * (0.35 + 0.65 * state.vol / 100), 0, 1);
-    const n = Math.round(((sig + vu) / 2) * bars.children.length);
+    const sig = !state.powered ? 0 : live ? 0.78 : state.status === 'paused' ? 0.16 : 0.08;
+    const n = Math.round(sig * bars.children.length);
     [...bars.children].forEach((b, i) => {
+      const wobble = live && !reduce.matches ? 0.55 + 0.45 * Math.abs(Math.sin((performance.now() / 180) + i)) : 1;
       b.classList.toggle('on', i < n);
-      b.style.height = (28 + i * 8) + '%';
+      b.style.height = (22 + i * 6 * wobble) + '%';
     });
   };
   const runMeter = state => {
     const live = state.powered && (state.status === 'live' || state.status === 'buffering');
     if (!live || reduce.matches) { if (meterT) { clearInterval(meterT); meterT = 0; } paintBars(state); return; }
-    if (!meterT) meterT = setInterval(() => {
-      const s = radio.state();
-      s.level = 0.45 + 0.35 * Math.abs(Math.sin(performance.now() / 180)) + 0.12 * Math.abs(Math.sin(performance.now() / 67));
-      paintBars(s);
-    }, 140);
+    if (!meterT) meterT = setInterval(() => paintBars(radio.state()), 140);
+  };
+
+  const litOn = (el, state) => {
+    const lit = el.dataset.lit;
+    const playing = state.status === 'live' || state.status === 'buffering';
+    if (lit === 'play') return state.powered && playing;
+    if (lit === 'stop') return state.powered && !playing;
+    if (lit === 'scan') return !!state.scan;
+    if (lit === 'mode') return state.band > 0;
+    if (lit === 'country') return pickKind === 'country' && !pick.hidden;
+    if (lit === 'mem') return !!state.presets?.[+el.dataset.mem]?.cur;
+    return false;
   };
 
   const sync = () => {
     const s = radio.state();
     root.dataset.off = s.powered ? '0' : '1';
-    const compact = screen.clientWidth > 0 && screen.clientWidth < 168;
-    ctyName.textContent = compact ? (s.cc || '—') : (s.country || s.cc || '—').toUpperCase();
-    clockEl.textContent = compact && s.clock ? s.clock.slice(0, 5) : (s.clock || '--:--:--');
     stnBtn.textContent = s.station || (s.powered ? 'NO STATION' : 'POWER OFF');
-    chEl.textContent = 'CH ' + (s.n ? String(s.idx + 1).padStart(2, '0') : '--') + '/' + (s.n ? String(s.n).padStart(2, '0') : '--');
+    subEl.textContent = ((s.country || s.cc || '—') + (s.genre ? '  ·  ' + s.genre : '')).toUpperCase();
     const lab = !s.powered ? 'OFF' : s.scan ? 'SCAN' : s.status === 'live' ? 'LIVE' : s.status === 'paused' ? 'PAUSED' : s.status === 'buffering' ? 'TUNING' : s.status === 'error' ? 'NO SIG' : 'STBY';
     stEl.lastChild.textContent = lab;
-    metaL.textContent = 'VOL ' + s.vol + '%  ·  ' + (s.bandName || 'ALL');
-    metaR.textContent = s.knobMode + (s.knobMode === 'MEM' ? ' ' + (s.memSel + 1) : '') + (s.memLabel ? '  ' + s.memLabel : '');
-    applyKnob(s);
-    if (nodes.power_switch) {
-      const spec = nodes.power_switch._spec;
-      nodes.power_switch._img.src = asset(man, s.powered ? spec.sprite : (spec.spriteOff || spec.sprite));
-      nodes.power_switch.setAttribute('aria-pressed', String(s.powered));
-      nodes.power_switch.setAttribute('aria-label', s.powered ? 'Power on. Switch off' : 'Power off. Switch on');
+    rateEl.textContent = [s.kbps ? s.kbps + ' KBPS' : '', s.codec || '', 'VOL ' + s.vol + '%'].filter(Boolean).join('  ·  ');
+    for (const el of Object.values(nodes)) {
+      if (el.classList.contains('hw-knob')) {
+        const t = knobTurn(el._spec, s);
+        el.style.setProperty('--hw-a', ang(t).toFixed(2) + 'deg');
+        el.style.setProperty('--hw-t', t.toFixed(3));
+        el.setAttribute('aria-valuenow', String(el._spec.action === 'volume' ? s.vol : s.idx + 1));
+        el.setAttribute('aria-valuetext', el._spec.action === 'volume' ? s.vol + '%' : (s.station || ''));
+      } else if (el.classList.contains('hw-sw')) {
+        const spec = el._spec;
+        if (el._img) el._img.src = asset(man, s.powered ? spec.sprite : (spec.spriteOff || spec.sprite));
+        el.classList.toggle('on', !!s.powered);
+        el.setAttribute('aria-pressed', String(!!s.powered));
+        el.setAttribute('aria-label', s.powered ? 'Power on. Switch off' : 'Power off. Switch on');
+      } else if (el.classList.contains('hw-btn')) {
+        const on = litOn(el, s);
+        el.classList.toggle('on', on);
+        el.setAttribute('aria-pressed', String(on));
+      }
     }
-    if (nodes.scan_btn) nodes.scan_btn.setAttribute('aria-pressed', String(!!s.scan));
-    if (nodes.ptt_btn) {
-      nodes.ptt_btn.setAttribute('aria-pressed', String(s.status === 'live' || s.status === 'buffering'));
-      nodes.ptt_btn.setAttribute('aria-label', s.status === 'live' || s.status === 'buffering' ? 'Pause' : 'Play');
-    }
-    if (nodes.mode_btn) nodes.mode_btn.setAttribute('aria-label', 'Mode ' + s.knobMode + '. Cycle tune, volume, band, memory');
-    if (knob) {
-      knob.setAttribute('aria-valuenow', String(s.knobMode === 'VOL' ? s.vol : s.idx + 1));
-      knob.setAttribute('aria-valuetext', s.knobMode + ' ' + (s.knobMode === 'VOL' ? s.vol + '%' : s.station || ''));
-    }
+    if (lamp) lamp.classList.toggle('on', !!s.powered);
+    for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
     paintBars(s); runMeter(s);
     if (!s.powered) closePick();
+    else if (!pick.hidden) renderPick();
   };
 
   const onKey = e => {
@@ -282,6 +348,7 @@ export function mountSkin(host, man, radio) {
       ro.disconnect();
       removeEventListener('keydown', onKey);
       reduce.removeEventListener?.('change', sync);
+      document.documentElement.style.removeProperty('--hw-tone');
       root.remove();
     }
   };
