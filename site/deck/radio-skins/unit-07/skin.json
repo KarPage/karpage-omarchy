@@ -10,10 +10,14 @@
   ],
   "tone": "#2a2c28",
   "palette": {
-    "lcdInk": "#2a1404",
+    "lcdInk": "#1a0c02",
     "lcdDim": "#6b3a10",
-    "lcdBg": "#6b3a0c",
-    "lcdOff": "#3a2208",
+    "lcdBg": "#e0861c",
+    "lcdHi": "#f0b24a",
+    "lcdLo": "#b86210",
+    "lcdSpill": "rgba(255,196,90,.46)",
+    "lcdGlass": "#14100c",
+    "lcdOff": "#2a1c10",
     "glow": "#ffb24a"
   },
   "screen": {

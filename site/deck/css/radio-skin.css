@@ -1,4 +1,4 @@
-/* OmaKarDeck 0.7.46 · data-driven KP Radio hardware skins.
+/* OmaKarDeck 0.7.47 · data-driven KP Radio hardware skins.
    Chassis + sliced knobs come from radio-skins/<id>/skin.json. Square 1px chrome only. */
 
 .rd-skin{display:inline-flex;align-items:stretch;flex:none;height:1.15rem;border:1px solid var(--line2);background:#0a0c0d}
@@ -9,9 +9,9 @@
 html[data-layout=mobile] .w-radio .ph .ser{display:none}
 html[data-layout=mobile] .rd-skin{height:1.35rem}
 html[data-layout=mobile] .rd-skin button{padding:0 .42rem;font-size:10px}
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph .ix,
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph .chip-st{display:none}
-html[data-radio-skin]:not([data-radio-skin="rack"]){background:var(--hw-tone,#1a1c1a)}
+html[data-app=radio][data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph .ix,
+html[data-app=radio][data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph .chip-st{display:none}
+html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]){background:var(--hw-tone,#1a1c1a)}
 
 .w-radio .body.rd-hw{background:var(--hw-tone,#1a1c1a);overflow:hidden}
 html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="1"][data-layout=standard] .grid{
@@ -24,8 +24,11 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 .hw-stage > *{position:absolute}
 .hw-chassis{position:relative}
 
-.hw-screen{overflow:hidden;border-radius:0;background:var(--lcd-bg,#8a4e12);color:var(--lcd-ink,#2a1404);font-family:var(--mono);container:lcd/size}
-.hw-screen::after{content:"";position:absolute;inset:0;background:rgba(18,8,0,.62);opacity:0;pointer-events:none}
+.hw-screen{overflow:hidden;border-radius:0;color:var(--lcd-ink,#1a0c02);font-family:var(--mono);container:lcd/size;
+  background:
+    radial-gradient(130% 105% at 50% 36%, var(--lcd-hi,#f0b24a) 0%, var(--lcd-bg,#e0861c) 48%, var(--lcd-lo,#b86210) 100%);
+  box-shadow:inset 0 0 1.15rem var(--lcd-spill,rgba(255,196,90,.46)), 0 0 .7rem var(--lcd-spill,rgba(255,196,90,.46))}
+.hw-screen::after{content:"";position:absolute;inset:0;background:color-mix(in srgb, var(--lcd-glass,#14100c) 88%, #000);opacity:0;pointer-events:none}
 .hw-lcd{position:absolute;inset:0;display:flex;flex-direction:column;padding:4.2cqh 4.6cqw 3.4cqh;box-sizing:border-box;color:inherit;gap:.12em}
 .hw-stn{display:block;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:700 max(9px,7.2cqw)/1.08 var(--mono);letter-spacing:.03em;text-align:left;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .hw-lcd-sub,.hw-lcd-row,.hw-rate{font-size:max(7px,4.5cqw);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -37,12 +40,24 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 .hw-bars{display:flex;align-items:flex-end;gap:2px;height:max(8px,12cqh);margin-top:.1em}
 .hw-bars i{flex:1 1 0;background:currentColor;opacity:.18;min-width:2px}
 .hw-bars i.on{opacity:1}
-.hw-soft{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
-.hw-softk{appearance:none;margin:0;padding:.28em .1em;border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:700 max(7px,3.8cqw)/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
-.hw-softk.on,.hw-softk:active{background:rgba(42,20,4,.18)}
-.hw[data-off="1"] .hw-screen{color:var(--lcd-off,#3a2208)}
+.hw-soft{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:max(1px,1.6cqi);min-width:0}
+.hw-softk{appearance:none;margin:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:.22em .02em;border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:700 clamp(6px,10.5cqi,10px)/1 var(--mono);letter-spacing:.02em;text-transform:uppercase;cursor:pointer;overflow:hidden;white-space:nowrap}
+.hw-softk .sk-s{display:none}
+@container lcd (max-width: 13.5rem){
+  .hw-softk .sk-f{display:none}
+  .hw-softk .sk-s{display:inline}
+  .hw-softk{font-size:clamp(6px,11cqi,8px);letter-spacing:.06em;padding:.3em 0}
+}
+.hw-link{width:100%;margin:.08em 0 0;padding:.12em .28em;border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:600 max(7px,4.2cqi)/1.2 var(--mono);letter-spacing:.04em}
+.hw-link[hidden]{display:none}
+.kp-yt{position:absolute;left:6%;right:6%;top:22%;bottom:30%;z-index:2;background:#000}
+.kp-yt[hidden]{display:none}
+.kp-yt iframe,.kp-yt > div{width:100%;height:100%;border:0}
+.hw-softk.on,.hw-softk:active{background:color-mix(in srgb, var(--lcd-ink,#1a0c02) 18%, transparent)}
+.hw-lcd,.hw-stn,.hw-lcd-sub,.hw-lcd-row,.hw-rate{text-shadow:0 0 .35px currentColor}
+.hw[data-off="1"] .hw-screen{color:var(--lcd-off,#3a2208);background:var(--lcd-glass,#14100c);box-shadow:inset 0 0 1rem rgba(0,0,0,.72)}
 .hw[data-off="1"] .hw-screen::after{opacity:1}
-.hw[data-off="1"] .hw-lcd{opacity:.34}
+.hw[data-off="1"] .hw-lcd{opacity:.28}
 
 .hw-pick{position:absolute;inset:0;display:flex;flex-direction:column;background:color-mix(in srgb,var(--lcd-bg,#c47a1c) 94%,#000);color:var(--lcd-ink,#2a1404);padding:4cqh 4cqw 3cqh}
 .hw-pick[hidden]{display:none}
@@ -54,39 +69,56 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 .hw-pick input[hidden]{display:none}
 .hw-pick ul{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0}
 .hw-pick li{padding:.22em .15em;font-size:max(8px,4.4cqw);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hw-pick li[aria-selected=true],.hw-pick li.cur{background:rgba(42,20,4,.16)}
+.hw-pick li[aria-selected=true],.hw-pick li.cur{background:color-mix(in srgb, var(--lcd-ink,#1a0c02) 16%, transparent)}
 
 .hw-knob,.hw-sw,.hw-btn{padding:0;border:0;background:transparent;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
-.hw-knob{border-radius:50%}
+.hw-knob{border-radius:50%;overflow:visible}
 .hw-knob img,.hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
-.hw-knob img{transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%;will-change:transform}
-.hw-knob-fx{position:absolute;inset:0;pointer-events:none;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
+.hw-knob img{position:relative;z-index:1;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%;will-change:transform}
+.hw-knob-fx{position:absolute;inset:0;z-index:2;pointer-events:none;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
 .hw-arc{position:absolute;inset:7%;border-radius:50%;border:2px solid transparent;border-top-color:var(--hw-glow,#ffb24a);border-right-color:color-mix(in srgb,var(--hw-glow,#ffb24a) 55%,transparent);opacity:calc(.25 + var(--hw-t,0) * .75)}
 .hw-notch{position:absolute;left:50%;top:11%;width:3px;height:16%;margin-left:-1.5px;background:var(--hw-glow,#ffb24a);box-shadow:0 0 4px var(--hw-glow,#ffb24a)}
-.hw-btn::after,.hw-sw::after{content:"";position:absolute;inset:10%;background:radial-gradient(circle,color-mix(in srgb,var(--hw-glow,#ffb24a) 55%,transparent),transparent 72%);opacity:0;pointer-events:none}
-.hw-btn.on::after,.hw-btn.pulse::after,.hw-sw.on::after{opacity:1}
-.hw-btn.on,.hw-btn.pulse{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hw-glow,#ffb24a) 70%,transparent)}
+.hw-ticks{position:absolute;inset:-40%;z-index:0;width:auto;height:auto;overflow:visible;pointer-events:none}
+.hw-ticks line{stroke:#163040;stroke-width:1.55;stroke-linecap:butt}
+.hw-ticks line.on{stroke:var(--hw-glow,#4ec4ff);stroke-width:1.85;filter:drop-shadow(0 0 1.8px var(--hw-glow,#4ec4ff))}
+.hw[data-ticks="1"] .hw-arc{display:none}
+.hw[data-off="1"] .hw-ticks line,.hw[data-off="1"] .hw-ticks line.on{stroke:#163040;filter:none;stroke-width:1.55}
+.hw[data-off="1"] .hw-notch,.hw[data-off="1"] .hw-arc{opacity:0}
+.hw-btn::before,.hw-btn::after,.hw-sw::after{content:"";position:absolute;pointer-events:none;opacity:0}
+.hw-btn::before{inset:-7%;border-radius:22%;
+  background:radial-gradient(ellipse at 50% 50%, transparent 56%, color-mix(in srgb, var(--hw-glow,#ffb24a) 72%, transparent) 72%, transparent 88%);
+  filter:blur(.7px)}
+.hw-btn::after{inset:10%;background:radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--hw-glow,#ffb24a) 58%, transparent), transparent 72%)}
+.hw-sw::after{inset:10%;background:radial-gradient(circle,color-mix(in srgb,var(--hw-glow,#ffb24a) 55%,transparent),transparent 72%)}
+.hw-btn[data-glow=seam].on::before,.hw-btn[data-glow=seam].pulse::before,
+.hw-btn[data-glow=cap].on::before,.hw-btn[data-glow=cap].pulse::before{opacity:1}
+.hw-btn[data-glow=cap].on::after,.hw-btn[data-glow=cap].pulse::after,.hw-sw.on::after{opacity:1}
+.hw-btn.on,.hw-btn.pulse{box-shadow:none;outline:none;border:0}
 .hw-btn.down,.hw-btn:active,.hw-sw.down,.hw-sw:active{transform:translateY(1px)}
-.hw-lamp{border-radius:50%;background:#1a1208;box-shadow:none;pointer-events:none}
-.hw-lamp.on{background:transparent;box-shadow:0 0 7px #ffb24a,0 0 2px #ffd27a}
+.hw-lamp{border-radius:50%;background:#12161a;box-shadow:none;pointer-events:none}
+.hw-lamp.on{background:var(--hw-glow,#ffb24a);box-shadow:0 0 7px var(--hw-glow,#ffb24a),0 0 2px color-mix(in srgb, var(--hw-glow,#ffb24a) 70%, #fff)}
 .hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .hw[data-off="1"] .hw-knob,.hw[data-off="1"] .hw-btn,.hw[data-off="1"] .hw-softk,.hw[data-off="1"] .hw-stn{pointer-events:none}
 .hw-knob:focus-visible,.hw-sw:focus-visible,.hw-btn:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible{outline:1px solid #2a1404;outline-offset:1px}
 
-/* Phone / PWA: hardware skin fills the viewport, chassis stays 9:16, no page scroll. */
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]),
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) body{height:100dvh;min-height:100dvh;overflow:hidden}
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .app{height:100dvh;min-height:100dvh;overflow:hidden;padding:0;gap:0}
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .hd,
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .grid > :not(.w-radio){display:none!important}
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .grid{display:block;height:100%;gap:0}
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio{
+/* /deck/: hardware skins stay inside the KP Radio panel. The page keeps its normal scroll. */
+html:not([data-app=radio])[data-layout=mobile] .w-radio .body.rd-hw{height:auto;overflow:hidden}
+html:not([data-app=radio])[data-layout=mobile] .w-radio .body.rd-hw .hw{
+  height:auto;width:100%;aspect-ratio:720 / 1280;padding:0}
+html[data-layout=center]:not([data-app=radio]) .hw{height:100%;padding:0}
+
+/* /radio/ and its installed PWA only: hardware skin fills the viewport, chassis stays 9:16, no page scroll. */
+html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]),
+html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) body{height:100dvh;min-height:100dvh;overflow:hidden}
+html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .kp-app{height:100dvh;min-height:100dvh;overflow:hidden;padding:0;gap:0}
+html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .kp-bar{display:none!important}
+html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio{
   position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;height:100dvh;margin:0;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
   background:var(--hw-tone,#1c1e1c);border:0}
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph{flex:none;height:1.7rem;min-height:1.7rem;padding:0 .4rem}
-html[data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .body.rd-hw{flex:1;min-height:0;height:auto;overflow:hidden}
-html[data-layout=mobile] .hw,html[data-layout=center] .hw{height:100%;padding:0}
+html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph{flex:none;height:1.7rem;min-height:1.7rem;padding:0 .4rem}
+html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .body.rd-hw{flex:1;min-height:0;height:auto;overflow:hidden}
+html[data-app=radio] .hw{height:100%;padding:0}
 @container lcd (max-height: 8.2rem){
   .hw-bars{display:none}
   .hw-lcd{padding:3.2cqh 4cqw 2.6cqh;gap:0}

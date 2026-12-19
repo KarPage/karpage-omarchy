@@ -10,17 +10,22 @@
   ],
   "tone": "#3a3c3c",
   "palette": {
-    "lcdInk": "#2a1404",
-    "lcdDim": "#6b3a10",
-    "lcdBg": "#b87018",
-    "lcdOff": "#3a2208",
-    "glow": "#ffb24a"
+    "lcdInk": "#041018",
+    "lcdDim": "#1a4a68",
+    "lcdBg": "#3eb0ee",
+    "lcdHi": "#58c4ff",
+    "lcdLo": "#1d78b0",
+    "lcdSpill": "rgba(88,196,255,.52)",
+    "lcdGlass": "#101820",
+    "lcdOff": "#243444",
+    "glow": "#4ec4ff",
+    "tickRing": true
   },
   "screen": {
-    "x": 0.175,
-    "y": 0.145313,
-    "w": 0.658333,
-    "h": 0.171875
+    "x": 0.156944,
+    "y": 0.129688,
+    "w": 0.684722,
+    "h": 0.191406
   },
   "lamp": {
     "x": 0.177778,
@@ -36,7 +41,10 @@
       "y": 0.495312,
       "w": 0.394444,
       "h": 0.221875,
-      "sprite": "knob-volume.webp"
+      "sprite": "knob-volume.webp",
+      "ticks": 25,
+      "tickInner": 0.552,
+      "tickOuter": 0.658
     },
     "tune": {
       "type": "knob",
@@ -45,7 +53,10 @@
       "y": 0.666406,
       "w": 0.133333,
       "h": 0.075,
-      "sprite": "knob-tune.webp"
+      "sprite": "knob-tune.webp",
+      "ticks": 17,
+      "tickInner": 0.521,
+      "tickOuter": 0.677
     },
     "power": {
       "type": "switch",
@@ -64,7 +75,8 @@
       "y": 0.35625,
       "w": 0.188889,
       "h": 0.060937,
-      "lit": "pulse"
+      "lit": "pulse",
+      "glow": "cap"
     },
     "play": {
       "type": "button",
@@ -73,7 +85,8 @@
       "y": 0.35625,
       "w": 0.197222,
       "h": 0.060937,
-      "lit": "play"
+      "lit": "play",
+      "glow": "cap"
     },
     "stop": {
       "type": "button",
@@ -82,7 +95,8 @@
       "y": 0.35625,
       "w": 0.194444,
       "h": 0.060937,
-      "lit": "stop"
+      "lit": "stop",
+      "glow": "cap"
     },
     "next": {
       "type": "button",
@@ -91,7 +105,8 @@
       "y": 0.35625,
       "w": 0.191667,
       "h": 0.060937,
-      "lit": "pulse"
+      "lit": "pulse",
+      "glow": "cap"
     },
     "scan": {
       "type": "button",

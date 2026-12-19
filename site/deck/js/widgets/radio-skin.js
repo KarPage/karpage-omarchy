@@ -3,7 +3,10 @@
 import { h, clamp } from '../util.js';
 
 const ROOT = new URL('../../radio-skins/', import.meta.url);
-const SOFT = { stations: 'Stations', favs: 'Favs', country: 'Country', skin: 'Skin' };
+const SOFT = {
+  stations: ['Stations', 'STN'], favs: ['Favs', 'FAV'], country: ['Country', 'CTY'], skin: ['Skin', 'SKN'],
+  link: ['Link', 'URL'], pins: ['Pins', 'PIN']
+};
 const MODES = ['TUNE', 'VOL', 'BAND', 'MEM'];
 const LABEL = {
   volume: 'Volume', tune: 'Tune', power: 'Power', play: 'Play', stop: 'Stop',
@@ -41,6 +44,10 @@ export function mountSkin(host, man, radio) {
   const pal = man.palette || {};
   if (pal.lcdInk) stage.style.setProperty('--lcd-ink', pal.lcdInk);
   if (pal.lcdBg) stage.style.setProperty('--lcd-bg', pal.lcdBg);
+  if (pal.lcdHi) stage.style.setProperty('--lcd-hi', pal.lcdHi);
+  if (pal.lcdLo) stage.style.setProperty('--lcd-lo', pal.lcdLo);
+  if (pal.lcdSpill) stage.style.setProperty('--lcd-spill', pal.lcdSpill);
+  if (pal.lcdGlass) stage.style.setProperty('--lcd-glass', pal.lcdGlass);
   if (pal.lcdOff) stage.style.setProperty('--lcd-off', pal.lcdOff);
   if (pal.glow) stage.style.setProperty('--hw-glow', pal.glow);
   if (man.tone) stage.style.setProperty('--hw-tone', man.tone);
@@ -50,7 +57,8 @@ export function mountSkin(host, man, radio) {
 
   const screen = h('div', { class: 'hw-screen' });
   place(screen, man.screen);
-  if (pal.lcdBg) screen.style.background = pal.lcdBg;
+  if (pal.lcdBg) screen.style.setProperty('--lcd-bg', pal.lcdBg);
+  if (pal.lcdInk) screen.style.setProperty('--lcd-ink', pal.lcdInk);
 
   const stnBtn = h('button', { class: 'hw-stn', type: 'button' }, '—');
   const subEl = h('div', { class: 'hw-lcd-sub' }, '—');
@@ -60,11 +68,14 @@ export function mountSkin(host, man, radio) {
   const soft = h('div', { class: 'hw-soft' });
   const softBtns = {};
   for (const id of man.softkeys || ['stations', 'favs', 'country', 'skin']) {
-    const b = h('button', { class: 'hw-softk', type: 'button', 'data-soft': id }, SOFT[id] || id);
+    const lab = SOFT[id] || [id, id];
+    const b = h('button', { class: 'hw-softk', type: 'button', 'data-soft': id, 'aria-label': lab[0] },
+      h('span', { class: 'sk-f' }, lab[0]), h('span', { class: 'sk-s' }, lab[1]));
     softBtns[id] = b;
     soft.append(b);
   }
-  const lcd = h('div', { class: 'hw-lcd' }, stnBtn, subEl, h('div', { class: 'hw-lcd-row' }, stEl, rateEl), bars, soft);
+  const linkIn = h('input', { class: 'hw-link', type: 'text', maxlength: 240, spellcheck: 'false', autocomplete: 'off', placeholder: 'PASTE LINK', 'aria-label': 'Paste a YouTube or stream link', hidden: true });
+  const lcd = h('div', { class: 'hw-lcd' }, stnBtn, subEl, h('div', { class: 'hw-lcd-row' }, stEl, rateEl), bars, linkIn, soft);
 
   const q = h('input', { type: 'search', maxlength: 40, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Filter' });
   const listEl = h('ul', { role: 'listbox' });
@@ -80,6 +91,23 @@ export function mountSkin(host, man, radio) {
     place(el, spec);
     const img = h('img', { src: asset(man, spec.sprite), alt: '', draggable: 'false', decoding: 'async' });
     const fx = h('div', { class: 'hw-knob-fx', 'aria-hidden': 'true' }, h('i', { class: 'hw-arc' }), h('i', { class: 'hw-notch' }));
+    if (pal.tickRing) {
+      const n = spec.ticks || (spec.action === 'volume' ? 25 : 17);
+      const half = 0.9;
+      const r1 = (spec.tickInner || 0.55) / half * 50;
+      const r2 = (spec.tickOuter || 0.66) / half * 50;
+      const ring = h('svg:svg', { class: 'hw-ticks', viewBox: '0 0 100 100', 'aria-hidden': 'true' });
+      for (let i = 0; i < n; i++) {
+        const a = (-135 + 270 * i / Math.max(1, n - 1)) * Math.PI / 180;
+        const c = Math.sin(a), s = Math.cos(a);
+        ring.append(h('svg:line', {
+          x1: (50 + c * r1).toFixed(2), y1: (50 - s * r1).toFixed(2),
+          x2: (50 + c * r2).toFixed(2), y2: (50 - s * r2).toFixed(2)
+        }));
+      }
+      el.append(ring);
+      el._ticks = ring;
+    }
     el.append(img, fx);
     el._img = img;
     el._spec = spec;
@@ -89,7 +117,7 @@ export function mountSkin(host, man, radio) {
   };
   const mkBtn = (id, spec) => {
     const sw = spec.type === 'switch';
-    const el = h('button', { class: sw ? 'hw-sw' : 'hw-btn', type: 'button', 'data-ctrl': id, 'data-action': spec.action, 'data-lit': spec.lit || '', 'aria-label': spec.mem != null ? 'Memory ' + (spec.mem + 1) : (LABEL[spec.action] || id) });
+    const el = h('button', { class: sw ? 'hw-sw' : 'hw-btn', type: 'button', 'data-ctrl': id, 'data-action': spec.action, 'data-lit': spec.lit || '', 'data-glow': sw ? '' : (spec.glow || (spec.action === 'play' ? 'cap' : 'seam')), 'aria-label': spec.mem != null ? 'Memory ' + (spec.mem + 1) : (LABEL[spec.action] || id) });
     if (spec.mem != null) el.dataset.mem = String(spec.mem);
     place(el, spec);
     if (spec.sprite) {
@@ -114,7 +142,7 @@ export function mountSkin(host, man, radio) {
     if (spec.type === 'knob') mkKnob(id, spec);
     else mkBtn(id, spec);
   }
-  const root = h('div', { class: 'hw', 'data-off': '0' }, stage);
+  const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0' }, stage);
   if (man.tone) {
     root.style.setProperty('--hw-tone', man.tone);
     document.documentElement.style.setProperty('--hw-tone', man.tone);
@@ -162,10 +190,22 @@ export function mountSkin(host, man, radio) {
     closePick();
   };
   const togglePick = kind => pick.hidden || pickKind !== kind ? openPick(kind) : closePick();
-  stnBtn.addEventListener('click', () => togglePick('stations'));
-  softBtns.stations?.addEventListener('click', () => togglePick('stations'));
+  const submitLink = () => { const v = linkIn.value.trim(); if (v) radio.loadLink(v); };
+  linkIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitLink(); } });
+  const openStations = () => radio.state().src === 'raptor' ? togglePick('favs') : togglePick('stations');
+  stnBtn.addEventListener('click', openStations);
+  softBtns.stations?.addEventListener('click', openStations);
   softBtns.favs?.addEventListener('click', () => togglePick('favs'));
-  softBtns.country?.addEventListener('click', () => togglePick('country'));
+  softBtns.country?.addEventListener('click', () => { if (radio.state().src === 'raptor') { linkIn.hidden = false; linkIn.focus(); } else togglePick('country'); });
+  const takeDrop = e => {
+    const raw = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text') || '';
+    if (!raw.trim()) return;
+    e.preventDefault();
+    radio.toggleSrc?.('raptor');
+    radio.loadLink(raw.trim().split(/\s+/)[0]);
+  };
+  root.addEventListener('dragover', e => { e.preventDefault(); });
+  root.addEventListener('drop', takeDrop);
   softBtns.skin?.addEventListener('click', () => togglePick('skin'));
   pickX.addEventListener('click', closePick);
   q.addEventListener('input', () => { act = 0; renderPick(); });
@@ -255,8 +295,8 @@ export function mountSkin(host, man, radio) {
     else if (action === 'prev') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.prev(); });
     else if (action === 'next') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.next(); });
     else if (action === 'scan') bindBtn(el, () => { if (radio.state().powered) radio.scan(); });
-    else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.cycleBand(1); });
-    else if (action === 'country') bindBtn(el, () => { if (radio.state().powered) togglePick('country'); });
+    else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.toggleSrc(); });
+    else if (action === 'country') bindBtn(el, () => { if (!radio.state().powered) return; if (radio.state().src === 'raptor') { linkIn.hidden = false; linkIn.focus(); } else togglePick('country'); });
     else if (action === 'mem') {
       let hold = 0, held = false;
       el.addEventListener('pointerdown', () => { held = false; clearTimeout(hold); hold = setTimeout(() => { held = true; radio.storePreset(+el.dataset.mem); }, 650); });
@@ -288,7 +328,7 @@ export function mountSkin(host, man, radio) {
     if (lit === 'play') return state.powered && playing;
     if (lit === 'stop') return state.powered && !playing;
     if (lit === 'scan') return !!state.scan;
-    if (lit === 'mode') return state.band > 0;
+    if (lit === 'mode') return state.src === 'raptor';
     if (lit === 'country') return pickKind === 'country' && !pick.hidden;
     if (lit === 'mem') return !!state.presets?.[+el.dataset.mem]?.cur;
     return false;
@@ -297,8 +337,23 @@ export function mountSkin(host, man, radio) {
   const sync = () => {
     const s = radio.state();
     root.dataset.off = s.powered ? '0' : '1';
-    stnBtn.textContent = s.station || (s.powered ? 'NO STATION' : 'POWER OFF');
-    subEl.textContent = ((s.country || s.cc || '—') + (s.genre ? '  ·  ' + s.genre : '')).toUpperCase();
+    const raptor = s.src === 'raptor';
+    root.dataset.src = raptor ? 'raptor' : 'radio';
+    linkIn.hidden = !raptor || !s.powered;
+    stnBtn.textContent = s.station || (s.powered ? (raptor ? 'DROP A LINK' : 'NO STATION') : 'POWER OFF');
+    subEl.textContent = raptor ? 'LINK / YT  ·  OMARAPTOR' : ((s.country || s.cc || '—') + (s.genre ? '  ·  ' + s.genre : '')).toUpperCase();
+    if (softBtns.stations) {
+      const lab = raptor ? SOFT.pins : SOFT.stations;
+      softBtns.stations.querySelector('.sk-f').textContent = lab[0];
+      softBtns.stations.querySelector('.sk-s').textContent = lab[1];
+      softBtns.stations.setAttribute('aria-label', lab[0]);
+    }
+    if (softBtns.country) {
+      const lab = raptor ? SOFT.link : SOFT.country;
+      softBtns.country.querySelector('.sk-f').textContent = lab[0];
+      softBtns.country.querySelector('.sk-s').textContent = lab[1];
+      softBtns.country.setAttribute('aria-label', lab[0]);
+    }
     const lab = !s.powered ? 'OFF' : s.scan ? 'SCAN' : s.status === 'live' ? 'LIVE' : s.status === 'paused' ? 'PAUSED' : s.status === 'buffering' ? 'TUNING' : s.status === 'error' ? 'NO SIG' : 'STBY';
     stEl.lastChild.textContent = lab;
     rateEl.textContent = [s.kbps ? s.kbps + ' KBPS' : '', s.codec || '', 'VOL ' + s.vol + '%'].filter(Boolean).join('  ·  ');
@@ -307,6 +362,11 @@ export function mountSkin(host, man, radio) {
         const t = knobTurn(el._spec, s);
         el.style.setProperty('--hw-a', ang(t).toFixed(2) + 'deg');
         el.style.setProperty('--hw-t', t.toFixed(3));
+        if (el._ticks) {
+          const n = el._ticks.children.length;
+          const lit = s.powered ? Math.round(t * (n - 1)) : -1;
+          [...el._ticks.children].forEach((tick, i) => tick.classList.toggle('on', i <= lit));
+        }
         el.setAttribute('aria-valuenow', String(el._spec.action === 'volume' ? s.vol : s.idx + 1));
         el.setAttribute('aria-valuetext', el._spec.action === 'volume' ? s.vol + '%' : (s.station || ''));
       } else if (el.classList.contains('hw-sw')) {

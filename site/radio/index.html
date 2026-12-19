@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="jade" data-app="radio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self'; img-src 'self' data: https://i.ytimg.com https://s.ytimg.com; font-src 'self'; connect-src 'self' https://*.api.radio-browser.info https://api.open-meteo.com https://geocoding-api.open-meteo.com https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' https: blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'">
+<title>KP Radio</title>
+<link rel="manifest" href="/radio/manifest.webmanifest">
+<meta name="theme-color" content="#0b0c0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KP Radio">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="KarPage World Radio: hardware skins, world stations, and link-drop playback.">
+<link rel="icon" type="image/png" sizes="192x192" href="/radio/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/radio/icons/apple-touch-icon-180.png">
+<link rel="preload" href="/deck/fonts/DSEG7SquareColon-Light.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/deck/css/deck.css">
+<link rel="stylesheet" href="/deck/css/radio.css">
+<link rel="stylesheet" href="/deck/css/radio-skin.css">
+<link rel="stylesheet" href="/deck/css/mobile.css">
+<link rel="stylesheet" href="/radio/app.css">
+<script type="module" src="/radio/app.js"></script>
+</head>
+<body>
+<noscript>KP Radio needs JavaScript.</noscript>
+<div class="kp-app">
+  <header class="kp-bar">
+    <span class="ttl">KP Radio</span>
+    <span class="sp"></span>
+    <button class="kp-install" type="button" hidden>Install</button>
+  </header>
+  <p class="kp-ios" hidden>Tap Share → Add to Home Screen to install KP Radio (includes all switchable skins and link-drop mode).</p>
+  <section class="p w-radio chip" aria-label="KarPage World Radio">
+    <div class="ph"><span class="ttl">KP Radio</span><span class="sp"></span><span class="chip-st" data-st="off">standby</span></div>
+    <div class="body"></div>
+  </section>
+</div>
+</body>
+</html>

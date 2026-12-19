@@ -1,5 +1,17 @@
 # OmaKarDeck
 
+## 0.7.47
+
+KP Radio MODE unifies World Radio and OmaRaptor LINK / YT, plus a standalone `/radio` PWA.
+
+- MODE on UNIT-07, UNIT-08, and RACK switches RADIO (stations, COUNTRY, SCAN, M1–M4) and LINK / YT (paste or drop a YouTube or HTTPS stream, same PLAY / STOP / VOLUME / PREV / NEXT, M1–M4 pinned links).
+- Playback stays on the YouTube IFrame API and native `<audio>`. `/radio` shares the deck player, skins, and assets. `/radio` opens in RADIO; `?mode=raptor` opens LINK / YT.
+- Compact desktop LCD soft-keys scale with container width and switch to STN / FAV / CTY / SKN when the amber screen is narrow.
+- `/radio` is an installable PWA (`KarPage World Radio` / `KP Radio`) with a sharp Install button, hidden in standalone.
+- On `/deck/`, UNIT-07 and UNIT-08 stay inside the KP Radio panel and the page keeps its normal scroll. Full-viewport locked hardware mode is only on `/radio/`.
+- Powered-on LCDs use a brighter center-lit backlight. Power off dims the glass. Active hardware keys use under-cap edge light-bleed, with no orange rectangle outline.
+- UNIT-07 Olive stays warm vivid amber. UNIT-08 Titanium uses retro instrument blue for the LCD, button bleed, transport glow, PWR LED, knob pointer, and progressive volume/tune tick rings.
+
 ## 0.7.46
 
 KarPage World Radio hardware skins: UNIT-07 Olive and UNIT-08 Titanium.
