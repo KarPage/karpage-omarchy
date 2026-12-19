@@ -62,7 +62,8 @@ function share() {
   }
   const r = r0 * k, wc = chart.getBoundingClientRect().width;
   const F = tracks().reduce((a, b, i) => i === 4 ? a : a + b, 0);
-  const nt = 4 * RT * r, nc = 5 * RC * r, nm = 3 * RM * r, gc = 4 * GAP * r;
+  const hw = !!(root.dataset.radioSkin && root.dataset.radioSkin !== 'rack');
+  const nt = 4 * RT * r, nc = 5 * (hw ? RC * 0.72 : RC) * r, nm = 3 * (hw ? RM * 2.35 : RM) * r, gc = 4 * GAP * r;
   let E = Math.max(0, F - nt - nc - nm), t = nt, c = nc, m = nm;
   const need = Math.max(0, wc / AR - gc - nc);          // chart rows up to the default shape first
   const toC = Math.min(E, need); c += toC; E -= toC;
@@ -96,6 +97,7 @@ addEventListener('resize', schedule);
 addEventListener('orientationchange', schedule);
 addEventListener('load', schedule);
 new MutationObserver(() => { if (root.dataset.webfill && (root.dataset.layout !== 'standard' || root.dataset.pro !== '1')) schedule(); }).observe(root, { attributes: true, attributeFilter: ['data-layout', 'data-pro'] });
+new MutationObserver(schedule).observe(root, { attributes: true, attributeFilter: ['data-radio-skin'] });
 if (document.querySelector('.app')) fill(); else new MutationObserver((_, o) => { if (document.querySelector('.app')) { o.disconnect(); fill(); } }).observe(document.body, { childList: true });
 document.fonts?.ready.then(schedule);
 

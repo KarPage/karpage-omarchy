@@ -9,6 +9,7 @@
 // that blocks processing keeps playing on the plain element and the EQ reads BYPASS. No stream relay.
 import { h, bus, clamp, setChip } from '../util.js';
 import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, wxTone, WX_TEXT } from '../wx.js';
+import { loadRegistry, loadSkin, mountSkin, MODES } from './radio-skin.js';
 
 export const meta = { title: 'World radio', serial: 'RAD-0006', chip: true };
 const KEY = 'omakardeck.radio.v1';
@@ -129,6 +130,10 @@ const ICON = {
 
 export function mount(body, { panel }) {
   const st = load();
+  const SKIN_KEY = 'omakardeck.radio.skin.v1';
+  let skinId = (() => { try { const v = localStorage.getItem(SKIN_KEY); return v && /^[a-z0-9-]{1,32}$/.test(v) ? v : 'rack'; } catch { return 'rack'; } })();
+  let skinReg = { skins: [{ id: 'rack', name: 'RACK', kind: 'builtin' }, { id: 'unit-07', name: 'UNIT-07', kind: 'hardware' }] };
+  let powered = true, knobMode = 'TUNE', memSel = 0, skinUi = null, skinSync = () => {};
   const chipEl = panel.querySelector('.chip-st');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const aPlain = h('audio', { preload: 'none' }), aCors = h('audio', { preload: 'none' }); aCors.crossOrigin = 'anonymous';
@@ -331,6 +336,7 @@ export function mount(body, { panel }) {
     indSt.classList.toggle('on', s === 'live'); indTu.classList.toggle('on', s === 'live');
     if (s === 'error' && !playing) stopScan();
     paintEl(); runMeters(); if (eqLive) { eqStat(); eqSync(); }
+    skinSync();
   };
   let acc = 0;
   const paintEl = () => { elLive.textContent = fmtT(acc + (mode === 'live' ? (performance.now() - tAt) / 1000 : 0)); };
@@ -366,6 +372,7 @@ export function mount(body, { panel }) {
     selS.setAttribute('aria-label', 'Stations: ' + (s ? s.name + ', ' : '') + 'choose a station (S)');
     paintRing(n);
     paintPresets();
+    skinSync();
   };
   const paintVol = () => {
     kval.textContent = String(st.vol); vol.setAttribute('aria-valuenow', String(st.vol));
@@ -373,6 +380,7 @@ export function mount(body, { panel }) {
     const top = Math.floor(st.vol / 5);
     vTicks.forEach((t, i) => { t.classList.toggle('lit', st.vol > 0 && i <= top); t.classList.toggle('cur', st.vol > 0 && i === top); });
     aPlain.volume = aCors.volume = st.vol / 100;
+    skinSync();
   };
   const fmts = new Map();
   const clock = tz => { if (!tz) return ''; let f = fmts.get(tz); if (!f) { try { f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', second: '2-digit' }); } catch { f = null; } fmts.set(tz, f); } return f ? f.format(new Date()) : ''; };
@@ -427,6 +435,7 @@ export function mount(body, { panel }) {
     const parts = v.split(':');
     tLive.replaceChildren(...(parts[0] && parts[0].length < 2 ? [h('span', { class: 'hpad', 'aria-hidden': 'true' }, '8')] : []), v);
     tAp.textContent = ap;
+    skinSync();
   };
   const paintCountry = () => {
     const m = M[st.cc];
@@ -436,6 +445,7 @@ export function mount(body, { panel }) {
     flag.hidden = false; flag.src = flagUrl(st.cc, M); flag.onerror = () => { flag.hidden = true; };
     paintCapWx(); paintTime(); wxSync(); infoPaint(true);
     cBtn.setAttribute('aria-label', 'Country: ' + cname(st.cc) + (m?.[0] ? ', capital ' + m[0] : '') + '. Enter or C to choose another');
+    skinSync();
   };
 
   // ---------- playback ----------
@@ -473,7 +483,7 @@ export function mount(body, { panel }) {
   };
   for (const a of [aPlain, aCors]) { a.addEventListener('playing', onPlaying); a.addEventListener('waiting', e => playing && e.target === au && mode === 'live' && setState('buffering')); a.addEventListener('error', onError); }
   const setPlaying = on => {
-    on = on && !!list.length; skips = 0;
+    on = on && !!list.length && powered; skips = 0;
     if (on) { playing = true; everPlayed = true; start(); }
     else { playing = false; stopScan(); tok++; clearTimeout(deb); stopAudio(); setState(everPlayed && list.length ? 'paused' : 'standby'); }   // pause keeps the station; resume reconnects the live stream
   };
@@ -591,6 +601,7 @@ export function mount(body, { panel }) {
     Object.assign(pk.style, { left: left + 'px', width: w + 'px', height: hgt + 'px', top: up ? 'auto' : Math.max(8, r.top) + 'px', bottom: up ? Math.max(8, vh - r.bottom) + 'px' : 'auto' });   // flips up or down to fit; always inside the viewport
   };
   const openPop = (seed = '') => {
+    if (skinUi && skinId !== 'rack') { skinUi.openPick('country'); return; }
     if (!pk.hidden) return;
     pk.hidden = false; cBtn.setAttribute('aria-expanded', 'true'); q.value = seed; sortBy = 'n'; sN.setAttribute('aria-pressed', 'true'); sA.setAttribute('aria-pressed', 'false');
     place(); act = 0; renderList(); if (!seed) { act = Math.max(0, hits.findIndex(c => c.cc === st.cc)); renderList(); }
@@ -657,6 +668,7 @@ export function mount(body, { panel }) {
     Object.assign(spk.style, { left: left + 'px', width: w + 'px', height: hgt + 'px', top: up ? 'auto' : Math.max(8, r.top) + 'px', bottom: up ? Math.max(8, vh - r.bottom) + 'px' : 'auto' });
   };
   const openS = () => {
+    if (skinUi && skinId !== 'rack') { skinUi.openPick('station'); return; }
     if (!spk.hidden || !list.length) return;
     if (!pk.hidden) closePop(false);
     spk.hidden = false; vfd.setAttribute('aria-expanded', 'true'); sq.value = '';
@@ -708,6 +720,7 @@ export function mount(body, { panel }) {
     let mem = false;
     pKeys.forEach((k, i) => { const p = presets[i], cur = !!p && p.id === list[idx]?.id; mem ||= cur; k.classList.toggle('set', !!p); k.classList.toggle('cur', cur); k.setAttribute('aria-label', 'Memory ' + (i + 1) + (p ? ': ' + p.name + ' (' + p.cc + ')' : ': empty') + '. Press to recall, Shift or long press to store'); });
     indMe.classList.toggle('on', mem);
+    skinSync();
   }
   const storePreset = i => { const s = list[idx]; if (!s) return; presets[i] = { id: s.id, cc: st.cc, name: s.name }; try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch {} paintPresets(); pKeys[i].classList.remove('stored'); void pKeys[i].offsetWidth; pKeys[i].classList.add('stored'); };
   const recallPreset = i => {
@@ -728,7 +741,7 @@ export function mount(body, { panel }) {
   });
 
   // ---------- BAND keys ----------
-  function paintBands() { bKeys.forEach((k, i) => k.setAttribute('aria-pressed', String(i === st.band))); }
+  function paintBands() { bKeys.forEach((k, i) => k.setAttribute('aria-pressed', String(i === st.band))); skinSync(); }
   const setBand = b => {
     b = (b + BANDS.length) % BANDS.length; if (b === st.band) return; stopScan();
     const keep = list[idx]?.id; st.band = b; paintBands(); save(); if (!pool.loaded) return;
@@ -739,8 +752,8 @@ export function mount(body, { panel }) {
 
   // ---------- SCAN: ~8 s per station until pressed again or a station is picked ----------
   let scanT = 0;
-  function stopScan() { if (!scanT) return; clearInterval(scanT); scanT = 0; scanK.setAttribute('aria-pressed', 'false'); indAu.classList.remove('on'); root.dataset.scan = ''; }
-  const startScan = () => { if (!list.length || scanT) return; scanK.setAttribute('aria-pressed', 'true'); indAu.classList.add('on'); root.dataset.scan = '1'; if (!playing) setPlaying(true); scanT = setInterval(() => { if (playing) step(1); else stopScan(); }, 8000); };
+  function stopScan() { if (!scanT) return; clearInterval(scanT); scanT = 0; scanK.setAttribute('aria-pressed', 'false'); indAu.classList.remove('on'); root.dataset.scan = ''; skinSync(); }
+  const startScan = () => { if (!powered || !list.length || scanT) return; scanK.setAttribute('aria-pressed', 'true'); indAu.classList.add('on'); root.dataset.scan = '1'; if (!playing) setPlaying(true); scanT = setInterval(() => { if (playing) step(1); else stopScan(); }, 8000); skinSync(); };
   scanK.addEventListener('click', () => scanT ? stopScan() : startScan());
 
   // ---------- MUTE: silences the output, the stream keeps running ----------
@@ -907,5 +920,73 @@ export function mount(body, { panel }) {
   Promise.all([countryMeta(), countries().catch(() => [])]).then(([m, c]) => { M = m; cty = c; if (cty.length && !cty.some(x => x.cc === st.cc)) st.cc = 'US'; paintCountry(); });
   setCountry(st.cc, st.id);
   const ro = new ResizeObserver(() => list[idx] && marquee(list[idx].name.toUpperCase())); ro.observe(mq);
-  return { unmount() { tok++; playing = false; stopScan(); clearInterval(sleepT); removeEventListener('keydown', onKey); stopAudio(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); eqStill(); document.removeEventListener('visibilitychange', eqSync); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); try { ctx?.close(); } catch {} } };
+
+  // ---- 0.7.45 hardware skins: RACK is the built-in faceplate; UNIT-07 (and later folders) mount from skin.json ----
+  const skinSw = h('span', { class: 'rd-skin', role: 'group', 'aria-label': 'Radio skin' });
+  panel.querySelector('.ph .sp')?.after(skinSw);
+  const paintSkinSw = () => {
+    skinSw.replaceChildren(...skinReg.skins.map(s => h('button', { type: 'button', 'data-skin': s.id, 'aria-pressed': String(s.id === skinId) }, s.name)));
+  };
+  paintSkinSw();
+  const clockTxt = () => { try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()); } catch { return ''; } };
+  const radioApi = {
+    state: () => ({
+      powered, knobMode, memSel, vol: st.vol, band: st.band, bands: BANDS.length, bandName: BANDS[st.band][0],
+      cc: st.cc, country: cname(st.cc), station: list[idx]?.name || '', idx, n: list.length,
+      status: mode, scan: !!scanT, clock: clockTxt(),
+      memLabel: presets[memSel]?.name || ''
+    }),
+    countries: () => cty,
+    stations: () => list,
+    setCountry: cc => { if (cc && cc !== st.cc) { stopScan(); setCountry(cc); } },
+    tuneTo: i => { if (i == null || i < 0 || i >= list.length) return; stopScan(); if (i !== idx) { fail.dir = 1; idx = i; paint(); save(); } if (playing) { clearTimeout(deb); start(); } },
+    step: d => { if (powered) uStep(d); },
+    setVol: v => { if (powered) setVol(v); },
+    cycleBand: d => { if (powered) setBand(st.band + d); },
+    cycleMem: d => { memSel = (memSel + d + 6) % 6; skinSync(); },
+    recallMem: () => { if (presets[memSel]) recallPreset(memSel); else storePreset(memSel); },
+    playPause: () => { if (powered) setPlaying(!(mode === 'live' || mode === 'buffering')); },
+    scan: () => { if (!powered) return; scanT ? stopScan() : startScan(); },
+    cycleMode: () => { knobMode = MODES[(MODES.indexOf(knobMode) + 1) % MODES.length]; skinSync(); },
+    setPower: on => {
+      powered = !!on;
+      if (!powered) { setPlaying(false); if (skinUi) skinUi.closePick(); }
+      else if (list.length) setPlaying(true);
+      skinSync();
+    }
+  };
+  const markSkin = () => { document.documentElement.dataset.radioSkin = skinId; dispatchEvent(new Event('resize')); };
+  const hardwareSkin = id => skinReg.skins.some(s => s.id === id && s.kind === 'hardware');
+  const showRack = () => {
+    skinUi?.unmount(); skinUi = null; skinSync = () => {};
+    body.classList.remove('rd-hw'); root.hidden = false;
+    if (!powered) { powered = true; }
+    paintSkinSw(); markSkin();
+  };
+  const showHw = async id => {
+    try {
+      const man = await loadSkin(id);
+      if (skinId !== id) return;
+      skinUi?.unmount();
+      body.classList.add('rd-hw'); root.hidden = true;
+      skinUi = mountSkin(body, man, radioApi);
+      skinSync = () => skinUi?.sync();
+      skinSync(); paintSkinSw(); markSkin();
+    } catch { skinId = 'rack'; try { localStorage.setItem(SKIN_KEY, 'rack'); } catch {} showRack(); }
+  };
+  const setSkin = id => {
+    skinId = hardwareSkin(id) ? id : 'rack';
+    try { localStorage.setItem(SKIN_KEY, skinId); } catch {}
+    if (skinId === 'rack') showRack(); else showHw(skinId);
+  };
+  skinSw.addEventListener('click', e => { const b = e.target.closest('button[data-skin]'); if (b) setSkin(b.dataset.skin); });
+  loadRegistry().then(reg => {
+    if (reg?.skins?.length) skinReg = reg;
+    if (skinId !== 'rack' && !hardwareSkin(skinId)) { skinId = 'rack'; try { localStorage.setItem(SKIN_KEY, 'rack'); } catch {} }
+    paintSkinSw();
+    if (skinId !== 'rack' && !skinUi) showHw(skinId); else markSkin();
+  }).catch(() => {});
+  if (skinId !== 'rack') showHw(skinId); else { paintSkinSw(); markSkin(); }
+
+  return { unmount() { tok++; playing = false; stopScan(); clearInterval(sleepT); removeEventListener('keydown', onKey); stopAudio(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); eqStill(); document.removeEventListener('visibilitychange', eqSync); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); skinUi?.unmount(); skinSw.remove(); try { ctx?.close(); } catch {} } };
 }

@@ -1,0 +1,68 @@
+{
+  "id": "unit-07",
+  "name": "UNIT-07",
+  "chassis": "chassis.webp",
+  "aspect": [1238, 2632],
+  "palette": {
+    "lcdInk": "#2a1404",
+    "lcdDim": "#6b3a10",
+    "lcdMute": "#8a4e16",
+    "lcdBg": "#e09220",
+    "lcdOff": "#3a2208"
+  },
+  "screen": {
+    "x": 15.832,
+    "y": 8.7386,
+    "w": 67.9321,
+    "h": 27.5836,
+    "insetTop": 8.2
+  },
+  "controls": {
+    "channel_knob": {
+      "type": "knob",
+      "action": "knob",
+      "sprite": "knob-channel.webp",
+      "x": 17.1244,
+      "y": 46.2386,
+      "w": 21.9709,
+      "h": 10.3343
+    },
+    "power_switch": {
+      "type": "switch",
+      "action": "power",
+      "sprite": "switch-pwr.webp",
+      "spriteOff": "switch-pwr-off.webp",
+      "x": 61.5509,
+      "y": 45.1368,
+      "w": 20.6785,
+      "h": 5.9271
+    },
+    "scan_btn": {
+      "type": "button",
+      "action": "scan",
+      "sprite": "btn-scan.webp",
+      "x": 45.8805,
+      "y": 58.5866,
+      "w": 13.2472,
+      "h": 5.8511
+    },
+    "ptt_btn": {
+      "type": "button",
+      "action": "ptt",
+      "sprite": "btn-ptt.webp",
+      "x": 59.7738,
+      "y": 58.1307,
+      "w": 19.8708,
+      "h": 6.6109
+    },
+    "mode_btn": {
+      "type": "button",
+      "action": "mode",
+      "sprite": "btn-mode.webp",
+      "x": 81.4216,
+      "y": 58.6626,
+      "w": 11.7932,
+      "h": 5.6991
+    }
+  }
+}

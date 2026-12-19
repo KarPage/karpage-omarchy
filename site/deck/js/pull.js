@@ -74,7 +74,7 @@ addEventListener('touchstart', e => {
   if (t) reset();
   if (e.touches.length !== 1) return;
   const el = e.target;
-  if (el instanceof Element && el.closest('.rd-vol, .rd-knob, .eq-col, input, textarea, select, [contenteditable="true"], dialog[open], .rd-pk, .rd-pk-shade')) return;
+  if (el instanceof Element && el.closest('.rd-vol, .rd-knob, .hw-knob, .eq-col, input, textarea, select, [contenteditable="true"], dialog[open], .rd-pk, .rd-pk-shade, .hw-pick')) return;
   if (!topOf() || nestedScrolled(el)) return;
   const p = e.touches[0];
   t = { x0: p.clientX, y0: p.clientY, mode: 'wait', d: 0 };

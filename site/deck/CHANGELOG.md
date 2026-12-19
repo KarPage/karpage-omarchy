@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.45
+
+World Radio hardware skins, with UNIT-07 as the first unofficial proof-of-concept.
+
+- A data-driven skin renderer reads `radio-skins/<id>/skin.json` (chassis, sliced controls, normalized hitboxes, LCD palette). A new skin is a new folder plus a registry row.
+- UNIT-07 mounts the live World Radio readout in the amber LCD, with a rotating CHANNEL SELECT knob, PWR rocker, and SCAN / PTT / MODE buttons sliced from the field-transceiver render.
+- MODE cycles TUNE / VOL / BAND / MEM so the knob and LCD can change station, volume, band, or memory. Country and station pickers open inside the LCD.
+- Header switcher `RACK | UNIT-07` is persisted in localStorage. Power off stops audio and dims the LCD. No idle animation loops.
+
 ## 0.7.44
 
 Timer idle display and RUN keys.
