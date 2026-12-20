@@ -131,7 +131,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 
 .hw-knob,.hw-sw,.hw-btn{padding:0;border:0;background:transparent;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .hw-sw,.hw-btn{touch-action:manipulation}
-.hw-sw[data-slide]{touch-action:none}
+.hw-sw[data-slide=y]{touch-action:none}
+.hw-sw[data-slide=x]{touch-action:manipulation}
 .hw-sw[data-slide=x].down,.hw-sw[data-slide=x]:active{transform:none}
 .hw-sw[data-slide=x].down::after,.hw-sw[data-slide=x]:active::after{box-shadow:none}
 .hw-knob{border-radius:50%;overflow:visible}
@@ -163,7 +164,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-knob:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible,.hw-flagbtn:focus-visible,.hw-lcd-sub:focus-visible{outline:1px solid #2a1404;outline-offset:1px}
 .w-radio,.rd-skin,.rd-skin button,.w-radio button,.hf-key,.hw,.hw-stage,.hw-screen,.hw-lcd,.hw-stn,.hw-flagbtn,.hw-lcd-sub,.hw-soft,.hw-softk,.hw-btn,.hw-sw,.hw-pick,.hw-pick-x{
   touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.hw-sw[data-slide]{touch-action:none}
+.hw-sw[data-slide=y]{touch-action:none}
+.hw-sw[data-slide=x]{touch-action:manipulation}
 .w-radio .rd-knob,.w-radio button.rd-knob,.hw-knob{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hw-pick,.hw-pick ul{overscroll-behavior:contain}
 .hw-pick ul{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}

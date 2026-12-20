@@ -706,6 +706,11 @@ export function mountSkin(host, man, radio) {
   let pwrDragT = null;
   const bindPower = el => {
     const axis = el.dataset.slide;
+    // UNIT-07 slides on tap. A drag handler here would capture the pointer and block page scroll.
+    if (axis !== 'y') {
+      bindBtn(el, () => radio.setPower(!radio.state().powered));
+      return;
+    }
     const thumb = bits.pwrThumb?.el;
     let drag = null;
     let fromPointer = false;
