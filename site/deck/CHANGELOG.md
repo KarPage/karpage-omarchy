@@ -1,5 +1,24 @@
 # OmaKarDeck
 
+## 0.7.52
+
+UNIT-07 clock padding, a single LEVEL readout, and UNIT-08 date/temp spacing.
+
+- UNIT-07 two-digit hours such as `10:42 AM` sit inside the top-right clock frame with clear side padding at phone and desktop sizes.
+- UNIT-07 LEVEL stays in the telemetry strip only. The SPECTRUM bay header no longer repeats it.
+- UNIT-08 shows `SUN DEC 20 · 3°C · 38°F` so the date and temperature stay distinct.
+- Cache `kp-radio-v13`.
+
+## 0.7.51
+
+UNIT-07 and UNIT-08 live LCDs become two different instrument screens, and `/radio/` opens on hardware skins only.
+
+- UNIT-07 Olive keeps a warm amber military field-radio LCD: dark ink, 1px tactical frames with corner reticles, framed pixel-matrix country flag, stepped signal bars, LIVE tag, top-right clock, date, and temperature, a compact telemetry strip, and a calmer Greeble spectrum bay.
+- UNIT-08 Titanium uses its own hi-fi VFD layout on dark sapphire glass: glowing cyan DSEG clock, broadcast signal arcs, date and temperature, framed luminous pixel flag beside the station tuner line, a calm cyan oscilloscope bay, and STATIONS / COUNTRY / SKIN softkeys. It is not a recolor of UNIT-07.
+- `/radio/` no longer offers RACK. The standalone app defaults to UNIT-07, and a saved `rack` skin falls back to UNIT-07. `/deck/` still keeps `RACK | UNIT-07 | UNIT-08`.
+- COUNTRY and STATIONS pickers, `/radio/` off-by-default boot, no double-tap zoom, and `/deck/` no-scroll-jump stay in place. UNIT-07 `PWR: OFF/ON`, PAUSE keycap, and VOLUME ring from 0.7.50 stay in place.
+- Cache `kp-radio-v12`.
+
 ## 0.7.50
 
 UNIT-07 Olive hardware polish: power label, PAUSE keycap, and volume light ring.

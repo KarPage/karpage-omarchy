@@ -1,4 +1,4 @@
-/* OmaKarDeck 0.7.50 · data-driven KP Radio hardware skins.
+/* OmaKarDeck 0.7.52 · data-driven KP Radio hardware skins.
    Chassis + sliced knobs come from radio-skins/<id>/skin.json. Square 1px chrome only. */
 
 .rd-skin{display:inline-flex;align-items:stretch;flex:none;height:1.15rem;border:1px solid var(--line2);background:#0a0c0d}
@@ -42,22 +42,36 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
     radial-gradient(130% 105% at 50% 36%, var(--lcd-hi,#f0b24a) 0%, var(--lcd-bg,#e0861c) 48%, var(--lcd-lo,#b86210) 100%);
   box-shadow:inset 0 0 1.15rem var(--lcd-spill,rgba(255,196,90,.46)), 0 0 .7rem var(--lcd-spill,rgba(255,196,90,.46))}
 .hw-screen::after{content:"";position:absolute;inset:0;background:color-mix(in srgb, var(--lcd-glass,#14100c) 88%, #000);opacity:0;pointer-events:none}
-.hw-lcd{position:absolute;inset:0;display:flex;flex-direction:column;padding:3.2cqh 4.2cqw 3.4cqh;box-sizing:border-box;color:inherit;gap:.06em;min-height:0;overflow:hidden}
-.hw-lcd-top{display:flex;align-items:center;gap:.38em;min-width:0}
-.hw-flagbtn{flex:none;margin:0;padding:.32em .22em;border:0;background:transparent;cursor:pointer;line-height:0;min-width:1.8em;min-height:1.7em}
+.hw-lcd{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.50fr) minmax(0,.80fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"id clk" "tel tel" "bay bay" "soft soft";padding:2.6cqh 3.4cqw 3.2cqh;box-sizing:border-box;color:inherit;gap:max(2px,.55cqh);min-height:0;overflow:hidden}
+.hw-mod{min-width:0;min-height:0;box-sizing:border-box;overflow:hidden}
+.hw-id{grid-area:id;display:flex;align-items:stretch;gap:.32em}
+.hw-idtxt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.08em}
+.hw-clk{grid-area:clk;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:.06em;text-align:right}
+.hw-clk-top,.hw-clk-main,.hw-clk-sub{display:flex;align-items:center;justify-content:flex-end;gap:.28em;min-width:0}
+.hw-tel{grid-area:tel;display:flex;align-items:center;justify-content:space-between;gap:.35em}
+.hw-bay{grid-area:bay;position:relative;display:flex;min-height:max(18px,20cqh)}
+.hw-flagbtn{flex:none;margin:0;padding:.12em;border:1px solid color-mix(in srgb, var(--lcd-ink,#1a0c02) 72%, transparent);background:color-mix(in srgb, var(--lcd-ink,#1a0c02) 8%, transparent);cursor:pointer;line-height:0;align-self:center}
 .hw-flagbtn[hidden]{display:none}
-.hw-flag{display:block;width:1.35em;height:1em;object-fit:cover;border:1px solid color-mix(in srgb, var(--lcd-ink,#1a0c02) 55%, transparent);background:transparent}
-.hw-flag[hidden]{display:none}
-.hw-stn{display:block;flex:1;min-width:0;margin:0;padding:.18em 0;border:0;background:none;color:inherit;font:700 max(9px,6.6cqw)/1.05 var(--mono);letter-spacing:.03em;text-align:left;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-height:1.35em}
-.hw-lcd-sub,.hw-lcd-wx,.hw-lcd-row,.hw-rate,.hw-temp,.hw-time,.hw-vol{font-size:max(7px,4.15cqw);letter-spacing:.05em;text-transform:uppercase;font-variant-numeric:tabular-nums}
-.hw-lcd-sub{display:block;width:100%;margin:0;padding:.28em 0;border:0;background:transparent;color:inherit;font:inherit;font-size:max(6.5px,3.7cqw);letter-spacing:.02em;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-height:1.45em}
-.hw-lcd-wx,.hw-lcd-row{display:flex;align-items:center;justify-content:space-between;gap:.4em;min-width:0}
-.hw-temp,.hw-time,.hw-vol,.hw-live{flex:none;white-space:nowrap}
-.hw-rate{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
-.hw-live{display:inline-flex;align-items:center;gap:.28em}
-.hw-live i{width:.42em;height:.42em;background:currentColor;flex:none}
-.hw-scope{display:block;width:100%;flex:1 1 0;min-height:0;height:0;margin:.06em 0 .18em;pointer-events:none}
-.hw-soft{margin-top:auto;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:max(1px,1.6cqi);min-width:0}
+.hw-flag{display:block;width:max(28px,11.4cqw);height:max(20px,8.1cqw);image-rendering:pixelated;background:transparent}
+.hw-stn{display:block;width:100%;min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:700 max(8px,5.05cqw)/1.05 var(--mono);letter-spacing:.015em;text-align:left;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.hw-lcd-sub,.hw-rate,.hw-temp,.hw-date,.hw-vol,.hw-lvl,.hw-live{font-size:max(6.5px,3.35cqw);letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.hw-lcd-sub{display:block;width:100%;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:max(6px,3.15cqw);letter-spacing:.03em;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.hw-temp,.hw-date,.hw-vol,.hw-lvl,.hw-live,.hw-clk-hm,.hw-clk-ap{flex:none;white-space:nowrap}
+.hw-rate{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw-live{display:inline-flex;align-items:center;gap:.22em;border:1px solid currentColor;padding:.08em .28em;letter-spacing:.12em}
+.hw-live i{width:.38em;height:.38em;background:currentColor;flex:none}
+.hw-sig{display:inline-flex;align-items:flex-end;gap:1px;height:max(8px,3.4cqw)}
+.hw-sig i{display:block;width:max(2px,.7cqw);background:currentColor;opacity:.22}
+.hw-sig i:nth-child(1){height:28%}
+.hw-sig i:nth-child(2){height:46%}
+.hw-sig i:nth-child(3){height:64%}
+.hw-sig i:nth-child(4){height:82%}
+.hw-sig i:nth-child(5){height:100%}
+.hw-sig i.on{opacity:1}
+.hw-clk-hm{font:700 max(12px,7.5cqw)/.92 var(--mono);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.hw-clk-ap{font:700 max(7px,3.2cqw)/1 var(--mono);letter-spacing:.08em;align-self:flex-start;margin-top:.12em}
+.hw-scope{display:block;width:100%;height:100%;min-height:0;pointer-events:none}
+.hw-soft{grid-area:soft;margin:0;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:max(1px,1.6cqi);min-width:0}
 .hw-softk{appearance:none;margin:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:.22em .02em;border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:700 clamp(6px,10.5cqi,10px)/1 var(--mono);letter-spacing:.02em;text-transform:uppercase;cursor:pointer;overflow:hidden;white-space:nowrap}
 .hw-softk .sk-s{display:none}
 @container lcd (max-width: 13.5rem){
@@ -65,16 +79,88 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   .hw-softk .sk-s{display:inline}
   .hw-softk{font-size:clamp(6px,11cqi,8px);letter-spacing:.06em;padding:.3em 0}
 }
-.hw-link{width:100%;margin:.08em 0 0;padding:.12em .28em;border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:600 max(7px,4.2cqi)/1.2 var(--mono);letter-spacing:.04em}
+.hw-link{grid-area:bay;align-self:end;width:100%;margin:0;padding:.12em .28em;border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:600 max(7px,4.2cqi)/1.2 var(--mono);letter-spacing:.04em;z-index:1}
 .hw-link[hidden]{display:none}
 .kp-yt{position:absolute;left:6%;right:6%;top:22%;bottom:30%;z-index:2;background:#000}
 .kp-yt[hidden]{display:none}
 .kp-yt iframe,.kp-yt > div{width:100%;height:100%;border:0}
 .hw-softk.on,.hw-softk:active{background:color-mix(in srgb, var(--lcd-ink,#1a0c02) 18%, transparent)}
-.hw-lcd,.hw-stn,.hw-lcd-sub,.hw-lcd-wx,.hw-lcd-row,.hw-rate,.hw-temp,.hw-time,.hw-vol{text-shadow:0 0 .35px currentColor}
+.hw-lcd,.hw-stn,.hw-lcd-sub,.hw-rate,.hw-temp,.hw-date,.hw-vol,.hw-lvl,.hw-clk-hm,.hw-clk-ap{text-shadow:0 0 .35px currentColor}
 .hw[data-off="1"] .hw-screen{color:var(--lcd-off,#3a2208);background:var(--lcd-glass,#14100c);box-shadow:inset 0 0 1rem rgba(0,0,0,.72)}
 .hw[data-off="1"] .hw-screen::after{opacity:1}
 .hw[data-off="1"] .hw-lcd{opacity:.28}
+
+/* UNIT-07 Olive: military field radio, dark ink on warm amber glass. */
+.hw[data-lcd="tactical"] .hw-screen{
+  background:
+    repeating-linear-gradient(180deg, rgba(26,12,2,.05) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 105% at 50% 36%, var(--lcd-hi,#f0b24a) 0%, var(--lcd-bg,#e0861c) 48%, var(--lcd-lo,#b86210) 100%);
+}
+.hw[data-lcd="tactical"] .hw-mod{border:1px solid color-mix(in srgb, var(--lcd-ink,#1a0c02) 78%, transparent);padding:.18em .28em;position:relative}
+.hw[data-lcd="tactical"] .hw-mod::before,
+.hw[data-lcd="tactical"] .hw-mod::after{content:"";position:absolute;width:.42em;height:.42em;pointer-events:none;border-color:currentColor;border-style:solid}
+.hw[data-lcd="tactical"] .hw-mod::before{left:-1px;top:-1px;border-width:1px 0 0 1px}
+.hw[data-lcd="tactical"] .hw-mod::after{right:-1px;bottom:-1px;border-width:0 1px 1px 0}
+.hw[data-lcd="tactical"] .hw-id{padding:.22em .28em}
+.hw[data-lcd="tactical"] .hw-clk{padding:.16em max(5px,.34em) .14em}
+.hw[data-lcd="tactical"] .hw-clk-hm{font-size:max(11px,6.85cqw);letter-spacing:0}
+.hw[data-lcd="tactical"] .hw-clk-main{gap:.22em;max-width:100%}
+.hw[data-lcd="tactical"] .hw-clk-sub{flex-direction:column;align-items:flex-end;gap:.02em}
+.hw[data-lcd="tactical"] .hw-date,.hw[data-lcd="tactical"] .hw-temp{font-size:max(6px,2.95cqw);letter-spacing:.04em}
+.hw[data-lcd="tactical"] .hw-stn{font-size:max(8px,4.20cqw);letter-spacing:.01em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.08}
+.hw[data-lcd="tactical"] .hw-lcd-sub{font-size:max(6px,2.85cqw);letter-spacing:.01em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15}
+.hw[data-lcd="tactical"] .hw-flag{width:max(26px,10.4cqw);height:max(18px,7.4cqw)}
+.hw[data-lcd="tactical"] .hw-tel{padding:.12em .32em;font-size:max(6px,3.05cqw)}
+.hw[data-lcd="tactical"] .hw-bay{padding:.12em .18em .1em;background:color-mix(in srgb, var(--lcd-ink,#1a0c02) 7%, transparent)}
+.hw[data-lcd="tactical"] .hw-soft{padding-top:.08em}
+.hw[data-lcd="tactical"] .hw-softk{border-color:color-mix(in srgb, var(--lcd-ink,#1a0c02) 88%, transparent)}
+
+/* UNIT-08 Titanium: dark sapphire VFD, glowing cyan hi-fi glass. Distinct geometry from UNIT-07. */
+.hw[data-lcd="hifi"] .hw-screen{
+  color:var(--lcd-ink,#9aeeff);
+  background:
+    repeating-linear-gradient(180deg, rgba(122,226,255,.055) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 95% at 50% 18%, var(--lcd-hi,#123044) 0%, var(--lcd-bg,#07141c) 54%, var(--lcd-lo,#040b10) 100%);
+  box-shadow:inset 0 0 1.25rem var(--lcd-spill,rgba(70,190,240,.28)), 0 0 .55rem rgba(60,180,230,.16);
+}
+.hw[data-lcd="hifi"] .hw-lcd{
+  grid-template-columns:auto minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:"clk clk" "id id" "bay bay" "tel tel" "soft soft";
+  padding:2.4cqh 3.6cqw 3cqh;
+  gap:max(2px,.42cqh);
+}
+.hw[data-lcd="hifi"] .hw-mod{border:0;padding:0}
+.hw[data-lcd="hifi"] .hw-clk{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+  align-items:end;justify-items:stretch;text-align:left;
+  padding:0 0 .16em;border-bottom:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 38%, transparent);
+}
+.hw[data-lcd="hifi"] .hw-clk-main{grid-column:1;grid-row:1;justify-content:flex-start;align-items:flex-end}
+.hw[data-lcd="hifi"] .hw-clk-sub{grid-column:1;grid-row:2;justify-content:flex-start;gap:.45em}
+.hw[data-lcd="hifi"] .hw-temp::before{content:"·";margin-right:.45em;opacity:.72}
+.hw[data-lcd="hifi"] .hw-clk-top{grid-column:2;grid-row:1 / span 2;justify-content:flex-end;align-self:center}
+.hw[data-lcd="hifi"] .hw-clk-hm{font-family:DSEG7,var(--mono);font-weight:300;font-size:max(15px,min(10.6cqw,20cqh));letter-spacing:.04em;text-shadow:0 0 .45em color-mix(in srgb, var(--lcd-ink,#9aeeff) 55%, transparent)}
+.hw[data-lcd="hifi"] .hw-clk-ap{align-self:flex-end;margin:0 0 .18em .28em;text-shadow:0 0 .4em color-mix(in srgb, var(--lcd-ink,#9aeeff) 45%, transparent)}
+.hw[data-lcd="hifi"] .hw-id{align-items:center;padding:.08em 0 .04em;gap:.38em}
+.hw[data-lcd="hifi"] .hw-flagbtn{border-color:color-mix(in srgb, var(--lcd-ink,#9aeeff) 62%, transparent);background:rgba(8,28,40,.55);box-shadow:0 0 .45em rgba(90,210,255,.18)}
+.hw[data-lcd="hifi"] .hw-stn{font-size:max(9px,5.7cqw);letter-spacing:.08em;text-shadow:0 0 .4em color-mix(in srgb, var(--lcd-ink,#9aeeff) 40%, transparent)}
+.hw[data-lcd="hifi"] .hw-lcd-sub{letter-spacing:.08em;opacity:.86}
+.hw[data-lcd="hifi"] .hw-lcd{grid-template-rows:auto auto minmax(18px,1fr) auto auto}
+.hw[data-lcd="hifi"] .hw-bay{padding:.06em 0;min-height:0;border-top:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 22%, transparent);border-bottom:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 22%, transparent)}
+.hw[data-lcd="hifi"] .hw-tel{padding:.1em 0 0;opacity:.9}
+.hw[data-lcd="hifi"] .hw-live{border-color:color-mix(in srgb, var(--lcd-ink,#9aeeff) 70%, transparent);box-shadow:0 0 .4em rgba(90,210,255,.2)}
+.hw[data-lcd="hifi"] .hw-sig{position:relative;display:block;width:max(16px,6.6cqw);height:max(10px,4.2cqw);align-items:unset}
+.hw[data-lcd="hifi"] .hw-sig i{position:absolute;left:50%;bottom:0;width:auto;height:auto;background:transparent;border:1.4px solid currentColor;border-bottom:0;border-radius:50% 50% 0 0;opacity:.2;box-shadow:none;transform:translateX(-50%)}
+.hw[data-lcd="hifi"] .hw-sig i:nth-child(1){width:28%;height:28%}
+.hw[data-lcd="hifi"] .hw-sig i:nth-child(2){width:46%;height:46%}
+.hw[data-lcd="hifi"] .hw-sig i:nth-child(3){width:64%;height:64%}
+.hw[data-lcd="hifi"] .hw-sig i:nth-child(4){width:82%;height:82%}
+.hw[data-lcd="hifi"] .hw-sig i:nth-child(5){width:100%;height:100%}
+.hw[data-lcd="hifi"] .hw-sig i.on{opacity:1;box-shadow:0 0 .28em rgba(122,226,255,.4)}
+.hw[data-lcd="hifi"] .hw-softk{border-color:color-mix(in srgb, var(--lcd-ink,#9aeeff) 72%, transparent);letter-spacing:.1em;text-shadow:0 0 .35em color-mix(in srgb, var(--lcd-ink,#9aeeff) 35%, transparent)}
+.hw[data-lcd="hifi"] .hw-lcd,.hw[data-lcd="hifi"] .hw-stn,.hw[data-lcd="hifi"] .hw-lcd-sub,.hw[data-lcd="hifi"] .hw-rate,.hw[data-lcd="hifi"] .hw-temp,.hw[data-lcd="hifi"] .hw-date,.hw[data-lcd="hifi"] .hw-vol,.hw[data-lcd="hifi"] .hw-lvl{text-shadow:0 0 .38em color-mix(in srgb, var(--lcd-ink,#9aeeff) 32%, transparent)}
+.hw[data-lcd="hifi"][data-off="1"] .hw-screen{color:var(--lcd-off,#1a2a34);background:var(--lcd-glass,#050b10)}
 
 .hw-pick{position:absolute;inset:0;display:flex;flex-direction:column;background:color-mix(in srgb,var(--lcd-bg,#c47a1c) 94%,#000);color:var(--lcd-ink,#2a1404);padding:3.2cqh 3.2cqw 2.4cqh;z-index:2}
 .hw-pick[hidden]{display:none}
@@ -165,7 +251,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-lamp.on{background:var(--hw-glow,#ffb24a);box-shadow:0 0 7px var(--hw-glow,#ffb24a),0 0 2px color-mix(in srgb, var(--hw-glow,#ffb24a) 70%, #fff)}
 .hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .hw[data-off="1"] .hw-knob,.hw[data-off="1"] .hw-btn,.hw[data-off="1"] .hw-softk,.hw[data-off="1"] .hw-stn,.hw[data-off="1"] .hw-flagbtn,.hw[data-off="1"] .hw-lcd-sub{pointer-events:none}
-.hw-knob:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible,.hw-flagbtn:focus-visible,.hw-lcd-sub:focus-visible{outline:1px solid #2a1404;outline-offset:1px}
+.hw-knob:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible,.hw-flagbtn:focus-visible,.hw-lcd-sub:focus-visible{outline:1px solid currentColor;outline-offset:1px}
 .w-radio,.rd-skin,.rd-skin button,.w-radio button,.hf-key,.hw,.hw-stage,.hw-screen,.hw-lcd,.hw-stn,.hw-flagbtn,.hw-lcd-sub,.hw-soft,.hw-softk,.hw-btn,.hw-sw,.hw-pick,.hw-pick-x{
   touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hw-sw[data-slide=y]{touch-action:none}
@@ -198,12 +284,22 @@ html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph
 html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .body.rd-hw{flex:1;min-height:0;height:auto;overflow:hidden;background:#000000}
 html[data-app=radio] .hw,html[data-app=radio] .hw-stage{background:#000000}
 html[data-app=radio] .hw{height:100%;padding:0}
-@container lcd (max-height: 8.2rem){
-  .hw-lcd{padding:2.2cqh 3.6cqw 2.8cqh;gap:0}
-  .hw-stn{font-size:max(8px,6.2cqw);min-height:1.15em;padding:.08em 0}
-  .hw-lcd-sub{padding:.12em 0;min-height:1.2em}
-  .hw-scope{min-height:0;margin-bottom:.12em}
-  .hw-softk{padding:.16em .02em}
+@container lcd (max-height: 148px){
+  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(14px,min(8.8cqw,18cqh))}
+  .hw[data-lcd="hifi"] .hw-flag{width:max(24px,9.8cqw);height:max(17px,7cqw)}
+  .hw[data-lcd="hifi"] .hw-lcd{gap:1px;padding:1.8cqh 3.2cqw 2.4cqh}
+  .hw[data-lcd="hifi"] .hw-id{padding:0}
+}
+@container lcd (max-height: 132px){
+  .hw-lcd{padding:1.8cqh 3.2cqw 2.6cqh;gap:2px}
+  .hw-stn{font-size:max(8px,5.6cqw)}
+  .hw-clk-hm{font-size:max(12px,7.6cqw)}
+  .hw[data-lcd="tactical"] .hw-clk-hm{font-size:max(11px,6.85cqw)}
+  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(13px,8.2cqw)}
+  .hw[data-lcd="hifi"] .hw-lcd{padding:1.5cqh 3cqw 2.2cqh;gap:1px}
+  .hw[data-lcd="hifi"] .hw-tel{padding:0}
+  .hw-flag{width:max(24px,10.2cqw);height:max(17px,7.2cqw)}
+  .hw-softk{padding:.14em .02em}
   .hw-boot{padding:4% 5% 3%;gap:.1em}
   .hw-boot-h b{font-size:max(8px,5.2cqw)}
   .hw-boot-h span,.hw-boot-h em,.hw-boot-list{font-size:max(6px,3.3cqw)}
@@ -217,14 +313,26 @@ html[data-app=radio] .hw{height:100%;padding:0}
   .hw-pick-q{margin:.18em 0}
   .hw-pick li{min-height:34px;padding:.16em .15em}
 }
-@container lcd (max-height: 7rem){
-  .hw-lcd{padding:1.6cqh 3.2cqw 2.8cqh;gap:0}
-  .hw-flagbtn{min-height:1.15em;padding:.1em .14em}
-  .hw-stn{font-size:max(8px,5.7cqw);min-height:1.05em}
-  .hw-lcd-sub,.hw-lcd-wx,.hw-lcd-row,.hw-rate,.hw-temp,.hw-time,.hw-vol{font-size:max(6px,3.15cqw)}
-  .hw-lcd-sub{min-height:1.05em;padding:.06em 0}
-  .hw-scope{min-height:0;margin:.02em 0 .1em}
-  .hw-softk{padding:.12em 0;font-size:clamp(6px,9.2cqi,8px)}
+@container lcd (max-height: 112px){
+  .hw-lcd{padding:1.4cqh 3cqw 2.4cqh;gap:1px}
+  .hw-flag{width:max(22px,9.4cqw);height:max(15px,6.6cqw)}
+  .hw-stn{font-size:max(8px,5.2cqw)}
+  .hw-lcd-sub,.hw-rate,.hw-temp,.hw-date,.hw-vol,.hw-lvl,.hw-live{font-size:max(6px,2.9cqw)}
+  .hw-clk-hm{font-size:max(11px,7cqw)}
+  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(12px,7.1cqw)}
+  .hw[data-lcd="hifi"] .hw-lcd{padding:1.1cqh 2.8cqw 1.8cqh;gap:1px;grid-template-rows:auto auto minmax(15px,1fr) auto auto}
+  .hw[data-lcd="hifi"] .hw-clk{padding:0 0 .08em}
+  .hw[data-lcd="hifi"] .hw-clk-ap{margin:0 0 .08em .2em}
+  .hw[data-lcd="hifi"] .hw-stn{font-size:max(8px,4.7cqw);letter-spacing:.04em}
+  .hw[data-lcd="hifi"] .hw-id{padding:0}
+  .hw[data-lcd="hifi"] .hw-bay{min-height:15px;padding:0}
+  .hw[data-lcd="hifi"] .hw-tel{padding:0;font-size:max(5.5px,2.5cqw)}
+  .hw[data-lcd="hifi"] .hw-flag{width:max(20px,8.6cqw);height:max(14px,6.1cqw)}
+  .hw[data-lcd="hifi"] .hw-softk{padding:.08em 0;font-size:clamp(6px,8.6cqi,8px)}
+  .hw-softk{padding:.1em 0;font-size:clamp(6px,9.2cqi,8px)}
+  .hw[data-lcd="tactical"] .hw-mod{padding:.1em .18em}
+  .hw[data-lcd="tactical"] .hw-clk{padding:.1em max(4px,.28em) .1em}
+  .hw[data-lcd="tactical"] .hw-clk-hm{font-size:max(11px,6.7cqw)}
 }
 
 /* Expanded COUNTRY / STATIONS display: the live LCD grows down the chassis as a built-in module. */
@@ -314,9 +422,14 @@ html[data-radio-skin="unit-08"] .hw-screen.hw-expand{
     linear-gradient(180deg, #9aa0a3 0%, #5c6266 18%, #2e3336 82%, #1c2022 100%);
 }
 html[data-radio-skin="unit-08"] .hw-screen.hw-expand .hw-pick{
+  color:#9aeeff;
   background:
-    radial-gradient(130% 105% at 50% 28%, #58c4ff 0%, #3eb0ee 50%, #1d78b0 100%);
+    repeating-linear-gradient(180deg, rgba(122,226,255,.055) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 105% at 50% 28%, #123044 0%, #07141c 52%, #040b10 100%);
+  box-shadow:inset 0 0 0 1px rgba(154,238,255,.42), inset 0 0 1.05rem rgba(70,190,240,.28);
 }
+html[data-radio-skin="unit-08"] .hw-pick li[aria-selected=true],
+html[data-radio-skin="unit-08"] .hw-pick li.cur{background:#9aeeff;color:#041018}
 .hw.hw-picking .hw-knob,
 .hw.hw-picking .hw-btn,
 .hw.hw-picking .hw-sw{pointer-events:none}

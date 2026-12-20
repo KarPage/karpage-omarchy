@@ -132,7 +132,11 @@ const ICON = {
 export function mount(body, { panel }) {
   const st = load();
   const SKIN_KEY = 'omakardeck.radio.skin.v1';
-  let skinId = (() => { try { const v = localStorage.getItem(SKIN_KEY); return v && /^[a-z0-9-]{1,32}$/.test(v) ? v : 'rack'; } catch { return 'rack'; } })();
+  const radioApp = document.documentElement.dataset.app === 'radio';
+  const RADIO_SKIN = 'unit-07';
+  const DECK_SKIN = 'rack';
+  const savedSkin = (() => { try { const v = localStorage.getItem(SKIN_KEY); return v && /^[a-z0-9-]{1,32}$/.test(v) ? v : ''; } catch { return ''; } })();
+  let skinId = radioApp ? (savedSkin && savedSkin !== 'rack' ? savedSkin : RADIO_SKIN) : (savedSkin || DECK_SKIN);
   let skinReg = { skins: [{ id: 'rack', name: 'RACK', kind: 'builtin' }, { id: 'unit-07', name: 'UNIT-07', kind: 'hardware' }, { id: 'unit-08', name: 'UNIT-08', kind: 'hardware' }] };
   let powered = document.documentElement.dataset.app !== 'radio', knobMode = 'TUNE', memSel = 0, skinUi = null, skinSync = () => {};
   const qs0 = new URLSearchParams(location.search);
@@ -1054,21 +1058,24 @@ export function mount(body, { panel }) {
   // ---- 0.7.46 hardware skins: RACK is the built-in faceplate; UNIT-07 / UNIT-08 mount from skin.json ----
   const skinSw = h('span', { class: 'rd-skin', role: 'group', 'aria-label': 'KP Radio skin' });
   panel.querySelector('.ph .sp')?.after(skinSw);
+  const listedSkins = () => radioApp ? skinReg.skins.filter(s => s.kind === 'hardware') : skinReg.skins;
+  const fallbackSkin = () => radioApp ? RADIO_SKIN : DECK_SKIN;
   const paintSkinSw = () => {
-    skinSw.replaceChildren(...skinReg.skins.map(s => h('button', { type: 'button', 'data-skin': s.id, 'aria-pressed': String(s.id === skinId) }, s.name)));
+    skinSw.replaceChildren(...listedSkins().map(s => h('button', { type: 'button', 'data-skin': s.id, 'aria-pressed': String(s.id === skinId) }, s.name)));
   };
   paintSkinSw();
   const clockTxt = () => { try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()); } catch { return ''; } };
   const localParts = () => {
     const tz = M[st.cc]?.[1];
-    if (!tz) return { day: '', time: '' };
+    if (!tz) return { day: '', date: '', time: '' };
     try {
       const d = new Date();
       return {
         day: new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(d).toUpperCase(),
+        date: new Intl.DateTimeFormat('en-US', { timeZone: tz, month: 'short', day: 'numeric' }).format(d).toUpperCase(),
         time: new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(d).toUpperCase()
       };
-    } catch { return { day: '', time: '' }; }
+    } catch { return { day: '', date: '', time: '' }; }
   };
   const radioApi = {
     state: () => {
@@ -1082,7 +1089,7 @@ export function mount(body, { panel }) {
       city: srcMode === 'raptor' ? '' : (station?.city || M[st.cc]?.[0] || ''),
       temp: wx ? Math.round(wx.temp) : null,
       tempF: wx ? Math.round(wx.temp * 9 / 5 + 32) : null,
-      localDay: local.day, localTime: local.time,
+      localDay: local.day, localDate: local.date, localTime: local.time,
       station: srcMode === 'raptor' ? (curLink?.title || '') : (station?.name || ''),
       idx: srcMode === 'raptor' ? pinSel : idx, n: srcMode === 'raptor' ? 4 : list.length,
       status: mode, scan: !!scanT, clock: clockTxt(), skin: skinId, src: srcMode,
@@ -1112,7 +1119,7 @@ export function mount(body, { panel }) {
     presets: () => srcMode === 'raptor'
       ? pins.map((p, i) => p ? { name: p.title || p.url, i, cur: !!curLink && p.url === curLink.url } : { i, cur: false, name: '' })
       : presets.slice(0, 4).map((p, i) => p ? { ...p, i, cur: p.id === list[idx]?.id } : { i, cur: false, name: '' }),
-    skins: () => skinReg.skins,
+    skins: () => listedSkins(),
     setSkin: id => setSkin(id),
     setCountry: cc => { if (cc && cc !== st.cc) { stopScan(); setCountry(cc); } },
     tuneTo: i => { if (i == null || i < 0 || i >= list.length) return; stopScan(); if (i !== idx) { fail.dir = 1; idx = i; paint(); save(); } if (playing) { clearTimeout(deb); start(); } },
@@ -1168,7 +1175,13 @@ export function mount(body, { panel }) {
       const chassis = skinUi.el.querySelector('.hw-chassis');
       if (chassis?.decode) await chassis.decode().catch(() => {});
       else if (chassis && !chassis.complete) await new Promise(res => chassis.addEventListener('load', res, { once: true }));
-    } catch { skinId = 'rack'; try { localStorage.setItem(SKIN_KEY, 'rack'); } catch {} showRack(); }
+    } catch {
+      if (radioApp) {
+        if (skinId !== RADIO_SKIN) { skinId = RADIO_SKIN; showHw(skinId); }
+        return;
+      }
+      skinId = DECK_SKIN; try { localStorage.setItem(SKIN_KEY, DECK_SKIN); } catch {} showRack();
+    }
   };
   const holdRadioView = () => {
     if (document.documentElement.dataset.app === 'radio') return () => {};
@@ -1209,7 +1222,7 @@ export function mount(body, { panel }) {
   };
   const setSkin = id => {
     const release = holdRadioView();
-    skinId = hardwareSkin(id) ? id : 'rack';
+    skinId = hardwareSkin(id) ? id : fallbackSkin();
     try { localStorage.setItem(SKIN_KEY, skinId); } catch {}
     if (skinId === 'rack') { showRack(); release(); }
     else showHw(skinId).finally(release);
@@ -1221,7 +1234,11 @@ export function mount(body, { panel }) {
   skinSw.addEventListener('click', e => { const b = e.target.closest('button[data-skin]'); if (b) setSkin(b.dataset.skin); });
   loadRegistry().then(reg => {
     if (reg?.skins?.length) skinReg = reg;
-    if (skinId !== 'rack' && !hardwareSkin(skinId)) { skinId = 'rack'; try { localStorage.setItem(SKIN_KEY, 'rack'); } catch {} }
+    if (radioApp) {
+      if (!hardwareSkin(skinId)) skinId = RADIO_SKIN;
+    } else if (skinId !== 'rack' && !hardwareSkin(skinId)) {
+      skinId = DECK_SKIN; try { localStorage.setItem(SKIN_KEY, DECK_SKIN); } catch {}
+    }
     paintSkinSw();
     if (skinId !== 'rack' && !skinUi) showHw(skinId); else markSkin();
   }).catch(() => {});
