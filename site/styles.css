@@ -1691,7 +1691,7 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .hs-ico.etch.hs-ico-full svg > path:first-child { fill: transparent; }
 .hs-ico.etch .hs-logo-w { filter: drop-shadow(0 1px 0 rgba(120, 255, 210, 0.2)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.85)); }
 .hs-ico.etch .hs-logo { display: block; width: 31px; height: 52px; opacity: 0.9; background: linear-gradient(165deg, #9ff7d8 0%, #3fd8a4 48%, #b8874a 140%); }
-.hs-ico.etch img { width: 52px; height: 52px; object-fit: contain; }
+.hs-ico.etch img { width: 60px; height: 60px; object-fit: contain; }
 .hs-logo-karpage { -webkit-mask: url(img/kp-logo-white-192.png) center / contain no-repeat; mask: url(img/kp-logo-white-192.png) center / contain no-repeat; }
 .hs-label { color: rgba(233, 243, 238, 0.82); font-size: 10px; letter-spacing: 0.2em; }
 .hs-pin { top: 0; left: calc(50% - 38px); color: rgba(233, 243, 238, 0.55); font-size: 9px; letter-spacing: 0.1em; }
@@ -1704,7 +1704,7 @@ html.kc .hs-app:focus-visible { outline: none; }
 .pcb-trace.dim.lit { stroke: rgba(63, 224, 164, 0.8); }
 .pcb-pad.lit { fill: #b8874a; stroke: #ffc27a; filter: drop-shadow(0 0 4px rgba(255, 190, 110, 0.9)); }
 .pcb-via.lit { stroke: var(--jade-hi); filter: drop-shadow(0 0 4px rgba(63, 224, 164, 0.9)); }
-@media (max-width: 760px) { .hs-ico.etch { width: 68px; height: 68px; } .hs-ico.etch svg { width: 40px; height: 40px; } .hs-ico.etch.hs-ico-full svg { width: 48px; height: 48px; } .hs-ico.etch .hs-logo { width: 28px; height: 46px; } .hs-ico.etch img { width: 46px; height: 46px; } .hs-label { letter-spacing: 0.12em; } .hs-pin { left: calc(50% - 34px); } }
+@media (max-width: 760px) { .hs-ico.etch { width: 68px; height: 68px; } .hs-ico.etch svg { width: 40px; height: 40px; } .hs-ico.etch.hs-ico-full svg { width: 48px; height: 48px; } .hs-ico.etch .hs-logo { width: 28px; height: 46px; } .hs-ico.etch img { width: 54px; height: 54px; } .hs-label { letter-spacing: 0.12em; } .hs-pin { left: calc(50% - 34px); } }
 
 /* Detail pages: prominent app icon that launches the app in a new tab */
 .app-launch-ico { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 0 14px; border: 1px solid var(--line); background: #000; color: var(--jade-hi); box-shadow: inset 0 0 0 3px #020805, inset 0 0 0 4px rgba(63, 224, 164, 0.18); }
