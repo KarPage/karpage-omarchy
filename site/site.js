@@ -9,7 +9,8 @@
   var HOME_APPS = [
     { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png" },
     { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true },
-    { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true }
+    { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true },
+    { id: "kpradio", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-192.png", photo: true }
   ];
   /* etch: the home-screen look (logo etched into the board, no tile). Detail pages keep the plain glyph. */
   function glyph(app, etch) {
@@ -17,7 +18,7 @@
     box.className = "hs-ico" + (etch ? " etch" : "");
     box.setAttribute("aria-hidden", "true");
     if (app.img) {
-      if (etch) {
+      if (etch && !app.photo) {
         // the real logo file as a mask: its shape is untouched, only the colour is the board's etch
         var w = document.createElement("span"), lg = document.createElement("span");
         w.className = "hs-logo-w"; lg.className = "hs-logo hs-logo-" + app.id;
@@ -2300,7 +2301,7 @@
   });
 })();
 
-/* Link rule (site-wide): a link that leaves this site, or launches an app (/deck), opens in a new tab with
+/* Link rule (site-wide): a link that leaves this site, or launches an app (/deck, /radio), opens in a new tab with
    rel="noopener noreferrer". Same tab: in-page anchors (#...), the back/home arrow, links to other pages of
    this site (home tiles, home-screen icons -> detail pages, MORE APPS), screenshot links (image viewer), mailto:.
    Runs on load and on DOM changes, so links built by scripts follow it too. tools/check-links.mjs verifies it. */
@@ -2312,7 +2313,8 @@
     var u; try { u = new URL(h, location.href); } catch (e) { return false; }
     if (u.origin !== location.origin) return u.protocol === "http:" || u.protocol === "https:";
     if (a.hasAttribute("download")) return true;
-    return /^\/deck(\/|$)/.test(u.pathname) && !/^\/deck(\/|$)/.test(location.pathname);
+    if (/^\/deck(\/|$)/.test(u.pathname) && !/^\/deck(\/|$)/.test(location.pathname)) return true;
+    return /^\/radio(\/|$)/.test(u.pathname) && !/^\/radio(\/|$)/.test(location.pathname);
   }
   function apply(root) {
     var list = root.querySelectorAll ? root.querySelectorAll("a[href]") : [];
