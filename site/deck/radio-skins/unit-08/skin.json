@@ -1,0 +1,195 @@
+{
+  "id": "unit-08",
+  "name": "UNIT-08",
+  "title": "UNIT-08 Titanium",
+  "chassis": "chassis.webp",
+  "chassisFallback": "chassis.jpg",
+  "aspect": [
+    720,
+    1280
+  ],
+  "tone": "#3a3c3c",
+  "scope": "wave",
+  "palette": {
+    "lcdInk": "#041018",
+    "lcdDim": "#1a4a68",
+    "lcdBg": "#3eb0ee",
+    "lcdHi": "#58c4ff",
+    "lcdLo": "#1d78b0",
+    "lcdSpill": "rgba(88,196,255,.52)",
+    "lcdGlass": "#101820",
+    "lcdOff": "#243444",
+    "glow": "#4ec4ff",
+    "tickRing": true
+  },
+  "screen": {
+    "x": 0.158333,
+    "y": 0.132031,
+    "w": 0.690278,
+    "h": 0.188281
+  },
+  "lamp": {
+    "x": 0.177778,
+    "y": 0.592187,
+    "w": 0.030556,
+    "h": 0.017188
+  },
+  "controls": {
+    "volume": {
+      "type": "knob",
+      "action": "volume",
+      "x": 0.442104,
+      "y": 0.495810,
+      "w": 0.394444,
+      "h": 0.221875,
+      "cx": 460.315,
+      "cy": 776.637,
+      "sprite": "knob-volume.webp",
+      "ticks": 25,
+      "tickInner": 0.552,
+      "tickOuter": 0.658
+    },
+    "tune": {
+      "type": "knob",
+      "action": "tune",
+      "x": 0.125469,
+      "y": 0.667652,
+      "w": 0.133333,
+      "h": 0.075,
+      "cx": 138.338,
+      "cy": 902.595,
+      "sprite": "knob-tune.webp",
+      "ticks": 17,
+      "tickInner": 0.521,
+      "tickOuter": 0.677
+    },
+    "power": {
+      "type": "switch",
+      "action": "power",
+      "slide": "y",
+      "x": 0.147222,
+      "y": 0.48125,
+      "w": 0.088889,
+      "h": 0.082812,
+      "sprite": "switch-pwr.webp",
+      "spriteOff": "switch-pwr-off.webp"
+    },
+    "prev": {
+      "type": "button",
+      "action": "prev",
+      "x": 0.105556,
+      "y": 0.35625,
+      "w": 0.188889,
+      "h": 0.060937,
+      "lit": "pulse",
+      "glow": "cap"
+    },
+    "play": {
+      "type": "button",
+      "action": "play",
+      "x": 0.3,
+      "y": 0.35625,
+      "w": 0.197222,
+      "h": 0.060937,
+      "lit": "play",
+      "glow": "cap"
+    },
+    "stop": {
+      "type": "button",
+      "action": "stop",
+      "x": 0.502778,
+      "y": 0.35625,
+      "w": 0.194444,
+      "h": 0.060937,
+      "lit": "stop",
+      "glow": "cap"
+    },
+    "next": {
+      "type": "button",
+      "action": "next",
+      "x": 0.702778,
+      "y": 0.35625,
+      "w": 0.191667,
+      "h": 0.060937,
+      "lit": "pulse",
+      "glow": "cap"
+    },
+    "station": {
+      "type": "button",
+      "action": "station",
+      "x": 0.148611,
+      "y": 0.808594,
+      "w": 0.198611,
+      "h": 0.045312,
+      "lit": "station"
+    },
+    "mode": {
+      "type": "button",
+      "action": "mode",
+      "x": 0.401389,
+      "y": 0.809375,
+      "w": 0.191667,
+      "h": 0.044531,
+      "lit": "mode"
+    },
+    "country": {
+      "type": "button",
+      "action": "country",
+      "x": 0.645833,
+      "y": 0.809375,
+      "w": 0.198611,
+      "h": 0.044531,
+      "lit": "country"
+    },
+    "m1": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.158333,
+      "y": 0.875781,
+      "w": 0.141667,
+      "h": 0.042969,
+      "mem": 0,
+      "lit": "mem"
+    },
+    "m2": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.3375,
+      "y": 0.875781,
+      "w": 0.140278,
+      "h": 0.042969,
+      "mem": 1,
+      "lit": "mem"
+    },
+    "m3": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.516667,
+      "y": 0.875781,
+      "w": 0.140278,
+      "h": 0.042969,
+      "mem": 2,
+      "lit": "mem"
+    },
+    "m4": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.695833,
+      "y": 0.875781,
+      "w": 0.141667,
+      "h": 0.042969,
+      "mem": 3,
+      "lit": "mem"
+    }
+  },
+  "softkeys": [
+    "stations",
+    "country",
+    "skin"
+  ],
+  "bits": [
+    { "id": "stationBtn", "sprite": "btn-station.webp", "when": "always", "x": 0.133333, "y": 0.796875, "w": 0.238889, "h": 0.070313 },
+    { "id": "playPause", "sprite": "play-pause-on.webp", "when": "playing", "x": 0.286111, "y": 0.353125, "w": 0.230556, "h": 0.070313 },
+    { "id": "pwrOff", "sprite": "pwr-off.webp", "when": "off", "x": 0.133333, "y": 0.473438, "w": 0.113889, "h": 0.148438 }
+  ]
+}

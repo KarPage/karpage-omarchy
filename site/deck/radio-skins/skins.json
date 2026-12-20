@@ -1,0 +1,22 @@
+{
+  "default": "rack",
+  "skins": [
+    {
+      "id": "rack",
+      "name": "RACK",
+      "kind": "builtin"
+    },
+    {
+      "id": "unit-07",
+      "name": "UNIT-07",
+      "kind": "hardware",
+      "manifest": "unit-07/skin.json"
+    },
+    {
+      "id": "unit-08",
+      "name": "UNIT-08",
+      "kind": "hardware",
+      "manifest": "unit-08/skin.json"
+    }
+  ]
+}

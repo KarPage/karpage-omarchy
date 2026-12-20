@@ -1,0 +1,179 @@
+{
+  "id": "unit-07",
+  "name": "UNIT-07",
+  "title": "UNIT-07 Olive",
+  "chassis": "chassis.webp",
+  "chassisFallback": "chassis.jpg",
+  "aspect": [
+    720,
+    1328
+  ],
+  "tone": "#2a2c28",
+  "scope": "spectrum",
+  "palette": {
+    "lcdInk": "#1a0c02",
+    "lcdDim": "#6b3a10",
+    "lcdBg": "#e0861c",
+    "lcdHi": "#f0b24a",
+    "lcdLo": "#b86210",
+    "lcdSpill": "rgba(255,196,90,.46)",
+    "lcdGlass": "#14100c",
+    "lcdOff": "#2a1c10",
+    "glow": "#ffb24a"
+  },
+  "screen": {
+    "x": 0.151389,
+    "y": 0.112952,
+    "w": 0.688889,
+    "h": 0.254518
+  },
+  "controls": {
+    "volume": {
+      "type": "knob",
+      "action": "volume",
+      "x": 0.184276,
+      "y": 0.457608,
+      "w": 0.2,
+      "h": 0.108434,
+      "cx": 204.679,
+      "cy": 679.704,
+      "sprite": "knob-volume.webp"
+    },
+    "tune": {
+      "type": "knob",
+      "action": "tune",
+      "x": 0.132638,
+      "y": 0.592117,
+      "w": 0.15,
+      "h": 0.081325,
+      "cx": 149.499,
+      "cy": 840.331,
+      "sprite": "knob-tune.webp"
+    },
+    "power": {
+      "type": "switch",
+      "action": "power",
+      "slide": "x",
+      "x": 0.572222,
+      "y": 0.438253,
+      "w": 0.394444,
+      "h": 0.093373,
+      "sprite": "switch-pwr.webp",
+      "spriteOff": "switch-pwr-off.webp"
+    },
+    "prev": {
+      "type": "button",
+      "action": "prev",
+      "x": 0.455556,
+      "y": 0.563253,
+      "w": 0.141667,
+      "h": 0.097891,
+      "lit": "pulse"
+    },
+    "play": {
+      "type": "button",
+      "action": "play",
+      "x": 0.608333,
+      "y": 0.560241,
+      "w": 0.163889,
+      "h": 0.103916,
+      "lit": "play"
+    },
+    "next": {
+      "type": "button",
+      "action": "next",
+      "x": 0.780556,
+      "y": 0.563253,
+      "w": 0.141667,
+      "h": 0.097891,
+      "lit": "pulse"
+    },
+    "stop": {
+      "type": "button",
+      "action": "stop",
+      "x": 0.136111,
+      "y": 0.769579,
+      "w": 0.158333,
+      "h": 0.058734,
+      "lit": "stop"
+    },
+    "station": {
+      "type": "button",
+      "action": "station",
+      "x": 0.331944,
+      "y": 0.771084,
+      "w": 0.154167,
+      "h": 0.056476,
+      "lit": "station"
+    },
+    "mode": {
+      "type": "button",
+      "action": "mode",
+      "x": 0.522222,
+      "y": 0.771084,
+      "w": 0.144444,
+      "h": 0.056476,
+      "lit": "mode"
+    },
+    "country": {
+      "type": "button",
+      "action": "country",
+      "x": 0.711111,
+      "y": 0.771084,
+      "w": 0.145833,
+      "h": 0.056476,
+      "lit": "country"
+    },
+    "m1": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.136111,
+      "y": 0.84488,
+      "w": 0.158333,
+      "h": 0.066265,
+      "mem": 0,
+      "lit": "mem"
+    },
+    "m2": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.330556,
+      "y": 0.846386,
+      "w": 0.155556,
+      "h": 0.066265,
+      "mem": 1,
+      "lit": "mem"
+    },
+    "m3": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.511111,
+      "y": 0.84488,
+      "w": 0.158333,
+      "h": 0.061747,
+      "mem": 2,
+      "lit": "mem"
+    },
+    "m4": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.702778,
+      "y": 0.84488,
+      "w": 0.161111,
+      "h": 0.061747,
+      "mem": 3,
+      "lit": "mem"
+    }
+  },
+  "softkeys": [
+    "stations",
+    "country",
+    "skin"
+  ],
+  "bits": [
+    { "id": "stationLabel", "sprite": "label-station.webp", "when": "always", "x": 0.338889, "y": 0.748494, "w": 0.158333, "h": 0.030120 },
+    { "id": "playPause", "sprite": "play-pause-on.webp", "when": "playing", "x": 0.591667, "y": 0.548193, "w": 0.202778, "h": 0.131024 },
+    { "id": "pwrTrack", "sprite": "pwr-track.webp", "when": "always", "x": 0.572222, "y": 0.438253, "w": 0.394444, "h": 0.093373 },
+    { "id": "pwrThumb", "sprite": "pwr-thumb.webp", "when": "always", "travel": 0.134722, "x": 0.618056, "y": 0.454066, "w": 0.173611, "h": 0.055723 }
+  ]
+}

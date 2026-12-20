@@ -16,7 +16,7 @@ import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
 
-export const VERSION = '0.7.44';
+export const VERSION = '0.7.47';
 export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'radio']);
 // 0.7.16 (Nik): in edit mode the diagonal hazard-stripe mark on the yellow-framed panels (World clocks, Markets) is a DONE control (hidden by CSS outside edit mode)
@@ -196,7 +196,7 @@ function render() {
   const kids = cfg.layout.map((l, i) => [l, i]).filter(([l]) => l.t !== 'x').map(([l, i]) => {   // web: no X panel
     const W = WIDGETS[l.t]; const ix = String(i + 1).padStart(2, '0');
     const body = h('div', { class: 'body' });
-    const panel = h('section', { class: `p w-${l.t}` + (CHIPPED.has(l.t) ? ' chip' : ''), 'data-ix': ix, 'aria-label': W.meta.title },
+    const panel = h('section', { class: `p w-${l.t}` + (CHIPPED.has(l.t) ? ' chip' : ''), 'data-ix': ix, 'aria-label': W.meta.full || W.meta.title },
       h('div', { class: 'ph' }, EDITABLE.has(l.t) ? editDone() : null, h('span', { class: 'ix' }, ix), h('span', { class: 'ttl' }, W.meta.title), h('span', { class: 'sp' }), W.meta.chip ? chip('connecting') : null, h('span', { class: 'ser' }, W.meta.serial)), body);
     for (const [k, v] of [['--w', l.w], ['--h', l.h], ['--pw', l.pw], ['--ph', l.ph]]) panel.style.setProperty(k, v);
     return [panel, body, W, l];

@@ -1,0 +1,880 @@
+// Data-driven KP Radio hardware skins. A skin is a folder: chassis + sliced knobs/switches + skin.json.
+// The renderer never branches on skin id; a new unit is a new folder plus a registry row.
+import { h, clamp } from '../util.js';
+import { mountBoot } from './radio-boot.js';
+
+const ROOT = new URL('../../radio-skins/', import.meta.url);
+const SOFT = {
+  stations: ['Stations', 'STN'], favs: ['Favs', 'FAV'], country: ['Country', 'CTY'], skin: ['Skin', 'SKN'],
+  link: ['Link', 'URL'], pins: ['Pins', 'PIN']
+};
+const MODES = ['TUNE', 'VOL', 'BAND', 'MEM'];
+const LABEL = {
+  volume: 'Volume', tune: 'Tune', power: 'Power', play: 'Play', stop: 'Stop',
+  prev: 'Previous station', next: 'Next station', station: 'Station', mode: 'Mode', country: 'Country'
+};
+
+export const skinRoot = ROOT;
+const SKIN_V = '0747i';
+const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
+export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
+export async function loadSkin(id) {
+  const man = await fetch(skinUrl(id + '/skin.json'), { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('skin'); return r.json(); });
+  man.base = new URL('/deck/radio-skins/' + id + '/', location.origin);
+  return man;
+}
+
+const asset = (man, name) => skinUrl(man.id + '/' + name);
+const pct = v => ((v <= 1 ? v * 100 : v) + '%');
+const place = (el, box) => {
+  el.style.left = pct(box.x);
+  el.style.top = pct(box.y);
+  el.style.width = pct(box.w);
+  el.style.height = pct(box.h);
+};
+const ang = (t) => -135 + clamp(t, 0, 1) * 270;
+
+function knobTurn(spec, state) {
+  if (spec.action === 'volume') return state.vol / 100;
+  const n = state.n || 1;
+  return n > 1 ? state.idx / (n - 1) : 0;
+}
+
+const inkOf = el => getComputedStyle(el).getPropertyValue('--lcd-ink').trim() || '#1a0c02';
+
+function fitCanvas(canvas) {
+  const box = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(box.width * dpr));
+  const hgt = Math.max(1, Math.round(box.height * dpr));
+  if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  return { w, h: hgt, dpr };
+}
+
+const hair = (ctx, x1, y1, x2, y2) => {
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+  ctx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
+  ctx.stroke();
+};
+const scopeFont = (dpr, px) => '600 ' + Math.max(7, Math.round(px * dpr)) + 'px "IBM Plex Mono", ui-monospace, monospace';
+const levelDb = v => v <= 0.001 ? -48 : Math.max(-48, Math.round(20 * Math.log10(v)));
+const liveOn = state => state.powered && (state.status === 'live' || state.status === 'buffering');
+
+function bandLevel(freq, i, n) {
+  if (!freq?.length) return 0;
+  const a = Math.floor(Math.pow(i / n, 1.35) * freq.length * 0.72);
+  const b = Math.max(a + 1, Math.floor(Math.pow((i + 1) / n, 1.35) * freq.length * 0.72));
+  let peak = 0;
+  for (let k = a; k < b && k < freq.length; k++) if (freq[k] > peak) peak = freq[k];
+  return clamp(Math.pow(peak / 255, 0.62) * 1.35, 0, 1);
+}
+
+function fallbackBand(i, n, t, level) {
+  const x = i / Math.max(1, n - 1);
+  const bass = Math.exp(-Math.pow((x - 0.1) / 0.2, 2));
+  const mid = Math.exp(-Math.pow((x - 0.4) / 0.22, 2));
+  const air = Math.exp(-Math.pow((x - 0.76) / 0.16, 2)) * 0.58;
+  const motion = 0.52 + 0.48 * Math.abs(Math.sin(t * (1.55 + i * 0.21) + i * 0.83));
+  const beat = 0.16 * Math.pow(Math.max(0, Math.sin(t * 2.35)), 5) * (1 - x * 0.7);
+  return clamp(level * (0.34 + 1.12 * (bass * 1.05 + mid * 0.9 + air) * motion + beat), 0.12, 1);
+}
+
+function drawSpectrum(canvas, state, meter, peaks) {
+  const { w, h, dpr } = fitCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const ink = inkOf(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'butt';
+
+  const live = liveOn(state);
+  const t = performance.now() / 1000;
+  const level = live ? Math.max(0.08, meter?.level || state.level || 0.2) : 0;
+  peaks.db = live ? levelDb(level) : -48;
+  const head = Math.max(9 * dpr, Math.round(h * 0.2));
+  const foot = Math.max(8 * dpr, Math.round(h * 0.16));
+  const left = Math.max(11 * dpr, Math.round(w * 0.07));
+  const plotX = left;
+  const plotY = head;
+  const plotW = w - left - dpr;
+  const plotH = Math.max(8, h - head - foot);
+  const bands = w > 280 * dpr ? 20 : 16;
+  const rows = plotH > 36 * dpr ? 12 : 9;
+  const gap = Math.max(1, Math.round(dpr * 0.7));
+  const bw = Math.max(1, (plotW - gap * (bands + 1)) / bands);
+
+  ctx.font = scopeFont(dpr, 7);
+  ctx.textBaseline = 'top';
+  ctx.globalAlpha = 0.78;
+  ctx.fillText('SPECTRUM', 0, 0);
+  ctx.textAlign = 'right';
+  ctx.fillText(live ? ('LEVEL  ' + peaks.db + ' dB') : 'LEVEL  — dB', w, 0);
+  ctx.textAlign = 'left';
+
+  ctx.globalAlpha = 0.28;
+  for (let i = 0; i <= 4; i++) {
+    const y = plotY + plotH * i / 4;
+    hair(ctx, plotX, y, w - 1, y);
+    hair(ctx, plotX - 3 * dpr, y, plotX - dpr, y);
+  }
+  ctx.globalAlpha = 0.55;
+  hair(ctx, plotX, plotY + plotH, w - 1, plotY + plotH);
+  ctx.font = scopeFont(dpr, 6);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = 0.5;
+  ctx.fillText('0', left - 4 * dpr, plotY);
+  ctx.fillText('-24', left - 4 * dpr, plotY + plotH / 2);
+  ctx.fillText('-48', left - 4 * dpr, plotY + plotH);
+  ctx.textAlign = 'left';
+
+  if (!peaks.v) peaks.v = [];
+  if (!peaks.s) peaks.s = [];
+  for (let i = 0; i < bands; i++) {
+    let raw = 0;
+    if (live) raw = meter?.real && meter.freq ? bandLevel(meter.freq, i, bands) : fallbackBand(i, bands, t, level);
+    const prev = peaks.s[i] || 0;
+    const next = prev + (raw - prev) * (raw > prev ? 0.45 : 0.18);
+    peaks.s[i] = next;
+    peaks.v[i] = Math.max(next, (peaks.v[i] || 0) - 0.014);
+    const lit = live ? Math.max(1, Math.round(next * rows)) : 0;
+    const x = plotX + gap + i * (bw + gap);
+    for (let r = 0; r < rows; r++) {
+      const y = plotY + plotH - (r + 1) * (plotH / rows) + 0.6;
+      const bh = Math.max(1, plotH / rows - Math.max(1, dpr * 0.55));
+      ctx.globalAlpha = r < lit ? 0.96 : 0.14;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(bw)), Math.max(1, Math.round(bh)));
+    }
+    if (live) {
+      const py = plotY + plotH - peaks.v[i] * plotH;
+      ctx.globalAlpha = 0.98;
+      ctx.fillRect(Math.round(x), Math.round(py - dpr), Math.max(1, Math.round(bw)), Math.max(2, Math.round(1.6 * dpr)));
+    }
+  }
+
+  ctx.globalAlpha = 0.42;
+  const ticks = 8;
+  for (let i = 0; i <= ticks; i++) {
+    const x = plotX + plotW * i / ticks;
+    hair(ctx, x, plotY + plotH, x, plotY + plotH + 2.4 * dpr);
+  }
+  ctx.font = scopeFont(dpr, 6);
+  ctx.textBaseline = 'bottom';
+  ctx.globalAlpha = 0.5;
+  ctx.fillText('dB', 0, h);
+  ctx.fillText('0.2', plotX, h);
+  ctx.textAlign = 'center';
+  ctx.fillText('1', plotX + plotW * 0.38, h);
+  ctx.fillText('4', plotX + plotW * 0.68, h);
+  ctx.textAlign = 'right';
+  ctx.fillText('12 kHz', w, h);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+}
+
+function waveSample(i, n, t, level, meter, live) {
+  if (!live) return 0;
+  if (meter?.real && meter.wave?.length) {
+    const idx = Math.floor(i / Math.max(1, n - 1) * (meter.wave.length - 1));
+    return (meter.wave[idx] - 128) / 128;
+  }
+  const p = i / Math.max(1, n - 1);
+  return level * (0.5 * Math.sin(p * Math.PI * 5.1 + t * 6.4) + 0.26 * Math.sin(p * Math.PI * 11.3 - t * 4.2) + 0.14 * Math.sin(p * Math.PI * 19.7 + t * 9.1) + 0.07 * Math.sin(p * Math.PI * 31.4 - t * 12.6));
+}
+
+function drawWave(canvas, state, meter, hold) {
+  const { w, h, dpr } = fitCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const ink = inkOf(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'miter';
+
+  const live = liveOn(state);
+  const t = performance.now() / 1000;
+  const level = live ? Math.max(0.1, meter?.level || state.level || 0.22) : 0;
+  const head = Math.max(9 * dpr, Math.round(h * 0.2));
+  const foot = Math.max(7 * dpr, Math.round(h * 0.14));
+  const plotX = 2 * dpr;
+  const plotY = head;
+  const plotW = w - 4 * dpr;
+  const plotH = Math.max(8, h - head - foot);
+  const mid = plotY + plotH / 2;
+  const amp = plotH * 0.42;
+  const n = Math.max(48, Math.min(220, Math.round(plotW)));
+  const samples = new Float32Array(n);
+  let peak = 0, cross = -1;
+  for (let i = 0; i < n; i++) {
+    const s = waveSample(i, n, t, level, meter, live);
+    samples[i] = s;
+    peak = Math.max(peak, Math.abs(s));
+    if (cross < 0 && i && samples[i - 1] < 0 && s >= 0) cross = i;
+  }
+  let gain = 1;
+  if (live && meter?.real && peak > 0.02) gain = Math.min(3.2, 0.86 / peak);
+  hold.v = Math.max(peak * gain, (hold.v || 0) - 0.012);
+  hold.phase = live ? (cross >= 0 ? Math.round(cross / (n - 1) * 360) : Math.round((t * 42) % 360)) : 0;
+
+  ctx.font = scopeFont(dpr, 7);
+  ctx.textBaseline = 'top';
+  ctx.globalAlpha = 0.78;
+  ctx.fillText('SCOPE', 0, 0);
+  ctx.textAlign = 'right';
+  ctx.fillText(live ? ('PHASE  ' + hold.phase + '°') : 'PHASE  —', w, 0);
+  ctx.textAlign = 'left';
+
+  ctx.globalAlpha = 0.22;
+  const cols = 10, rows = 4;
+  for (let i = 0; i <= cols; i++) {
+    const x = plotX + plotW * i / cols;
+    hair(ctx, x, plotY, x, plotY + plotH);
+  }
+  for (let i = 0; i <= rows; i++) {
+    const y = plotY + plotH * i / rows;
+    hair(ctx, plotX, y, plotX + plotW, y);
+  }
+  ctx.globalAlpha = 0.4;
+  hair(ctx, plotX, mid, plotX + plotW, mid);
+  ctx.globalAlpha = 0.55;
+  const tick = 2.2 * dpr;
+  for (let i = 0; i <= cols; i++) {
+    const x = plotX + plotW * i / cols;
+    hair(ctx, x, plotY, x, plotY + tick);
+    hair(ctx, x, plotY + plotH - tick, x, plotY + plotH);
+  }
+  for (let i = 0; i <= rows; i++) {
+    const y = plotY + plotH * i / rows;
+    hair(ctx, plotX, y, plotX + tick, y);
+    hair(ctx, plotX + plotW - tick, y, plotX + plotW, y);
+  }
+  const corner = 4 * dpr;
+  hair(ctx, plotX, plotY, plotX + corner, plotY);
+  hair(ctx, plotX, plotY, plotX, plotY + corner);
+  hair(ctx, plotX + plotW, plotY, plotX + plotW - corner, plotY);
+  hair(ctx, plotX + plotW, plotY, plotX + plotW, plotY + corner);
+  hair(ctx, plotX, plotY + plotH, plotX + corner, plotY + plotH);
+  hair(ctx, plotX, plotY + plotH, plotX, plotY + plotH - corner);
+  hair(ctx, plotX + plotW, plotY + plotH, plotX + plotW - corner, plotY + plotH);
+  hair(ctx, plotX + plotW, plotY + plotH, plotX + plotW, plotY + plotH - corner);
+
+  if (live) {
+    ctx.globalAlpha = 0.28;
+    const env = hold.v * amp;
+    hair(ctx, plotX, mid - env, plotX + plotW, mid - env);
+    hair(ctx, plotX, mid + env, plotX + plotW, mid + env);
+  }
+
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = plotX + i / (n - 1) * plotW;
+    const y = mid - samples[i] * gain * amp;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.globalAlpha = live ? 0.96 : 0.7;
+  ctx.lineWidth = Math.max(1.15, 1.05 * dpr);
+  ctx.stroke();
+
+  ctx.font = scopeFont(dpr, 6);
+  ctx.textBaseline = 'bottom';
+  ctx.globalAlpha = 0.5;
+  ctx.fillText(live ? ('ENV  ' + Math.round(hold.v * 100) + '%') : 'ENV  0%', 0, h);
+  ctx.textAlign = 'right';
+  ctx.fillText(meter?.real ? '1 ms/DIV' : 'SIM  1 ms/DIV', w, h);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+}
+
+export function mountSkin(host, man, radio) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const stage = h('div', { class: 'hw-stage' });
+  stage.style.setProperty('--hw-ar', man.aspect[0] + ' / ' + man.aspect[1]);
+  stage.style.setProperty('--hw-aw', String(man.aspect[0]));
+  stage.style.setProperty('--hw-ah', String(man.aspect[1]));
+  const pal = man.palette || {};
+  if (pal.lcdInk) stage.style.setProperty('--lcd-ink', pal.lcdInk);
+  if (pal.lcdBg) stage.style.setProperty('--lcd-bg', pal.lcdBg);
+  if (pal.lcdHi) stage.style.setProperty('--lcd-hi', pal.lcdHi);
+  if (pal.lcdLo) stage.style.setProperty('--lcd-lo', pal.lcdLo);
+  if (pal.lcdSpill) stage.style.setProperty('--lcd-spill', pal.lcdSpill);
+  if (pal.lcdGlass) stage.style.setProperty('--lcd-glass', pal.lcdGlass);
+  if (pal.lcdOff) stage.style.setProperty('--lcd-off', pal.lcdOff);
+  if (pal.glow) stage.style.setProperty('--hw-glow', pal.glow);
+  if (man.tone) stage.style.setProperty('--hw-tone', man.tone);
+
+  const chassis = h('img', { class: 'hw-chassis', src: asset(man, man.chassis), alt: '', decoding: 'sync', draggable: 'false' });
+  if (man.chassisFallback) chassis.addEventListener('error', () => { chassis.src = asset(man, man.chassisFallback); }, { once: true });
+  const imgW = man.aspect[0], imgH = man.aspect[1];
+  const overlay = h('svg:svg', { class: 'hw-overlay', viewBox: '0 0 ' + imgW + ' ' + imgH, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+
+  const screen = h('div', { class: 'hw-screen' });
+  place(screen, man.screen);
+  if (pal.lcdBg) screen.style.setProperty('--lcd-bg', pal.lcdBg);
+  if (pal.lcdInk) screen.style.setProperty('--lcd-ink', pal.lcdInk);
+
+  const flagEl = h('img', { class: 'hw-flag', alt: '', decoding: 'async', hidden: true });
+  const flagBtn = h('button', { class: 'hw-flagbtn', type: 'button', 'aria-label': 'Choose country', hidden: true }, flagEl);
+  flagEl.addEventListener('error', () => { flagEl.hidden = true; flagBtn.hidden = true; });
+  const stnBtn = h('button', { class: 'hw-stn', type: 'button' }, '—');
+  const subEl = h('button', { class: 'hw-lcd-sub', type: 'button', 'aria-label': 'Choose country' }, '—');
+  const tempEl = h('span', { class: 'hw-temp' }, '—');
+  const timeEl = h('span', { class: 'hw-time' }, '');
+  const stEl = h('span', { class: 'hw-live' }, h('i', { 'aria-hidden': 'true' }), h('span', null, 'OFF'));
+  const rateEl = h('span', { class: 'hw-rate' }, '');
+  const volEl = h('span', { class: 'hw-vol' }, 'VOL 0%');
+  const scope = h('canvas', { class: 'hw-scope', 'aria-hidden': 'true' });
+  const peaks = { v: [], s: [], db: -48 };
+  const hold = { v: 0, phase: 0 };
+  const soft = h('div', { class: 'hw-soft' });
+  const softBtns = {};
+  for (const id of man.softkeys || ['stations', 'country', 'skin']) {
+    const lab = SOFT[id] || [id, id];
+    const b = h('button', { class: 'hw-softk', type: 'button', 'data-soft': id, 'aria-label': lab[0] },
+      h('span', { class: 'sk-f' }, lab[0]), h('span', { class: 'sk-s' }, lab[1]));
+    softBtns[id] = b;
+    soft.append(b);
+  }
+  const linkIn = h('input', { class: 'hw-link', type: 'text', maxlength: 240, spellcheck: 'false', autocomplete: 'off', placeholder: 'PASTE LINK', 'aria-label': 'Paste a YouTube or stream link', hidden: true });
+  const lcd = h('div', { class: 'hw-lcd' },
+    h('div', { class: 'hw-lcd-top' }, flagBtn, stnBtn),
+    subEl,
+    h('div', { class: 'hw-lcd-wx' }, tempEl, timeEl),
+    h('div', { class: 'hw-lcd-row' }, stEl, rateEl, volEl),
+    scope, linkIn, soft);
+
+  const q = h('input', { type: 'search', maxlength: 40, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Filter' });
+  const qClear = h('button', { class: 'hw-pick-clear', type: 'button', 'aria-label': 'Clear search' }, '×');
+  const qWrap = h('div', { class: 'hw-pick-q' }, q, qClear);
+  const listEl = h('ul', { role: 'listbox' });
+  const pickTitle = h('span', null, '');
+  const pickBack = h('button', { class: 'hw-pick-back', type: 'button', 'aria-label': 'Back' }, 'BACK');
+  const pickX = h('button', { class: 'hw-pick-x', type: 'button', 'aria-label': 'Close' }, '×');
+  const pick = h('div', { class: 'hw-pick', hidden: true, role: 'dialog' },
+    h('div', { class: 'hw-pick-h' }, pickBack, pickTitle, h('span', { class: 'sp' }), pickX), qWrap, listEl);
+  screen.append(lcd, pick);
+  const boot = mountBoot(screen, { unit: man.name || man.id, reduce });
+
+  const nodes = {};
+  const mkKnob = (id, spec) => {
+    const el = h('div', { class: 'hw-knob', role: 'slider', tabindex: '0', 'data-ctrl': id, 'data-action': spec.action, 'aria-label': LABEL[spec.action] || id });
+    place(el, spec);
+    const img = h('img', { src: asset(man, spec.sprite), alt: '', draggable: 'false', decoding: 'async' });
+    const fx = h('div', { class: 'hw-knob-fx', 'aria-hidden': 'true' }, h('i', { class: 'hw-arc' }), h('i', { class: 'hw-notch' }));
+    if (pal.tickRing) {
+      const n = spec.ticks || (spec.action === 'volume' ? 25 : 17);
+      const cx = spec.cx ?? (spec.x + spec.w / 2) * imgW;
+      const cy = spec.cy ?? (spec.y + spec.h / 2) * imgH;
+      const span = spec.w * imgW;
+      const r1 = (spec.tickInner || 0.55) * span;
+      const r2 = (spec.tickOuter || 0.66) * span;
+      const ring = h('svg:g', { class: 'hw-ticks', 'data-ctrl': id });
+      for (let i = 0; i < n; i++) {
+        const a = (-135 + 270 * i / Math.max(1, n - 1)) * Math.PI / 180;
+        const c = Math.sin(a), s = Math.cos(a);
+        ring.append(h('svg:line', {
+          x1: (cx + c * r1).toFixed(2), y1: (cy - s * r1).toFixed(2),
+          x2: (cx + c * r2).toFixed(2), y2: (cy - s * r2).toFixed(2)
+        }));
+      }
+      overlay.append(ring);
+      el._ticks = ring;
+    }
+    el.append(img, fx);
+    el._img = img;
+    el._spec = spec;
+    nodes[id] = el;
+    stage.append(el);
+    return el;
+  };
+  const mkBtn = (id, spec) => {
+    const sw = spec.type === 'switch';
+    const el = h('button', { class: sw ? 'hw-sw' : 'hw-btn', type: 'button', 'data-ctrl': id, 'data-action': spec.action, 'data-lit': spec.lit || '', 'data-glow': sw ? '' : (spec.glow || (spec.action === 'play' ? 'cap' : 'seam')), 'aria-label': spec.mem != null ? 'Memory ' + (spec.mem + 1) : (LABEL[spec.action] || id) });
+    if (spec.mem != null) el.dataset.mem = String(spec.mem);
+    if (spec.slide) el.dataset.slide = spec.slide;
+    place(el, spec);
+    if (spec.sprite) {
+      const img = h('img', { src: asset(man, spec.sprite), alt: '', draggable: 'false', decoding: 'async' });
+      el.append(img);
+      el._img = img;
+    }
+    if (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem') {
+      el.append(h('i', { class: 'hw-pin', 'aria-hidden': 'true' }));
+    }
+    el._spec = spec;
+    nodes[id] = el;
+    stage.append(el);
+    return el;
+  };
+
+  stage.append(chassis, overlay, screen);
+  let lamp = null;
+  if (man.lamp) {
+    lamp = h('i', { class: 'hw-lamp', 'aria-hidden': 'true' });
+    place(lamp, man.lamp);
+    stage.append(lamp);
+  }
+  for (const [id, spec] of Object.entries(man.controls || {})) {
+    if (spec.type === 'knob') mkKnob(id, spec);
+    else mkBtn(id, spec);
+  }
+  const bits = {};
+  for (const bit of man.bits || []) {
+    const img = h('img', { class: 'hw-bit', src: asset(man, bit.sprite), alt: '', draggable: 'false', decoding: 'async', 'data-bit': bit.id });
+    place(img, bit);
+    if (bit.travel) img.style.setProperty('--pwr-travel', ((bit.travel / bit.w) * 100).toFixed(3) + '%');
+    img.hidden = bit.when === 'playing' || bit.when === 'off';
+    stage.append(img);
+    bits[bit.id] = { el: img, spec: bit };
+  }
+  if (bits.pwrTrack && nodes.power?._img) nodes.power._img.hidden = true;
+  const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0' }, stage);
+  root.style.setProperty('--hw-ar', man.aspect[0] + ' / ' + man.aspect[1]);
+  if (man.tone) {
+    root.style.setProperty('--hw-tone', man.tone);
+    document.documentElement.style.setProperty('--hw-tone', man.tone);
+  }
+  host.append(root);
+
+  let pickKind = '';
+  let hits = [];
+  let act = 0;
+  const closePick = () => {
+    if (pick.hidden && !pickKind) return;
+    pick.hidden = true; pickKind = '';
+    sync();
+  };
+  const POPULAR = ['US', 'BG', 'GB', 'JP', 'DE', 'FR'];
+  const flagFor = cc => radio.flagFor ? radio.flagFor(cc) : '';
+  const countryRow = (c, i, cur) => {
+    const img = h('img', { class: 'hw-pick-flag', alt: '', decoding: 'async', src: flagFor(c.cc) });
+    img.addEventListener('error', () => { img.hidden = true; });
+    return h('li', { role: 'option', 'data-cc': c.cc, 'aria-selected': String(i === act), class: cur ? 'cur' : '' },
+      h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, cur ? '▶' : ''),
+      img,
+      h('span', { class: 'hw-pick-main' }, h('b', null, c.name), h('small', null, c.cc)));
+  };
+  const stationRow = (x, k, state) => {
+    const cur = x.i === state.idx;
+    const live = cur && (state.status === 'live' || state.status === 'buffering');
+    const sub = [x.s.tag, x.s.kbps ? x.s.kbps + ' KBPS' : '', x.s.codec].filter(Boolean).join(' · ');
+    return h('li', { role: 'option', 'data-i': String(x.i), 'aria-selected': String(k === act), class: cur ? 'cur' : '' },
+      h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, cur ? '▶' : ''),
+      h('span', { class: 'hw-pick-num' }, String(x.i + 1).padStart(2, '0')),
+      h('span', { class: 'hw-pick-main' }, h('b', null, x.s.name), h('small', null, sub || 'STATION')),
+      cur ? h('span', { class: 'hw-pick-badge' }, live ? 'LIVE' : '▶') : null);
+  };
+  const renderPick = () => {
+    const t = q.value.trim().toLowerCase();
+    const state = radio.state();
+    qClear.hidden = !q.value;
+    if (pickKind === 'country') {
+      const all = radio.countries().filter(c => !t || c.name.toLowerCase().includes(t) || c.cc.toLowerCase() === t);
+      const rows = [];
+      hits = [];
+      if (!t) {
+        const pinned = [];
+        const cur = all.find(c => c.cc === state.cc);
+        if (cur) pinned.push(cur);
+        for (const cc of POPULAR) {
+          const hit = all.find(c => c.cc === cc);
+          if (hit && !pinned.some(c => c.cc === hit.cc)) pinned.push(hit);
+        }
+        if (pinned.length) {
+          rows.push(h('li', { class: 'hw-pick-sec', 'aria-hidden': 'true' }, 'QUICK PICKS'));
+          for (const c of pinned) { hits.push(c); rows.push(countryRow(c, hits.length - 1, c.cc === state.cc)); }
+          rows.push(h('li', { class: 'hw-pick-sec', 'aria-hidden': 'true' }, 'ALL COUNTRIES'));
+        }
+        const pinnedCc = new Set(pinned.map(c => c.cc));
+        for (const c of all) if (!pinnedCc.has(c.cc)) { hits.push(c); rows.push(countryRow(c, hits.length - 1, c.cc === state.cc)); }
+      } else {
+        hits = all;
+        rows.push(...all.map((c, i) => countryRow(c, i, c.cc === state.cc)));
+      }
+      listEl.replaceChildren(...(rows.length ? rows : [h('li', { 'aria-disabled': 'true' }, 'NO MATCH')]));
+    } else if (pickKind === 'favs') {
+      hits = radio.presets().map((p, i) => ({ p, i })).filter(x => !t || (x.p?.name || '').toLowerCase().includes(t) || ('m' + (x.i + 1)).includes(t));
+      listEl.replaceChildren(...hits.map((x, k) => h('li', { role: 'option', 'data-mem': String(x.i), 'aria-selected': String(k === act), class: x.p?.cur ? 'cur' : '' },
+        h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, x.p?.cur ? '▶' : ''),
+        h('span', { class: 'hw-pick-main' }, h('b', null, 'M' + (x.i + 1)), h('small', null, x.p?.name || 'EMPTY')))));
+    } else if (pickKind === 'skin') {
+      hits = radio.skins().filter(s => !t || s.name.toLowerCase().includes(t));
+      listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: s.id === state.skin ? 'cur' : '' },
+        h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, s.id === state.skin ? '▶' : ''),
+        h('span', { class: 'hw-pick-main' }, h('b', null, s.name)))));
+    } else {
+      hits = radio.stations().map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t) || (x.s.tag || '').toLowerCase().includes(t));
+      listEl.replaceChildren(...(hits.length ? hits.map((x, k) => stationRow(x, k, state)) : [h('li', { 'aria-disabled': 'true' }, 'NO MATCH')]));
+    }
+    act = clamp(act, 0, Math.max(0, hits.length - 1));
+    const selected = listEl.querySelector('li[aria-selected=true]');
+    selected?.scrollIntoView({ block: 'nearest' });
+  };
+  const openPick = kind => {
+    if (kind === 'station') kind = 'stations';
+    if (!radio.state().powered && kind !== 'skin') return;
+    pickKind = kind; pick.hidden = false; q.value = ''; act = 0;
+    pickTitle.textContent = kind === 'country' ? 'Country' : kind === 'favs' ? 'Favs' : kind === 'skin' ? 'Skin' : 'Stations';
+    q.placeholder = 'SEARCH ' + pickTitle.textContent.toUpperCase();
+    q.hidden = kind === 'favs' || kind === 'skin';
+    qWrap.hidden = q.hidden;
+    qClear.hidden = true;
+    renderPick();
+    if (document.documentElement.dataset.layout !== 'mobile' && !q.hidden) q.focus({ preventScroll: true });
+    sync();
+  };
+  const chooseHit = () => {
+    const hit = hits[act]; if (!hit) return;
+    if (pickKind === 'country') radio.setCountry(hit.cc);
+    else if (pickKind === 'favs') radio.preset(hit.i);
+    else if (pickKind === 'skin') radio.setSkin(hit.id);
+    else {
+      const wasLive = radio.state().status === 'live' || radio.state().status === 'buffering';
+      radio.tuneTo(hit.i);
+      if (!wasLive) radio.play();
+    }
+    closePick();
+  };
+  const togglePick = kind => pick.hidden || pickKind !== kind ? openPick(kind) : closePick();
+  const submitLink = () => { const v = linkIn.value.trim(); if (v) radio.loadLink(v); };
+  linkIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitLink(); } });
+  const openStations = () => radio.state().src === 'raptor' ? togglePick('favs') : togglePick('stations');
+  const openCountry = () => {
+    if (!radio.state().powered) return;
+    if (radio.state().src === 'raptor') { linkIn.hidden = false; linkIn.focus({ preventScroll: true }); }
+    else togglePick('country');
+  };
+  stnBtn.addEventListener('click', openStations);
+  flagBtn.addEventListener('click', openCountry);
+  subEl.addEventListener('click', openCountry);
+  softBtns.stations?.addEventListener('click', openStations);
+  softBtns.favs?.addEventListener('click', () => togglePick('favs'));
+  softBtns.country?.addEventListener('click', openCountry);
+  const takeDrop = e => {
+    const raw = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text') || '';
+    if (!raw.trim()) return;
+    e.preventDefault();
+    radio.toggleSrc?.('raptor');
+    radio.loadLink(raw.trim().split(/\s+/)[0]);
+  };
+  root.addEventListener('dragover', e => { e.preventDefault(); });
+  root.addEventListener('drop', takeDrop);
+  softBtns.skin?.addEventListener('click', () => togglePick('skin'));
+  pickX.addEventListener('click', closePick);
+  pickBack.addEventListener('click', closePick);
+  qClear.addEventListener('click', () => { q.value = ''; act = 0; renderPick(); q.focus({ preventScroll: true }); });
+  q.addEventListener('input', () => { act = 0; renderPick(); });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closePick(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); act = clamp(act + 1, 0, hits.length - 1); renderPick(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); act = clamp(act - 1, 0, hits.length - 1); renderPick(); }
+    else if (e.key === 'Enter') { e.preventDefault(); chooseHit(); }
+  });
+  listEl.addEventListener('click', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    if (li.dataset.cc) { radio.setCountry(li.dataset.cc); closePick(); }
+    else if (li.dataset.mem != null) { radio.preset(+li.dataset.mem); closePick(); }
+    else if (li.dataset.skin) { radio.setSkin(li.dataset.skin); closePick(); }
+    else if (li.dataset.i != null) {
+      const wasLive = radio.state().status === 'live' || radio.state().status === 'buffering';
+      radio.tuneTo(+li.dataset.i);
+      if (!wasLive) radio.play();
+      closePick();
+    }
+  });
+
+  const bindKnob = el => {
+    const action = el._spec.action;
+    el.setAttribute('aria-label', action === 'volume' ? 'Volume' : 'Tune');
+    el.setAttribute('aria-valuemin', '0');
+    el.setAttribute('aria-valuemax', '100');
+    const step = d => {
+      const s = radio.state();
+      if (!s.powered) return;
+      if (action === 'volume') radio.setVol(s.vol + d * 4);
+      else radio.step(d);
+    };
+    let drag = null;
+    const polar = (e, box) => Math.atan2(e.clientY - (box.top + box.height / 2), e.clientX - (box.left + box.width / 2));
+    el.addEventListener('pointerdown', e => {
+      if (!radio.state().powered) return;
+      const box = el.getBoundingClientRect();
+      drag = { id: e.pointerId, a0: polar(e, box), y0: e.clientY, last: 0, moved: false, box, mode: '' };
+      try { el.setPointerCapture(e.pointerId); } catch {}
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = drag.y0 - e.clientY;
+      const a = polar(e, drag.box);
+      let da = (a - drag.a0) * 180 / Math.PI;
+      if (da > 180) da -= 360; if (da < -180) da += 360;
+      if (!drag.mode && (Math.abs(dy) > 6 || Math.abs(da) > 8)) drag.mode = Math.abs(dy) >= Math.abs(da) ? 'v' : 'c';
+      const raw = drag.mode === 'v' ? dy / 7 : da / (action === 'volume' ? 8 : 14);
+      const n = Math.trunc(raw - drag.last);
+      if (!n) return;
+      drag.moved = true; drag.last += n;
+      step(n);
+    });
+    const end = e => {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      const tapped = !drag.moved;
+      drag = null;
+      if (tapped && action === 'tune') step(e?.shiftKey ? -1 : 1);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', () => { drag = null; });
+    el.addEventListener('wheel', e => { e.preventDefault(); if (!e.deltaY) return; step(e.deltaY > 0 ? -1 : 1); }, { passive: false });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); step(-1); }
+      else if ((e.key === 'Enter' || e.key === ' ') && action === 'tune') { e.preventDefault(); step(1); }
+    });
+  };
+  for (const el of Object.values(nodes)) if (el.classList.contains('hw-knob')) bindKnob(el);
+
+  const pulse = el => {
+    el.classList.add('pulse');
+    clearTimeout(el._pulse);
+    el._pulse = setTimeout(() => el.classList.remove('pulse'), 180);
+  };
+  const bindBtn = (el, fn) => {
+    const down = () => el.classList.add('down');
+    const up = () => el.classList.remove('down');
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('click', fn);
+  };
+  let pwrDragT = null;
+  const bindPower = el => {
+    const axis = el.dataset.slide;
+    const thumb = bits.pwrThumb?.el;
+    let drag = null;
+    let fromPointer = false;
+    const paint = (t, dragging) => {
+      if (!thumb) return;
+      thumb.classList.toggle('dragging', !!dragging);
+      thumb.style.setProperty('--pwr-t', clamp(t, 0, 1).toFixed(3));
+    };
+    const travelPx = () => {
+      const spec = bits.pwrThumb?.spec;
+      return Math.max(1, (spec?.travel || 0) * stage.getBoundingClientRect().width);
+    };
+    const settle = next => {
+      pwrDragT = null;
+      thumb?.classList.remove('dragging');
+      if (next !== radio.state().powered) radio.setPower(next);
+      else sync();
+    };
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      fromPointer = false;
+      const t0 = radio.state().powered ? 1 : 0;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t0, t: t0, moved: false };
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      if (axis === 'x') { pwrDragT = t0; paint(t0, false); }
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      drag.moved = true;
+      if (axis !== 'x') return;
+      drag.t = clamp(drag.t0 + dx / travelPx(), 0, 1);
+      pwrDragT = drag.t;
+      paint(drag.t, true);
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      const moved = drag.moved || Math.hypot(dx, dy) >= 6;
+      const wasOn = drag.t0 >= 0.5;
+      let next = wasOn;
+      if (!moved) next = !wasOn;
+      else if (axis === 'x') next = drag.t >= 0.5;
+      else if (axis === 'y' && Math.abs(dy) > Math.abs(dx)) next = dy < 0;
+      drag = null;
+      fromPointer = true;
+      settle(next);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const wasOn = drag.t0 >= 0.5;
+      drag = null;
+      fromPointer = true;
+      settle(wasOn);
+    });
+    el.addEventListener('click', e => {
+      if (fromPointer) { fromPointer = false; e.preventDefault(); return; }
+      radio.setPower(!radio.state().powered);
+    });
+  };
+  for (const el of Object.values(nodes)) {
+    if (!el.classList.contains('hw-btn') && !el.classList.contains('hw-sw')) continue;
+    const action = el._spec.action;
+    if (action === 'power') bindPower(el);
+    else if (action === 'play') bindBtn(el, () => { if (radio.state().powered) radio.play(); });
+    else if (action === 'stop') bindBtn(el, () => { if (radio.state().powered) radio.stop(); });
+    else if (action === 'prev') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.prev(); });
+    else if (action === 'next') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.next(); });
+    else if (action === 'station') bindBtn(el, () => { if (radio.state().powered) openStations(); });
+    else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.toggleSrc(); });
+    else if (action === 'country') bindBtn(el, openCountry);
+    else if (action === 'mem') {
+      let hold = 0, held = false;
+      el.addEventListener('pointerdown', () => { held = false; clearTimeout(hold); hold = setTimeout(() => { held = true; radio.storePreset(+el.dataset.mem); }, 650); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => clearTimeout(hold));
+      bindBtn(el, () => { if (held) { held = false; return; } if (radio.state().powered) radio.preset(+el.dataset.mem); });
+    }
+  }
+
+  let scopeRaf = 0;
+  const paintScope = () => {
+    const state = radio.state();
+    const meter = radio.meter ? radio.meter() : { live: false, real: false, level: state.level || 0 };
+    if (man.scope === 'wave') drawWave(scope, state, meter, hold);
+    else drawSpectrum(scope, state, meter, peaks);
+  };
+  const runScope = () => {
+    paintScope();
+    if (reduce.matches || document.hidden) { scopeRaf = 0; return; }
+    scopeRaf = requestAnimationFrame(runScope);
+  };
+
+  const litOn = (el, state) => {
+    const lit = el.dataset.lit;
+    const playing = state.status === 'live' || state.status === 'buffering';
+    if (lit === 'play') return state.powered && playing;
+    if (lit === 'stop') return state.powered && !playing;
+    if (lit === 'station') return pickKind === 'stations' && !pick.hidden;
+    if (lit === 'mode') return state.src === 'raptor';
+    if (lit === 'country') return pickKind === 'country' && !pick.hidden;
+    if (lit === 'mem') {
+      const slot = state.presets?.[+el.dataset.mem];
+      return !!(slot && (slot.cur || slot.name));
+    }
+    return false;
+  };
+
+  let wasPowered = radio.state().powered;
+  const sync = () => {
+    const s = radio.state();
+    if (s.powered && !wasPowered) boot.start();
+    if (!s.powered) boot.stop();
+    wasPowered = s.powered;
+    root.dataset.off = s.powered ? '0' : '1';
+    const raptor = s.src === 'raptor';
+    root.dataset.src = raptor ? 'raptor' : 'radio';
+    linkIn.hidden = !raptor || !s.powered;
+    stnBtn.textContent = s.station || (s.powered ? (raptor ? 'DROP A LINK' : 'NO STATION') : 'POWER OFF');
+    if (!raptor && s.flag) {
+      if (flagEl.dataset.cc !== s.cc) { flagEl.dataset.cc = s.cc; flagEl.src = s.flag; flagEl.hidden = false; flagBtn.hidden = false; }
+    } else { flagEl.hidden = true; flagBtn.hidden = true; flagEl.removeAttribute('src'); flagEl.dataset.cc = ''; }
+    subEl.textContent = raptor ? 'LINK / YT  ·  OMARAPTOR' : [s.country || s.cc || '—', s.city, s.genre].filter(Boolean).join('  ·  ').toUpperCase();
+    tempEl.textContent = s.temp == null ? '—°' : (s.temp + '°C  ' + s.tempF + '°F');
+    timeEl.textContent = [s.localDay, s.localTime].filter(Boolean).join('  ') || '—';
+    if (softBtns.stations) {
+      const lab = raptor ? SOFT.pins : SOFT.stations;
+      softBtns.stations.querySelector('.sk-f').textContent = lab[0];
+      softBtns.stations.querySelector('.sk-s').textContent = lab[1];
+      softBtns.stations.setAttribute('aria-label', lab[0]);
+    }
+    if (softBtns.country) {
+      const lab = raptor ? SOFT.link : SOFT.country;
+      softBtns.country.querySelector('.sk-f').textContent = lab[0];
+      softBtns.country.querySelector('.sk-s').textContent = lab[1];
+      softBtns.country.setAttribute('aria-label', lab[0]);
+    }
+    const lab = !s.powered ? 'OFF' : s.scan ? 'SCAN' : s.status === 'live' ? 'LIVE' : s.status === 'paused' ? 'PAUSED' : s.status === 'buffering' ? 'TUNING' : s.status === 'error' ? 'NO SIG' : 'STBY';
+    stEl.lastChild.textContent = lab;
+    rateEl.textContent = [s.kbps ? s.kbps + ' KBPS' : '', s.codec || ''].filter(Boolean).join('  ·  ');
+    volEl.textContent = 'VOL ' + s.vol + '%';
+    for (const el of Object.values(nodes)) {
+      if (el.classList.contains('hw-knob')) {
+        const t = knobTurn(el._spec, s);
+        el.style.setProperty('--hw-a', ang(t).toFixed(2) + 'deg');
+        el.style.setProperty('--hw-t', t.toFixed(3));
+        if (el._ticks) {
+          const n = el._ticks.children.length;
+          const lit = s.powered ? Math.round(t * (n - 1)) : -1;
+          [...el._ticks.children].forEach((tick, i) => tick.classList.toggle('on', i <= lit));
+        }
+        el.setAttribute('aria-valuenow', String(el._spec.action === 'volume' ? s.vol : s.idx + 1));
+        el.setAttribute('aria-valuetext', el._spec.action === 'volume' ? s.vol + '%' : (s.station || ''));
+      } else if (el.classList.contains('hw-sw')) {
+        const spec = el._spec;
+        if (el._img) {
+          if (bits.pwrTrack) el._img.hidden = true;
+          else {
+            el._img.hidden = !s.powered && !!bits.pwrOff;
+            el._img.src = asset(man, s.powered ? spec.sprite : (bits.pwrOff ? spec.sprite : (spec.spriteOff || spec.sprite)));
+          }
+        }
+        el.classList.toggle('on', !!s.powered);
+        el.setAttribute('aria-pressed', String(!!s.powered));
+        el.setAttribute('aria-label', s.powered ? 'Power on. Switch off' : 'Power off. Switch on');
+      } else if (el.classList.contains('hw-btn')) {
+        const on = litOn(el, s);
+        el.classList.toggle('on', on);
+        el.setAttribute('aria-pressed', String(on));
+        if (el.dataset.action === 'play') {
+          const playing = s.powered && (s.status === 'live' || s.status === 'buffering');
+          el.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        }
+      }
+    }
+    const playingNow = s.powered && (s.status === 'live' || s.status === 'buffering');
+    for (const bit of Object.values(bits)) {
+      const when = bit.spec.when || 'always';
+      bit.el.hidden = when === 'playing' ? !playingNow : when === 'off' ? !!s.powered : false;
+    }
+    if (bits.pwrThumb && pwrDragT == null) bits.pwrThumb.el.style.setProperty('--pwr-t', s.powered ? '1' : '0');
+    if (lamp) {
+      lamp.hidden = !s.powered && !!bits.pwrOff;
+      lamp.classList.toggle('on', !!s.powered);
+    }
+    for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
+    paintScope();
+    if (!s.powered && !pick.hidden) closePick();
+    else if (!pick.hidden) renderPick();
+  };
+
+  const onKey = e => {
+    if (pick.hidden || e.key !== 'Escape') return;
+    e.preventDefault(); closePick();
+  };
+  addEventListener('keydown', onKey);
+  reduce.addEventListener?.('change', sync);
+  const ro = new ResizeObserver(() => sync());
+  ro.observe(screen);
+  sync();
+  runScope();
+
+  return {
+    el: root,
+    sync,
+    openPick,
+    closePick,
+    unmount() {
+      boot.unmount();
+      if (scopeRaf) cancelAnimationFrame(scopeRaf);
+      ro.disconnect();
+      removeEventListener('keydown', onKey);
+      reduce.removeEventListener?.('change', sync);
+      document.documentElement.style.removeProperty('--hw-tone');
+      root.remove();
+    }
+  };
+}
+
+export { MODES };

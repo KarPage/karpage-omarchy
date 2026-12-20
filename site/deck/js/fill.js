@@ -14,6 +14,7 @@ const root = document.documentElement;
 const DW = 1600, DH = 1178, AR = 2.578, AR_MIN = 1.5, K_MIN = 0.8;
 // Default track heights in rem (measured at 1600x1178): clock rows, chart rows, timer / radio rows; row gap .8rem.
 const RT = 5.75, RC = 5.348, RM = 4.5035, GAP = 0.8;
+let rackShare = null;
 const isMobile = () => Math.min(innerWidth, innerHeight) <= 520 || innerWidth <= 760;
 
 // ---- 1. window-size media rules pinned to the design size ----
@@ -48,8 +49,25 @@ function pinMedia(on) {
 const px = (rule, n) => parseFloat(getComputedStyle(rule)[n]) || 0;
 function share() {
   const grid = document.querySelector('.grid'), chart = document.querySelector('.grid > .w-chart');
-  for (const k of ['--fk', '--rw-t', '--rw-c', '--rw-m']) root.style.removeProperty(k);
   if (!grid || !chart || root.dataset.pro !== '1' || root.dataset.layout !== 'standard') return;
+  const hw = !!(root.dataset.radioSkin && root.dataset.radioSkin !== 'rack');
+  if (hw && rackShare) {
+    if (rackShare.fk) root.style.setProperty('--fk', rackShare.fk);
+    else root.style.removeProperty('--fk');
+    const radio = document.querySelector('.grid > .w-radio');
+    const pw = radio?.getBoundingClientRect().width || 0;
+    const head = radio?.querySelector('.ph')?.getBoundingClientRect().height || 24;
+    const stage = radio?.querySelector('.hw-chassis');
+    const ar = stage?.naturalHeight && stage.naturalWidth ? stage.naturalHeight / stage.naturalWidth : 1280 / 720;
+    let m = rackShare.m;
+    const want = pw > 40 ? Math.min(pw, 280) * ar + head + 10 : m;
+    if (want > m) m = want;
+    root.style.setProperty('--rw-t', (rackShare.t / 4).toFixed(2) + 'px');
+    root.style.setProperty('--rw-c', (rackShare.c / 5).toFixed(2) + 'px');
+    root.style.setProperty('--rw-m', (m / 3).toFixed(2) + 'px');
+    return;
+  }
+  for (const k of ['--fk', '--rw-t', '--rw-c', '--rw-m']) root.style.removeProperty(k);
   const W = innerWidth, H = innerHeight, r0 = Math.min(W / 120, H / 88.35);
   const tracks = () => getComputedStyle(grid).gridTemplateRows.split(' ').map(parseFloat);
   const F1 = tracks().reduce((a, b, i) => i === 4 ? a : a + b, 0);   // flexible track height at full type size
@@ -70,6 +88,21 @@ function share() {
     const capC = Math.max(c, wc / AR_MIN - gc), sum = t + c + m;
     const addC = Math.min(E * c / sum, capC - c); c += addC; E -= addC;
     const tm = t + m; t += E * t / tm; m += E * m / tm;
+  }
+  rackShare = { t, c, m, fk: root.style.getPropertyValue('--fk') };
+  if (hw) {
+    // First hardware paint with no RACK measurement yet: keep these rows and grow the radio rows.
+    const radio = document.querySelector('.grid > .w-radio');
+    const pw = radio?.getBoundingClientRect().width || 0;
+    const head = radio?.querySelector('.ph')?.getBoundingClientRect().height || 24;
+    const stage = radio?.querySelector('.hw-chassis');
+    const ar = stage?.naturalHeight && stage.naturalWidth ? stage.naturalHeight / stage.naturalWidth : 1280 / 720;
+    const want = pw > 40 ? Math.min(pw, 280) * ar + head + 10 : m;
+    if (want > m) m = want;
+    root.style.setProperty('--rw-t', (t / 4).toFixed(2) + 'px');
+    root.style.setProperty('--rw-c', (c / 5).toFixed(2) + 'px');
+    root.style.setProperty('--rw-m', (m / 3).toFixed(2) + 'px');
+    return;
   }
   root.style.setProperty('--rw-t', (t / 4).toFixed(3) + 'fr');
   root.style.setProperty('--rw-c', (c / 5).toFixed(3) + 'fr');
@@ -96,6 +129,7 @@ addEventListener('resize', schedule);
 addEventListener('orientationchange', schedule);
 addEventListener('load', schedule);
 new MutationObserver(() => { if (root.dataset.webfill && (root.dataset.layout !== 'standard' || root.dataset.pro !== '1')) schedule(); }).observe(root, { attributes: true, attributeFilter: ['data-layout', 'data-pro'] });
+new MutationObserver(schedule).observe(root, { attributes: true, attributeFilter: ['data-radio-skin'] });
 if (document.querySelector('.app')) fill(); else new MutationObserver((_, o) => { if (document.querySelector('.app')) { o.disconnect(); fill(); } }).observe(document.body, { childList: true });
 document.fonts?.ready.then(schedule);
 

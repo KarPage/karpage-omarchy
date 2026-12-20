@@ -134,7 +134,7 @@ class SiteTests(unittest.TestCase):
     def test_deck_headers_are_separate_from_the_site_headers(self):
         cfg = json.loads((ROOT / "site/vercel.json").read_text())
         rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in cfg["headers"]}
-        site = rules["/((?!deck(?:/|$)).*)"]
+        site = rules["/((?!deck(?:/|$)|radio(?:/|$)).*)"]
         self.assertEqual(site["Referrer-Policy"], "no-referrer")
         self.assertNotIn("kraken", site["Content-Security-Policy"])
         for src in ("/deck", "/deck/(.*)"):

@@ -1,0 +1,20 @@
+/* KP Radio standalone player. Shares deck radio CSS and skins. Square corners only. */
+html[data-app=radio],html[data-app=radio] body{height:100dvh;min-height:100dvh;width:100%;overflow:hidden;background:#000000}
+html[data-app=radio] body{margin:0}
+.kp-app{height:100dvh;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  background:#000000;color:var(--ink)}
+.kp-bar{flex:none;display:flex;align-items:center;gap:.6rem;height:2rem;padding:0 .7rem;border-bottom:1px solid #1c2422;
+  font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.kp-bar .ttl{color:var(--ink)}
+.kp-bar .sp{flex:1}
+.kp-install,.kp-ios{border:1px solid #3a4541;border-radius:0;background:#121614;color:var(--ink);font:600 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.kp-install{height:1.45rem;padding:0 .55rem;cursor:pointer}
+.kp-install[hidden],.kp-ios[hidden]{display:none}
+.kp-ios{flex:none;margin:0;padding:.4rem .7rem;border-width:0 0 1px;letter-spacing:.06em;text-transform:none;font-weight:500;line-height:1.35}
+html[data-app=radio] .w-radio{flex:1;min-height:0;display:flex;flex-direction:column;border:0;background:transparent}
+html[data-app=radio] .w-radio .ph{flex:none}
+html[data-app=radio] .w-radio .body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+html[data-app=radio] .w-radio .rd.hf{flex:1;min-height:0;height:100%}
+html[data-app=radio][data-layout=mobile] .w-radio .ph .ser{display:none}
+html[data-app=radio][data-radio-skin=rack] .kp-bar{display:flex}

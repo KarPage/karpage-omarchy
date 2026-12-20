@@ -1,5 +1,45 @@
 # OmaKarDeck
 
+## 0.7.47
+
+KP Radio MODE unifies World Radio and OmaRaptor LINK / YT, plus a standalone `/radio` PWA.
+
+- MODE on UNIT-07, UNIT-08, and RACK switches RADIO (stations, COUNTRY, SCAN, M1–M4) and LINK / YT (paste or drop a YouTube or HTTPS stream, same PLAY / STOP / VOLUME / PREV / NEXT, M1–M4 pinned links).
+- Playback stays on the YouTube IFrame API and native `<audio>`. `/radio` shares the deck player, skins, and assets. `/radio` opens in RADIO; `?mode=raptor` opens LINK / YT.
+- Compact desktop LCD soft-keys scale with container width and switch to STN / FAV / CTY / SKN when the amber screen is narrow.
+- `/radio` is an installable PWA (`KarPage World Radio` / `KP Radio`) with a sharp Install button, hidden in standalone.
+- On `/deck/`, UNIT-07 and UNIT-08 stay inside the KP Radio panel and the page keeps its normal scroll. Full-viewport locked hardware mode is only on `/radio/`.
+- Powered-on LCDs use a brighter center-lit backlight. Power off dims the glass. Hardware keys stay clean: a 1px press, with no glow, halo, or focus ring.
+- UNIT-07 Olive stays warm vivid amber. UNIT-08 Titanium uses retro instrument blue for the LCD, PWR LED, knob pointer, and progressive volume/tune tick rings.
+- On `/radio/`, hardware skins sit on pure black, hide the top skin bar, and keep the full chassis inside the safe area. RACK still shows the skin switcher.
+- `/radio/` reloads fetch fresh skin CSS, JS, and UNIT-08 palette data, so switching from UNIT-07 to UNIT-08 keeps the retro blue LCD, LED, pointers, and ticks. UNIT-07 has a finished lower rim under the bottom screws.
+- Hardware LCDs show the World Radio readout: color flag, station, country/city/genre, local temperature, local day and time, status, bitrate, codec, and VOL. UNIT-07 draws a Greeble-style SPECTRUM analyzer with segmented bars, falling peak-hold caps, dB ticks, and a LEVEL dB readout. UNIT-08 draws a SCOPE trace over a calibrated hairline graticule with PHASE and envelope telemetry. Volume ticks are locked to the chassis image.
+- `/deck/` skin switches keep the KP Radio panel in place on phone and desktop. Hardware keys depress on press, and active keys show a pin-LED. LCD flag and station title open their pickers, and the softkeys are STATIONS / COUNTRY / SKIN. Radio controls use touch-action manipulation so iPhone double-tap does not zoom, and `/radio/` locks viewport scale. `/deck/` keeps normal vertical page scrolling.
+- `/radio/` keeps the chassis `<img>` on its network URL. The service worker (`kp-radio-v7`) bypasses image requests, and the page no longer rewrites the chassis into a canvas data URL. Knob caps stay still and centered on the measured chassis circles; only the pointer turns.
+- UNIT-07 and UNIT-08 use matched 3D slices for the playing PAUSE cap, the powered-off PWR switch, and the STATION label or key. PLAY shows the original chassis art whenever the radio is paused, stopped, or off. Hardware keys depress 1px with an inset shadow and no color change; active keys keep the tiny pin-LED.
+- `/radio/` starts powered off. Flipping PWR on runs a 2.6s LCD boot sequence in the unit ink, and a tap skips to the live screen. `/deck/` still starts powered on, and the same boot plays when PWR goes from off to on. LCD country and station pickers use taller touch rows, flags, quick country picks, and one-tap station play.
+- UNIT-07 PWR keeps the same ribbed copper slider and machined track in both positions. The slider travels left for off and right for on, follows a finger drag, and snaps at the midpoint. A tap still flips power. UNIT-08 PWR accepts a tap or a short vertical flick. The factory `PWR: ON/OFF` and `PWR` silkscreen is brighter on the dark chassis so the power switch is easy to find while the radio is off. Cache `kp-radio-v8`.
+
+## 0.7.46
+
+KarPage World Radio hardware skins: UNIT-07 Olive and UNIT-08 Titanium.
+
+- The radio panel title is the compact name KP Radio. The full product name KarPage World Radio is used for the panel label and editor.
+- Aura Corp UNIT-07 is removed. RACK ships with Nik’s UNIT-07 Olive and UNIT-08 Titanium chassis, measured from the 720×1280 masters.
+- Header switcher `RACK | UNIT-07 | UNIT-08` is persisted in localStorage.
+- Dual VOLUME and TUNE knobs drag, wheel, and click-step, with an amber notch and lit arc. Transport, SCAN / MODE / COUNTRY, PWR, and M1–M4 light when active.
+- The amber LCD shows station, country/genre, status/bitrate, a visualizer, and square STATIONS / FAVS / COUNTRY / SKIN soft-keys.
+- Hardware skins lock to 9:16, fill phones and PWA standalone with safe-area insets, and stay undistorted on desktop. Power off stops audio and dims the LCD.
+
+## 0.7.45
+
+World Radio hardware skins, with UNIT-07 as the first unofficial proof-of-concept.
+
+- A data-driven skin renderer reads `radio-skins/<id>/skin.json` (chassis, sliced controls, normalized hitboxes, LCD palette). A new skin is a new folder plus a registry row.
+- UNIT-07 mounts the live World Radio readout in the amber LCD, with a rotating CHANNEL SELECT knob, PWR rocker, and SCAN / PTT / MODE buttons sliced from the field-transceiver render.
+- MODE cycles TUNE / VOL / BAND / MEM so the knob and LCD can change station, volume, band, or memory. Country and station pickers open inside the LCD.
+- Header switcher `RACK | UNIT-07` is persisted in localStorage. Power off stops audio and dims the LCD. No idle animation loops.
+
 ## 0.7.44
 
 Timer idle display and RUN keys.
