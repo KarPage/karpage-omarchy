@@ -18,6 +18,7 @@ KP Radio MODE unifies World Radio and OmaRaptor LINK / YT, plus a standalone `/r
 - `/radio/` keeps the chassis `<img>` on its network URL. The service worker (`kp-radio-v7`) bypasses image requests, and the page no longer rewrites the chassis into a canvas data URL. Knob caps stay still and centered on the measured chassis circles; only the pointer turns.
 - UNIT-07 and UNIT-08 use matched 3D slices for the playing PAUSE cap, the powered-off PWR switch, and the STATION label or key. PLAY shows the original chassis art whenever the radio is paused, stopped, or off. Hardware keys depress 1px with an inset shadow and no color change; active keys keep the tiny pin-LED.
 - `/radio/` starts powered off. Flipping PWR on runs a 2.6s LCD boot sequence in the unit ink, and a tap skips to the live screen. `/deck/` still starts powered on, and the same boot plays when PWR goes from off to on. LCD country and station pickers use taller touch rows, flags, quick country picks, and one-tap station play.
+- UNIT-07 PWR keeps the same ribbed copper slider and machined track in both positions. The slider travels left for off and right for on, follows a finger drag, and snaps at the midpoint. A tap still flips power. UNIT-08 PWR accepts a tap or a short vertical flick. The factory `PWR: ON/OFF` and `PWR` silkscreen is brighter on the dark chassis so the power switch is easy to find while the radio is off. Cache `kp-radio-v8`.
 
 ## 0.7.46
 

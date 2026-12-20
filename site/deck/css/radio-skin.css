@@ -33,6 +33,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-overlay line.on{stroke:var(--hw-glow,#4ec4ff);stroke-width:2.8}
 .hw[data-off="1"] .hw-overlay line,.hw[data-off="1"] .hw-overlay line.on{stroke:#163040;stroke-width:2.4}
 .hw-bit{position:absolute;z-index:2;display:block;width:auto;height:auto;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.hw-bit[data-bit=pwrThumb]{z-index:3;transform:translateX(calc(var(--pwr-t, 0) * var(--pwr-travel, 0%)));transition:transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1)}
+.hw-bit[data-bit=pwrThumb].dragging{transition:none}
 .hw-bit[hidden]{display:none}
 .hw-screen,.hw-knob,.hw-sw,.hw-btn,.hw-lamp{z-index:3}
 .hw-screen{overflow:hidden;border-radius:0;color:var(--lcd-ink,#1a0c02);font-family:var(--mono);container:lcd/size;
@@ -127,6 +129,9 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 
 .hw-knob,.hw-sw,.hw-btn{padding:0;border:0;background:transparent;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .hw-sw,.hw-btn{touch-action:manipulation}
+.hw-sw[data-slide]{touch-action:none}
+.hw-sw[data-slide=x].down,.hw-sw[data-slide=x]:active{transform:none}
+.hw-sw[data-slide=x].down::after,.hw-sw[data-slide=x]:active::after{box-shadow:none}
 .hw-knob{border-radius:50%;overflow:visible}
 .hw-knob img,.hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .hw-knob img{position:relative;z-index:1;transform:none}
@@ -156,6 +161,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-knob:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible,.hw-flagbtn:focus-visible,.hw-lcd-sub:focus-visible{outline:1px solid #2a1404;outline-offset:1px}
 .w-radio,.rd-skin,.rd-skin button,.w-radio button,.hf-key,.hw,.hw-stage,.hw-screen,.hw-lcd,.hw-stn,.hw-flagbtn,.hw-lcd-sub,.hw-soft,.hw-softk,.hw-btn,.hw-sw,.hw-pick,.hw-pick-x{
   touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hw-sw[data-slide]{touch-action:none}
 .w-radio .rd-knob,.w-radio button.rd-knob,.hw-knob{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hw-pick ul{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .hw-pick input,.hw-link{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:manipulation}
@@ -202,7 +208,7 @@ html[data-app=radio] .hw{height:100%;padding:0}
 }
 
 @media (prefers-reduced-motion:reduce){
-  .hw-knob-fx,.hw-btn,.hw-sw{transition:none}
+  .hw-knob-fx,.hw-btn,.hw-sw,.hw-bit[data-bit=pwrThumb]{transition:none}
   .hw-screen::after{transition:none}
 }
 @media (prefers-reduced-motion:no-preference){

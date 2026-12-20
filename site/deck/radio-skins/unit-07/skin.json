@@ -53,10 +53,11 @@
     "power": {
       "type": "switch",
       "action": "power",
-      "x": 0.594444,
-      "y": 0.441266,
-      "w": 0.225,
-      "h": 0.079819,
+      "slide": "x",
+      "x": 0.572222,
+      "y": 0.438253,
+      "w": 0.394444,
+      "h": 0.093373,
       "sprite": "switch-pwr.webp",
       "spriteOff": "switch-pwr-off.webp"
     },
@@ -172,6 +173,7 @@
   "bits": [
     { "id": "stationLabel", "sprite": "label-station.webp", "when": "always", "x": 0.338889, "y": 0.748494, "w": 0.158333, "h": 0.030120 },
     { "id": "playPause", "sprite": "play-pause-on.webp", "when": "playing", "x": 0.591667, "y": 0.548193, "w": 0.202778, "h": 0.131024 },
-    { "id": "pwrOff", "sprite": "pwr-off.webp", "when": "off", "x": 0.572222, "y": 0.438253, "w": 0.394444, "h": 0.093373 }
+    { "id": "pwrTrack", "sprite": "pwr-track.webp", "when": "always", "x": 0.572222, "y": 0.438253, "w": 0.394444, "h": 0.093373 },
+    { "id": "pwrThumb", "sprite": "pwr-thumb.webp", "when": "always", "travel": 0.134722, "x": 0.618056, "y": 0.454066, "w": 0.173611, "h": 0.055723 }
   ]
 }

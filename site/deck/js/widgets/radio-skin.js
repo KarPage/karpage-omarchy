@@ -15,7 +15,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0747h';
+const SKIN_V = '0747i';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -399,6 +399,7 @@ export function mountSkin(host, man, radio) {
     const sw = spec.type === 'switch';
     const el = h('button', { class: sw ? 'hw-sw' : 'hw-btn', type: 'button', 'data-ctrl': id, 'data-action': spec.action, 'data-lit': spec.lit || '', 'data-glow': sw ? '' : (spec.glow || (spec.action === 'play' ? 'cap' : 'seam')), 'aria-label': spec.mem != null ? 'Memory ' + (spec.mem + 1) : (LABEL[spec.action] || id) });
     if (spec.mem != null) el.dataset.mem = String(spec.mem);
+    if (spec.slide) el.dataset.slide = spec.slide;
     place(el, spec);
     if (spec.sprite) {
       const img = h('img', { src: asset(man, spec.sprite), alt: '', draggable: 'false', decoding: 'async' });
@@ -429,10 +430,12 @@ export function mountSkin(host, man, radio) {
   for (const bit of man.bits || []) {
     const img = h('img', { class: 'hw-bit', src: asset(man, bit.sprite), alt: '', draggable: 'false', decoding: 'async', 'data-bit': bit.id });
     place(img, bit);
+    if (bit.travel) img.style.setProperty('--pwr-travel', ((bit.travel / bit.w) * 100).toFixed(3) + '%');
     img.hidden = bit.when === 'playing' || bit.when === 'off';
     stage.append(img);
     bits[bit.id] = { el: img, spec: bit };
   }
+  if (bits.pwrTrack && nodes.power?._img) nodes.power._img.hidden = true;
   const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0' }, stage);
   root.style.setProperty('--hw-ar', man.aspect[0] + ' / ' + man.aspect[1]);
   if (man.tone) {
@@ -651,10 +654,75 @@ export function mountSkin(host, man, radio) {
     el.addEventListener('pointercancel', up);
     el.addEventListener('click', fn);
   };
+  let pwrDragT = null;
+  const bindPower = el => {
+    const axis = el.dataset.slide;
+    const thumb = bits.pwrThumb?.el;
+    let drag = null;
+    let fromPointer = false;
+    const paint = (t, dragging) => {
+      if (!thumb) return;
+      thumb.classList.toggle('dragging', !!dragging);
+      thumb.style.setProperty('--pwr-t', clamp(t, 0, 1).toFixed(3));
+    };
+    const travelPx = () => {
+      const spec = bits.pwrThumb?.spec;
+      return Math.max(1, (spec?.travel || 0) * stage.getBoundingClientRect().width);
+    };
+    const settle = next => {
+      pwrDragT = null;
+      thumb?.classList.remove('dragging');
+      if (next !== radio.state().powered) radio.setPower(next);
+      else sync();
+    };
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      fromPointer = false;
+      const t0 = radio.state().powered ? 1 : 0;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t0, t: t0, moved: false };
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      if (axis === 'x') { pwrDragT = t0; paint(t0, false); }
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      drag.moved = true;
+      if (axis !== 'x') return;
+      drag.t = clamp(drag.t0 + dx / travelPx(), 0, 1);
+      pwrDragT = drag.t;
+      paint(drag.t, true);
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      const moved = drag.moved || Math.hypot(dx, dy) >= 6;
+      const wasOn = drag.t0 >= 0.5;
+      let next = wasOn;
+      if (!moved) next = !wasOn;
+      else if (axis === 'x') next = drag.t >= 0.5;
+      else if (axis === 'y' && Math.abs(dy) > Math.abs(dx)) next = dy < 0;
+      drag = null;
+      fromPointer = true;
+      settle(next);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const wasOn = drag.t0 >= 0.5;
+      drag = null;
+      fromPointer = true;
+      settle(wasOn);
+    });
+    el.addEventListener('click', e => {
+      if (fromPointer) { fromPointer = false; e.preventDefault(); return; }
+      radio.setPower(!radio.state().powered);
+    });
+  };
   for (const el of Object.values(nodes)) {
     if (!el.classList.contains('hw-btn') && !el.classList.contains('hw-sw')) continue;
     const action = el._spec.action;
-    if (action === 'power') bindBtn(el, () => radio.setPower(!radio.state().powered));
+    if (action === 'power') bindPower(el);
     else if (action === 'play') bindBtn(el, () => { if (radio.state().powered) radio.play(); });
     else if (action === 'stop') bindBtn(el, () => { if (radio.state().powered) radio.stop(); });
     else if (action === 'prev') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.prev(); });
@@ -746,8 +814,11 @@ export function mountSkin(host, man, radio) {
       } else if (el.classList.contains('hw-sw')) {
         const spec = el._spec;
         if (el._img) {
-          el._img.hidden = !s.powered && !!bits.pwrOff;
-          el._img.src = asset(man, s.powered ? spec.sprite : (bits.pwrOff ? spec.sprite : (spec.spriteOff || spec.sprite)));
+          if (bits.pwrTrack) el._img.hidden = true;
+          else {
+            el._img.hidden = !s.powered && !!bits.pwrOff;
+            el._img.src = asset(man, s.powered ? spec.sprite : (bits.pwrOff ? spec.sprite : (spec.spriteOff || spec.sprite)));
+          }
         }
         el.classList.toggle('on', !!s.powered);
         el.setAttribute('aria-pressed', String(!!s.powered));
@@ -767,6 +838,7 @@ export function mountSkin(host, man, radio) {
       const when = bit.spec.when || 'always';
       bit.el.hidden = when === 'playing' ? !playingNow : when === 'off' ? !!s.powered : false;
     }
+    if (bits.pwrThumb && pwrDragT == null) bits.pwrThumb.el.style.setProperty('--pwr-t', s.powered ? '1' : '0');
     if (lamp) {
       lamp.hidden = !s.powered && !!bits.pwrOff;
       lamp.classList.toggle('on', !!s.powered);

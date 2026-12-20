@@ -66,6 +66,7 @@
     "power": {
       "type": "switch",
       "action": "power",
+      "slide": "y",
       "x": 0.147222,
       "y": 0.48125,
       "w": 0.088889,
