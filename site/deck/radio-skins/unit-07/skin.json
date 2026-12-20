@@ -41,7 +41,10 @@
       "h": 0.108434,
       "cx": 204.679,
       "cy": 679.704,
-      "sprite": "knob-volume.webp"
+      "sprite": "knob-volume.webp",
+      "arcRing": true,
+      "arcRadius": 0.850,
+      "arcWidth": 0.0167
     },
     "tune": {
       "type": "knob",
