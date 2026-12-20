@@ -33,12 +33,11 @@
     "pad": 0.016
   },
   "pilot": {
-    "x": 0.670448,
-    "y": 0.007993,
-    "w": 0.081325,
-    "h": 0.051441,
-    "off": "pilot-off.png",
-    "on": "pilot-on.png"
+    "lamps": [
+      { "id": "red", "x": 0.579167, "y": 0.012048, "w": 0.073611, "h": 0.046687, "off": "pilot-red-off.png", "on": "pilot-red-on.png" },
+      { "id": "amber", "x": 0.668056, "y": 0.012048, "w": 0.073611, "h": 0.046687, "off": "pilot-amber-off.png", "on": "pilot-amber-on.png" },
+      { "id": "green", "x": 0.756944, "y": 0.012048, "w": 0.073611, "h": 0.046687, "off": "pilot-green-off.png", "on": "pilot-green-on.png" }
+    ]
   },
   "controls": {
     "volume": {

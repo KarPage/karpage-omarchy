@@ -842,7 +842,7 @@ export function mount(body, { panel }) {
 
   // ---------- MUTE: silences the output, the stream keeps running ----------
   let muted = false;
-  const setMute = m => { muted = m; aPlain.muted = aCors.muted = m; linkPlayer?.setMute(m); muteK.setAttribute('aria-pressed', String(m)); root.dataset.mute = m ? '1' : ''; };
+  const setMute = m => { muted = m; aPlain.muted = aCors.muted = m; linkPlayer?.setMute(m); muteK.setAttribute('aria-pressed', String(m)); root.dataset.mute = m ? '1' : ''; skinSync(); };
   muteK.addEventListener('click', () => setMute(!muted));
 
   // ---------- SLEEP: OFF / 15 / 30 / 60 min, then pauses ----------
@@ -1092,7 +1092,7 @@ export function mount(body, { panel }) {
       localDay: local.day, localDate: local.date, localTime: local.time,
       station: srcMode === 'raptor' ? (curLink?.title || '') : (station?.name || ''),
       idx: srcMode === 'raptor' ? pinSel : idx, n: srcMode === 'raptor' ? 4 : list.length,
-      status: mode, scan: !!scanT, clock: clockTxt(), skin: skinId, src: srcMode,
+      status: mode, scan: !!scanT, muted, clock: clockTxt(), skin: skinId, src: srcMode,
       genre: srcMode === 'raptor' ? (curLink?.kind === 'yt' ? 'youtube' : curLink ? 'stream' : '') : (station?.tag || ''),
       codec: srcMode === 'raptor' ? (curLink?.kind === 'yt' ? 'YT' : '') : (station?.codec || ''),
       kbps: srcMode === 'raptor' ? 0 : (station?.kbps || 0),

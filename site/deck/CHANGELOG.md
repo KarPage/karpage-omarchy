@@ -1,5 +1,12 @@
 # OmaKarDeck
 
+## 0.7.54
+
+UNIT-07 carries a red, amber, and green caged status bank.
+
+- The single top-right pilot lamp is now three caged lamps in a row, red then amber then green, between the `WORLD RADIO` recess and the top-right hex bolt. All three stay dark on standby. Power-on runs a lamp test: red, then amber, then green, then a brief all-on check. Tuning pulses amber and dims green. A locked signal holds green with a light filament flicker and a quiet amber carrier flicker. Stream error, mute, or stop while powered lights red. Power-off fades the filaments out.
+- Cache `kp-radio-v16`.
+
 ## 0.7.53
 
 Dim standby clocks, on-display power prompts, and the UNIT-07 caged pilot lamp.
