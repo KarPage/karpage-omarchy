@@ -1,22 +1,24 @@
-const CACHE = 'kp-radio-v2';
+const CACHE = 'kp-radio-v3';
 const SHELL = [
   '/radio/',
   '/radio/index.html',
-  '/radio/app.js',
-  '/radio/app.css',
+  '/radio/app.js?v=0747c',
+  '/radio/app.css?v=0747c',
   '/radio/manifest.webmanifest',
   '/radio/icons/icon-192.png',
   '/radio/icons/icon-512.png',
-  '/deck/css/deck.css',
-  '/deck/css/radio.css',
-  '/deck/css/radio-skin.css',
-  '/deck/css/mobile.css',
+  '/deck/css/deck.css?v=0747c',
+  '/deck/css/radio.css?v=0747c',
+  '/deck/css/radio-skin.css?v=0747c',
+  '/deck/css/mobile.css?v=0747c',
   '/deck/js/util.js',
   '/deck/js/wx.js',
   '/deck/js/widgets/radio.js',
   '/deck/js/widgets/radio-skin.js',
   '/deck/js/widgets/radio-link.js',
-  '/deck/radio-skins/skins.json'
+  '/deck/radio-skins/skins.json?v=0747c',
+  '/deck/radio-skins/unit-07/skin.json?v=0747c',
+  '/deck/radio-skins/unit-08/skin.json?v=0747c'
 ];
 
 self.addEventListener('install', e => {
@@ -29,9 +31,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (!(url.pathname.startsWith('/radio') || url.pathname.startsWith('/deck/'))) return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+  e.respondWith(fetch(e.request).then(res => {
     const copy = res.clone();
     if (res.ok) caches.open(CACHE).then(c => c.put(e.request, copy));
     return res;
-  }).catch(() => hit)));
+  }).catch(() => caches.match(e.request)));
 });

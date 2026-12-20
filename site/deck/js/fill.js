@@ -77,7 +77,9 @@ function share() {
     const radio = document.querySelector('.grid > .w-radio');
     const pw = radio?.getBoundingClientRect().width || 0;
     const head = radio?.querySelector('.ph')?.getBoundingClientRect().height || 24;
-    const want = Math.min(H * 0.46, pw > 40 ? Math.min(pw, 280) * 1280 / 720 + head + 10 : m);
+    const stage = radio?.querySelector('.hw-chassis');
+    const ar = stage?.naturalHeight && stage.naturalWidth ? stage.naturalHeight / stage.naturalWidth : 1280 / 720;
+    const want = Math.min(H * 0.46, pw > 40 ? Math.min(pw, 280) * ar + head + 10 : m);
     if (want > m + 1) {
       let need = want - m;
       const minC = 5 * RC * r * 0.78, minT = 4 * RT * r * 0.82;

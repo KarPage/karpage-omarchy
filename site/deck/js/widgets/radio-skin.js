@@ -14,14 +14,20 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-export const loadRegistry = () => fetch(new URL('skins.json', ROOT), { cache: 'force-cache' }).then(r => r.json());
+const SKIN_V = '0747c';
+const bust = url => {
+  const next = new URL(url, ROOT);
+  next.searchParams.set('v', SKIN_V);
+  return next.href;
+};
+export const loadRegistry = () => fetch(bust(new URL('skins.json', ROOT)), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
-  const man = await fetch(new URL(id + '/skin.json', ROOT), { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error('skin'); return r.json(); });
+  const man = await fetch(bust(new URL(id + '/skin.json', ROOT)), { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('skin'); return r.json(); });
   man.base = new URL(id + '/', ROOT);
   return man;
 }
 
-const asset = (man, name) => new URL(name, man.base).href;
+const asset = (man, name) => bust(new URL(name, man.base));
 const pct = v => ((v <= 1 ? v * 100 : v) + '%');
 const place = (el, box) => {
   el.style.left = pct(box.x);
@@ -41,6 +47,8 @@ export function mountSkin(host, man, radio) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const stage = h('div', { class: 'hw-stage' });
   stage.style.setProperty('--hw-ar', man.aspect[0] + ' / ' + man.aspect[1]);
+  stage.style.setProperty('--hw-aw', String(man.aspect[0]));
+  stage.style.setProperty('--hw-ah', String(man.aspect[1]));
   const pal = man.palette || {};
   if (pal.lcdInk) stage.style.setProperty('--lcd-ink', pal.lcdInk);
   if (pal.lcdBg) stage.style.setProperty('--lcd-bg', pal.lcdBg);
@@ -143,6 +151,7 @@ export function mountSkin(host, man, radio) {
     else mkBtn(id, spec);
   }
   const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0' }, stage);
+  root.style.setProperty('--hw-ar', man.aspect[0] + ' / ' + man.aspect[1]);
   if (man.tone) {
     root.style.setProperty('--hw-tone', man.tone);
     document.documentElement.style.setProperty('--hw-tone', man.tone);

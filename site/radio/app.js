@@ -109,5 +109,5 @@ if (standalone()) {
 }
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/radio/sw.js', { scope: '/radio/' }).catch(() => {});
+  navigator.serviceWorker.register('/radio/sw.js', { scope: '/radio/', updateViaCache: 'none' }).catch(() => {});
 }

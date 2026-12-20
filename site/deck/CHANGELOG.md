@@ -12,6 +12,7 @@ KP Radio MODE unifies World Radio and OmaRaptor LINK / YT, plus a standalone `/r
 - Powered-on LCDs use a brighter center-lit backlight. Power off dims the glass. Hardware keys stay clean: a 1px press, with no glow, halo, or focus ring.
 - UNIT-07 Olive stays warm vivid amber. UNIT-08 Titanium uses retro instrument blue for the LCD, PWR LED, knob pointer, and progressive volume/tune tick rings.
 - On `/radio/`, hardware skins sit on pure black, hide the top skin bar, and keep the full chassis inside the safe area. RACK still shows the skin switcher.
+- `/radio/` reloads fetch fresh skin CSS, JS, and UNIT-08 palette data, so switching from UNIT-07 to UNIT-08 keeps the retro blue LCD, LED, pointers, and ticks. UNIT-07 has a finished lower rim under the bottom screws.
 
 ## 0.7.46
 

@@ -19,7 +19,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 .w-radio .body.rd-hw > .hf{display:none!important}
 
 .hw{position:relative;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size;background:var(--hw-tone,#1a1c1a)}
-.hw-stage{position:relative;flex:none;width:min(100cqw, calc(100cqh * 720 / 1280));height:auto;max-height:100%;aspect-ratio:var(--hw-ar,720/1280);background:var(--hw-tone,#1a1c1a)}
+.hw-stage{position:relative;flex:none;width:min(100cqw, calc(100cqh * var(--hw-aw, 720) / var(--hw-ah, 1280)));height:auto;max-height:100%;aspect-ratio:var(--hw-ar,720/1280);background:var(--hw-tone,#1a1c1a)}
 .hw-chassis{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .hw-stage > *{position:absolute}
 .hw-chassis{position:relative}
@@ -97,7 +97,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 /* /deck/: hardware skins stay inside the KP Radio panel. The page keeps its normal scroll. */
 html:not([data-app=radio])[data-layout=mobile] .w-radio .body.rd-hw{height:auto;overflow:hidden}
 html:not([data-app=radio])[data-layout=mobile] .w-radio .body.rd-hw .hw{
-  height:auto;width:100%;aspect-ratio:720 / 1280;padding:0}
+  height:auto;width:100%;aspect-ratio:var(--hw-ar, 720 / 1280);padding:0}
 html[data-layout=center]:not([data-app=radio]) .hw{height:100%;padding:0}
 
 /* /radio/ and its installed PWA only: hardware skin fills the viewport, chassis stays 9:16, no page scroll. */
