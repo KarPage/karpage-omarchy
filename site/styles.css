@@ -1811,40 +1811,11 @@ html.kc .hs-app:focus-visible { outline: none; }
 /* OmaKarDeck details: launch button */
 .deck-launch-btn .act-k { color: var(--jade-hi); }
 
-/* Home flagship: KP Radio sits under the tile board, same industrial cards and 4-up phone grid. */
-.kpr-flag { padding-top: 56px; }
-.kpr-flag .kpr-lead { display: flex; align-items: flex-start; gap: 16px; margin: 0 0 8px; }
-.kpr-flag .kpr-lead .mark.big { margin-top: 4px; }
-.kpr-flag .tagline { margin-top: 8px; }
-.kpr-flag .lede { max-width: 780px; margin: 10px 0 0; font-size: 17px; }
-.kpr-flag .gallery { margin-top: 8px; }
-.kpr-launch-ico,
-.kpr-flow.gallery.g4 img.kpr-launch-ico { display: none; }
-/* Desktop keeps the original KP Radio board: launch cards, three hardware notes, then the 4-up shots. */
-@media (min-width: 761px) {
-  .kpr-flow.gallery.g4 {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 12px 16px;
-    align-items: stretch;
-  }
-  .kpr-flow .acts { grid-column: 1 / -1; margin: 20px 0 8px; }
-  .kpr-flow .kpr-u07 { grid-column: 1 / 5; grid-row: 2; }
-  .kpr-flow .kpr-u08 { grid-column: 5 / 9; grid-row: 2; }
-  .kpr-flow .kpr-mode { grid-column: 9 / 13; grid-row: 2; }
-  .kpr-flow .kpr-s1 { grid-column: 1 / 4; grid-row: 3; }
-  .kpr-flow .kpr-s2 { grid-column: 4 / 7; grid-row: 3; }
-  .kpr-flow .kpr-s3 { grid-column: 7 / 10; grid-row: 3; }
-  .kpr-flow .kpr-s4 { grid-column: 10 / 13; grid-row: 3; }
-}
+/* /kp-radio: launch icon on phones, stacked hardware notes and screenshots. */
+.kpr-launch-ico { display: none; }
 @media (max-width: 760px) {
-  .kpr-flag .kpr-lead { gap: 12px; }
-  .kpr-flag .lede { font-size: 16px; }
   /* Phone: centered launch, then each unit's note followed by its two full-width screens. */
-  .kpr-launch-ico,
-  .kpr-flow.gallery.g4 img.kpr-launch-ico { display: block; width: 52px; height: 52px; aspect-ratio: auto; object-fit: contain; flex: none; }
-  #kp-radio .kpr-flow .acts { display: contents; }
-  #kp-radio .kpr-flow a.kpr-launch { order: 1; margin: 20px auto 4px; justify-self: center; }
-  #kp-radio .kpr-flow .acts > a:not(.kpr-launch) { order: 9; margin-top: 4px; }
+  .kpr-launch-ico { display: block; width: 52px; height: 52px; aspect-ratio: auto; object-fit: contain; flex: none; }
   body.kpr-page .hero .acts { justify-items: center; }
   a.act.kpr-launch {
     flex-direction: row;
@@ -1860,29 +1831,10 @@ html.kc .hs-app:focus-visible { outline: none; }
   a.act.kpr-launch .act-k,
   a.act.kpr-launch .act-v,
   a.act.kpr-launch small { flex: 1 1 160px; }
-  .kpr-flow.gallery.g4,
   body.kpr-page #skins .gallery.g4 {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  .kpr-flow .acts,
-  .kpr-flow .feat,
-  .kpr-flow figure,
-  .kpr-flow .kpr-u07,
-  .kpr-flow .kpr-u08,
-  .kpr-flow .kpr-mode,
-  .kpr-flow .kpr-s1,
-  .kpr-flow .kpr-s2,
-  .kpr-flow .kpr-s3,
-  .kpr-flow .kpr-s4 { grid-column: auto; grid-row: auto; }
-  .kpr-flow .acts { order: 1; }
-  .kpr-flow .kpr-u07 { order: 2; }
-  .kpr-flow .kpr-s1 { order: 3; }
-  .kpr-flow .kpr-s2 { order: 4; }
-  .kpr-flow .kpr-u08 { order: 5; }
-  .kpr-flow .kpr-s3 { order: 6; }
-  .kpr-flow .kpr-s4 { order: 7; }
-  .kpr-flow .kpr-mode { order: 8; }
   body.kpr-page main.wrap { display: flex; flex-direction: column; }
   body.kpr-page #features,
   body.kpr-page #features .grid,

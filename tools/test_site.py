@@ -211,8 +211,10 @@ class SiteTests(unittest.TestCase):
                 self.assertTrue((ROOT / "site/img" / (shot["id"] + ".png")).is_file())
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('href="/kp-radio"', home)
-        self.assertIn('id="kp-radio"', home)
-        self.assertIn("LAUNCH KP RADIO", home)
+        self.assertIn("<h2>KarPage World Radio</h2>", home)
+        self.assertNotIn('id="kp-radio"', home)
+        self.assertNotIn("kpr-flag", home)
+        self.assertNotIn("LAUNCH KP RADIO", home)
         self.assertIn("UNIT-07", home)
         self.assertIn("UNIT-08", home)
         self.assertIn("radio/icons/icon-square.svg", home)
@@ -233,9 +235,14 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn("icon-square.svg", radio)
         self.assertNotIn("icon-square.svg", manifest)
         self.assertIn("kpr-u07-live", home)
-        self.assertIn("kpr-u08-stations", home)
+        self.assertNotIn("kpr-u08-stations", home)
+        self.assertIn("kpr-u08-stations", page)
         self.assertTrue((ROOT / "site/kp-radio.html").is_file())
         self.assertIn("/kp-radio", (ROOT / "site/sitemap.xml").read_text())
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertNotIn(".kpr-flag", css)
+        self.assertNotIn(".kpr-flow", css)
+        self.assertIn("body.kpr-page", css)
 
     def test_legacy_reel_is_unchanged(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
