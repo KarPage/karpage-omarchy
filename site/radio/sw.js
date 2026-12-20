@@ -1,12 +1,12 @@
-const CACHE = 'kp-radio-v13';
+const CACHE = 'kp-radio-v14';
 const SHELL = [
   '/radio/',
   '/radio/index.html',
   '/radio/app.js?v=0752',
   '/radio/app.css?v=0752',
   '/radio/manifest.webmanifest',
-  '/radio/icons/icon-192.png',
-  '/radio/icons/icon-512.png',
+  '/radio/icons/icon-192.png?v=0752',
+  '/radio/icons/icon-512.png?v=0752',
   '/deck/css/deck.css?v=0752',
   '/deck/css/radio.css?v=0752',
   '/deck/css/radio-skin.css?v=0752',
