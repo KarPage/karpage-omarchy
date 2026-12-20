@@ -7,19 +7,18 @@
   // OmaKarDeck icon D (clock and tiles): the deck install icon, copied as-is from d.svg.
   var DECKICON = "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" fill=\"#060a0c\"/><rect x=\"64\" y=\"64\" width=\"384\" height=\"220\" fill=\"#071410\" stroke=\"#3fd8a4\" stroke-width=\"12\"/><rect x=\"112\" y=\"140\" width=\"70\" height=\"78\" fill=\"#3fd8a4\"/><rect x=\"196\" y=\"140\" width=\"70\" height=\"78\" fill=\"#3fd8a4\"/><rect x=\"286\" y=\"168\" width=\"18\" height=\"18\" fill=\"#f5b544\"/><rect x=\"324\" y=\"140\" width=\"70\" height=\"78\" fill=\"#f5b544\"/><rect x=\"64\" y=\"308\" width=\"180\" height=\"140\" fill=\"#12382c\" stroke=\"#3fd8a4\" stroke-width=\"12\"/><rect x=\"268\" y=\"308\" width=\"180\" height=\"140\" fill=\"#3a221c\" stroke=\"#e07a62\" stroke-width=\"12\"/><rect x=\"104\" y=\"366\" width=\"100\" height=\"16\" fill=\"#3fd8a4\"/><rect x=\"308\" y=\"366\" width=\"100\" height=\"16\" fill=\"#e07a62\"/></svg>";
   var HOME_APPS = [
-    { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png" },
-    { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true },
-    { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true },
-    { id: "kpradio", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-square.svg", photo: true }
+    { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png", route: "/kar-page", status: "WEB APP" },
+    { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true, route: "/sky", status: "LIVE MAP" },
+    { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true, route: "/omakardeck", status: "DASHBOARD" },
+    { id: "kpradio", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-square.svg", photo: true, route: "/radio/", status: "LIVE STREAM" }
   ];
-  /* etch: the home-screen look (logo etched into the board, no tile). Detail pages keep the plain glyph. */
+  /* Detail pages keep the plain glyph. Home screen seats the same official icons in QFN footprints. */
   function glyph(app, etch) {
     var box = document.createElement("span");
     box.className = "hs-ico" + (etch ? " etch" : "");
     box.setAttribute("aria-hidden", "true");
     if (app.img) {
       if (etch && !app.photo) {
-        // the real logo file as a mask: its shape is untouched, only the colour is the board's etch
         var w = document.createElement("span"), lg = document.createElement("span");
         w.className = "hs-logo-w"; lg.className = "hs-logo hs-logo-" + app.id;
         w.appendChild(lg); box.appendChild(w);
@@ -29,61 +28,92 @@
         box.appendChild(im);
       }
     } else {
-      if (app.full) { box.innerHTML = app.svg; box.classList.add("hs-ico-full"); }   // a full-colour logo that fills its tile
+      if (app.full) { box.innerHTML = app.svg; box.classList.add("hs-ico-full"); }
       else box.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" fill="currentColor">' + app.svg + "</svg>";
     }
+    return box;
+  }
+  function die(app) {
+    var box = glyph(app, false);
+    box.classList.add("hs-die");
     return box;
   }
   var NS = "http://www.w3.org/2000/svg";
   function svgEl(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
 
-  // PCB traces: from each icon's pad down to a bus line, signal traces between neighbours, solder pads and vias.
-  // Every part carries data-i (the icons it belongs to) so a lit icon can light its own traces and pads.
-  var litIdx = -1;
+  var litIdx = 0, idleIdx = 0;
   function paintLit(svg) {
+    if (!svg) return;
     [].forEach.call(svg.querySelectorAll("[data-i]"), function (n) {
       n.classList.toggle("lit", litIdx >= 0 && (" " + n.getAttribute("data-i") + " ").indexOf(" " + litIdx + " ") >= 0);
     });
   }
+  function R(n) { return Math.round(n); }
   function traces(sec, grid) {
     var old = sec.querySelector(".hs-pcb"); if (old) old.remove();
     var sb = sec.getBoundingClientRect();
-    var svg = svgEl("svg", { "class": "hs-pcb", "aria-hidden": "true", focusable: "false", width: sb.width, height: sb.height, viewBox: "0 0 " + sb.width + " " + sb.height });
-    var tiles = [].map.call(grid.querySelectorAll(".hs-ico"), function (t) { var b = t.getBoundingClientRect(); return { x: b.left - sb.left, y: b.top - sb.top, w: b.width, h: b.height, cx: b.left - sb.left + b.width / 2, b: b.bottom - sb.top }; });
-    if (!tiles.length) return;
-    var add = function (tag, attrs, i) { attrs["data-i"] = i; var n = svgEl(tag, attrs); svg.appendChild(n); return n; };
-    var busY = Math.round(sb.height - 12), left = 10, right = sb.width - 10;
-    svg.appendChild(svgEl("path", { d: "M" + left + " " + busY + "H" + right, "class": "pcb-trace" }));
-    [left, right].forEach(function (x) { svg.appendChild(svgEl("rect", { x: x - 3, y: busY - 3, width: 6, height: 6, "class": "pcb-pad" })); });
-    tiles.forEach(function (t, i) {
-      var cx = Math.round(t.cx), y0 = Math.round(t.b), bend = y0 + 12 + (i % 2) * 8;
-      var dir = i === 0 ? 1 : i === tiles.length - 1 ? -1 : 0;
-      var d = "M" + cx + " " + y0 + "V" + bend + (dir ? "l" + 10 * dir + " 10V" + busY : "V" + busY);
-      add("path", { d: d, "class": "pcb-trace" }, i);
-      add("rect", { x: cx - 3, y: y0 - 1, width: 6, height: 4, "class": "pcb-pad" }, i);
-      var vx = cx + (dir ? 10 * dir : 0);
-      add("rect", { x: vx - 3.5, y: busY - 3.5, width: 7, height: 7, "class": "pcb-via" }, i);
-      // side traces: into the panel edge from the end icons, and a signal line between neighbours (mid-edge pads)
-      var sy = Math.round(t.y + t.h / 2), nx = tiles[i + 1];
-      if (i === 0) {
-        add("path", { d: "M" + Math.round(t.x) + " " + sy + "H" + left + "V" + (sy + 18), "class": "pcb-trace dim" }, i);
-        add("rect", { x: left - 3, y: sy + 16, width: 6, height: 6, "class": "pcb-pad" }, i);
-      }
-      if (i === tiles.length - 1) {
-        add("path", { d: "M" + Math.round(t.x + t.w) + " " + sy + "H" + right + "V" + (sy + 18), "class": "pcb-trace dim" }, i);
-        add("rect", { x: right - 3, y: sy + 16, width: 6, height: 6, "class": "pcb-pad" }, i);
-      }
-      if (nx && Math.abs(nx.y - t.y) < 4) {
-        add("path", { d: "M" + Math.round(t.x + t.w) + " " + sy + "H" + Math.round(nx.x), "class": "pcb-trace dim" }, i + " " + (i + 1));
-      }
-      add("rect", { x: Math.round(t.x) - 2.5, y: sy - 2.5, width: 5, height: 5, "class": "pcb-pad" }, i);
-      add("rect", { x: Math.round(t.x + t.w) - 2.5, y: sy - 2.5, width: 5, height: 5, "class": "pcb-pad" }, i);
+    var W = Math.max(1, Math.round(sb.width)), H = Math.max(1, Math.round(sb.height));
+    var svg = svgEl("svg", { "class": "hs-pcb", "aria-hidden": "true", focusable: "false", width: W, height: H, viewBox: "0 0 " + W + " " + H });
+    var pkgs = [].map.call(grid.querySelectorAll(".hs-pkg"), function (t) {
+      var b = t.getBoundingClientRect();
+      return { x: b.left - sb.left, y: b.top - sb.top, w: b.width, h: b.height, cx: b.left - sb.left + b.width / 2, cy: b.top - sb.top + b.height / 2, r: b.right - sb.left, btm: b.bottom - sb.top };
     });
+    var sigEl = sec.querySelector(".hs-sig"), sig = sigEl ? sigEl.getBoundingClientRect() : null;
+    if (!pkgs.length) return;
+    var add = function (tag, attrs, i) { if (i != null) attrs["data-i"] = i; var n = svgEl(tag, attrs); svg.appendChild(n); return n; };
+    var phone = matchMedia("(max-width: 760px)").matches;
+    var left = 8, right = W - 8, top = 8, bot = H - 8, x, y, hatch = "";
+    for (y = 18; y < H - 12; y += 14) hatch += "M10 " + y + "H" + (W - 10);
+    svg.appendChild(svgEl("path", { d: hatch, "class": "pcb-hatch" }));
+    add("path", { d: "M" + left + " " + top + "H" + right, "class": "pcb-trace rail" });
+    add("path", { d: "M" + left + " " + bot + "H" + right, "class": "pcb-trace rail" });
+    add("path", { d: "M" + left + " " + top + "V" + bot, "class": "pcb-trace rail" });
+    add("path", { d: "M" + right + " " + top + "V" + bot, "class": "pcb-trace rail" });
+    [[left, top], [right, top], [left, bot], [right, bot]].forEach(function (p) {
+      add("rect", { x: p[0] - 2.5, y: p[1] - 2.5, width: 5, height: 5, "class": "pcb-via" });
+    });
+    for (x = 28; x < W - 24; x += 46) {
+      add("rect", { x: x, y: top + 10, width: 3, height: 3, "class": "pcb-via" });
+      add("rect", { x: x + 18, y: bot - 13, width: 3, height: 3, "class": "pcb-via" });
+    }
+    pkgs.forEach(function (t, i) {
+      var cx = Math.round(t.cx), topY = Math.round(t.y), botY = Math.round(t.btm), midY = Math.round(t.cy);
+      add("path", { d: "M" + cx + " " + top + "V" + topY, "class": "pcb-trace dim" }, i);
+      add("rect", { x: cx - 2, y: topY - 2, width: 4, height: 3, "class": "pcb-smd" }, i);
+      add("rect", { x: cx - 2, y: botY - 1, width: 4, height: 3, "class": "pcb-smd" }, i);
+      add("rect", { x: Math.round(t.x) - 2, y: midY - 2, width: 3, height: 4, "class": "pcb-smd" }, i);
+      add("rect", { x: Math.round(t.r) - 1, y: midY - 2, width: 3, height: 4, "class": "pcb-smd" }, i);
+      add("rect", { x: cx - 2.5, y: top - 2.5, width: 5, height: 5, "class": "pcb-via" }, i);
+    });
+    if (sig) {
+      var sx = sig.left - sb.left, sy = sig.top - sb.top, sw = sig.width, sh = sig.height;
+      var gridBox = grid.getBoundingClientRect();
+      var bus0 = R(gridBox.bottom - sb.top + 4);
+      add("path", { d: "M" + R(pkgs[0].x) + " " + R(pkgs[0].cy) + "H" + left, "class": "pcb-trace dim" }, 0);
+      pkgs.forEach(function (t, i) {
+        var dropX = R(t.r - 8), lane = Math.min(bot - 4, bus0 + i * 5), endX, endY, d, pulse, join;
+        if (phone) {
+          endX = R(sx + 20 + i * 18); endY = R(sy);
+          d = "M" + dropX + " " + R(t.btm) + "V" + lane + "H" + endX + "V" + endY;
+        } else {
+          endX = R(sx); endY = R(sy + 22 + i * ((sh - 40) / Math.max(1, pkgs.length - 1)));
+          join = R(sx - 14);
+          d = "M" + dropX + " " + R(t.btm) + "V" + lane + "H" + join + "L" + (join + 8) + " " + endY + "H" + endX;
+        }
+        add("path", { d: "M" + dropX + " " + lane + "V" + bot, "class": "pcb-trace dim" }, i);
+        add("rect", { x: dropX - 2.5, y: bot - 2.5, width: 5, height: 5, "class": "pcb-via" }, i);
+        add("path", { d: d, "class": "pcb-trace" }, i);
+        pulse = add("path", { d: d, "class": "pcb-pulse" + (i % 2 ? " cu" : "") }, i);
+        add("rect", { x: endX - 2.5, y: endY - 2.5, width: 5, height: 5, "class": "pcb-pad" }, i);
+      });
+      add("path", { d: "M" + R(sx + sw) + " " + R(sy + sh / 2) + "H" + right, "class": "pcb-trace dim" });
+      add("rect", { x: R(sx + sw - 10), y: R(sy + 8), width: 4, height: 4, "class": "pcb-via" });
+    }
     paintLit(svg);
     sec.insertBefore(svg, sec.firstChild);
   }
 
-  var sec = document.getElementById("home-screen"), grid = document.getElementById("hs-grid");
+  var sec = document.getElementById("home-screen"), grid = document.getElementById("hs-grid"), sig = document.getElementById("hs-sig");
   if (sec && grid) {
     HOME_APPS.forEach(function (app, i) {
       var li = document.createElement("li");
@@ -93,33 +123,53 @@
       a.title = app.name + ": details";
       a.setAttribute("aria-label", app.name + ": open details");
       a.setAttribute("data-khint", "\u21b5"); a.setAttribute("data-khint-q", ""); a.setAttribute("data-khint-at", "b");
-      a.appendChild(glyph(app, true));
+      var pkg = document.createElement("span");
+      pkg.className = "hs-pkg";
+      pkg.appendChild(die(app));
+      var led = document.createElement("i");
+      led.className = "hs-led"; led.setAttribute("aria-hidden", "true");
+      pkg.appendChild(led);
       var lab = document.createElement("span");
       lab.className = "hs-label";
-      lab.textContent = app.label;
-      var ref = document.createElement("span");
-      ref.className = "hs-pin"; ref.setAttribute("aria-hidden", "true");
-      ref.textContent = "J" + (i + 1);
-      a.appendChild(lab); a.appendChild(ref);
+      lab.textContent = "J" + (i + 1) + " \u00b7 " + app.label;
+      a.appendChild(pkg); a.appendChild(lab);
       li.appendChild(a); grid.appendChild(li);
     });
-    var draw = function () { traces(sec, grid); };
+    var apps = [].slice.call(grid.querySelectorAll(".hs-app")), hov = -1, foc = -1, reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    var readout = function (n) {
+      var app = HOME_APPS[n] || HOME_APPS[0];
+      if (!sig) return;
+      sig.querySelector(".hs-sig-j").textContent = "J" + (n + 1);
+      sig.querySelector(".hs-sig-name").textContent = app.label;
+      sig.querySelector(".hs-sig-path").textContent = app.route;
+      sig.querySelector(".hs-sig-st").textContent = app.status;
+    };
+    var setLit = function () {
+      var n = hov >= 0 ? hov : foc >= 0 ? foc : idleIdx;
+      litIdx = n;
+      sec.classList.toggle("hs-lock", hov >= 0 || foc >= 0);
+      apps.forEach(function (a, i) { a.classList.toggle("on", i === n); });
+      readout(n);
+      paintLit(sec.querySelector(".hs-pcb"));
+    };
+    var draw = function () { traces(sec, grid); setLit(); };
     draw();
     if (window.ResizeObserver) new ResizeObserver(draw).observe(sec); else addEventListener("resize", draw);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
-    // The hovered or focused icon lights its etch (CSS) and its own traces and pads (here).
-    var apps = [].slice.call(grid.querySelectorAll(".hs-app")), hov = -1, foc = -1;
-    var setLit = function () {
-      var n = hov >= 0 ? hov : foc;
-      if (n === litIdx) return;
-      litIdx = n; var s = sec.querySelector(".hs-pcb"); if (s) paintLit(s);
-    };
     apps.forEach(function (a, i) {
       a.addEventListener("pointerenter", function () { hov = i; setLit(); });
       a.addEventListener("pointerleave", function () { hov = -1; setLit(); });
       a.addEventListener("focus", function () { foc = i; setLit(); });
       a.addEventListener("blur", function () { if (foc === i) foc = -1; setLit(); });
     });
+    if (!reduce.matches) {
+      setInterval(function () {
+        if (document.hidden || hov >= 0 || foc >= 0) return;
+        idleIdx = (idleIdx + 1) % HOME_APPS.length;
+        setLit();
+      }, 2600);
+    }
+    setLit();
   }
 
   window.KP_HOME = { apps: HOME_APPS, glyph: glyph };
