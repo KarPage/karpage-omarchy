@@ -14,20 +14,16 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0747f';
-const bust = url => {
-  const next = new URL(url, ROOT);
-  next.searchParams.set('v', SKIN_V);
-  return next.href;
-};
-export const loadRegistry = () => fetch(bust(new URL('skins.json', ROOT)), { cache: 'no-cache' }).then(r => r.json());
+const SKIN_V = '0747g';
+const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
+export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
-  const man = await fetch(bust(new URL(id + '/skin.json', ROOT)), { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('skin'); return r.json(); });
-  man.base = new URL(id + '/', ROOT);
+  const man = await fetch(skinUrl(id + '/skin.json'), { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('skin'); return r.json(); });
+  man.base = new URL('/deck/radio-skins/' + id + '/', location.origin);
   return man;
 }
 
-const asset = (man, name) => bust(new URL(name, man.base));
+const asset = (man, name) => skinUrl(man.id + '/' + name);
 const pct = v => ((v <= 1 ? v * 100 : v) + '%');
 const place = (el, box) => {
   el.style.left = pct(box.x);
@@ -314,7 +310,7 @@ export function mountSkin(host, man, radio) {
   if (pal.glow) stage.style.setProperty('--hw-glow', pal.glow);
   if (man.tone) stage.style.setProperty('--hw-tone', man.tone);
 
-  const chassis = h('img', { class: 'hw-chassis', src: asset(man, man.chassis), alt: '', decoding: 'async', draggable: 'false' });
+  const chassis = h('img', { class: 'hw-chassis', src: asset(man, man.chassis), alt: '', decoding: 'sync', draggable: 'false' });
   if (man.chassisFallback) chassis.addEventListener('error', () => { chassis.src = asset(man, man.chassisFallback); }, { once: true });
   const imgW = man.aspect[0], imgH = man.aspect[1];
   const overlay = h('svg:svg', { class: 'hw-overlay', viewBox: '0 0 ' + imgW + ' ' + imgH, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
@@ -370,8 +366,8 @@ export function mountSkin(host, man, radio) {
     const fx = h('div', { class: 'hw-knob-fx', 'aria-hidden': 'true' }, h('i', { class: 'hw-arc' }), h('i', { class: 'hw-notch' }));
     if (pal.tickRing) {
       const n = spec.ticks || (spec.action === 'volume' ? 25 : 17);
-      const cx = (spec.x + spec.w / 2) * imgW;
-      const cy = (spec.y + spec.h / 2) * imgH;
+      const cx = spec.cx ?? (spec.x + spec.w / 2) * imgW;
+      const cy = spec.cy ?? (spec.y + spec.h / 2) * imgH;
       const span = spec.w * imgW;
       const r1 = (spec.tickInner || 0.55) * span;
       const r2 = (spec.tickOuter || 0.66) * span;
@@ -404,16 +400,6 @@ export function mountSkin(host, man, radio) {
       el.append(img);
       el._img = img;
     }
-    if (spec.action === 'play' && man.playFace) {
-      const face = h('span', { class: 'hw-playface', 'aria-hidden': 'true' },
-        h('i', { class: 'hw-play-ico' }, '▶'),
-        man.playFace.label ? h('b', { class: 'hw-play-lab' }, 'PLAY') : null);
-      if (man.playFace.bg) face.style.background = man.playFace.bg;
-      if (man.playFace.ink) face.style.color = man.playFace.ink;
-      el.append(face);
-      el._playIco = face.querySelector('.hw-play-ico');
-      el._playLab = face.querySelector('.hw-play-lab');
-    }
     if (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem') {
       el.append(h('i', { class: 'hw-pin', 'aria-hidden': 'true' }));
     }
@@ -429,14 +415,6 @@ export function mountSkin(host, man, radio) {
     lamp = h('i', { class: 'hw-lamp', 'aria-hidden': 'true' });
     place(lamp, man.lamp);
     stage.append(lamp);
-  }
-  for (const lab of man.labels || []) {
-    const el = h('span', { class: 'hw-label', 'aria-hidden': 'true' }, lab.text || '');
-    place(el, lab);
-    if (lab.bg) el.style.background = lab.bg;
-    if (lab.color) el.style.color = lab.color;
-    if (lab.size) el.style.fontSize = (lab.size * 100) + 'cqw';
-    stage.append(el);
   }
   for (const [id, spec] of Object.entries(man.controls || {})) {
     if (spec.type === 'knob') mkKnob(id, spec);
@@ -697,11 +675,8 @@ export function mountSkin(host, man, radio) {
         const on = litOn(el, s);
         el.classList.toggle('on', on);
         el.setAttribute('aria-pressed', String(on));
-        if (el._playIco) {
+        if (el.dataset.action === 'play') {
           const playing = s.powered && (s.status === 'live' || s.status === 'buffering');
-          el._playIco.textContent = playing ? '❚❚' : '▶';
-          el._playIco.classList.toggle('lit', playing);
-          if (el._playLab) el._playLab.textContent = playing ? 'PAUSE' : 'PLAY';
           el.setAttribute('aria-label', playing ? 'Pause' : 'Play');
         }
       }

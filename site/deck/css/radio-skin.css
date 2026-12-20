@@ -88,10 +88,10 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-sw,.hw-btn{touch-action:manipulation}
 .hw-knob{border-radius:50%;overflow:visible}
 .hw-knob img,.hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
-.hw-knob img{position:relative;z-index:1;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%;will-change:transform}
+.hw-knob img{position:relative;z-index:1;transform:none}
 .hw-knob-fx{position:absolute;inset:0;z-index:2;pointer-events:none;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
 .hw-arc{position:absolute;inset:7%;border-radius:50%;border:2px solid transparent;border-top-color:var(--hw-glow,#ffb24a);border-right-color:color-mix(in srgb,var(--hw-glow,#ffb24a) 55%,transparent);opacity:calc(.25 + var(--hw-t,0) * .75)}
-.hw-notch{position:absolute;left:50%;top:11%;width:3px;height:16%;margin-left:-1.5px;background:var(--hw-glow,#ffb24a);box-shadow:0 0 4px var(--hw-glow,#ffb24a)}
+.hw-notch{position:absolute;left:50%;top:12%;width:2px;height:18%;margin-left:-1px;background:var(--hw-glow,#ffb24a);box-shadow:none}
 .hw[data-ticks="1"] .hw-arc{display:none}
 .hw[data-off="1"] .hw-notch,.hw[data-off="1"] .hw-arc{opacity:0}
 .hw-btn,.hw-sw{outline:none;box-shadow:none;border:0;background:transparent;overflow:hidden}
@@ -104,17 +104,12 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-btn.down::after,.hw-btn:active::after,.hw-sw.down::after,.hw-sw:active::after{background:rgba(0,0,0,.34);box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
 .hw-pin{position:absolute;top:12%;right:11%;width:max(3px,1.15cqw);height:max(3px,1.15cqw);border-radius:50%;background:#1a1c18;box-shadow:none;pointer-events:none;z-index:3}
 .hw-btn.on .hw-pin{background:var(--hw-glow,#ffb24a)}
-.hw-playface{position:absolute;inset:12% 14%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.08em;border-radius:10%;pointer-events:none;z-index:2}
-.hw-play-ico{font:700 max(11px,3.4cqw)/1 var(--mono);font-style:normal;color:inherit}
-.hw-play-ico.lit{color:var(--hw-glow,#ffb24a)}
-.hw-play-lab{font:700 max(6px,1.7cqw)/1 var(--mono);letter-spacing:.08em}
-.hw-label{display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;font:700 2cqw/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .hw-lamp{border-radius:50%;background:#12161a;box-shadow:none;pointer-events:none}
 .hw-lamp.on{background:var(--hw-glow,#ffb24a);box-shadow:0 0 7px var(--hw-glow,#ffb24a),0 0 2px color-mix(in srgb, var(--hw-glow,#ffb24a) 70%, #fff)}
 .hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .hw[data-off="1"] .hw-knob,.hw[data-off="1"] .hw-btn,.hw[data-off="1"] .hw-softk,.hw[data-off="1"] .hw-stn,.hw[data-off="1"] .hw-flagbtn,.hw[data-off="1"] .hw-lcd-sub{pointer-events:none}
 .hw-knob:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible,.hw-flagbtn:focus-visible,.hw-lcd-sub:focus-visible{outline:1px solid #2a1404;outline-offset:1px}
-.w-radio,.rd-skin,.rd-skin button,.w-radio button,.hf-key,.hw,.hw-stage,.hw-screen,.hw-lcd,.hw-stn,.hw-flagbtn,.hw-lcd-sub,.hw-soft,.hw-softk,.hw-btn,.hw-sw,.hw-pick,.hw-pick-x,.hw-label{
+.w-radio,.rd-skin,.rd-skin button,.w-radio button,.hf-key,.hw,.hw-stage,.hw-screen,.hw-lcd,.hw-stn,.hw-flagbtn,.hw-lcd-sub,.hw-soft,.hw-softk,.hw-btn,.hw-sw,.hw-pick,.hw-pick-x{
   touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .w-radio .rd-knob,.w-radio button.rd-knob,.hw-knob{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hw-pick ul{touch-action:pan-y;-webkit-overflow-scrolling:touch}
@@ -150,11 +145,11 @@ html[data-app=radio] .hw{height:100%;padding:0}
 }
 
 @media (prefers-reduced-motion:reduce){
-  .hw-knob img,.hw-knob-fx,.hw-btn,.hw-sw{transition:none;will-change:auto}
+  .hw-knob-fx,.hw-btn,.hw-sw{transition:none}
   .hw-screen::after{transition:none}
 }
 @media (prefers-reduced-motion:no-preference){
-  .hw-knob img,.hw-knob-fx{transition:transform .08s linear}
+  .hw-knob-fx{transition:transform .08s linear}
   .hw-btn,.hw-sw{transition:transform .06s linear}
   .hw-screen::after{transition:opacity .12s linear}
 }

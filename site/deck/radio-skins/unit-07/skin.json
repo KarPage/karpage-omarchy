@@ -10,10 +10,6 @@
   ],
   "tone": "#2a2c28",
   "scope": "spectrum",
-  "playFace": { "bg": "#7a2c1c", "ink": "#f3ebe3", "label": true },
-  "labels": [
-    { "text": "STATION", "x": 0.327778, "y": 0.749247, "w": 0.172222, "h": 0.024096, "bg": "#323022", "color": "#c4bfb2", "size": 0.0165 }
-  ],
   "palette": {
     "lcdInk": "#1a0c02",
     "lcdDim": "#6b3a10",
@@ -35,19 +31,23 @@
     "volume": {
       "type": "knob",
       "action": "volume",
-      "x": 0.183333,
-      "y": 0.457079,
+      "x": 0.184276,
+      "y": 0.457608,
       "w": 0.2,
       "h": 0.108434,
+      "cx": 204.679,
+      "cy": 679.704,
       "sprite": "knob-volume.webp"
     },
     "tune": {
       "type": "knob",
       "action": "tune",
-      "x": 0.133333,
-      "y": 0.590361,
+      "x": 0.132638,
+      "y": 0.592117,
       "w": 0.15,
       "h": 0.081325,
+      "cx": 149.499,
+      "cy": 840.331,
       "sprite": "knob-tune.webp"
     },
     "power": {
