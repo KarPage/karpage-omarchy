@@ -1,4 +1,4 @@
-const CACHE = 'kp-radio-v8';
+const CACHE = 'kp-radio-v9';
 const SHELL = [
   '/radio/',
   '/radio/index.html',
@@ -10,7 +10,7 @@ const SHELL = [
   '/deck/css/deck.css?v=0747i',
   '/deck/css/radio.css?v=0747i',
   '/deck/css/radio-skin.css?v=0747i',
-  '/deck/css/mobile.css?v=0747i',
+  '/deck/css/mobile.css?v=0748',
   '/deck/js/util.js',
   '/deck/js/wx.js',
   '/deck/js/widgets/radio.js',
