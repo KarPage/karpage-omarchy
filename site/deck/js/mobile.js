@@ -1,6 +1,7 @@
 // Web mobile (<= 760px): glance extras for the chart panel. Selected symbol's price + 24h change on top, Bitcoin halving countdown under the stats.
 // Inert above 760px: elements are only created while the mobile query matches and removed when it stops matching.
-import { h } from './util.js';
+import { h, bus } from './util.js';
+import { THEMES } from './config.js';
 import { halving } from './halving.js';
 
 const mq = matchMedia('(max-width: 760px)');
@@ -229,4 +230,32 @@ function tkStart() {
 function tkStop() { clearInterval(tkTimer); cancelAnimationFrame(tkRaf); tkTimer = tkRaf = 0; tkReduce.removeEventListener('change', tkMode); tk?.remove(); tk = null; tkSig = ''; tkX = 0; tkTouch = false; }
 mq.addEventListener('change', () => mq.matches ? tkStart() : tkStop());
 if (mq.matches) { tkStart(); if (!tk) new MutationObserver((_, o) => { if (document.querySelector('.hd')) { o.disconnect(); tkStart(); } }).observe(document.body, { childList: true, subtree: true }); }
+
+// 0.7.48: phone theme switcher. Same five deck themes as desktop (jade, clear, amber/orange, red, purple).
+// Radio hardware skins (RACK / UNIT-07 / UNIT-08) stay on the KP Radio panel. Inert above 760px.
+const THEME_LAB = { jade: 'JDE', clear: 'CLR', amber: 'AMB', red: 'RED', purple: 'PUR' };
+const THEME_NAME = { jade: 'Jade', clear: 'Clear', amber: 'Orange', red: 'Red', purple: 'Purple' };
+let themeBar = null;
+function paintThemeBar() {
+  if (!themeBar) return;
+  const cur = document.documentElement.dataset.theme || 'jade';
+  for (const b of themeBar.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.theme === cur));
+}
+function themeStart() {
+  if (themeBar || !mq.matches) return;
+  const hd = document.querySelector('.hd'); if (!hd) return;
+  themeBar = h('div', { class: 'm-theme', role: 'group', 'aria-label': 'Theme' },
+    ...THEMES.map(t => h('button', { type: 'button', 'data-theme': t, 'aria-pressed': String(t === (document.documentElement.dataset.theme || 'jade')), 'aria-label': 'Theme ' + THEME_NAME[t] }, THEME_LAB[t])));
+  themeBar.addEventListener('click', e => {
+    const b = e.target.closest('button[data-theme]');
+    if (b) bus.emit('theme:set', b.dataset.theme);
+  });
+  const live = [...hd.querySelectorAll('.hbtn')].find(el => /LIVE/i.test(el.textContent));
+  if (live) hd.insertBefore(themeBar, live); else hd.append(themeBar);
+  paintThemeBar();
+}
+function themeStop() { themeBar?.remove(); themeBar = null; }
+mq.addEventListener('change', () => mq.matches ? themeStart() : themeStop());
+bus.on('theme', paintThemeBar);
+if (mq.matches) { themeStart(); if (!themeBar) new MutationObserver((_, o) => { if (document.querySelector('.hd')) { o.disconnect(); themeStart(); } }).observe(document.body, { childList: true, subtree: true }); }
 

@@ -38,10 +38,12 @@ function indicator() {
 function place(b) {
   const brand = document.querySelector('.hd .brand');
   const live = [...document.querySelectorAll('.hd .hbtn, .hd > *')].find(e => e !== brand && e.getBoundingClientRect().width > 0 && /LIVE/i.test(e.textContent));
+  const sw = document.querySelector('.hd .m-theme');
+  const right = sw && sw.getBoundingClientRect().width > 0 ? sw : live;
   b.style.removeProperty('--m-ptr-k');
-  if (!brand || !live) { b.style.left = '50%'; return; }
+  if (!brand || !right) { b.style.left = '50%'; return; }
   const rg = document.createRange(); rg.selectNodeContents(brand);
-  const L = rg.getBoundingClientRect().right, R = live.getBoundingClientRect().left;
+  const L = rg.getBoundingClientRect().right, R = right.getBoundingClientRect().left;
   b.style.left = ((L + R) / 2).toFixed(1) + 'px';
   const tx = b.querySelector('.m-ptr-tx'), keep = tx.textContent;
   tx.textContent = 'PULL TO REFRESH';

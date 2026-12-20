@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.48
+
+Phone theme switcher for the five deck skins.
+
+- The mobile header (`<= 760px`) shows a sharp `JDE | CLR | AMB | RED | PUR` switcher beside OMAKARDECK and LIVE. Desktop Theme cycling is unchanged.
+- The pick is saved in the existing `cfg.theme` localStorage slot. `<meta name="theme-color">` follows the active theme background so the iOS status bar matches.
+- Phone clock, world clocks, markets chrome, timer faceplate, and KP Radio RACK follow `clear`, `amber` (orange), `red`, and `purple`. Jade keeps the current olive look.
+- UNIT-07 and UNIT-08 hardware skins are unchanged. Phone no-scroll-jump and no-text-selection rules stay in place.
+
 ## 0.7.47
 
 KP Radio MODE unifies World Radio and OmaRaptor LINK / YT, plus a standalone `/radio` PWA.
