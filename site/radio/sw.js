@@ -16,6 +16,7 @@ const SHELL = [
   '/deck/js/widgets/radio.js',
   '/deck/js/widgets/radio-skin.js',
   '/deck/js/widgets/radio-boot.js',
+  '/deck/js/widgets/kp-mark.js',
   '/deck/js/widgets/radio-link.js',
   '/deck/radio-skins/skins.json?v=0753',
   '/deck/radio-skins/unit-07/skin.json?v=0753',

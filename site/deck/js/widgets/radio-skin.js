@@ -2,6 +2,7 @@
 // The renderer never branches on skin id; a new unit is a new folder plus a registry row.
 import { h, clamp } from '../util.js';
 import { mountBoot } from './radio-boot.js';
+import { kpMark } from './kp-mark.js';
 
 const ROOT = new URL('../../radio-skins/', import.meta.url);
 const SOFT = {
@@ -478,7 +479,7 @@ export function mountSkin(host, man, radio) {
     h('div', { class: 'hw-standby-top' },
       h('span', { class: 'hw-standby-tag' }, 'STANDBY'),
       h('span', { class: 'hw-standby-off' }, 'OFF')),
-    standbyClock,
+    h('div', { class: 'hw-standby-mid' }, kpMark('hw-standby-mark'), standbyClock),
     standbyPwr);
   const pwrBox = man.controls?.power;
   if (pwrBox && man.screen) {
