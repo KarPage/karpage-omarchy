@@ -168,5 +168,10 @@
     "stations",
     "country",
     "skin"
+  ],
+  "bits": [
+    { "id": "stationLabel", "sprite": "label-station.webp", "when": "always", "x": 0.338889, "y": 0.748494, "w": 0.158333, "h": 0.030120 },
+    { "id": "playPause", "sprite": "play-pause-on.webp", "when": "playing", "x": 0.591667, "y": 0.548193, "w": 0.202778, "h": 0.131024 },
+    { "id": "pwrOff", "sprite": "pwr-off.webp", "when": "off", "x": 0.572222, "y": 0.438253, "w": 0.394444, "h": 0.093373 }
   ]
 }

@@ -1,6 +1,7 @@
 // Data-driven KP Radio hardware skins. A skin is a folder: chassis + sliced knobs/switches + skin.json.
 // The renderer never branches on skin id; a new unit is a new folder plus a registry row.
 import { h, clamp } from '../util.js';
+import { mountBoot } from './radio-boot.js';
 
 const ROOT = new URL('../../radio-skins/', import.meta.url);
 const SOFT = {
@@ -14,7 +15,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0747g';
+const SKIN_V = '0747h';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -351,12 +352,16 @@ export function mountSkin(host, man, radio) {
     scope, linkIn, soft);
 
   const q = h('input', { type: 'search', maxlength: 40, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Filter' });
+  const qClear = h('button', { class: 'hw-pick-clear', type: 'button', 'aria-label': 'Clear search' }, '×');
+  const qWrap = h('div', { class: 'hw-pick-q' }, q, qClear);
   const listEl = h('ul', { role: 'listbox' });
   const pickTitle = h('span', null, '');
+  const pickBack = h('button', { class: 'hw-pick-back', type: 'button', 'aria-label': 'Back' }, 'BACK');
   const pickX = h('button', { class: 'hw-pick-x', type: 'button', 'aria-label': 'Close' }, '×');
   const pick = h('div', { class: 'hw-pick', hidden: true, role: 'dialog' },
-    h('div', { class: 'hw-pick-h' }, pickTitle, h('span', { class: 'sp' }), pickX), q, listEl);
+    h('div', { class: 'hw-pick-h' }, pickBack, pickTitle, h('span', { class: 'sp' }), pickX), qWrap, listEl);
   screen.append(lcd, pick);
+  const boot = mountBoot(screen, { unit: man.name || man.id, reduce });
 
   const nodes = {};
   const mkKnob = (id, spec) => {
@@ -420,6 +425,14 @@ export function mountSkin(host, man, radio) {
     if (spec.type === 'knob') mkKnob(id, spec);
     else mkBtn(id, spec);
   }
+  const bits = {};
+  for (const bit of man.bits || []) {
+    const img = h('img', { class: 'hw-bit', src: asset(man, bit.sprite), alt: '', draggable: 'false', decoding: 'async', 'data-bit': bit.id });
+    place(img, bit);
+    img.hidden = bit.when === 'playing' || bit.when === 'off';
+    stage.append(img);
+    bits[bit.id] = { el: img, spec: bit };
+  }
   const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0' }, stage);
   root.style.setProperty('--hw-ar', man.aspect[0] + ' / ' + man.aspect[1]);
   if (man.tone) {
@@ -436,23 +449,71 @@ export function mountSkin(host, man, radio) {
     pick.hidden = true; pickKind = '';
     sync();
   };
+  const POPULAR = ['US', 'BG', 'GB', 'JP', 'DE', 'FR'];
+  const flagFor = cc => radio.flagFor ? radio.flagFor(cc) : '';
+  const countryRow = (c, i, cur) => {
+    const img = h('img', { class: 'hw-pick-flag', alt: '', decoding: 'async', src: flagFor(c.cc) });
+    img.addEventListener('error', () => { img.hidden = true; });
+    return h('li', { role: 'option', 'data-cc': c.cc, 'aria-selected': String(i === act), class: cur ? 'cur' : '' },
+      h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, cur ? '▶' : ''),
+      img,
+      h('span', { class: 'hw-pick-main' }, h('b', null, c.name), h('small', null, c.cc)));
+  };
+  const stationRow = (x, k, state) => {
+    const cur = x.i === state.idx;
+    const live = cur && (state.status === 'live' || state.status === 'buffering');
+    const sub = [x.s.tag, x.s.kbps ? x.s.kbps + ' KBPS' : '', x.s.codec].filter(Boolean).join(' · ');
+    return h('li', { role: 'option', 'data-i': String(x.i), 'aria-selected': String(k === act), class: cur ? 'cur' : '' },
+      h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, cur ? '▶' : ''),
+      h('span', { class: 'hw-pick-num' }, String(x.i + 1).padStart(2, '0')),
+      h('span', { class: 'hw-pick-main' }, h('b', null, x.s.name), h('small', null, sub || 'STATION')),
+      cur ? h('span', { class: 'hw-pick-badge' }, live ? 'LIVE' : '▶') : null);
+  };
   const renderPick = () => {
     const t = q.value.trim().toLowerCase();
+    const state = radio.state();
+    qClear.hidden = !q.value;
     if (pickKind === 'country') {
-      hits = radio.countries().filter(c => !t || c.name.toLowerCase().includes(t) || c.cc.toLowerCase() === t);
-      listEl.replaceChildren(...hits.map((c, i) => h('li', { role: 'option', 'data-cc': c.cc, 'aria-selected': String(i === act), class: c.cc === radio.state().cc ? 'cur' : '' }, c.cc + '  ' + c.name)));
+      const all = radio.countries().filter(c => !t || c.name.toLowerCase().includes(t) || c.cc.toLowerCase() === t);
+      const rows = [];
+      hits = [];
+      if (!t) {
+        const pinned = [];
+        const cur = all.find(c => c.cc === state.cc);
+        if (cur) pinned.push(cur);
+        for (const cc of POPULAR) {
+          const hit = all.find(c => c.cc === cc);
+          if (hit && !pinned.some(c => c.cc === hit.cc)) pinned.push(hit);
+        }
+        if (pinned.length) {
+          rows.push(h('li', { class: 'hw-pick-sec', 'aria-hidden': 'true' }, 'QUICK PICKS'));
+          for (const c of pinned) { hits.push(c); rows.push(countryRow(c, hits.length - 1, c.cc === state.cc)); }
+          rows.push(h('li', { class: 'hw-pick-sec', 'aria-hidden': 'true' }, 'ALL COUNTRIES'));
+        }
+        const pinnedCc = new Set(pinned.map(c => c.cc));
+        for (const c of all) if (!pinnedCc.has(c.cc)) { hits.push(c); rows.push(countryRow(c, hits.length - 1, c.cc === state.cc)); }
+      } else {
+        hits = all;
+        rows.push(...all.map((c, i) => countryRow(c, i, c.cc === state.cc)));
+      }
+      listEl.replaceChildren(...(rows.length ? rows : [h('li', { 'aria-disabled': 'true' }, 'NO MATCH')]));
     } else if (pickKind === 'favs') {
       hits = radio.presets().map((p, i) => ({ p, i })).filter(x => !t || (x.p?.name || '').toLowerCase().includes(t) || ('m' + (x.i + 1)).includes(t));
-      listEl.replaceChildren(...hits.map((x, k) => h('li', { role: 'option', 'data-mem': String(x.i), 'aria-selected': String(k === act), class: x.p?.cur ? 'cur' : '' }, 'M' + (x.i + 1) + '  ' + (x.p?.name || 'EMPTY'))));
+      listEl.replaceChildren(...hits.map((x, k) => h('li', { role: 'option', 'data-mem': String(x.i), 'aria-selected': String(k === act), class: x.p?.cur ? 'cur' : '' },
+        h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, x.p?.cur ? '▶' : ''),
+        h('span', { class: 'hw-pick-main' }, h('b', null, 'M' + (x.i + 1)), h('small', null, x.p?.name || 'EMPTY')))));
     } else if (pickKind === 'skin') {
       hits = radio.skins().filter(s => !t || s.name.toLowerCase().includes(t));
-      listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: s.id === radio.state().skin ? 'cur' : '' }, s.name)));
+      listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: s.id === state.skin ? 'cur' : '' },
+        h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, s.id === state.skin ? '▶' : ''),
+        h('span', { class: 'hw-pick-main' }, h('b', null, s.name)))));
     } else {
-      hits = radio.stations().map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t));
-      listEl.replaceChildren(...(hits.length ? hits.map((x, k) => h('li', { role: 'option', 'data-i': String(x.i), 'aria-selected': String(k === act), class: x.i === radio.state().idx ? 'cur' : '' }, String(x.i + 1).padStart(2, '0') + '  ' + x.s.name)) : [h('li', { 'aria-disabled': 'true' }, 'NO MATCH')]));
+      hits = radio.stations().map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t) || (x.s.tag || '').toLowerCase().includes(t));
+      listEl.replaceChildren(...(hits.length ? hits.map((x, k) => stationRow(x, k, state)) : [h('li', { 'aria-disabled': 'true' }, 'NO MATCH')]));
     }
     act = clamp(act, 0, Math.max(0, hits.length - 1));
-    listEl.children[act]?.scrollIntoView({ block: 'nearest' });
+    const selected = listEl.querySelector('li[aria-selected=true]');
+    selected?.scrollIntoView({ block: 'nearest' });
   };
   const openPick = kind => {
     if (kind === 'station') kind = 'stations';
@@ -461,6 +522,8 @@ export function mountSkin(host, man, radio) {
     pickTitle.textContent = kind === 'country' ? 'Country' : kind === 'favs' ? 'Favs' : kind === 'skin' ? 'Skin' : 'Stations';
     q.placeholder = 'SEARCH ' + pickTitle.textContent.toUpperCase();
     q.hidden = kind === 'favs' || kind === 'skin';
+    qWrap.hidden = q.hidden;
+    qClear.hidden = true;
     renderPick();
     if (document.documentElement.dataset.layout !== 'mobile' && !q.hidden) q.focus({ preventScroll: true });
     sync();
@@ -470,7 +533,11 @@ export function mountSkin(host, man, radio) {
     if (pickKind === 'country') radio.setCountry(hit.cc);
     else if (pickKind === 'favs') radio.preset(hit.i);
     else if (pickKind === 'skin') radio.setSkin(hit.id);
-    else radio.tuneTo(hit.i);
+    else {
+      const wasLive = radio.state().status === 'live' || radio.state().status === 'buffering';
+      radio.tuneTo(hit.i);
+      if (!wasLive) radio.play();
+    }
     closePick();
   };
   const togglePick = kind => pick.hidden || pickKind !== kind ? openPick(kind) : closePick();
@@ -499,6 +566,8 @@ export function mountSkin(host, man, radio) {
   root.addEventListener('drop', takeDrop);
   softBtns.skin?.addEventListener('click', () => togglePick('skin'));
   pickX.addEventListener('click', closePick);
+  pickBack.addEventListener('click', closePick);
+  qClear.addEventListener('click', () => { q.value = ''; act = 0; renderPick(); q.focus({ preventScroll: true }); });
   q.addEventListener('input', () => { act = 0; renderPick(); });
   q.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); closePick(); }
@@ -511,7 +580,12 @@ export function mountSkin(host, man, radio) {
     if (li.dataset.cc) { radio.setCountry(li.dataset.cc); closePick(); }
     else if (li.dataset.mem != null) { radio.preset(+li.dataset.mem); closePick(); }
     else if (li.dataset.skin) { radio.setSkin(li.dataset.skin); closePick(); }
-    else if (li.dataset.i != null) { radio.tuneTo(+li.dataset.i); closePick(); }
+    else if (li.dataset.i != null) {
+      const wasLive = radio.state().status === 'live' || radio.state().status === 'buffering';
+      radio.tuneTo(+li.dataset.i);
+      if (!wasLive) radio.play();
+      closePick();
+    }
   });
 
   const bindKnob = el => {
@@ -624,8 +698,12 @@ export function mountSkin(host, man, radio) {
     return false;
   };
 
+  let wasPowered = radio.state().powered;
   const sync = () => {
     const s = radio.state();
+    if (s.powered && !wasPowered) boot.start();
+    if (!s.powered) boot.stop();
+    wasPowered = s.powered;
     root.dataset.off = s.powered ? '0' : '1';
     const raptor = s.src === 'raptor';
     root.dataset.src = raptor ? 'raptor' : 'radio';
@@ -667,7 +745,10 @@ export function mountSkin(host, man, radio) {
         el.setAttribute('aria-valuetext', el._spec.action === 'volume' ? s.vol + '%' : (s.station || ''));
       } else if (el.classList.contains('hw-sw')) {
         const spec = el._spec;
-        if (el._img) el._img.src = asset(man, s.powered ? spec.sprite : (spec.spriteOff || spec.sprite));
+        if (el._img) {
+          el._img.hidden = !s.powered && !!bits.pwrOff;
+          el._img.src = asset(man, s.powered ? spec.sprite : (bits.pwrOff ? spec.sprite : (spec.spriteOff || spec.sprite)));
+        }
         el.classList.toggle('on', !!s.powered);
         el.setAttribute('aria-pressed', String(!!s.powered));
         el.setAttribute('aria-label', s.powered ? 'Power on. Switch off' : 'Power off. Switch on');
@@ -681,7 +762,15 @@ export function mountSkin(host, man, radio) {
         }
       }
     }
-    if (lamp) lamp.classList.toggle('on', !!s.powered);
+    const playingNow = s.powered && (s.status === 'live' || s.status === 'buffering');
+    for (const bit of Object.values(bits)) {
+      const when = bit.spec.when || 'always';
+      bit.el.hidden = when === 'playing' ? !playingNow : when === 'off' ? !!s.powered : false;
+    }
+    if (lamp) {
+      lamp.hidden = !s.powered && !!bits.pwrOff;
+      lamp.classList.toggle('on', !!s.powered);
+    }
     for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
     paintScope();
     if (!s.powered && !pick.hidden) closePick();
@@ -705,6 +794,7 @@ export function mountSkin(host, man, radio) {
     openPick,
     closePick,
     unmount() {
+      boot.unmount();
       if (scopeRaf) cancelAnimationFrame(scopeRaf);
       ro.disconnect();
       removeEventListener('keydown', onKey);

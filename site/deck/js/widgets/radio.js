@@ -134,7 +134,7 @@ export function mount(body, { panel }) {
   const SKIN_KEY = 'omakardeck.radio.skin.v1';
   let skinId = (() => { try { const v = localStorage.getItem(SKIN_KEY); return v && /^[a-z0-9-]{1,32}$/.test(v) ? v : 'rack'; } catch { return 'rack'; } })();
   let skinReg = { skins: [{ id: 'rack', name: 'RACK', kind: 'builtin' }, { id: 'unit-07', name: 'UNIT-07', kind: 'hardware' }, { id: 'unit-08', name: 'UNIT-08', kind: 'hardware' }] };
-  let powered = true, knobMode = 'TUNE', memSel = 0, skinUi = null, skinSync = () => {};
+  let powered = document.documentElement.dataset.app !== 'radio', knobMode = 'TUNE', memSel = 0, skinUi = null, skinSync = () => {};
   const qs0 = new URLSearchParams(location.search);
   let srcMode = qs0.get('mode') === 'raptor' ? 'raptor' : 'radio';
   const LKEY = 'omakardeck.radio.links.v1';
@@ -1107,6 +1107,7 @@ export function mount(body, { panel }) {
       return { live, real: false, freq: null, wave: null, level: lv };
     },
     countries: () => cty,
+    flagFor: cc => cc ? flagUrl(cc, M) : '',
     stations: () => list,
     presets: () => srcMode === 'raptor'
       ? pins.map((p, i) => p ? { name: p.title || p.url, i, cur: !!curLink && p.url === curLink.url } : { i, cur: false, name: '' })

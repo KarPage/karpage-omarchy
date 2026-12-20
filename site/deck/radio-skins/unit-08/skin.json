@@ -185,5 +185,10 @@
     "stations",
     "country",
     "skin"
+  ],
+  "bits": [
+    { "id": "stationBtn", "sprite": "btn-station.webp", "when": "always", "x": 0.133333, "y": 0.796875, "w": 0.238889, "h": 0.070313 },
+    { "id": "playPause", "sprite": "play-pause-on.webp", "when": "playing", "x": 0.286111, "y": 0.353125, "w": 0.230556, "h": 0.070313 },
+    { "id": "pwrOff", "sprite": "pwr-off.webp", "when": "off", "x": 0.133333, "y": 0.473438, "w": 0.113889, "h": 0.148438 }
   ]
 }
