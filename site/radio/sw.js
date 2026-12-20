@@ -1,4 +1,4 @@
-const CACHE = 'kp-radio-v1';
+const CACHE = 'kp-radio-v2';
 const SHELL = [
   '/radio/',
   '/radio/index.html',

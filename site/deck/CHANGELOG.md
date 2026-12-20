@@ -11,6 +11,7 @@ KP Radio MODE unifies World Radio and OmaRaptor LINK / YT, plus a standalone `/r
 - On `/deck/`, UNIT-07 and UNIT-08 stay inside the KP Radio panel and the page keeps its normal scroll. Full-viewport locked hardware mode is only on `/radio/`.
 - Powered-on LCDs use a brighter center-lit backlight. Power off dims the glass. Hardware keys stay clean: a 1px press, with no glow, halo, or focus ring.
 - UNIT-07 Olive stays warm vivid amber. UNIT-08 Titanium uses retro instrument blue for the LCD, PWR LED, knob pointer, and progressive volume/tune tick rings.
+- On `/radio/`, hardware skins sit on pure black, hide the top skin bar, and keep the full chassis inside the safe area. RACK still shows the skin switcher.
 
 ## 0.7.46
 
