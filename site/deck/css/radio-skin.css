@@ -84,22 +84,15 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 .hw[data-ticks="1"] .hw-arc{display:none}
 .hw[data-off="1"] .hw-ticks line,.hw[data-off="1"] .hw-ticks line.on{stroke:#163040;filter:none;stroke-width:1.55}
 .hw[data-off="1"] .hw-notch,.hw[data-off="1"] .hw-arc{opacity:0}
-.hw-btn::before,.hw-btn::after,.hw-sw::after{content:"";position:absolute;pointer-events:none;opacity:0}
-.hw-btn::before{inset:-7%;border-radius:22%;
-  background:radial-gradient(ellipse at 50% 50%, transparent 56%, color-mix(in srgb, var(--hw-glow,#ffb24a) 72%, transparent) 72%, transparent 88%);
-  filter:blur(.7px)}
-.hw-btn::after{inset:10%;background:radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--hw-glow,#ffb24a) 58%, transparent), transparent 72%)}
-.hw-sw::after{inset:10%;background:radial-gradient(circle,color-mix(in srgb,var(--hw-glow,#ffb24a) 55%,transparent),transparent 72%)}
-.hw-btn[data-glow=seam].on::before,.hw-btn[data-glow=seam].pulse::before,
-.hw-btn[data-glow=cap].on::before,.hw-btn[data-glow=cap].pulse::before{opacity:1}
-.hw-btn[data-glow=cap].on::after,.hw-btn[data-glow=cap].pulse::after,.hw-sw.on::after{opacity:1}
-.hw-btn.on,.hw-btn.pulse{box-shadow:none;outline:none;border:0}
-.hw-btn.down,.hw-btn:active,.hw-sw.down,.hw-sw:active{transform:translateY(1px)}
+.hw-btn,.hw-sw{outline:none;box-shadow:none;border:0;background:transparent}
+.hw-btn:focus,.hw-btn:focus-visible,.hw-sw:focus,.hw-sw:focus-visible{outline:none;box-shadow:none}
+.hw-btn.on,.hw-btn.pulse,.hw-sw.on{outline:none;box-shadow:none;filter:none}
+.hw-btn.down,.hw-btn:active,.hw-sw.down,.hw-sw:active{transform:translateY(1px);filter:brightness(.86);box-shadow:inset 0 1px 2px rgba(0,0,0,.42)}
 .hw-lamp{border-radius:50%;background:#12161a;box-shadow:none;pointer-events:none}
 .hw-lamp.on{background:var(--hw-glow,#ffb24a);box-shadow:0 0 7px var(--hw-glow,#ffb24a),0 0 2px color-mix(in srgb, var(--hw-glow,#ffb24a) 70%, #fff)}
 .hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .hw[data-off="1"] .hw-knob,.hw[data-off="1"] .hw-btn,.hw[data-off="1"] .hw-softk,.hw[data-off="1"] .hw-stn{pointer-events:none}
-.hw-knob:focus-visible,.hw-sw:focus-visible,.hw-btn:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible{outline:1px solid #2a1404;outline-offset:1px}
+.hw-knob:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible{outline:1px solid #2a1404;outline-offset:1px}
 
 /* /deck/: hardware skins stay inside the KP Radio panel. The page keeps its normal scroll. */
 html:not([data-app=radio])[data-layout=mobile] .w-radio .body.rd-hw{height:auto;overflow:hidden}
