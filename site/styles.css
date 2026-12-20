@@ -1724,11 +1724,92 @@ html.kc .hs-app:focus-visible { outline: none; }
 .kpr-flag .kpr-lead .mark.big { margin-top: 4px; }
 .kpr-flag .tagline { margin-top: 8px; }
 .kpr-flag .lede { max-width: 780px; margin: 10px 0 0; font-size: 17px; }
-.kpr-flag .grid { margin-top: 8px; }
 .kpr-flag .gallery { margin-top: 8px; }
+.kpr-launch-ico,
+.kpr-flow.gallery.g4 img.kpr-launch-ico { display: none; }
+/* Desktop keeps the original KP Radio board: launch cards, three hardware notes, then the 4-up shots. */
+@media (min-width: 761px) {
+  .kpr-flow.gallery.g4 {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 12px 16px;
+    align-items: stretch;
+  }
+  .kpr-flow .acts { grid-column: 1 / -1; margin: 20px 0 8px; }
+  .kpr-flow .kpr-u07 { grid-column: 1 / 5; grid-row: 2; }
+  .kpr-flow .kpr-u08 { grid-column: 5 / 9; grid-row: 2; }
+  .kpr-flow .kpr-mode { grid-column: 9 / 13; grid-row: 2; }
+  .kpr-flow .kpr-s1 { grid-column: 1 / 4; grid-row: 3; }
+  .kpr-flow .kpr-s2 { grid-column: 4 / 7; grid-row: 3; }
+  .kpr-flow .kpr-s3 { grid-column: 7 / 10; grid-row: 3; }
+  .kpr-flow .kpr-s4 { grid-column: 10 / 13; grid-row: 3; }
+}
 @media (max-width: 760px) {
   .kpr-flag .kpr-lead { gap: 12px; }
   .kpr-flag .lede { font-size: 16px; }
+  /* Phone: centered launch, then each unit's note followed by its two full-width screens. */
+  .kpr-launch-ico,
+  .kpr-flow.gallery.g4 img.kpr-launch-ico { display: block; width: 52px; height: 52px; aspect-ratio: auto; object-fit: contain; flex: none; }
+  #kp-radio .kpr-flow .acts { display: contents; }
+  #kp-radio .kpr-flow a.kpr-launch { order: 1; margin: 20px auto 4px; justify-self: center; }
+  #kp-radio .kpr-flow .acts > a:not(.kpr-launch) { order: 9; margin-top: 4px; }
+  body.kpr-page .hero .acts { justify-items: center; }
+  a.act.kpr-launch {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, 340px);
+    margin-left: auto;
+    margin-right: auto;
+    text-align: left;
+    column-gap: 12px;
+  }
+  a.act.kpr-launch .act-k,
+  a.act.kpr-launch .act-v,
+  a.act.kpr-launch small { flex: 1 1 160px; }
+  .kpr-flow.gallery.g4,
+  body.kpr-page #skins .gallery.g4 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .kpr-flow .acts,
+  .kpr-flow .feat,
+  .kpr-flow figure,
+  .kpr-flow .kpr-u07,
+  .kpr-flow .kpr-u08,
+  .kpr-flow .kpr-mode,
+  .kpr-flow .kpr-s1,
+  .kpr-flow .kpr-s2,
+  .kpr-flow .kpr-s3,
+  .kpr-flow .kpr-s4 { grid-column: auto; grid-row: auto; }
+  .kpr-flow .acts { order: 1; }
+  .kpr-flow .kpr-u07 { order: 2; }
+  .kpr-flow .kpr-s1 { order: 3; }
+  .kpr-flow .kpr-s2 { order: 4; }
+  .kpr-flow .kpr-u08 { order: 5; }
+  .kpr-flow .kpr-s3 { order: 6; }
+  .kpr-flow .kpr-s4 { order: 7; }
+  .kpr-flow .kpr-mode { order: 8; }
+  body.kpr-page main.wrap { display: flex; flex-direction: column; }
+  body.kpr-page #features,
+  body.kpr-page #features .grid,
+  body.kpr-page #skins,
+  body.kpr-page #skins .gallery { display: contents; }
+  body.kpr-page .hero { order: 1; }
+  body.kpr-page .hero-shot { display: none; }
+  body.kpr-page .kpr-u07 { order: 2; }
+  body.kpr-page .kpr-s1 { order: 3; }
+  body.kpr-page .kpr-s2 { order: 4; }
+  body.kpr-page .kpr-u08 { order: 5; }
+  body.kpr-page .kpr-s3 { order: 6; }
+  body.kpr-page .kpr-s4 { order: 7; }
+  body.kpr-page .kpr-mode { order: 8; }
+  body.kpr-page #features > h2 { order: 9; }
+  body.kpr-page .kpr-more { order: 10; }
+  body.kpr-page #install { order: 11; }
+  body.kpr-page #skins > h2 { display: none; }
+  body.kpr-page #credits { order: 13; }
+  body.kpr-page .more { order: 14; }
 }
 
 /* Real app logos (SkyMap radar, mcholev.com rotor) shown as-is, scaled to fill their square. */

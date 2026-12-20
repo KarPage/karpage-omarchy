@@ -254,7 +254,13 @@ def actions(app):
         launch = href.startswith("/")
         # KP Radio's open label is the launch CTA. Other relative launches keep the existing OPEN key.
         kind = app["open"][0] if app.get("slug") == "kp-radio" else "OPEN"
-        out.append(act(kind, href, "opens in a new tab · runs in the browser" if launch else "web app · runs in the browser", href=href, new_tab=launch))
+        card = act(kind, href, "opens in a new tab · runs in the browser" if launch else "web app · runs in the browser", href=href, new_tab=launch)
+        if app.get("slug") == "kp-radio":
+            card = card.replace('<a class="act"', '<a class="act kpr-launch"', 1).replace(
+                '<span class="act-k">',
+                '<img class="kpr-launch-ico" src="radio/icons/icon-192.png" alt="" width="192" height="192" decoding="async"><span class="act-k">',
+                1)
+        out.append(card)
     for label, href in app["links"]:
         if label == "SOURCE":
             out.append(act("SOURCE", href.replace("https://", ""), source_detail(app), href=href))
@@ -510,8 +516,9 @@ def page(app, apps):
     else:
         hero_media = '<figure class="frame hero-shot">%s</figure>' % placeholder(app)
 
+    feat_cls = {"UNIT-07 OLIVE": " kpr-u07", "UNIT-08 TITANIUM": " kpr-u08", "MODE TOGGLE": " kpr-mode"} if app.get("slug") == "kp-radio" else {}
     section("features", "FEATURES", '<div class="grid">%s</div>' % "".join(
-        '<div class="feat"><b>%s</b><p>%s</p></div>' % (e(t), e(p)) for t, p in app["features"]))
+        '<div class="feat%s"><b>%s</b><p>%s</p></div>' % (feat_cls.get(t, " kpr-more" if feat_cls else ""), e(t), e(p)) for t, p in app["features"]))
     nav.append(("features", "FEATURES"))
     if app.get("gallery"):
         figs = "".join('<figure class="frame"><a href="%s"><img src="img/%s.webp" srcset="img/%s.webp 1x, img/%s-2x.webp 2x" alt="%s" width="%d" height="%d" decoding="async" loading="lazy"></a><figcaption>%s</figcaption></figure>'
@@ -568,8 +575,9 @@ def page(app, apps):
                 cls = "gallery stack"
             else:
                 cls = "gallery"
-            figs = "".join('<figure class="frame"><a href="%s">%s</a><figcaption>%s</figcaption></figure>'
-                           % (e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in g["shots"])
+            shot_cls = {"kpr-u07-live": " kpr-s1", "kpr-u07-standby": " kpr-s2", "kpr-u08-live": " kpr-s3", "kpr-u08-stations": " kpr-s4"} if app.get("slug") == "kp-radio" else {}
+            figs = "".join('<figure class="frame%s"><a href="%s">%s</a><figcaption>%s</figcaption></figure>'
+                           % (shot_cls.get(s["id"], ""), e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in g["shots"])
             section(g["id"], g["title"], '<div class="%s">%s</div>' % (cls, figs))
             nav.append((g["id"], g["title"]))
     elif rest:
@@ -624,7 +632,8 @@ def page(app, apps):
 %s
 </section>""" % (tag_html(app["tag"]), mark(app, "mark big"), e(app["name"]), status_badge(app), e(app["tagline"]), e(app["lede"]),
                  *((hero_media, actions(app)) if media_top(app) else (actions(app), hero_media)))
-    return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app)) + """<body class="app">
+    body_cls = "app kpr-page" if app.get("slug") == "kp-radio" else "app"
+    return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app)) + """<body class="%s">
 <a class="skip" href="#top">Skip to content</a>
 <header class="bar">
 <a class="brand" href="/"><span class="back" aria-hidden="true">←</span> KAR PAGE APPS</a>
@@ -635,7 +644,7 @@ def page(app, apps):
 %s
 <section class="more"><h2><span>›</span> MORE APPS</h2><ul class="others">%s</ul></section>
 </main>
-""" % ("".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP
+""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP
 
 
 def seat_board(html):
