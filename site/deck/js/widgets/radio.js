@@ -1164,13 +1164,59 @@ export function mount(body, { panel }) {
       if (screen) linkPlayer.place(screen);
       skinSync = () => skinUi?.sync();
       skinSync(); paintSkinSw(); markSkin();
+      const chassis = skinUi.el.querySelector('.hw-chassis');
+      if (chassis?.decode) await chassis.decode().catch(() => {});
+      else if (chassis && !chassis.complete) await new Promise(res => chassis.addEventListener('load', res, { once: true }));
     } catch { skinId = 'rack'; try { localStorage.setItem(SKIN_KEY, 'rack'); } catch {} showRack(); }
   };
+  const holdRadioView = () => {
+    if (document.documentElement.dataset.app === 'radio') return () => {};
+    const top = panel.getBoundingClientRect().top;
+    const html = document.documentElement;
+    const prevAnchor = html.style.overflowAnchor;
+    const prevBehavior = html.style.scrollBehavior;
+    html.style.overflowAnchor = 'none';
+    html.style.scrollBehavior = 'auto';
+    panel.style.overflowAnchor = 'none';
+    const restore = () => {
+      let dy = panel.getBoundingClientRect().top - top;
+      if (Math.abs(dy) > 0.4) window.scrollBy(0, dy);
+      dy = panel.getBoundingClientRect().top - top;
+      // A shorter skin can clamp scrollY at the new page bottom, so grow the page just enough to put the panel back.
+      if (dy > 0.4 && (document.documentElement.dataset.layout === 'mobile' || innerWidth <= 760)) {
+        const html = document.documentElement;
+        const need = html.scrollHeight + Math.ceil(dy) + 2;
+        const held = parseFloat(html.style.minHeight) || 0;
+        if (need > held) html.style.minHeight = need + 'px';
+        window.scrollBy(0, panel.getBoundingClientRect().top - top);
+      }
+    };
+    return () => {
+      restore();
+      requestAnimationFrame(() => {
+        restore();
+        requestAnimationFrame(() => {
+          restore();
+          setTimeout(() => {
+            restore();
+            html.style.overflowAnchor = prevAnchor;
+            html.style.scrollBehavior = prevBehavior;
+          }, 280);
+        });
+      });
+    };
+  };
   const setSkin = id => {
+    const release = holdRadioView();
     skinId = hardwareSkin(id) ? id : 'rack';
     try { localStorage.setItem(SKIN_KEY, skinId); } catch {}
-    if (skinId === 'rack') showRack(); else showHw(skinId);
+    if (skinId === 'rack') { showRack(); release(); }
+    else showHw(skinId).finally(release);
   };
+  skinSw.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button[data-skin]');
+    if (b) b.focus({ preventScroll: true });
+  });
   skinSw.addEventListener('click', e => { const b = e.target.closest('button[data-skin]'); if (b) setSkin(b.dataset.skin); });
   loadRegistry().then(reg => {
     if (reg?.skins?.length) skinReg = reg;

@@ -14,6 +14,7 @@ KP Radio MODE unifies World Radio and OmaRaptor LINK / YT, plus a standalone `/r
 - On `/radio/`, hardware skins sit on pure black, hide the top skin bar, and keep the full chassis inside the safe area. RACK still shows the skin switcher.
 - `/radio/` reloads fetch fresh skin CSS, JS, and UNIT-08 palette data, so switching from UNIT-07 to UNIT-08 keeps the retro blue LCD, LED, pointers, and ticks. UNIT-07 has a finished lower rim under the bottom screws.
 - Hardware LCDs show the World Radio readout: color flag, station, country/city/genre, local temperature, local day and time, status, bitrate, codec, and VOL. UNIT-07 draws a Greeble-style SPECTRUM analyzer with segmented bars, falling peak-hold caps, dB ticks, and a LEVEL dB readout. UNIT-08 draws a SCOPE trace over a calibrated hairline graticule with PHASE and envelope telemetry. Volume ticks are locked to the chassis image.
+- `/deck/` skin switches keep the KP Radio panel in place on phone and desktop. Hardware keys depress on press, PWR switches change position, PLAY becomes a lit PAUSE icon, SCAN is relabeled STATION, and active keys show a pin-LED. LCD flag and station title open their pickers, and the softkeys are STATIONS / COUNTRY / SKIN. Radio controls use touch-action manipulation so iPhone double-tap does not zoom, and `/radio/` locks viewport scale. `/deck/` keeps normal vertical page scrolling.
 
 ## 0.7.46
 

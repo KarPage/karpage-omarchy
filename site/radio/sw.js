@@ -1,24 +1,24 @@
-const CACHE = 'kp-radio-v4';
+const CACHE = 'kp-radio-v5';
 const SHELL = [
   '/radio/',
   '/radio/index.html',
-  '/radio/app.js?v=0747e',
-  '/radio/app.css?v=0747e',
+  '/radio/app.js?v=0747f',
+  '/radio/app.css?v=0747f',
   '/radio/manifest.webmanifest',
   '/radio/icons/icon-192.png',
   '/radio/icons/icon-512.png',
-  '/deck/css/deck.css?v=0747e',
-  '/deck/css/radio.css?v=0747e',
-  '/deck/css/radio-skin.css?v=0747e',
-  '/deck/css/mobile.css?v=0747e',
+  '/deck/css/deck.css?v=0747f',
+  '/deck/css/radio.css?v=0747f',
+  '/deck/css/radio-skin.css?v=0747f',
+  '/deck/css/mobile.css?v=0747f',
   '/deck/js/util.js',
   '/deck/js/wx.js',
   '/deck/js/widgets/radio.js',
   '/deck/js/widgets/radio-skin.js',
   '/deck/js/widgets/radio-link.js',
-  '/deck/radio-skins/skins.json?v=0747e',
-  '/deck/radio-skins/unit-07/skin.json?v=0747e',
-  '/deck/radio-skins/unit-08/skin.json?v=0747e'
+  '/deck/radio-skins/skins.json?v=0747f',
+  '/deck/radio-skins/unit-07/skin.json?v=0747f',
+  '/deck/radio-skins/unit-08/skin.json?v=0747f'
 ];
 
 self.addEventListener('install', e => {

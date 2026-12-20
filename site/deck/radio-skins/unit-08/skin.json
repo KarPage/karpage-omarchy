@@ -10,6 +10,10 @@
   ],
   "tone": "#3a3c3c",
   "scope": "wave",
+  "playFace": { "bg": "#2a3a52", "ink": "#e7eef5", "label": false },
+  "labels": [
+    { "text": "STATION", "x": 0.152778, "y": 0.811719, "w": 0.190278, "h": 0.039063, "bg": "#2e2e2c", "color": "#d0d1cd", "size": 0.0185 }
+  ],
   "palette": {
     "lcdInk": "#041018",
     "lcdDim": "#1a4a68",
@@ -109,14 +113,14 @@
       "lit": "pulse",
       "glow": "cap"
     },
-    "scan": {
+    "station": {
       "type": "button",
-      "action": "scan",
+      "action": "station",
       "x": 0.148611,
       "y": 0.808594,
       "w": 0.198611,
       "h": 0.045312,
-      "lit": "scan"
+      "lit": "station"
     },
     "mode": {
       "type": "button",
@@ -179,7 +183,6 @@
   },
   "softkeys": [
     "stations",
-    "favs",
     "country",
     "skin"
   ]

@@ -14,6 +14,7 @@ const root = document.documentElement;
 const DW = 1600, DH = 1178, AR = 2.578, AR_MIN = 1.5, K_MIN = 0.8;
 // Default track heights in rem (measured at 1600x1178): clock rows, chart rows, timer / radio rows; row gap .8rem.
 const RT = 5.75, RC = 5.348, RM = 4.5035, GAP = 0.8;
+let rackShare = null;
 const isMobile = () => Math.min(innerWidth, innerHeight) <= 520 || innerWidth <= 760;
 
 // ---- 1. window-size media rules pinned to the design size ----
@@ -48,8 +49,25 @@ function pinMedia(on) {
 const px = (rule, n) => parseFloat(getComputedStyle(rule)[n]) || 0;
 function share() {
   const grid = document.querySelector('.grid'), chart = document.querySelector('.grid > .w-chart');
-  for (const k of ['--fk', '--rw-t', '--rw-c', '--rw-m']) root.style.removeProperty(k);
   if (!grid || !chart || root.dataset.pro !== '1' || root.dataset.layout !== 'standard') return;
+  const hw = !!(root.dataset.radioSkin && root.dataset.radioSkin !== 'rack');
+  if (hw && rackShare) {
+    if (rackShare.fk) root.style.setProperty('--fk', rackShare.fk);
+    else root.style.removeProperty('--fk');
+    const radio = document.querySelector('.grid > .w-radio');
+    const pw = radio?.getBoundingClientRect().width || 0;
+    const head = radio?.querySelector('.ph')?.getBoundingClientRect().height || 24;
+    const stage = radio?.querySelector('.hw-chassis');
+    const ar = stage?.naturalHeight && stage.naturalWidth ? stage.naturalHeight / stage.naturalWidth : 1280 / 720;
+    let m = rackShare.m;
+    const want = pw > 40 ? Math.min(pw, 280) * ar + head + 10 : m;
+    if (want > m) m = want;
+    root.style.setProperty('--rw-t', (rackShare.t / 4).toFixed(2) + 'px');
+    root.style.setProperty('--rw-c', (rackShare.c / 5).toFixed(2) + 'px');
+    root.style.setProperty('--rw-m', (m / 3).toFixed(2) + 'px');
+    return;
+  }
+  for (const k of ['--fk', '--rw-t', '--rw-c', '--rw-m']) root.style.removeProperty(k);
   const W = innerWidth, H = innerHeight, r0 = Math.min(W / 120, H / 88.35);
   const tracks = () => getComputedStyle(grid).gridTemplateRows.split(' ').map(parseFloat);
   const F1 = tracks().reduce((a, b, i) => i === 4 ? a : a + b, 0);   // flexible track height at full type size
@@ -62,8 +80,7 @@ function share() {
   }
   const r = r0 * k, wc = chart.getBoundingClientRect().width;
   const F = tracks().reduce((a, b, i) => i === 4 ? a : a + b, 0);
-  const hw = !!(root.dataset.radioSkin && root.dataset.radioSkin !== 'rack');
-  const nt = 4 * RT * r, nc = 5 * (hw ? RC * 0.72 : RC) * r, nm = 3 * (hw ? RM * 2.35 : RM) * r, gc = 4 * GAP * r;
+  const nt = 4 * RT * r, nc = 5 * RC * r, nm = 3 * RM * r, gc = 4 * GAP * r;
   let E = Math.max(0, F - nt - nc - nm), t = nt, c = nc, m = nm;
   const need = Math.max(0, wc / AR - gc - nc);          // chart rows up to the default shape first
   const toC = Math.min(E, need); c += toC; E -= toC;
@@ -72,21 +89,20 @@ function share() {
     const addC = Math.min(E * c / sum, capC - c); c += addC; E -= addC;
     const tm = t + m; t += E * t / tm; m += E * m / tm;
   }
+  rackShare = { t, c, m, fk: root.style.getPropertyValue('--fk') };
   if (hw) {
-    // 9:16 chassis is height-limited in the short radio panel; grow the bottom rows so the unit stays readable.
+    // First hardware paint with no RACK measurement yet: keep these rows and grow the radio rows.
     const radio = document.querySelector('.grid > .w-radio');
     const pw = radio?.getBoundingClientRect().width || 0;
     const head = radio?.querySelector('.ph')?.getBoundingClientRect().height || 24;
     const stage = radio?.querySelector('.hw-chassis');
     const ar = stage?.naturalHeight && stage.naturalWidth ? stage.naturalHeight / stage.naturalWidth : 1280 / 720;
-    const want = Math.min(H * 0.46, pw > 40 ? Math.min(pw, 280) * ar + head + 10 : m);
-    if (want > m + 1) {
-      let need = want - m;
-      const minC = 5 * RC * r * 0.78, minT = 4 * RT * r * 0.82;
-      const takeC = Math.min(need, Math.max(0, c - minC)); c -= takeC; need -= takeC;
-      const takeT = Math.min(need, Math.max(0, t - minT)); t -= takeT; need -= takeT;
-      m = want - need;
-    }
+    const want = pw > 40 ? Math.min(pw, 280) * ar + head + 10 : m;
+    if (want > m) m = want;
+    root.style.setProperty('--rw-t', (t / 4).toFixed(2) + 'px');
+    root.style.setProperty('--rw-c', (c / 5).toFixed(2) + 'px');
+    root.style.setProperty('--rw-m', (m / 3).toFixed(2) + 'px');
+    return;
   }
   root.style.setProperty('--rw-t', (t / 4).toFixed(3) + 'fr');
   root.style.setProperty('--rw-c', (c / 5).toFixed(3) + 'fr');

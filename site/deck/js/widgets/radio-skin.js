@@ -10,11 +10,11 @@ const SOFT = {
 const MODES = ['TUNE', 'VOL', 'BAND', 'MEM'];
 const LABEL = {
   volume: 'Volume', tune: 'Tune', power: 'Power', play: 'Play', stop: 'Stop',
-  prev: 'Previous station', next: 'Next station', scan: 'Scan', mode: 'Mode', country: 'Country'
+  prev: 'Previous station', next: 'Next station', station: 'Station', mode: 'Mode', country: 'Country'
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0747e';
+const SKIN_V = '0747f';
 const bust = url => {
   const next = new URL(url, ROOT);
   next.searchParams.set('v', SKIN_V);
@@ -325,9 +325,10 @@ export function mountSkin(host, man, radio) {
   if (pal.lcdInk) screen.style.setProperty('--lcd-ink', pal.lcdInk);
 
   const flagEl = h('img', { class: 'hw-flag', alt: '', decoding: 'async', hidden: true });
-  flagEl.addEventListener('error', () => { flagEl.hidden = true; });
+  const flagBtn = h('button', { class: 'hw-flagbtn', type: 'button', 'aria-label': 'Choose country', hidden: true }, flagEl);
+  flagEl.addEventListener('error', () => { flagEl.hidden = true; flagBtn.hidden = true; });
   const stnBtn = h('button', { class: 'hw-stn', type: 'button' }, '—');
-  const subEl = h('div', { class: 'hw-lcd-sub' }, '—');
+  const subEl = h('button', { class: 'hw-lcd-sub', type: 'button', 'aria-label': 'Choose country' }, '—');
   const tempEl = h('span', { class: 'hw-temp' }, '—');
   const timeEl = h('span', { class: 'hw-time' }, '');
   const stEl = h('span', { class: 'hw-live' }, h('i', { 'aria-hidden': 'true' }), h('span', null, 'OFF'));
@@ -338,7 +339,7 @@ export function mountSkin(host, man, radio) {
   const hold = { v: 0, phase: 0 };
   const soft = h('div', { class: 'hw-soft' });
   const softBtns = {};
-  for (const id of man.softkeys || ['stations', 'favs', 'country', 'skin']) {
+  for (const id of man.softkeys || ['stations', 'country', 'skin']) {
     const lab = SOFT[id] || [id, id];
     const b = h('button', { class: 'hw-softk', type: 'button', 'data-soft': id, 'aria-label': lab[0] },
       h('span', { class: 'sk-f' }, lab[0]), h('span', { class: 'sk-s' }, lab[1]));
@@ -347,7 +348,7 @@ export function mountSkin(host, man, radio) {
   }
   const linkIn = h('input', { class: 'hw-link', type: 'text', maxlength: 240, spellcheck: 'false', autocomplete: 'off', placeholder: 'PASTE LINK', 'aria-label': 'Paste a YouTube or stream link', hidden: true });
   const lcd = h('div', { class: 'hw-lcd' },
-    h('div', { class: 'hw-lcd-top' }, flagEl, stnBtn),
+    h('div', { class: 'hw-lcd-top' }, flagBtn, stnBtn),
     subEl,
     h('div', { class: 'hw-lcd-wx' }, tempEl, timeEl),
     h('div', { class: 'hw-lcd-row' }, stEl, rateEl, volEl),
@@ -403,6 +404,19 @@ export function mountSkin(host, man, radio) {
       el.append(img);
       el._img = img;
     }
+    if (spec.action === 'play' && man.playFace) {
+      const face = h('span', { class: 'hw-playface', 'aria-hidden': 'true' },
+        h('i', { class: 'hw-play-ico' }, '▶'),
+        man.playFace.label ? h('b', { class: 'hw-play-lab' }, 'PLAY') : null);
+      if (man.playFace.bg) face.style.background = man.playFace.bg;
+      if (man.playFace.ink) face.style.color = man.playFace.ink;
+      el.append(face);
+      el._playIco = face.querySelector('.hw-play-ico');
+      el._playLab = face.querySelector('.hw-play-lab');
+    }
+    if (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem') {
+      el.append(h('i', { class: 'hw-pin', 'aria-hidden': 'true' }));
+    }
     el._spec = spec;
     nodes[id] = el;
     stage.append(el);
@@ -415,6 +429,14 @@ export function mountSkin(host, man, radio) {
     lamp = h('i', { class: 'hw-lamp', 'aria-hidden': 'true' });
     place(lamp, man.lamp);
     stage.append(lamp);
+  }
+  for (const lab of man.labels || []) {
+    const el = h('span', { class: 'hw-label', 'aria-hidden': 'true' }, lab.text || '');
+    place(el, lab);
+    if (lab.bg) el.style.background = lab.bg;
+    if (lab.color) el.style.color = lab.color;
+    if (lab.size) el.style.fontSize = (lab.size * 100) + 'cqw';
+    stage.append(el);
   }
   for (const [id, spec] of Object.entries(man.controls || {})) {
     if (spec.type === 'knob') mkKnob(id, spec);
@@ -431,7 +453,11 @@ export function mountSkin(host, man, radio) {
   let pickKind = '';
   let hits = [];
   let act = 0;
-  const closePick = () => { pick.hidden = true; pickKind = ''; };
+  const closePick = () => {
+    if (pick.hidden && !pickKind) return;
+    pick.hidden = true; pickKind = '';
+    sync();
+  };
   const renderPick = () => {
     const t = q.value.trim().toLowerCase();
     if (pickKind === 'country') {
@@ -458,7 +484,8 @@ export function mountSkin(host, man, radio) {
     q.placeholder = 'SEARCH ' + pickTitle.textContent.toUpperCase();
     q.hidden = kind === 'favs' || kind === 'skin';
     renderPick();
-    if (document.documentElement.dataset.layout !== 'mobile' && !q.hidden) q.focus();
+    if (document.documentElement.dataset.layout !== 'mobile' && !q.hidden) q.focus({ preventScroll: true });
+    sync();
   };
   const chooseHit = () => {
     const hit = hits[act]; if (!hit) return;
@@ -472,10 +499,17 @@ export function mountSkin(host, man, radio) {
   const submitLink = () => { const v = linkIn.value.trim(); if (v) radio.loadLink(v); };
   linkIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitLink(); } });
   const openStations = () => radio.state().src === 'raptor' ? togglePick('favs') : togglePick('stations');
+  const openCountry = () => {
+    if (!radio.state().powered) return;
+    if (radio.state().src === 'raptor') { linkIn.hidden = false; linkIn.focus({ preventScroll: true }); }
+    else togglePick('country');
+  };
   stnBtn.addEventListener('click', openStations);
+  flagBtn.addEventListener('click', openCountry);
+  subEl.addEventListener('click', openCountry);
   softBtns.stations?.addEventListener('click', openStations);
   softBtns.favs?.addEventListener('click', () => togglePick('favs'));
-  softBtns.country?.addEventListener('click', () => { if (radio.state().src === 'raptor') { linkIn.hidden = false; linkIn.focus(); } else togglePick('country'); });
+  softBtns.country?.addEventListener('click', openCountry);
   const takeDrop = e => {
     const raw = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text') || '';
     if (!raw.trim()) return;
@@ -573,9 +607,9 @@ export function mountSkin(host, man, radio) {
     else if (action === 'stop') bindBtn(el, () => { if (radio.state().powered) radio.stop(); });
     else if (action === 'prev') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.prev(); });
     else if (action === 'next') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.next(); });
-    else if (action === 'scan') bindBtn(el, () => { if (radio.state().powered) radio.scan(); });
+    else if (action === 'station') bindBtn(el, () => { if (radio.state().powered) openStations(); });
     else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.toggleSrc(); });
-    else if (action === 'country') bindBtn(el, () => { if (!radio.state().powered) return; if (radio.state().src === 'raptor') { linkIn.hidden = false; linkIn.focus(); } else togglePick('country'); });
+    else if (action === 'country') bindBtn(el, openCountry);
     else if (action === 'mem') {
       let hold = 0, held = false;
       el.addEventListener('pointerdown', () => { held = false; clearTimeout(hold); hold = setTimeout(() => { held = true; radio.storePreset(+el.dataset.mem); }, 650); });
@@ -602,10 +636,13 @@ export function mountSkin(host, man, radio) {
     const playing = state.status === 'live' || state.status === 'buffering';
     if (lit === 'play') return state.powered && playing;
     if (lit === 'stop') return state.powered && !playing;
-    if (lit === 'scan') return !!state.scan;
+    if (lit === 'station') return pickKind === 'stations' && !pick.hidden;
     if (lit === 'mode') return state.src === 'raptor';
     if (lit === 'country') return pickKind === 'country' && !pick.hidden;
-    if (lit === 'mem') return !!state.presets?.[+el.dataset.mem]?.cur;
+    if (lit === 'mem') {
+      const slot = state.presets?.[+el.dataset.mem];
+      return !!(slot && (slot.cur || slot.name));
+    }
     return false;
   };
 
@@ -617,8 +654,8 @@ export function mountSkin(host, man, radio) {
     linkIn.hidden = !raptor || !s.powered;
     stnBtn.textContent = s.station || (s.powered ? (raptor ? 'DROP A LINK' : 'NO STATION') : 'POWER OFF');
     if (!raptor && s.flag) {
-      if (flagEl.dataset.cc !== s.cc) { flagEl.dataset.cc = s.cc; flagEl.src = s.flag; flagEl.hidden = false; }
-    } else { flagEl.hidden = true; flagEl.removeAttribute('src'); flagEl.dataset.cc = ''; }
+      if (flagEl.dataset.cc !== s.cc) { flagEl.dataset.cc = s.cc; flagEl.src = s.flag; flagEl.hidden = false; flagBtn.hidden = false; }
+    } else { flagEl.hidden = true; flagBtn.hidden = true; flagEl.removeAttribute('src'); flagEl.dataset.cc = ''; }
     subEl.textContent = raptor ? 'LINK / YT  ·  OMARAPTOR' : [s.country || s.cc || '—', s.city, s.genre].filter(Boolean).join('  ·  ').toUpperCase();
     tempEl.textContent = s.temp == null ? '—°' : (s.temp + '°C  ' + s.tempF + '°F');
     timeEl.textContent = [s.localDay, s.localTime].filter(Boolean).join('  ') || '—';
@@ -660,12 +697,19 @@ export function mountSkin(host, man, radio) {
         const on = litOn(el, s);
         el.classList.toggle('on', on);
         el.setAttribute('aria-pressed', String(on));
+        if (el._playIco) {
+          const playing = s.powered && (s.status === 'live' || s.status === 'buffering');
+          el._playIco.textContent = playing ? '❚❚' : '▶';
+          el._playIco.classList.toggle('lit', playing);
+          if (el._playLab) el._playLab.textContent = playing ? 'PAUSE' : 'PLAY';
+          el.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        }
       }
     }
     if (lamp) lamp.classList.toggle('on', !!s.powered);
     for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
     paintScope();
-    if (!s.powered) closePick();
+    if (!s.powered && !pick.hidden) closePick();
     else if (!pick.hidden) renderPick();
   };
 
