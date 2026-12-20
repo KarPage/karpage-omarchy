@@ -83,11 +83,11 @@
     <line x1="100.289" y1="29.310" x2="102.602" y2="39.552" stroke="#C8D2CD" stroke-width="4.0" stroke-linecap="butt"/>
   </g>
   <g id="antenna">
-    <rect x="240.0" y="158.0" width="32.0" height="22.0" fill="#E8EEEB"/>
-    <rect x="251.0" y="108.0" width="10.0" height="50.0" fill="#E8EEEB"/>
-    <rect x="249.0" y="104.0" width="14.0" height="8.0" fill="#E8EEEB"/>
-    <rect x="253.0" y="74.0" width="6.0" height="34.0" fill="#E8EEEB"/>
-    <circle cx="256.0" cy="64.0" r="11.0" fill="#FF9F1C"/>
+    <rect x="112.0" y="158.0" width="32.0" height="22.0" fill="#E8EEEB"/>
+    <rect x="123.0" y="108.0" width="10.0" height="50.0" fill="#E8EEEB"/>
+    <rect x="121.0" y="104.0" width="14.0" height="8.0" fill="#E8EEEB"/>
+    <rect x="125.0" y="74.0" width="6.0" height="34.0" fill="#E8EEEB"/>
+    <circle cx="128.0" cy="64.0" r="11.0" fill="#FF9F1C"/>
   </g>
   <g id="chassis">
     <path d="M 80 176 H 432 V 408 H 80 Z" fill="#E8EEEB"/>
