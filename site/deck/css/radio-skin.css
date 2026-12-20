@@ -1,4 +1,4 @@
-/* OmaKarDeck 0.7.47 · data-driven KP Radio hardware skins.
+/* OmaKarDeck 0.7.48 · data-driven KP Radio hardware skins.
    Chassis + sliced knobs come from radio-skins/<id>/skin.json. Square 1px chrome only. */
 
 .rd-skin{display:inline-flex;align-items:stretch;flex:none;height:1.15rem;border:1px solid var(--line2);background:#0a0c0d}
@@ -42,7 +42,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
     radial-gradient(130% 105% at 50% 36%, var(--lcd-hi,#f0b24a) 0%, var(--lcd-bg,#e0861c) 48%, var(--lcd-lo,#b86210) 100%);
   box-shadow:inset 0 0 1.15rem var(--lcd-spill,rgba(255,196,90,.46)), 0 0 .7rem var(--lcd-spill,rgba(255,196,90,.46))}
 .hw-screen::after{content:"";position:absolute;inset:0;background:color-mix(in srgb, var(--lcd-glass,#14100c) 88%, #000);opacity:0;pointer-events:none}
-.hw-lcd{position:absolute;inset:0;display:flex;flex-direction:column;padding:3.4cqh 4.2cqw 2.8cqh;box-sizing:border-box;color:inherit;gap:.08em}
+.hw-lcd{position:absolute;inset:0;display:flex;flex-direction:column;padding:3.2cqh 4.2cqw 3.4cqh;box-sizing:border-box;color:inherit;gap:.06em;min-height:0;overflow:hidden}
 .hw-lcd-top{display:flex;align-items:center;gap:.38em;min-width:0}
 .hw-flagbtn{flex:none;margin:0;padding:.32em .22em;border:0;background:transparent;cursor:pointer;line-height:0;min-width:1.8em;min-height:1.7em}
 .hw-flagbtn[hidden]{display:none}
@@ -56,8 +56,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-rate{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .hw-live{display:inline-flex;align-items:center;gap:.28em}
 .hw-live i{width:.42em;height:.42em;background:currentColor;flex:none}
-.hw-scope{display:block;width:100%;flex:1 1 auto;min-height:max(34px,28cqh);height:0;margin:.08em 0 .28em;pointer-events:none}
-.hw-soft{margin-top:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:max(1px,1.6cqi);min-width:0}
+.hw-scope{display:block;width:100%;flex:1 1 0;min-height:0;height:0;margin:.06em 0 .18em;pointer-events:none}
+.hw-soft{margin-top:auto;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:max(1px,1.6cqi);min-width:0}
 .hw-softk{appearance:none;margin:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:.22em .02em;border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:700 clamp(6px,10.5cqi,10px)/1 var(--mono);letter-spacing:.02em;text-transform:uppercase;cursor:pointer;overflow:hidden;white-space:nowrap}
 .hw-softk .sk-s{display:none}
 @container lcd (max-width: 13.5rem){
@@ -80,6 +80,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-pick[hidden]{display:none}
 .hw-pick-h{display:flex;align-items:center;gap:.35em;font-size:max(8px,4.6cqw);letter-spacing:.12em;text-transform:uppercase;min-height:36px}
 .hw-pick-h .sp{flex:1}
+.hw-pick-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw-pick-n{flex:none;font-variant-numeric:tabular-nums;letter-spacing:.08em;opacity:.78}
 .hw-pick-back,.hw-pick-x,.hw-pick-clear,.hw-pick input{border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:700 max(9px,4.4cqw)/1 var(--mono)}
 .hw-pick-back{min-width:3.4em;min-height:36px;padding:0 .45em;cursor:pointer;letter-spacing:.08em}
 .hw-pick-x,.hw-pick-clear{width:36px;height:36px;padding:0;cursor:pointer;font-size:18px}
@@ -163,6 +165,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hw-sw[data-slide]{touch-action:none}
 .w-radio .rd-knob,.w-radio button.rd-knob,.hw-knob{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hw-pick,.hw-pick ul{overscroll-behavior:contain}
 .hw-pick ul{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .hw-pick input,.hw-link{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:manipulation}
 html[data-app=radio],html[data-app=radio] body,html[data-app=radio] .kp-app{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -190,9 +193,11 @@ html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .bo
 html[data-app=radio] .hw,html[data-app=radio] .hw-stage{background:#000000}
 html[data-app=radio] .hw{height:100%;padding:0}
 @container lcd (max-height: 8.2rem){
-  .hw-lcd{padding:2.6cqh 3.6cqw 2.2cqh;gap:0}
-  .hw-stn{font-size:max(8px,6.2cqw)}
-  .hw-scope{min-height:max(28px,22cqh);margin-bottom:.18em}
+  .hw-lcd{padding:2.2cqh 3.6cqw 2.8cqh;gap:0}
+  .hw-stn{font-size:max(8px,6.2cqw);min-height:1.15em;padding:.08em 0}
+  .hw-lcd-sub{padding:.12em 0;min-height:1.2em}
+  .hw-scope{min-height:0;margin-bottom:.12em}
+  .hw-softk{padding:.16em .02em}
   .hw-boot{padding:4% 5% 3%;gap:.1em}
   .hw-boot-h b{font-size:max(8px,5.2cqw)}
   .hw-boot-h span,.hw-boot-h em,.hw-boot-list{font-size:max(6px,3.3cqw)}
@@ -206,13 +211,134 @@ html[data-app=radio] .hw{height:100%;padding:0}
   .hw-pick-q{margin:.18em 0}
   .hw-pick li{min-height:34px;padding:.16em .15em}
 }
+@container lcd (max-height: 7rem){
+  .hw-lcd{padding:1.6cqh 3.2cqw 2.8cqh;gap:0}
+  .hw-flagbtn{min-height:1.15em;padding:.1em .14em}
+  .hw-stn{font-size:max(8px,5.7cqw);min-height:1.05em}
+  .hw-lcd-sub,.hw-lcd-wx,.hw-lcd-row,.hw-rate,.hw-temp,.hw-time,.hw-vol{font-size:max(6px,3.15cqw)}
+  .hw-lcd-sub{min-height:1.05em;padding:.06em 0}
+  .hw-scope{min-height:0;margin:.02em 0 .1em}
+  .hw-softk{padding:.12em 0;font-size:clamp(6px,9.2cqi,8px)}
+}
+
+/* Expanded COUNTRY / STATIONS display: the live LCD grows down the chassis as a built-in module. */
+.hw-screen.hw-expand{
+  z-index:8;
+  display:flex;
+  flex-direction:column;
+  padding:max(4px,1.15cqw);
+  overflow:hidden;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-tone,#2a2c28) 62%, #d8d2c4) 0%, var(--hw-tone,#2a2c28) 22%, color-mix(in srgb, var(--hw-tone,#2a2c28) 55%, #000) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 -1px 0 rgba(0,0,0,.62),
+    inset 1px 0 0 rgba(255,255,255,.08),
+    inset -1px 0 0 rgba(0,0,0,.4),
+    0 0 0 1px #0b0d0b;
+}
+.hw-screen.hw-expand .hw-lcd,
+.hw-screen.hw-expand .kp-yt{visibility:hidden}
+.hw-screen.hw-expand .hw-pick{
+  position:relative;
+  inset:auto;
+  display:flex;
+  flex:1;
+  min-height:0;
+  height:auto;
+  padding:6px 7px 7px;
+  background:
+    radial-gradient(130% 105% at 50% 28%, var(--lcd-hi,#f0b24a) 0%, var(--lcd-bg,#e0861c) 48%, var(--lcd-lo,#b86210) 100%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--lcd-ink,#1a0c02) 55%, transparent), inset 0 0 1.05rem var(--lcd-spill,rgba(255,196,90,.46));
+  color:var(--lcd-ink,#1a0c02);
+  overscroll-behavior:contain;
+}
+.hw-screen.hw-expand .hw-pick-h{
+  min-height:28px;
+  gap:.28em;
+  font-size:11px;
+  letter-spacing:.14em;
+  border-bottom:1px solid color-mix(in srgb, var(--lcd-ink,#1a0c02) 42%, transparent);
+  padding:0 0 4px;
+}
+.hw-screen.hw-expand .hw-pick-back,
+.hw-screen.hw-expand .hw-pick-x,
+.hw-screen.hw-expand .hw-pick-clear,
+.hw-screen.hw-expand .hw-pick input{
+  min-height:26px;
+  height:26px;
+  font-size:11px;
+}
+.hw-screen.hw-expand .hw-pick-back{min-width:3.2em;padding:0 .4em}
+.hw-screen.hw-expand .hw-pick-x,
+.hw-screen.hw-expand .hw-pick-clear{width:26px;font-size:16px}
+.hw-screen.hw-expand .hw-pick-n{font-size:10px}
+.hw-screen.hw-expand .hw-pick-q{margin:5px 0 4px}
+.hw-screen.hw-expand .hw-pick input{padding:.28em .38em}
+.hw-screen.hw-expand .hw-pick ul{
+  border-top:1px solid color-mix(in srgb, var(--lcd-ink,#1a0c02) 28%, transparent);
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+.hw-screen.hw-expand .hw-pick li{
+  min-height:32px;
+  padding:.18em .18em;
+  font-size:12px;
+  border-bottom:1px solid color-mix(in srgb, var(--lcd-ink,#1a0c02) 18%, transparent);
+}
+.hw-screen.hw-expand .hw-pick li.hw-pick-sec{
+  min-height:18px;
+  padding:.28em .12em .08em;
+  font-size:9px;
+  border-bottom:0;
+}
+html[data-radio-skin="unit-07"] .hw-screen.hw-expand{
+  background:
+    linear-gradient(180deg, #4a4c44 0%, #2c2e28 16%, #1c1e1a 78%, #141612 100%);
+}
+html[data-radio-skin="unit-07"] .hw-screen.hw-expand .hw-pick{
+  background:
+    repeating-linear-gradient(180deg, rgba(26,12,2,.055) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 105% at 50% 28%, #e8921e 0%, #d98218 52%, #b86210 100%);
+}
+html[data-radio-skin="unit-08"] .hw-screen.hw-expand{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #9aa0a3 0%, #5c6266 18%, #2e3336 82%, #1c2022 100%);
+}
+html[data-radio-skin="unit-08"] .hw-screen.hw-expand .hw-pick{
+  background:
+    radial-gradient(130% 105% at 50% 28%, #58c4ff 0%, #3eb0ee 50%, #1d78b0 100%);
+}
+.hw.hw-picking .hw-knob,
+.hw.hw-picking .hw-btn,
+.hw.hw-picking .hw-sw{pointer-events:none}
+.hw.hw-picking .hw-btn[data-action=station],
+.hw.hw-picking .hw-btn[data-action=country]{pointer-events:auto}
+@container lcd (max-height: 420px){
+  .hw-screen.hw-expand{padding:max(3px,.9cqw)}
+  .hw-screen.hw-expand .hw-pick{padding:4px 6px 5px}
+  .hw-screen.hw-expand .hw-pick-h{min-height:24px;padding:0 0 3px}
+  .hw-screen.hw-expand .hw-pick-back,
+  .hw-screen.hw-expand .hw-pick-x,
+  .hw-screen.hw-expand .hw-pick-clear,
+  .hw-screen.hw-expand .hw-pick input{min-height:22px;height:22px;font-size:10px}
+  .hw-screen.hw-expand .hw-pick-x,
+  .hw-screen.hw-expand .hw-pick-clear{width:22px}
+  .hw-screen.hw-expand .hw-pick-q{margin:4px 0 3px}
+  .hw-screen.hw-expand .hw-pick li{min-height:27px;padding:.1em .14em;font-size:11px}
+  .hw-screen.hw-expand .hw-pick li.hw-pick-sec{min-height:14px;padding:.16em .1em .04em;font-size:8px}
+  .hw-screen.hw-expand .hw-pick-flag{width:1.25em;height:.9em}
+}
 
 @media (prefers-reduced-motion:reduce){
   .hw-knob-fx,.hw-btn,.hw-sw,.hw-bit[data-bit=pwrThumb]{transition:none}
-  .hw-screen::after{transition:none}
+  .hw-screen,.hw-screen::after{transition:none}
 }
 @media (prefers-reduced-motion:no-preference){
   .hw-knob-fx{transition:transform .08s linear}
   .hw-btn,.hw-sw{transition:transform .06s linear}
   .hw-screen::after{transition:opacity .12s linear}
+  .hw.hw-picking .hw-screen,.hw-screen.hw-expand{transition:left 200ms ease,width 200ms ease,height 200ms ease,padding 200ms ease}
 }

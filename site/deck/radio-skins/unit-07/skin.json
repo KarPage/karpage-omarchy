@@ -27,6 +27,10 @@
     "w": 0.688889,
     "h": 0.254518
   },
+  "pickExpand": {
+    "bottom": 0.718,
+    "pad": 0.016
+  },
   "controls": {
     "volume": {
       "type": "knob",
