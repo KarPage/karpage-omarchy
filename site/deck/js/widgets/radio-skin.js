@@ -15,7 +15,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0747i';
+const SKIN_V = '0749';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -355,11 +355,12 @@ export function mountSkin(host, man, radio) {
   const qClear = h('button', { class: 'hw-pick-clear', type: 'button', 'aria-label': 'Clear search' }, '×');
   const qWrap = h('div', { class: 'hw-pick-q' }, q, qClear);
   const listEl = h('ul', { role: 'listbox' });
-  const pickTitle = h('span', null, '');
+  const pickTitle = h('span', { class: 'hw-pick-title' }, '');
+  const pickCount = h('span', { class: 'hw-pick-n', 'aria-live': 'polite' }, '');
   const pickBack = h('button', { class: 'hw-pick-back', type: 'button', 'aria-label': 'Back' }, 'BACK');
   const pickX = h('button', { class: 'hw-pick-x', type: 'button', 'aria-label': 'Close' }, '×');
   const pick = h('div', { class: 'hw-pick', hidden: true, role: 'dialog' },
-    h('div', { class: 'hw-pick-h' }, pickBack, pickTitle, h('span', { class: 'sp' }), pickX), qWrap, listEl);
+    h('div', { class: 'hw-pick-h' }, pickBack, pickTitle, h('span', { class: 'sp' }), pickCount, pickX), qWrap, listEl);
   screen.append(lcd, pick);
   const boot = mountBoot(screen, { unit: man.name || man.id, reduce });
 
@@ -447,10 +448,49 @@ export function mountSkin(host, man, radio) {
   let pickKind = '';
   let hits = [];
   let act = 0;
-  const closePick = () => {
-    if (pick.hidden && !pickKind) return;
-    pick.hidden = true; pickKind = '';
+  let expandT = 0;
+  const canExpand = kind => kind === 'country' || kind === 'stations';
+  const expandSpec = man.pickExpand || {};
+  const applyScreen = expanded => {
+    if (!expanded) {
+      place(screen, man.screen);
+      screen.classList.remove('hw-expand');
+      root.classList.remove('hw-picking');
+      root.dataset.pick = '';
+      return;
+    }
+    const s = man.screen;
+    const pad = expandSpec.pad ?? 0.012;
+    const bottom = expandSpec.bottom ?? Math.min(0.96, s.y + s.h + 0.52);
+    const left = Math.max(0.018, s.x - pad);
+    const width = Math.min(0.964, s.w + pad * 2);
+    screen.style.left = pct(left);
+    screen.style.top = pct(s.y);
+    screen.style.width = pct(width);
+    screen.style.height = pct(Math.max(s.h, bottom - s.y));
+    screen.classList.add('hw-expand');
+    root.classList.add('hw-picking');
+    root.dataset.pick = pickKind;
+  };
+  const finishClose = () => {
+    expandT = 0;
+    pick.hidden = true;
+    pickKind = '';
+    applyScreen(false);
     sync();
+  };
+  const closePick = () => {
+    if (pick.hidden && !pickKind && !screen.classList.contains('hw-expand')) return;
+    if (expandT) { clearTimeout(expandT); expandT = 0; }
+    const collapsing = screen.classList.contains('hw-expand');
+    pickKind = '';
+    if (collapsing && !reduce.matches) {
+      place(screen, man.screen);
+      expandT = setTimeout(finishClose, 200);
+      sync();
+      return;
+    }
+    finishClose();
   };
   const POPULAR = ['US', 'BG', 'GB', 'JP', 'DE', 'FR'];
   const flagFor = cc => radio.flagFor ? radio.flagFor(cc) : '';
@@ -500,19 +540,23 @@ export function mountSkin(host, man, radio) {
         rows.push(...all.map((c, i) => countryRow(c, i, c.cc === state.cc)));
       }
       listEl.replaceChildren(...(rows.length ? rows : [h('li', { 'aria-disabled': 'true' }, 'NO MATCH')]));
+      pickCount.textContent = String(hits.length);
     } else if (pickKind === 'favs') {
       hits = radio.presets().map((p, i) => ({ p, i })).filter(x => !t || (x.p?.name || '').toLowerCase().includes(t) || ('m' + (x.i + 1)).includes(t));
       listEl.replaceChildren(...hits.map((x, k) => h('li', { role: 'option', 'data-mem': String(x.i), 'aria-selected': String(k === act), class: x.p?.cur ? 'cur' : '' },
         h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, x.p?.cur ? '▶' : ''),
         h('span', { class: 'hw-pick-main' }, h('b', null, 'M' + (x.i + 1)), h('small', null, x.p?.name || 'EMPTY')))));
+      pickCount.textContent = String(hits.length);
     } else if (pickKind === 'skin') {
       hits = radio.skins().filter(s => !t || s.name.toLowerCase().includes(t));
       listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: s.id === state.skin ? 'cur' : '' },
         h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, s.id === state.skin ? '▶' : ''),
         h('span', { class: 'hw-pick-main' }, h('b', null, s.name)))));
+      pickCount.textContent = String(hits.length);
     } else {
       hits = radio.stations().map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t) || (x.s.tag || '').toLowerCase().includes(t));
       listEl.replaceChildren(...(hits.length ? hits.map((x, k) => stationRow(x, k, state)) : [h('li', { 'aria-disabled': 'true' }, 'NO MATCH')]));
+      pickCount.textContent = String(hits.length);
     }
     act = clamp(act, 0, Math.max(0, hits.length - 1));
     const selected = listEl.querySelector('li[aria-selected=true]');
@@ -521,12 +565,14 @@ export function mountSkin(host, man, radio) {
   const openPick = kind => {
     if (kind === 'station') kind = 'stations';
     if (!radio.state().powered && kind !== 'skin') return;
+    if (expandT) { clearTimeout(expandT); expandT = 0; }
     pickKind = kind; pick.hidden = false; q.value = ''; act = 0;
     pickTitle.textContent = kind === 'country' ? 'Country' : kind === 'favs' ? 'Favs' : kind === 'skin' ? 'Skin' : 'Stations';
     q.placeholder = 'SEARCH ' + pickTitle.textContent.toUpperCase();
     q.hidden = kind === 'favs' || kind === 'skin';
     qWrap.hidden = q.hidden;
     qClear.hidden = true;
+    applyScreen(canExpand(kind));
     renderPick();
     if (document.documentElement.dataset.layout !== 'mobile' && !q.hidden) q.focus({ preventScroll: true });
     sync();
@@ -578,6 +624,9 @@ export function mountSkin(host, man, radio) {
     else if (e.key === 'ArrowUp') { e.preventDefault(); act = clamp(act - 1, 0, hits.length - 1); renderPick(); }
     else if (e.key === 'Enter') { e.preventDefault(); chooseHit(); }
   });
+  const isolatePickScroll = e => { if (!pick.hidden) e.stopPropagation(); };
+  pick.addEventListener('wheel', isolatePickScroll, { passive: true });
+  pick.addEventListener('touchmove', isolatePickScroll, { passive: true });
   listEl.addEventListener('click', e => {
     const li = e.target.closest('li'); if (!li) return;
     if (li.dataset.cc) { radio.setCountry(li.dataset.cc); closePick(); }
@@ -657,6 +706,11 @@ export function mountSkin(host, man, radio) {
   let pwrDragT = null;
   const bindPower = el => {
     const axis = el.dataset.slide;
+    // UNIT-07 slides on tap. A drag handler here would capture the pointer and block page scroll.
+    if (axis !== 'y') {
+      bindBtn(el, () => radio.setPower(!radio.state().powered));
+      return;
+    }
     const thumb = bits.pwrThumb?.el;
     let drag = null;
     let fromPointer = false;
@@ -845,8 +899,8 @@ export function mountSkin(host, man, radio) {
     }
     for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
     paintScope();
-    if (!s.powered && !pick.hidden) closePick();
-    else if (!pick.hidden) renderPick();
+    if (!s.powered && (!pick.hidden || pickKind || screen.classList.contains('hw-expand'))) closePick();
+    else if (!pick.hidden && pickKind) renderPick();
   };
 
   const onKey = e => {
@@ -868,6 +922,7 @@ export function mountSkin(host, man, radio) {
     unmount() {
       boot.unmount();
       if (scopeRaf) cancelAnimationFrame(scopeRaf);
+      if (expandT) clearTimeout(expandT);
       ro.disconnect();
       removeEventListener('keydown', onKey);
       reduce.removeEventListener?.('change', sync);

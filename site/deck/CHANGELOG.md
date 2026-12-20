@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.49
+
+KP Radio hardware pickers expand the LCD, and UNIT-08 live softkeys stay inside the glass.
+
+- UNIT-07 Olive and UNIT-08 Titanium COUNTRY and STATIONS pickers no longer sit inside the compact LCD cutout. Opening either list extends the backlit display down the chassis as a built-in module, with the unit frame, compact BACK / title / count / close bar, slim search, flags, Quick Picks, and isolated touch scrolling. BACK, close, Escape, or the active COUNTRY / STATION key collapses it. The 200 ms expand is skipped when prefers-reduced-motion is set. `/deck/` keeps normal page scroll.
+- UNIT-08 Titanium live LCD spacing is tighter so STATIONS / COUNTRY / SKIN sit fully inside the blue glass with a bottom margin at phone and desktop sizes. UNIT-07 Olive live softkeys stay unclipped as well.
+- UNIT-07 Olive power is tap-only. The ribbed copper slider still slides between OFF and ON when tapped, and a vertical swipe that starts on the switch scrolls the page instead of capturing the gesture.
+- Cache `kp-radio-v10`.
+
 ## 0.7.48
 
 Phone theme switcher for the five deck skins.
