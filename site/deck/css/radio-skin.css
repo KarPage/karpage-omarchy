@@ -1,4 +1,4 @@
-/* OmaKarDeck 0.7.51 · data-driven KP Radio hardware skins.
+/* OmaKarDeck 0.7.52 · data-driven KP Radio hardware skins.
    Chassis + sliced knobs come from radio-skins/<id>/skin.json. Square 1px chrome only. */
 
 .rd-skin{display:inline-flex;align-items:stretch;flex:none;height:1.15rem;border:1px solid var(--line2);background:#0a0c0d}
@@ -42,7 +42,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
     radial-gradient(130% 105% at 50% 36%, var(--lcd-hi,#f0b24a) 0%, var(--lcd-bg,#e0861c) 48%, var(--lcd-lo,#b86210) 100%);
   box-shadow:inset 0 0 1.15rem var(--lcd-spill,rgba(255,196,90,.46)), 0 0 .7rem var(--lcd-spill,rgba(255,196,90,.46))}
 .hw-screen::after{content:"";position:absolute;inset:0;background:color-mix(in srgb, var(--lcd-glass,#14100c) 88%, #000);opacity:0;pointer-events:none}
-.hw-lcd{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,.7fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"id clk" "tel tel" "bay bay" "soft soft";padding:2.6cqh 3.4cqw 3.2cqh;box-sizing:border-box;color:inherit;gap:max(2px,.55cqh);min-height:0;overflow:hidden}
+.hw-lcd{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.50fr) minmax(0,.80fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"id clk" "tel tel" "bay bay" "soft soft";padding:2.6cqh 3.4cqw 3.2cqh;box-sizing:border-box;color:inherit;gap:max(2px,.55cqh);min-height:0;overflow:hidden}
 .hw-mod{min-width:0;min-height:0;box-sizing:border-box;overflow:hidden}
 .hw-id{grid-area:id;display:flex;align-items:stretch;gap:.32em}
 .hw-idtxt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.08em}
@@ -102,10 +102,12 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="tactical"] .hw-mod::before{left:-1px;top:-1px;border-width:1px 0 0 1px}
 .hw[data-lcd="tactical"] .hw-mod::after{right:-1px;bottom:-1px;border-width:0 1px 1px 0}
 .hw[data-lcd="tactical"] .hw-id{padding:.22em .28em}
-.hw[data-lcd="tactical"] .hw-clk{padding:.16em .22em .14em}
+.hw[data-lcd="tactical"] .hw-clk{padding:.16em max(5px,.34em) .14em}
+.hw[data-lcd="tactical"] .hw-clk-hm{font-size:max(11px,6.85cqw);letter-spacing:0}
+.hw[data-lcd="tactical"] .hw-clk-main{gap:.22em;max-width:100%}
 .hw[data-lcd="tactical"] .hw-clk-sub{flex-direction:column;align-items:flex-end;gap:.02em}
 .hw[data-lcd="tactical"] .hw-date,.hw[data-lcd="tactical"] .hw-temp{font-size:max(6px,2.95cqw);letter-spacing:.04em}
-.hw[data-lcd="tactical"] .hw-stn{font-size:max(8px,4.55cqw);letter-spacing:.01em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.08}
+.hw[data-lcd="tactical"] .hw-stn{font-size:max(8px,4.20cqw);letter-spacing:.01em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.08}
 .hw[data-lcd="tactical"] .hw-lcd-sub{font-size:max(6px,2.85cqw);letter-spacing:.01em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15}
 .hw[data-lcd="tactical"] .hw-flag{width:max(26px,10.4cqw);height:max(18px,7.4cqw)}
 .hw[data-lcd="tactical"] .hw-tel{padding:.12em .32em;font-size:max(6px,3.05cqw)}
@@ -136,6 +138,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 }
 .hw[data-lcd="hifi"] .hw-clk-main{grid-column:1;grid-row:1;justify-content:flex-start;align-items:flex-end}
 .hw[data-lcd="hifi"] .hw-clk-sub{grid-column:1;grid-row:2;justify-content:flex-start;gap:.45em}
+.hw[data-lcd="hifi"] .hw-temp::before{content:"·";margin-right:.45em;opacity:.72}
 .hw[data-lcd="hifi"] .hw-clk-top{grid-column:2;grid-row:1 / span 2;justify-content:flex-end;align-self:center}
 .hw[data-lcd="hifi"] .hw-clk-hm{font-family:DSEG7,var(--mono);font-weight:300;font-size:max(15px,min(10.6cqw,20cqh));letter-spacing:.04em;text-shadow:0 0 .45em color-mix(in srgb, var(--lcd-ink,#9aeeff) 55%, transparent)}
 .hw[data-lcd="hifi"] .hw-clk-ap{align-self:flex-end;margin:0 0 .18em .28em;text-shadow:0 0 .4em color-mix(in srgb, var(--lcd-ink,#9aeeff) 45%, transparent)}
@@ -291,6 +294,7 @@ html[data-app=radio] .hw{height:100%;padding:0}
   .hw-lcd{padding:1.8cqh 3.2cqw 2.6cqh;gap:2px}
   .hw-stn{font-size:max(8px,5.6cqw)}
   .hw-clk-hm{font-size:max(12px,7.6cqw)}
+  .hw[data-lcd="tactical"] .hw-clk-hm{font-size:max(11px,6.85cqw)}
   .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(13px,8.2cqw)}
   .hw[data-lcd="hifi"] .hw-lcd{padding:1.5cqh 3cqw 2.2cqh;gap:1px}
   .hw[data-lcd="hifi"] .hw-tel{padding:0}
@@ -327,6 +331,8 @@ html[data-app=radio] .hw{height:100%;padding:0}
   .hw[data-lcd="hifi"] .hw-softk{padding:.08em 0;font-size:clamp(6px,8.6cqi,8px)}
   .hw-softk{padding:.1em 0;font-size:clamp(6px,9.2cqi,8px)}
   .hw[data-lcd="tactical"] .hw-mod{padding:.1em .18em}
+  .hw[data-lcd="tactical"] .hw-clk{padding:.1em max(4px,.28em) .1em}
+  .hw[data-lcd="tactical"] .hw-clk-hm{font-size:max(11px,6.7cqw)}
 }
 
 /* Expanded COUNTRY / STATIONS display: the live LCD grows down the chassis as a built-in module. */

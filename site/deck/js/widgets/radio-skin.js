@@ -15,7 +15,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0751';
+const SKIN_V = '0752';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -201,9 +201,6 @@ function drawSpectrum(canvas, state, meter, peaks) {
     ctx.textBaseline = 'top';
     ctx.globalAlpha = 0.78;
     ctx.fillText('SPECTRUM', 0, 0);
-    ctx.textAlign = 'right';
-    ctx.fillText(live ? ('LEVEL  ' + peaks.db + ' dB') : 'LEVEL  — dB', w, 0);
-    ctx.textAlign = 'left';
   }
 
   ctx.globalAlpha = 0.28;

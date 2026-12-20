@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.52
+
+UNIT-07 clock padding, a single LEVEL readout, and UNIT-08 date/temp spacing.
+
+- UNIT-07 two-digit hours such as `10:42 AM` sit inside the top-right clock frame with clear side padding at phone and desktop sizes.
+- UNIT-07 LEVEL stays in the telemetry strip only. The SPECTRUM bay header no longer repeats it.
+- UNIT-08 shows `SUN DEC 20 · 3°C · 38°F` so the date and temperature stay distinct.
+- Cache `kp-radio-v13`.
+
 ## 0.7.51
 
 UNIT-07 and UNIT-08 live LCDs become two different instrument screens, and `/radio/` opens on hardware skins only.
