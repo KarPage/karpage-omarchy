@@ -1,6 +1,6 @@
 # Kar Page Apps
 
-Static site for [apps.karpage.com](https://apps.karpage.com). A front page with every app, plus one page per app (`/omaraptor`, `/oma-year`, `/kar-page`, `/launcher`, `/jade-rain-matrix`, `/omakardash`, `/mcholev`, `/sky`). No framework, no tracking, no external fonts or CDNs. Every page works without JavaScript; `site.js` only adds the copy buttons, the stat filters and old-link redirects.
+Static site for [apps.karpage.com](https://apps.karpage.com). A front page with every app, plus one page per app (`/omaraptor`, `/oma-year`, `/kar-page`, `/launcher`, `/jade-rain-matrix`, `/omakardash`, `/omakardeck`, `/mcholev`, `/sky`, `/kp-radio`). No framework, no tracking, no external fonts or CDNs. Every page works without JavaScript; `site.js` only adds the copy buttons, the stat filters and old-link redirects.
 
 ## Build
 
@@ -41,7 +41,7 @@ Each app is one object in `apps`. Only add an app you have a real source for. Sc
 
 ## OmaKarDeck at /deck
 
-`/deck` is a separate static app (`site/deck/`, vanilla JS, MIT), not a generated page; `/omakardeck` is its normal app page. Two serverless functions: `site/api/rss.mjs`, a headline proxy that only accepts feed IDs from its own allowlist, and `site/api/markets.mjs`, the market-tape proxy (fixed Yahoo index quotes plus up to 3 validated `?y=` symbols; no URLs are ever passed in). `vercel.json` gives `/deck` its own CSP and headers (YouTube needs a referrer, Kraken needs `connect-src`), so the site-wide rule excludes it with `/((?!deck(?:/|$)).*)`; `/api/bridge` and `/api/omayear` are rewritten to a static `{"enabled":false}` because the optional local-player and planner bridges only exist in the desktop package.
+`/deck` is a separate static app (`site/deck/`, vanilla JS, MIT), not a generated page; `/omakardeck` is its normal app page. `/radio/` is the KarPage World Radio (KP Radio) PWA; `/kp-radio` is its marketing page. Two serverless functions: `site/api/rss.mjs`, a headline proxy that only accepts feed IDs from its own allowlist, and `site/api/markets.mjs`, the market-tape proxy (fixed Yahoo index quotes plus up to 3 validated `?y=` symbols; no URLs are ever passed in). `vercel.json` gives `/deck` its own CSP and headers (YouTube needs a referrer, Kraken needs `connect-src`), so the site-wide rule excludes it with `/((?!deck(?:/|$)).*)`; `/api/bridge` and `/api/omayear` are rewritten to a static `{"enabled":false}` because the optional local-player and planner bridges only exist in the desktop package.
 
 ## Rules
 

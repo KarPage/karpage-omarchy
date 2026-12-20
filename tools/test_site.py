@@ -85,7 +85,7 @@ class SiteTests(unittest.TestCase):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('href="/mcholev"', home)
         self.assertIn("WEB · ASTRO · VERCEL", home)
-        self.assertIn("All apps: 9 apps", home)
+        self.assertIn("All apps: 10 apps", home)
         self.assertIn("<h2>Commercial Helicopter Pilot</h2>", home)
         self.assertIn('srcset="img/mcholev-cover.avif 1x"', home)
         self.assertIn('loading="eager"', home[home.index('href="/mcholev"'):])
@@ -148,7 +148,7 @@ class SiteTests(unittest.TestCase):
 
     def test_sky_is_its_own_app_after_mcholev(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
-        self.assertEqual([a["slug"] for a in apps][-2:], ["mcholev", "sky"])
+        self.assertEqual([a["slug"] for a in apps][-3:], ["mcholev", "sky", "kp-radio"])
         app = next(a for a in apps if a["slug"] == "sky")
         self.assertEqual(app["status"], "web app")
         self.assertEqual(app["name"], "Sky")
@@ -172,11 +172,53 @@ class SiteTests(unittest.TestCase):
                 self.assertTrue((ROOT / "site/img" / (shot["id"] + ".avif")).is_file())
         home = (ROOT / "site/index.html").read_text()
         self.assertLess(home.index('href="/mcholev"'), home.index('href="/sky"'))
+        self.assertLess(home.index('href="/sky"'), home.index('href="/kp-radio"'))
         self.assertIn("<h2>Sky</h2>", home)
         for slug in ("omaraptor", "kar-page", "oma-year", "jade-rain-matrix", "launcher", "omakardash"):
             text = build.page(next(a for a in apps if a["slug"] == slug), apps)
             self.assertNotIn("/sky", text)
+            self.assertNotIn("/kp-radio", text)
             self.assertNotIn("shotGroups", text)
+
+    def test_kp_radio_is_a_phone_pwa_after_sky(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        self.assertEqual([a["slug"] for a in apps][-1], "kp-radio")
+        app = next(a for a in apps if a["slug"] == "kp-radio")
+        self.assertEqual(app["status"], "web app")
+        self.assertEqual(app["name"], "KarPage World Radio")
+        self.assertEqual(app["mark"], "radio")
+        self.assertEqual(app["open"][1], "/radio/")
+        self.assertEqual(app["board"], "index")
+        self.assertEqual(app["frame"], "phone")
+        page = build.page(app, apps)
+        self.assertIn('href="/radio/"', page)
+        self.assertIn("<h1>KarPage World Radio</h1>", page)
+        self.assertIn('act-k">LAUNCH KP RADIO', page)
+        self.assertIn('href="/radio/" target="_blank" rel="noopener noreferrer"', page)
+        self.assertIn("UNIT-07", page)
+        self.assertIn("UNIT-08", page)
+        self.assertIn("Add to Home Screen", page)
+        self.assertIn('class="gallery g4 nat"', page)
+        self.assertIn("radio/icons/icon-192.png", page)
+        self.assertIn('id="skins"', page)
+        self.assertIn('id="install"', page)
+        for group in app["shotGroups"]:
+            for shot in group["shots"]:
+                self.assertTrue((ROOT / "site" / build.full_src(shot)).is_file())
+                self.assertTrue((ROOT / "site/img" / (shot["id"] + ".webp")).is_file())
+                self.assertTrue((ROOT / "site/img" / (shot["id"] + ".avif")).is_file())
+                self.assertTrue((ROOT / "site/img" / (shot["id"] + ".png")).is_file())
+        home = (ROOT / "site/index.html").read_text()
+        self.assertIn('href="/kp-radio"', home)
+        self.assertIn('id="kp-radio"', home)
+        self.assertIn("LAUNCH KP RADIO", home)
+        self.assertIn("UNIT-07", home)
+        self.assertIn("UNIT-08", home)
+        self.assertIn("radio/icons/icon-192.png", home)
+        self.assertIn("kpr-u07-live", home)
+        self.assertIn("kpr-u08-stations", home)
+        self.assertTrue((ROOT / "site/kp-radio.html").is_file())
+        self.assertIn("/kp-radio", (ROOT / "site/sitemap.xml").read_text())
 
     def test_legacy_reel_is_unchanged(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
@@ -298,7 +340,7 @@ class SiteTests(unittest.TestCase):
         html = (site / "index.html").read_text()
         pads = re.findall(r'<button class="pad"[^>]*data-filter="([a-z]+)"', html)
         self.assertEqual(pads, ["all", "open", "marketplace", "soon"])
-        cards = re.findall(r'<li data-tags="([a-z ]+)"><a class="tile" href="/([a-z0-9-]+)"', html)
+        cards = re.findall(r'<li data-tags="([a-z ]+)"><a(?: class="tile")? href="/([a-z0-9-]+)"', html)
         got = {href: [pads.index(tag) for tag in tags.split() if tag in pads] for tags, href in cards}
         # Index in the pad row: 0 = J1 All Apps, 1 = J2 Open MIT, 2 = J3 Marketplace, 3 = J4 Coming soon.
         self.assertEqual(got["omaraptor"], [0, 1, 2])
@@ -307,8 +349,10 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(got["jade-rain-matrix"], [0, 1])
         self.assertEqual(got["launcher"], [0, 1])
         self.assertEqual(got["omakardash"], [0, 3])
+        self.assertEqual(got["omakardeck"], [0])
         self.assertEqual(got["mcholev"], [0])
         self.assertEqual(got["sky"], [0])
+        self.assertEqual(got["kp-radio"], [0])
         # site.js maps the current card (or pad, or picked bus) the same way, lights those chips and tells the board.
         js = (site / "site.js").read_text()
         self.assertIn("if (tagged(card, F[n])) ix.push(n)", js)

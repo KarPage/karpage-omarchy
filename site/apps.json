@@ -1201,6 +1201,177 @@
      ]
     }
    ]
+  },
+  {
+   "slug": "kp-radio",
+   "name": "KarPage World Radio",
+   "mark": "radio",
+   "status": "web app",
+   "board": "index",
+   "frame": "phone",
+   "short": "KP Radio: World Radio built for your phone. Installable full-screen OLED PWA.",
+   "tag": "WEB APP · PWA · /radio/",
+   "tagline": "World Radio, built for your phone",
+   "lede": "KarPage World Radio (KP Radio) is a dedicated World Radio app for your phone: an installable full-screen OLED mobile PWA at /radio/. Add it to the Home Screen on iPhone or Android. No App Store required. Two V1 hardware skins — UNIT-07 Olive and UNIT-08 Titanium — plus a physical MODE toggle between World Radio and OmaRaptor stream playback.",
+   "seo": {
+    "title": "KarPage World Radio (KP Radio)",
+    "description": "KarPage World Radio (KP Radio) is a dedicated World Radio app built for your phone. Install the full-screen OLED PWA at /radio/ with Add to Home Screen on iPhone or Android. UNIT-07 Olive and UNIT-08 Titanium hardware skins.",
+    "keywords": "KP Radio, KarPage World Radio, Kar Page Radio, PWA, world radio, UNIT-07, UNIT-08, Add to Home Screen"
+   },
+   "features": [
+    [
+     "PHONE PWA",
+     "A dedicated World Radio app built for your phone. Full-screen OLED, installable from the browser, no App Store required."
+    ],
+    [
+     "ADD TO HOME SCREEN",
+     "Open /radio/, then Add to Home Screen on iPhone or Android. It launches from its own icon like a native app."
+    ],
+    [
+     "UNIT-07 OLIVE",
+     "Rugged military field instrument: warm amber LCD and a 3-lamp red/amber/green caged status bank."
+    ],
+    [
+     "UNIT-08 TITANIUM",
+     "Home hi-fi player with a luminous retro-blue VFD display, transport keys and a machined volume wheel."
+    ],
+    [
+     "MODE TOGGLE",
+     "The physical MODE key switches between World Radio stations and OmaRaptor stream playback. Hardware keys cover PWR, PREV, PLAY, NEXT, STATION, COUNTRY, SKIN, and presets M1–M4."
+    ],
+    [
+     "STANDBY CLOCKS",
+     "Power off and the chassis holds a framed standby clock with the KarPage emblem and the power prompt."
+    ],
+    [
+     "WORLD STATIONS",
+     "Tune music stations from around the world, filter by country, and keep presets on M1–M4."
+    ],
+    [
+     "SKIN KEY",
+     "Swap UNIT-07 Olive and UNIT-08 Titanium from the SKIN control. The choice stays on this phone."
+    ]
+   ],
+   "open": [
+    "LAUNCH KP RADIO",
+    "/radio/"
+   ],
+   "pwa": {
+    "cards": [
+     {
+      "badge": "iOS",
+      "title": "· iPHONE — SAFARI (PWA)",
+      "steps": [
+       [
+        "share",
+        "Share"
+       ],
+       [
+        "addsq",
+        "Add to Home Screen"
+       ],
+       [
+        null,
+        "Add"
+       ]
+      ]
+     },
+     {
+      "glyph": "android",
+      "title": "ANDROID — CHROME",
+      "steps": [
+       [
+        "more",
+        "Menu"
+       ],
+       [
+        "install",
+        "Install app"
+       ],
+       [
+        null,
+        "Install"
+       ]
+      ]
+     }
+    ],
+    "desktop": {
+     "title": "DESKTOP — CHROME · EDGE",
+     "steps": [
+      [
+       "install",
+       "Install icon in the address bar"
+      ],
+      [
+       null,
+       "Install"
+      ]
+     ]
+    },
+    "note": "Open /radio/ in that browser first. Once added, it opens full screen from its own icon. No App Store required."
+   },
+   "links": [],
+   "fine": [
+    "Screenshots are real Playwright captures of the live /radio/ PWA: UNIT-07 Olive on Classic Vinyl HD and standby, UNIT-08 Titanium on Jazz24 and the Stations drawer.",
+    "Station names, bitrates and country labels come from the public radio-browser.info directory. Music stations only in these shots.",
+    "The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License. Android and Chrome are trademarks of Google LLC. iPhone and Safari are trademarks of Apple Inc. Unofficial, not affiliated."
+   ],
+   "shots": [
+    {
+     "id": "kpr-u07-live",
+     "alt": "UNIT-07 Olive live: warm amber LCD, Classic Vinyl HD, active spectrum analyzer, and the green caged pilot lamp lit.",
+     "w": 645,
+     "h": 1191,
+     "x2": true,
+     "avif": true,
+     "cap": "UNIT-07 · LIVE"
+    }
+   ],
+   "shotGroups": [
+    {
+     "id": "skins",
+     "title": "SKINS",
+     "layout": "phones",
+     "shots": [
+      {
+       "id": "kpr-u07-live",
+       "alt": "UNIT-07 Olive live: warm amber LCD, Classic Vinyl HD, active spectrum analyzer, and the green caged pilot lamp lit.",
+       "w": 645,
+       "h": 1191,
+       "x2": true,
+       "avif": true,
+       "cap": "UNIT-07 · LIVE"
+      },
+      {
+       "id": "kpr-u07-standby",
+       "alt": "UNIT-07 Olive standby: powered-off framed dim-amber clock, KarPage emblem, OFF to ON / PWR prompt, and all three caged lamps dark.",
+       "w": 645,
+       "h": 1191,
+       "x2": true,
+       "avif": true,
+       "cap": "UNIT-07 · STANDBY"
+      },
+      {
+       "id": "kpr-u08-live",
+       "alt": "UNIT-08 Titanium live: luminous retro-blue VFD, Jazz24, active waveform, and the pause key lit.",
+       "w": 645,
+       "h": 1149,
+       "x2": true,
+       "avif": true,
+       "cap": "UNIT-08 · LIVE"
+      },
+      {
+       "id": "kpr-u08-stations",
+       "alt": "UNIT-08 Titanium with the expanded touchscreen Stations drawer open on the retro-blue VFD.",
+       "w": 645,
+       "h": 1149,
+       "x2": true,
+       "avif": true,
+       "cap": "UNIT-08 · STATIONS"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

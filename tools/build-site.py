@@ -30,6 +30,8 @@ MARKS = {
     # mcholev.com header logo and the mcholev.com/sky mast logo, copied as-is (scaled only).
     "heli": '<svg aria-hidden="true" focusable="false" viewBox="0 0 28 28" fill="none"><path d="M0 0H28V28H0Z" fill="#040e0b"/><path d="M0 0H28V28H0ZM1 1H27V27H1Z" fill="#3fd8a4" fill-rule="evenodd"/><path fill="#3fd8a4" d="M13 2h2v3h-2zM13 23h2v3h-2zM2 13h3v2h-3zM23 13h3v2h-3zM18 2h1v1h-1zM18 25h1v1h-1zM2 18h1v1h-1zM25 18h1v1h-1zM9 2h1v1h-1zM9 25h1v1h-1zM2 9h1v1h-1zM25 9h1v1h-1zM22 2h1v1h-1zM22 25h1v1h-1zM2 22h1v1h-1zM25 22h1v1h-1zM5 2h1v1h-1zM5 25h1v1h-1zM2 5h1v1h-1zM25 5h1v1h-1z"/><g transform="translate(14 14) scale(0.05469)"><g transform="rotate(-38)"><polygon points="50,-20 180,-12 214,6 214,10 210,12 50,20" fill="#3fd8a4"/><polygon points="50,1 180,1.5 212,6 214,10 210,12 50,20" fill="#1c6e56"/><line x1="58" y1="-4" x2="180" y2="-3" stroke="#000" stroke-opacity="0.35" stroke-width="2.4" stroke-linecap="round"/><rect x="36" y="-11" width="22" height="22" rx="3" fill="#3fd8a4"/></g><g transform="rotate(52)"><polygon points="50,-20 180,-12 214,6 214,10 210,12 50,20" fill="#3fd8a4"/><polygon points="50,1 180,1.5 212,6 214,10 210,12 50,20" fill="#1c6e56"/><line x1="58" y1="-4" x2="180" y2="-3" stroke="#000" stroke-opacity="0.35" stroke-width="2.4" stroke-linecap="round"/><rect x="36" y="-11" width="22" height="22" rx="3" fill="#3fd8a4"/></g><g transform="rotate(142)"><polygon points="50,-20 180,-12 214,6 214,10 210,12 50,20" fill="#3fd8a4"/><polygon points="50,1 180,1.5 212,6 214,10 210,12 50,20" fill="#1c6e56"/><line x1="58" y1="-4" x2="180" y2="-3" stroke="#000" stroke-opacity="0.35" stroke-width="2.4" stroke-linecap="round"/><rect x="36" y="-11" width="22" height="22" rx="3" fill="#3fd8a4"/></g><g transform="rotate(232)"><polygon points="50,-20 180,-12 214,6 214,10 210,12 50,20" fill="#3fd8a4"/><polygon points="50,1 180,1.5 212,6 214,10 210,12 50,20" fill="#1c6e56"/><line x1="58" y1="-4" x2="180" y2="-3" stroke="#000" stroke-opacity="0.35" stroke-width="2.4" stroke-linecap="round"/><rect x="36" y="-11" width="22" height="22" rx="3" fill="#3fd8a4"/></g><circle r="46" fill="#040e0b" stroke="#3fd8a4" stroke-width="13"/><circle r="22" fill="#3fd8a4"/><circle r="8" fill="#040e0b"/></g></svg>',
     "sky": '<svg aria-hidden="true" focusable="false" viewBox="0 0 46 46" fill="none"><path d="M0 0H46V46H0Z" fill="#040e0b"/><path d="M0 0H46V46H0ZM1.64 1.64H44.36V44.36H1.64Z" fill="#3fd8a4" fill-rule="evenodd"/><path fill="#3fd8a4" d="M22 2.64h1.64v3h-1.64zM22 40.36h1.64v3h-1.64zM2.64 22h3v1.64h-3zM40.36 22h3v1.64h-3zM25 2.64h0.82v1h-0.82zM25 42.36h0.82v1h-0.82zM2.64 25h1v0.82h-1zM42.36 25h1v0.82h-1zM20.18 2.64h0.82v1h-0.82zM20.18 42.36h0.82v1h-0.82zM2.64 20.18h1v0.82h-1zM42.36 20.18h1v0.82h-1zM28 2.64h0.82v1h-0.82zM28 42.36h0.82v1h-0.82zM2.64 28h1v0.82h-1zM42.36 28h1v0.82h-1zM17.18 2.64h0.82v1h-0.82zM17.18 42.36h0.82v1h-0.82zM2.64 17.18h1v0.82h-1zM42.36 17.18h1v0.82h-1zM31 2.64h0.82v2h-0.82zM31 41.36h0.82v2h-0.82zM2.64 31h2v0.82h-2zM41.36 31h2v0.82h-2zM14.18 2.64h0.82v2h-0.82zM14.18 41.36h0.82v2h-0.82zM2.64 14.18h2v0.82h-2zM41.36 14.18h2v0.82h-2zM34 2.64h0.82v1h-0.82zM34 42.36h0.82v1h-0.82zM2.64 34h1v0.82h-1zM42.36 34h1v0.82h-1zM11.18 2.64h0.82v1h-0.82zM11.18 42.36h0.82v1h-0.82zM2.64 11.18h1v0.82h-1zM42.36 11.18h1v0.82h-1zM36 2.64h0.82v1h-0.82zM36 42.36h0.82v1h-0.82zM2.64 36h1v0.82h-1zM42.36 36h1v0.82h-1zM9.18 2.64h0.82v1h-0.82zM9.18 42.36h0.82v1h-0.82zM2.64 9.18h1v0.82h-1zM42.36 9.18h1v0.82h-1z"/><circle cx="23" cy="23" r="4.59" fill="none" stroke="#3fd8a4" stroke-width="0.82" opacity="0.26"/><circle cx="23" cy="23" r="8.59" fill="none" stroke="#3fd8a4" stroke-width="0.82" opacity="0.36"/><circle cx="23" cy="23" r="12.59" fill="none" stroke="#3fd8a4" stroke-width="0.82" opacity="0.5"/><circle cx="23" cy="23" r="17.59" fill="none" stroke="#3fd8a4" stroke-width="0.82" opacity="0.88"/><path fill="#3fd8a4" fill-opacity="0.42" d="M6 22.59h35v0.82h-35zM22.59 6h0.82v35h-0.82z"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 13.35 8.7Z" fill="#3fd8a4" fill-opacity="0.02"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 17.67 6.59Z" fill="#3fd8a4" fill-opacity="0.028"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 21.8 5.79Z" fill="#3fd8a4" fill-opacity="0.04"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 25.4 5.92Z" fill="#3fd8a4" fill-opacity="0.055"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 28.33 6.59Z" fill="#3fd8a4" fill-opacity="0.07"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 30.56 7.5Z" fill="#3fd8a4" fill-opacity="0.09"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 32.14 8.37Z" fill="#3fd8a4" fill-opacity="0.11"/><path d="M23 23L33.62 9.41" stroke="#8ff5d2" stroke-width="0.82" stroke-linecap="butt" fill="none"/><circle cx="23" cy="23" r="1.4" fill="#8ff5d2"/><circle cx="27.64" cy="14.27" r="5.06" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="4.34" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="3.61" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="2.89" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="2.17" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="1.45" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="0.72" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="1.7" fill="#ffc247"/><circle cx="27.64" cy="14.27" r="0.8" fill="#fff3c9"/></svg>',
+    # Shipped KP Radio PWA icon (site/radio/icons/icon-192.png), shown as-is.
+    "radio": '<img src="radio/icons/icon-192.png" alt="" width="192" height="192" decoding="async">',
 }
 
 
@@ -49,7 +51,8 @@ e = lambda s: escape(str(s), quote=True)
 # Glyph bounds (measured from the rendered SVGs) so a boxed mark can fill its square edge to edge.
 TIGHT = {"kp": "0 0 2500 4172", "raptor": "1.25 1.25 29.5 29.5", "car": "4.5 10.85 25 10.65",
          "rain": "3 2 26 28", "launch": "4.2 6.2 23.6 19.6", "year": "3.5 5 25.3 20.85",
-         "heli": "0 0 28 28", "sky": "0 0 46 46", "deck": "4 5 24 22"}
+         "heli": "0 0 28 28", "sky": "0 0 46 46", "deck": "4 5 24 22",
+         "radio": "0 0 192 192"}
 
 
 def mark(app, cls="mark"):
@@ -221,8 +224,9 @@ def act(kind, main, detail, href=None, copy_id=None, new_tab=False):
                 % (e(kind), copy_id, e(main), det, copy_id))
     k = e(kind)
     tgt = ' target="_blank"' if new_tab else ""
-    return ('<a class="act" href="%s"%s rel="noopener"><span class="act-k">%s <i aria-hidden="true">↗</i></span><span class="act-v">%s</span>%s</a>'
-            % (e(href), tgt, k, e(main), det))
+    rel = "noopener noreferrer" if new_tab else "noopener"
+    return ('<a class="act" href="%s"%s rel="%s"><span class="act-k">%s <i aria-hidden="true">↗</i></span><span class="act-v">%s</span>%s</a>'
+            % (e(href), tgt, rel, k, e(main), det))
 
 
 def live(app):
@@ -246,7 +250,17 @@ def actions(app):
     if app.get("install"):
         out.append(act("INSTALL", app["install"][0][1], install_detail(app), copy_id="act-install"))
     if app.get("open") and not app.get("embed"):
-        out.append(act("OPEN", app["open"][1], "web app · runs in the browser", href=app["open"][1]))
+        href = app["open"][1]
+        launch = href.startswith("/")
+        # KP Radio's open label is the launch CTA. Other relative launches keep the existing OPEN key.
+        kind = app["open"][0] if app.get("slug") == "kp-radio" else "OPEN"
+        card = act(kind, href, "opens in a new tab · runs in the browser" if launch else "web app · runs in the browser", href=href, new_tab=launch)
+        if app.get("slug") == "kp-radio":
+            card = card.replace('<a class="act"', '<a class="act kpr-launch"', 1).replace(
+                '<span class="act-k">',
+                '<img class="kpr-launch-ico" src="radio/icons/icon-192.png" alt="" width="192" height="192" decoding="async"><span class="act-k">',
+                1)
+        out.append(card)
     for label, href in app["links"]:
         if label == "SOURCE":
             out.append(act("SOURCE", href.replace("https://", ""), source_detail(app), href=href))
@@ -372,6 +386,7 @@ TW = {
     "oma-year": "/oma-year \u2014 your year on one screen",
     "launcher": "/launcher \u2014 kar page as a desktop app",
     "omakardeck": "/omakardeck \u2014 your home dashboard",
+    "kp-radio": "/kp-radio \u2014 world radio for your phone",
 }
 
 
@@ -501,8 +516,9 @@ def page(app, apps):
     else:
         hero_media = '<figure class="frame hero-shot">%s</figure>' % placeholder(app)
 
+    feat_cls = {"UNIT-07 OLIVE": " kpr-u07", "UNIT-08 TITANIUM": " kpr-u08", "MODE TOGGLE": " kpr-mode"} if app.get("slug") == "kp-radio" else {}
     section("features", "FEATURES", '<div class="grid">%s</div>' % "".join(
-        '<div class="feat"><b>%s</b><p>%s</p></div>' % (e(t), e(p)) for t, p in app["features"]))
+        '<div class="feat%s"><b>%s</b><p>%s</p></div>' % (feat_cls.get(t, " kpr-more" if feat_cls else ""), e(t), e(p)) for t, p in app["features"]))
     nav.append(("features", "FEATURES"))
     if app.get("gallery"):
         figs = "".join('<figure class="frame"><a href="%s"><img src="img/%s.webp" srcset="img/%s.webp 1x, img/%s-2x.webp 2x" alt="%s" width="%d" height="%d" decoding="async" loading="lazy"></a><figcaption>%s</figcaption></figure>'
@@ -536,8 +552,14 @@ def page(app, apps):
                         for c in w["cards"])
         d = w["desktop"]
         desk = '<div class="feat icard idesk"><b>%s</b>%s</div>' % (e(d["title"]), step_row(d["steps"]))
-        note = e(w["note"]).replace("karpage.app", '<a href="https://karpage.app/" target="_blank" rel="noopener">karpage.app</a>', 1)
-        btn = '<a class="btn-open" href="https://karpage.app/" target="_blank" rel="noopener">OPEN KARPAGE.APP <i aria-hidden="true">↗</i></a>'
+        open_href = (app.get("open") or ["OPEN KARPAGE.APP", "https://karpage.app/"])[1]
+        open_label = (app.get("open") or ["OPEN KARPAGE.APP", "https://karpage.app/"])[0]
+        note = e(w["note"])
+        for token in ("karpage.app", "/radio/", "/radio"):
+            if token in w["note"]:
+                note = note.replace(e(token), '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (e(open_href), e(token)), 1)
+                break
+        btn = '<a class="btn-open" href="%s" target="_blank" rel="noopener noreferrer">%s <i aria-hidden="true">↗</i></a>' % (e(open_href), e(open_label))
         section("install", "INSTALL", '<div class="igrid">%s</div>%s<p class="note">%s</p>%s' % (cards, desk, note, btn))
         nav.append(("install", "INSTALL"))
     rest = [] if media_top(app) else shots[1:]
@@ -553,8 +575,9 @@ def page(app, apps):
                 cls = "gallery stack"
             else:
                 cls = "gallery"
-            figs = "".join('<figure class="frame"><a href="%s">%s</a><figcaption>%s</figcaption></figure>'
-                           % (e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in g["shots"])
+            shot_cls = {"kpr-u07-live": " kpr-s1", "kpr-u07-standby": " kpr-s2", "kpr-u08-live": " kpr-s3", "kpr-u08-stations": " kpr-s4"} if app.get("slug") == "kp-radio" else {}
+            figs = "".join('<figure class="frame%s"><a href="%s">%s</a><figcaption>%s</figcaption></figure>'
+                           % (shot_cls.get(s["id"], ""), e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in g["shots"])
             section(g["id"], g["title"], '<div class="%s">%s</div>' % (cls, figs))
             nav.append((g["id"], g["title"]))
     elif rest:
@@ -609,7 +632,8 @@ def page(app, apps):
 %s
 </section>""" % (tag_html(app["tag"]), mark(app, "mark big"), e(app["name"]), status_badge(app), e(app["tagline"]), e(app["lede"]),
                  *((hero_media, actions(app)) if media_top(app) else (actions(app), hero_media)))
-    return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app)) + """<body class="app">
+    body_cls = "app kpr-page" if app.get("slug") == "kp-radio" else "app"
+    return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app)) + """<body class="%s">
 <a class="skip" href="#top">Skip to content</a>
 <header class="bar">
 <a class="brand" href="/"><span class="back" aria-hidden="true">←</span> KAR PAGE APPS</a>
@@ -620,7 +644,7 @@ def page(app, apps):
 %s
 <section class="more"><h2><span>›</span> MORE APPS</h2><ul class="others">%s</ul></section>
 </main>
-""" % ("".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP
+""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP
 
 
 def seat_board(html):

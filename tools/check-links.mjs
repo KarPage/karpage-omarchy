@@ -1,6 +1,6 @@
 // Headless link check for apps.karpage.com: lists every <a href> on every page (after scripts run)
 // and fails if a link breaks the rule.
-//   New tab (target=_blank, rel has noopener and noreferrer): external sites, app launches (/deck), GitHub, credits, downloads.
+//   New tab (target=_blank, rel has noopener and noreferrer): external sites, app launches (/deck, /radio), GitHub, credits, downloads.
 //   Same tab: in-page anchors, mailto:, links to other pages of this site, screenshot links (image viewer).
 // Usage: node tools/check-links.mjs [baseUrl]   (default http://127.0.0.1:8091; pages are requested as .html there)
 import { createRequire } from "node:module";
@@ -11,7 +11,7 @@ const arg = process.argv[2] || "http://127.0.0.1:8091";
 const SHARE = arg.includes("?") ? arg.slice(arg.indexOf("?") + 1) : "";   // Vercel preview share query
 const base = arg.split("?")[0].replace(/\/$/, "");
 const local = /127\.0\.0\.1|localhost/.test(base);
-const pages = ["/", "/omaraptor", "/kar-page", "/oma-year", "/jade-rain-matrix", "/launcher", "/omakardash", "/omakardeck", "/mcholev", "/sky"];
+const pages = ["/", "/omaraptor", "/kar-page", "/oma-year", "/jade-rain-matrix", "/launcher", "/omakardash", "/omakardeck", "/mcholev", "/sky", "/kp-radio"];
 const SITE = "apps.karpage.com";
 function expectNewTab(href, pageUrl) {
   if (!href || href.startsWith("#") || /^(mailto|tel):/i.test(href)) return false;
@@ -19,7 +19,7 @@ function expectNewTab(href, pageUrl) {
   const here = new URL(pageUrl);
   const sameSite = u.hostname === here.hostname || u.hostname === SITE;
   if (!sameSite) return /^https?:$/.test(u.protocol);
-  return /^\/deck(\/|$)/.test(u.pathname);
+  return /^\/deck(\/|$)/.test(u.pathname) || /^\/radio(\/|$)/.test(u.pathname);
 }
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome" });
 let bad = 0, newOk = 0, sameOk = 0, total = 0;
