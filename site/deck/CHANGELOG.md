@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.50
+
+UNIT-07 Olive hardware polish: power label, PAUSE keycap, and volume light ring.
+
+- The UNIT-07 chassis label above the ribbed copper power slider now reads `PWR: OFF/ON`, matching the slider travel (left is OFF, right is ON). The existing `OFF`, `/`, and `ON` glyphs were rearranged in the chassis artwork, with the brightened silkscreen kept easy to read while the radio is off.
+- The UNIT-07 PAUSE keycap legend is scaled down to match PLAY, PREV, and NEXT. The `II` bars are slimmer, and the bloom is tighter so the legend reads as crisp backlit copper rather than a heavy glow.
+- The UNIT-07 VOLUME knob no longer shows a fixed amber quarter-arc. When the radio is on, a crisp amber ring lights the recessed bezel channel from MIN clockwise to the current volume and follows the knob live. When the radio is off, the ring stays dark.
+- Cache `kp-radio-v11`.
+
 ## 0.7.49
 
 KP Radio hardware pickers expand the LCD, and UNIT-08 live softkeys stay inside the glass.

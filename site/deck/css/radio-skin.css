@@ -1,4 +1,4 @@
-/* OmaKarDeck 0.7.49 · data-driven KP Radio hardware skins.
+/* OmaKarDeck 0.7.50 · data-driven KP Radio hardware skins.
    Chassis + sliced knobs come from radio-skins/<id>/skin.json. Square 1px chrome only. */
 
 .rd-skin{display:inline-flex;align-items:stretch;flex:none;height:1.15rem;border:1px solid var(--line2);background:#0a0c0d}
@@ -139,10 +139,14 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-knob img,.hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .hw-knob img{position:relative;z-index:1;transform:none}
 .hw-knob-fx{position:absolute;inset:0;z-index:2;pointer-events:none;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
+.hw-knob[data-arc="1"] .hw-knob-fx{z-index:4}
 .hw-arc{position:absolute;inset:7%;border-radius:50%;border:2px solid transparent;border-top-color:var(--hw-glow,#ffb24a);border-right-color:color-mix(in srgb,var(--hw-glow,#ffb24a) 55%,transparent);opacity:calc(.25 + var(--hw-t,0) * .75)}
 .hw-notch{position:absolute;left:50%;top:12%;width:2px;height:18%;margin-left:-1px;background:var(--hw-glow,#ffb24a);box-shadow:none}
+.hw-arc-ring{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.hw-arc-lit{stroke:var(--hw-glow,#ffb24a);fill:none;stroke-linejoin:round}
+.hw-knob[data-arc="1"] .hw-arc{display:none}
 .hw[data-ticks="1"] .hw-arc{display:none}
-.hw[data-off="1"] .hw-notch,.hw[data-off="1"] .hw-arc{opacity:0}
+.hw[data-off="1"] .hw-notch,.hw[data-off="1"] .hw-arc,.hw[data-off="1"] .hw-arc-ring{opacity:0}
 .hw-btn,.hw-sw{outline:none;box-shadow:none;border:0;background:transparent;overflow:hidden}
 .hw-btn:focus,.hw-btn:focus-visible,.hw-sw:focus,.hw-sw:focus-visible{outline:none;box-shadow:none}
 .hw-btn.on,.hw-btn.pulse,.hw-sw.on{outline:none;box-shadow:none;filter:none}

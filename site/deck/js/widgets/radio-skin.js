@@ -15,7 +15,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0749';
+const SKIN_V = '0750';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -33,6 +33,18 @@ const place = (el, box) => {
   el.style.height = pct(box.h);
 };
 const ang = (t) => -135 + clamp(t, 0, 1) * 270;
+const arcPoint = (deg, r) => {
+  const a = deg * Math.PI / 180;
+  return [50 + r * Math.sin(a), 50 - r * Math.cos(a)];
+};
+const volumeArcPath = (t, r) => {
+  const span = clamp(t, 0, 1) * 270;
+  if (span < 0.4) return '';
+  const a0 = -135, a1 = -135 + span;
+  const [x0, y0] = arcPoint(a0, r);
+  const [x1, y1] = arcPoint(a1, r);
+  return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A' + r.toFixed(2) + ' ' + r.toFixed(2) + ' 0 ' + (span > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
+};
 
 function knobTurn(spec, state) {
   if (spec.action === 'volume') return state.vol / 100;
@@ -370,6 +382,16 @@ export function mountSkin(host, man, radio) {
     place(el, spec);
     const img = h('img', { src: asset(man, spec.sprite), alt: '', draggable: 'false', decoding: 'async' });
     const fx = h('div', { class: 'hw-knob-fx', 'aria-hidden': 'true' }, h('i', { class: 'hw-arc' }), h('i', { class: 'hw-notch' }));
+    if (spec.arcRing) {
+      const r = (spec.arcRadius ?? 0.85) * 50;
+      const svg = h('svg:svg', { class: 'hw-arc-ring', viewBox: '0 0 100 100', 'aria-hidden': 'true' });
+      const lit = h('svg:path', { class: 'hw-arc-lit', fill: 'none', 'stroke-width': String(((spec.arcWidth ?? 0.0167) * 100).toFixed(2)), 'stroke-linecap': 'butt' });
+      svg.append(lit);
+      el.dataset.arc = '1';
+      el._arc = lit;
+      el._arcR = r;
+      el.append(img, svg, fx);
+    } else el.append(img, fx);
     if (pal.tickRing) {
       const n = spec.ticks || (spec.action === 'volume' ? 25 : 17);
       const cx = spec.cx ?? (spec.x + spec.w / 2) * imgW;
@@ -389,7 +411,6 @@ export function mountSkin(host, man, radio) {
       overlay.append(ring);
       el._ticks = ring;
     }
-    el.append(img, fx);
     el._img = img;
     el._spec = spec;
     nodes[id] = el;
@@ -858,6 +879,7 @@ export function mountSkin(host, man, radio) {
         const t = knobTurn(el._spec, s);
         el.style.setProperty('--hw-a', ang(t).toFixed(2) + 'deg');
         el.style.setProperty('--hw-t', t.toFixed(3));
+        if (el._arc) el._arc.setAttribute('d', s.powered ? volumeArcPath(t, el._arcR) : '');
         if (el._ticks) {
           const n = el._ticks.children.length;
           const lit = s.powered ? Math.round(t * (n - 1)) : -1;
