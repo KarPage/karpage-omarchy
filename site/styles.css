@@ -1652,59 +1652,152 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 }
 
 
-/* Home screen: motherboard panel with app icons */
-.home-screen { position: relative; margin: 14px 0 6px; padding: 12px 14px 26px; border: 1px solid var(--line); background: radial-gradient(rgba(63, 224, 164, 0.05) 1px, transparent 1px) 0 0 / 12px 12px, #010604; overflow: hidden; }
+/* Home screen: U2 etched into the same Osaka Jade motherboard. Translucent substrate, QFN footprints, bus telemetry. */
+.home-screen {
+  --hs-pin: rgba(0, 168, 107, 0.55);
+  --hs-cu: rgba(184, 135, 74, 0.78);
+  --hs-silk: rgba(159, 184, 171, 0.78);
+  position: relative;
+  margin: 14px 0 6px;
+  padding: 11px 12px 12px;
+  border: 1px solid rgba(63, 224, 164, 0.5);
+  outline: 1px solid rgba(0, 168, 107, 0.2);
+  outline-offset: -5px;
+  background:
+    linear-gradient(rgba(7, 11, 14, 0.34), rgba(7, 11, 14, 0.34)),
+    repeating-linear-gradient(90deg, transparent 0 11px, rgba(63, 216, 164, 0.035) 11px 12px),
+    repeating-linear-gradient(0deg, transparent 0 11px, rgba(63, 216, 164, 0.03) 11px 12px);
+  overflow: hidden;
+}
+.home-screen::before,
+.home-screen::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  height: 4px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--hs-pin) 0 2px, transparent 2px 8px);
+  z-index: 1;
+}
+.home-screen::before { top: 0; }
+.home-screen::after { bottom: 0; }
 .hs-pcb { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-.pcb-trace { fill: none; stroke: rgba(63, 224, 164, 0.55); stroke-width: 1.5; }
-.pcb-trace.dim { stroke: rgba(63, 224, 164, 0.28); }
-.pcb-pad { fill: #020805; stroke: rgba(184, 135, 74, 0.9); stroke-width: 1.2; }
-.pcb-via { fill: #020805; stroke: rgba(63, 224, 164, 0.8); stroke-width: 1.2; }
-.hs-head { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-family: var(--mono); }
+.pcb-hatch { fill: none; stroke: rgba(63, 216, 164, 0.08); stroke-width: 1; }
+.pcb-trace { fill: none; stroke: rgba(63, 216, 164, 0.42); stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
+.pcb-trace.dim { stroke: rgba(63, 216, 164, 0.22); }
+.pcb-trace.rail { stroke: rgba(63, 216, 164, 0.34); }
+.pcb-pulse { fill: none; stroke: #3fd8a4; stroke-width: 1.15; stroke-linecap: square; stroke-linejoin: miter; stroke-dasharray: 7 46; animation: hs-pulse 1.35s linear infinite; }
+.pcb-pulse.cu { stroke: #d4a05a; stroke-dasharray: 4 58; animation-duration: 1.7s; }
+.pcb-pulse[data-i="1"] { animation-delay: -0.28s; }
+.pcb-pulse[data-i="2"] { animation-delay: -0.56s; }
+.pcb-pulse[data-i="3"] { animation-delay: -0.84s; }
+.pcb-pad { fill: #07110c; stroke: rgba(184, 135, 74, 0.82); stroke-width: 1; }
+.pcb-via { fill: #050a08; stroke: rgba(63, 216, 164, 0.62); stroke-width: 1; }
+.pcb-smd { fill: rgba(0, 168, 107, 0.72); }
+@keyframes hs-pulse { to { stroke-dashoffset: -53; } }
+.hs-head { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 10px; margin: 2px 2px 8px; font-family: var(--mono); }
 .hs-head h2 { margin: 0; font-size: 13px; font-weight: 400; letter-spacing: 0.18em; color: var(--fg); }
 .hs-ref { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
 .hs-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
-.hs-grid { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 112px)); gap: 14px 18px; }
-.hs-app { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 0 2px; color: var(--fg); text-decoration: none; position: relative; }
+.hs-body { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 28%); gap: 10px 16px; align-items: stretch; }
+.hs-grid { position: relative; z-index: 1; list-style: none; margin: 0; padding: 10px 4px 30px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; align-content: start; justify-items: center; }
+.hs-app { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 0 0; color: var(--fg); text-decoration: none; position: relative; min-width: 0; }
+.hs-pkg {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border: 1px solid rgba(63, 224, 164, 0.5);
+  background:
+    repeating-linear-gradient(90deg, var(--hs-pin) 0 2px, transparent 2px 7px) 10px 0 / calc(100% - 20px) 3px no-repeat,
+    repeating-linear-gradient(90deg, var(--hs-pin) 0 2px, transparent 2px 7px) 10px 100% / calc(100% - 20px) 3px no-repeat,
+    repeating-linear-gradient(180deg, var(--hs-pin) 0 2px, transparent 2px 7px) 0 10px / 3px calc(100% - 20px) no-repeat,
+    repeating-linear-gradient(180deg, var(--hs-pin) 0 2px, transparent 2px 7px) 100% 10px / 3px calc(100% - 20px) no-repeat,
+    rgba(2, 10, 6, 0.78);
+}
+.hs-pkg::before { content: ""; position: absolute; left: 5px; top: 5px; width: 4px; height: 4px; background: var(--jade-hi); opacity: 0.72; }
+.hs-pkg::after { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(0, 168, 107, 0.18); pointer-events: none; }
+.hs-led { position: absolute; right: 5px; top: 5px; width: 4px; height: 4px; border: 1px solid rgba(63, 216, 164, 0.45); background: transparent; }
 .hs-ico { display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid var(--line); background: #000; color: var(--jade-hi); box-shadow: inset 0 0 0 3px #020805, inset 0 0 0 4px rgba(63, 224, 164, 0.18); }
 .hs-ico svg { width: 38px; height: 38px; display: block; }
 .hs-ico img { width: auto; height: 50px; display: block; }
+.home-screen .hs-ico.hs-die { width: 74px; height: 74px; border: 0; background: transparent; box-shadow: none; }
+.home-screen .hs-ico.hs-die svg,
+.home-screen .hs-ico.hs-die img { width: 68px; height: 68px; object-fit: contain; border-radius: 2px; }
+.home-screen .hs-ico.hs-die.hs-ico-full svg { width: 68px; height: 68px; }
 .hs-label { font: 11px var(--mono); letter-spacing: 0.16em; color: var(--fg); text-align: center; }
-.hs-pin { position: absolute; top: 3px; left: calc(50% - 33px); font: 9px var(--mono); color: var(--muted); letter-spacing: 0.08em; }
-.hs-app:hover .hs-ico, .hs-app:focus-visible .hs-ico { border-color: var(--jade-hi); }
-.hs-app:hover .hs-label, .hs-app:focus-visible .hs-label { color: var(--jade-hi); }
-.hs-app:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
-@media (max-width: 760px) { .hs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; } .hs-ico { width: 64px; height: 64px; } .hs-ico img { height: 44px; } .hs-sub { display: none; } }
-
-/* Etched icons: the logo is cut into the board, not a tile on top of it. Thin solder-mask frame with copper corner pads,
-   engraved depth (inner shadow + faint highlight edge), silkscreen labels. Logos keep their shape; only colour, opacity,
-   sheen and frame change. Hover or focus lights the etch, its pads and its traces. Sharp corners only. */
-.hs-grid { --cu: rgba(184, 135, 74, 0.92); gap: 18px 22px; }
-.hs-app { padding-top: 13px; }
-.hs-ico.etch { position: relative; width: 76px; height: 76px; border: 1px solid rgba(63, 224, 164, 0.32); background: none; color: var(--jade-hi);
-  box-shadow: inset 2px 3px 7px rgba(0, 0, 0, 0.92), inset -1px -1px 0 rgba(120, 255, 210, 0.13), 1px 1px 0 rgba(120, 255, 210, 0.09), -1px -1px 0 rgba(0, 0, 0, 0.7);
-  transition: border-color 0.15s, box-shadow 0.15s; }
-.hs-ico.etch::before { content: ""; position: absolute; inset: -3px; pointer-events: none;
-  background: linear-gradient(var(--cu), var(--cu)) 0 0 / 5px 5px no-repeat, linear-gradient(var(--cu), var(--cu)) 100% 0 / 5px 5px no-repeat,
-    linear-gradient(var(--cu), var(--cu)) 0 100% / 5px 5px no-repeat, linear-gradient(var(--cu), var(--cu)) 100% 100% / 5px 5px no-repeat; }
-.hs-ico.etch svg { width: 44px; height: 44px; opacity: 0.88; }
-.hs-ico.etch.hs-ico-full svg { width: 54px; height: 54px; opacity: 0.92; }
-.hs-ico.etch.hs-ico-full svg > path:first-child { fill: transparent; }
-.hs-ico.etch .hs-logo-w { filter: drop-shadow(0 1px 0 rgba(120, 255, 210, 0.2)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.85)); }
-.hs-ico.etch .hs-logo { display: block; width: 31px; height: 52px; opacity: 0.9; background: linear-gradient(165deg, #9ff7d8 0%, #3fd8a4 48%, #b8874a 140%); }
-.hs-ico.etch img { width: 60px; height: 60px; object-fit: contain; }
-.hs-logo-karpage { -webkit-mask: url(img/kp-logo-white-192.png) center / contain no-repeat; mask: url(img/kp-logo-white-192.png) center / contain no-repeat; }
-.hs-label { color: rgba(233, 243, 238, 0.82); font-size: 10px; letter-spacing: 0.2em; }
-.hs-pin { top: 0; left: calc(50% - 38px); color: rgba(233, 243, 238, 0.55); font-size: 9px; letter-spacing: 0.1em; }
-.hs-app:hover, .hs-app:focus-visible { --cu: #ffc27a; }
-.hs-app:hover .hs-ico.etch, .hs-app:focus-visible .hs-ico.etch { border-color: var(--jade-hi); box-shadow: inset 2px 3px 7px rgba(0, 0, 0, 0.92), inset -1px -1px 0 rgba(120, 255, 210, 0.2), 0 0 12px rgba(63, 224, 164, 0.32); }
-.hs-app:hover .hs-ico.etch svg, .hs-app:focus-visible .hs-ico.etch svg, .hs-app:hover .hs-ico.etch .hs-logo-w, .hs-app:focus-visible .hs-ico.etch .hs-logo-w { filter: drop-shadow(0 0 5px rgba(63, 224, 164, 0.8)); }
-.hs-app:hover .hs-ico.etch .hs-logo, .hs-app:focus-visible .hs-ico.etch .hs-logo { opacity: 1; }
+.home-screen .hs-label { color: var(--hs-silk); font-size: 9px; letter-spacing: 0.14em; line-height: 1.25; max-width: 100%; }
+.hs-sig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px 12px 11px;
+  border: 1px solid rgba(63, 224, 164, 0.5);
+  background: rgba(2, 10, 6, 0.72);
+  overflow: hidden;
+}
+.hs-sig::before { content: ""; position: absolute; left: 5px; top: 5px; width: 4px; height: 4px; background: var(--jade-hi); opacity: 0.72; }
+.hs-sig::after { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(0, 168, 107, 0.16); pointer-events: none; }
+.hs-sig-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hs-sig-ref { color: var(--hs-silk); font: 9px/1 var(--mono); letter-spacing: 0.16em; }
+.hs-sig-led { width: 5px; height: 5px; border: 1px solid rgba(63, 216, 164, 0.5); background: transparent; }
+.home-screen.hs-lock .hs-sig-led,
+.hs-app.on .hs-led { background: var(--jade-hi); border-color: var(--jade-hi); }
+.hs-wave { display: block; width: 100%; max-width: 100%; height: 36px; overflow: hidden; border: 1px solid rgba(0, 168, 107, 0.28); background: rgba(0, 8, 5, 0.45); }
+.hs-wave-grid { fill: none; stroke: rgba(63, 216, 164, 0.12); stroke-width: 1; }
+.hs-wave-line { fill: none; stroke: rgba(63, 216, 164, 0.55); stroke-width: 1; }
+.hs-wave-pulse { fill: none; stroke: #3fd8a4; stroke-width: 1.15; stroke-dasharray: 28 92; animation: hs-wave 1.15s linear infinite; }
+@keyframes hs-wave { to { stroke-dashoffset: -120; } }
+.hs-sig-route, .hs-sig-st { margin: 0; font: 10px/1.35 var(--mono); letter-spacing: 0.08em; }
+.hs-sig-route { color: var(--fg); }
+.hs-sig-st { color: var(--jade-hi); letter-spacing: 0.16em; }
+.hs-sig-j, .hs-sig-path { color: var(--jade-hi); }
+.hs-app:hover .hs-pkg, .hs-app:focus-visible .hs-pkg, .hs-app.on .hs-pkg { border-color: var(--jade-hi); }
+.hs-app:hover .hs-label, .hs-app:focus-visible .hs-label, .hs-app.on .hs-label { color: var(--jade-hi); }
+.hs-app:active .hs-pkg { transform: translateY(1px); }
+.hs-app:focus-visible { outline: 1px solid var(--jade-hi); outline-offset: 2px; }
 html.kc .hs-app:focus-visible { outline: none; }
-.pcb-trace.lit { stroke: var(--jade-hi); stroke-width: 1.8; filter: drop-shadow(0 0 3px rgba(63, 224, 164, 0.9)); }
-.pcb-trace.dim.lit { stroke: rgba(63, 224, 164, 0.8); }
-.pcb-pad.lit { fill: #b8874a; stroke: #ffc27a; filter: drop-shadow(0 0 4px rgba(255, 190, 110, 0.9)); }
-.pcb-via.lit { stroke: var(--jade-hi); filter: drop-shadow(0 0 4px rgba(63, 224, 164, 0.9)); }
-@media (max-width: 760px) { .hs-ico.etch { width: 68px; height: 68px; } .hs-ico.etch svg { width: 40px; height: 40px; } .hs-ico.etch.hs-ico-full svg { width: 48px; height: 48px; } .hs-ico.etch .hs-logo { width: 28px; height: 46px; } .hs-ico.etch img { width: 54px; height: 54px; } .hs-label { letter-spacing: 0.12em; } .hs-pin { left: calc(50% - 34px); } }
+.pcb-trace.lit { stroke: #3fd8a4; }
+.pcb-trace.dim.lit { stroke: rgba(63, 216, 164, 0.78); }
+.pcb-pulse.lit { stroke-width: 1.35; animation-duration: 0.85s; }
+.pcb-pad.lit { fill: #b8874a; stroke: #e0b15a; }
+.pcb-via.lit { stroke: #3fd8a4; }
+.pcb-smd.lit { fill: #3fd8a4; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hs-body { grid-template-columns: minmax(0, 1fr) minmax(168px, 28%); gap: 8px 10px; }
+  .hs-pkg { width: 78px; height: 78px; }
+  .home-screen .hs-ico.hs-die { width: 54px; height: 54px; }
+  .home-screen .hs-ico.hs-die svg,
+  .home-screen .hs-ico.hs-die img,
+  .home-screen .hs-ico.hs-die.hs-ico-full svg { width: 50px; height: 50px; }
+  .home-screen .hs-label { font-size: 8px; letter-spacing: 0.08em; }
+}
+@media (max-width: 760px) {
+  .hs-sub { display: none; }
+  .hs-body { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; padding: 8px 2px 22px; }
+  .hs-pkg { width: 92px; height: 92px; }
+  .home-screen .hs-ico.hs-die { width: 64px; height: 64px; }
+  .home-screen .hs-ico.hs-die svg,
+  .home-screen .hs-ico.hs-die img,
+  .home-screen .hs-ico.hs-die.hs-ico-full svg { width: 58px; height: 58px; }
+  .home-screen .hs-label { letter-spacing: 0.1em; }
+  .hs-sig { padding: 10px 10px 9px; }
+  .hs-wave { height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcb-pulse, .hs-wave-pulse { animation: none; }
+  .hs-app:active .hs-pkg { transform: none; }
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .home-screen, .hs-pkg, .hs-sig { background: Canvas; border-color: CanvasText; outline: none; }
+  .pcb-pulse, .hs-wave { display: none; }
+}
 
 /* Detail pages: prominent app icon that launches the app in a new tab */
 .app-launch-ico { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 0 14px; border: 1px solid var(--line); background: #000; color: var(--jade-hi); box-shadow: inset 0 0 0 3px #020805, inset 0 0 0 4px rgba(63, 224, 164, 0.18); }
