@@ -6,6 +6,7 @@
 // 0.6.5: clickable frame segments, pinned blocks and tags (and Esc to reset) refocus the bar on NY, EU or HK (regional indices first, js/focus.js); a click on a 04 MARKETS row refocuses the whole bar on that symbol (second click or Esc returns).
 // Stats come from /api/markets (history computed server-side, cached hours) and are kept in localStorage. A stat that is missing hides its cell.
 // Scrolls right to left with requestAnimationFrame + transform; pauses on hover / focus; L (or Enter / Space on the tape) pauses it.
+// Phone: same transform loop as desktop / the top ticker (scrollLeft fractions freeze on iPhone Safari). Hover-pause only on a fine pointer.
 // Last good quotes and stats are painted at once on load, so numbers show immediately while fresh data is fetched.
 import { h, bus, alertLane } from './util.js';
 import { loadChain, fmtHash } from './btc.js';
@@ -20,7 +21,8 @@ import { num, sgn, fin, REGIONAL, STATE_COLOR, SOON_MS, WARN_MS, slots, marketIn
 const CACHE = 'omakardeck.tape.v2', EVERY = 4 * 60000, SPEED = 30, BIG_PCT = 2, KEYS = ['SPX', 'IXIC', 'GOLD', 'DXY', 'CL', 'ES', 'NQ'], ORDER = [...KEYS.filter(k => k !== 'ES' && k !== 'NQ'), 'BTC'];   // 0.6.7 (Nik): tape 30 px/s, ~2.3x slower than the 70 px/s header news ticker, not an exact multiple so the two never lock in step
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const mobq = matchMedia('(max-width: 760px)');   // web mobile: the tape is a static swipe row under a sticky session strip
+const mobq = matchMedia('(max-width: 760px)');   // web mobile: the tape auto-scrolls under the session strip with a transform, like the top ticker
+const hoverFine = matchMedia('(hover: hover) and (pointer: fine)');
 const pctTxt = sgn;
 const dirOf = p => p == null || !isFinite(p) ? 'na' : p > 0.004 ? 'up' : p < -0.004 ? 'dn' : 'flat';
 const NAMES = { SPX: 'S&P 500', IXIC: 'NASDAQ', GOLD: 'GOLD', DXY: 'DXY', CL: 'CRUDE', ES: 'ES', NQ: 'NQ', BTC: 'BTC', FTSE: 'FTSE 100', DAX: 'DAX', HSI: 'HANG SENG' };
@@ -31,10 +33,22 @@ export function createTape(getCfg) {
   const track = h('div', { class: 'tp-track' }, run);
   const el = h('section', { class: 'tape', tabindex: '0', role: 'region', 'aria-label': 'Market tape. L or Enter pauses and resumes it.', 'aria-keyshortcuts': 'L' }, track);
   let data = null, timer = 0, calTimer = 0, sesTimer = 0, active = false, paused = false, hold = false, ok = false;
-  let x = 0, half = 0, last = performance.now(), raf = 0, sig = '';
+  let x = 0, half = 0, last = performance.now(), raf = 0, sig = '', idleTimer = 0;
   // 0.7.25: 0.6.9 lead-in (11rem, NYSE tab 10.2rem + margin) applied as a constant offset, so each loop still starts clear of the NYSE tab but no empty lead sits between loops
-  const LEAD = () => 11 * (parseFloat(getComputedStyle(root).fontSize) || 16);
-  const place = () => { run.style.transform = 'translate3d(' + (x + LEAD()).toFixed(1) + 'px,0,0)'; };
+  const LEAD = () => mobq.matches ? 0 : 11 * (parseFloat(getComputedStyle(root).fontSize) || 16);   // phone tape sits under the session strip, so no NYSE-tab lead-in
+  let touching = false, holdUntil = 0, muteScroll = false;
+  const mobileAuto = () => mobq.matches && !reduce.matches;
+  const place = () => {
+    if (mobq.matches) {
+      // Same iPhone Safari fix as the top ticker: transform moves smoothly; scrollLeft steps under 1 px round to 0 and freeze the strip.
+      if (mobileAuto() && !touching) {
+        if (track.scrollLeft) { muteScroll = true; track.scrollLeft = 0; }
+        run.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+      } else run.style.transform = '';
+      return;
+    }
+    run.style.transform = 'translate3d(' + (x + LEAD()).toFixed(1) + 'px,0,0)';
+  };
   let mkt = 'NY', fsym = null, xd = {};   // market focus (light localStorage preference), symbol focus (never persisted), Yahoo extras by symbol
   try { const j = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (j && (j.q || j.s)) data = { q: j.q || {}, s: j.s || {}, at: j.at || 0 }; } catch {}
   try { const f = localStorage.getItem(FKEY); if (f === 'EU' || f === 'HK') mkt = f; xd = JSON.parse(localStorage.getItem(XKEY) || '{}') || {}; } catch {}
@@ -449,17 +463,40 @@ export function createTape(getCfg) {
   // ---------- scrolling ----------
   function frame(t) {
     const dt = Math.min(0.1, (t - last) / 1000); last = t;
-    if (active && half > 0 && !mobq.matches) {
-      if (!hold && !paused && !reduce.matches) x -= SPEED * dt;
-      x = ((x % half) - half) % half;
-      place();
+    if (active && half > 0) {
+      if (mobq.matches) {
+        if (mobileAuto() && !touching && !paused && t >= holdUntil && !document.hidden) {
+          if (!run.style.transform && track.scrollLeft) x = -track.scrollLeft;   // back from a swipe: carry on from where the finger left it
+          x -= SPEED * dt;
+          x = ((x % half) - half) % half;
+          place();
+        } else if (mobq.matches && reduce.matches && run.style.transform) run.style.transform = '';
+      } else {
+        if (!hold && !paused && !reduce.matches) x -= SPEED * dt;
+        x = ((x % half) - half) % half;
+        place();
+      }
     }
     raf = requestAnimationFrame(frame);
+  }
+  function grab() {
+    if (!mobileAuto()) return;
+    touching = true;
+    run.style.transform = '';
+    track.scrollLeft = Math.max(0, -x);
+  }
+  function release() {
+    if (!mobileAuto()) return;
+    touching = false; holdUntil = performance.now() + 3000;
+  }
+  function idle() {   // after a swipe, fold scrollLeft back into the transform so auto-scroll can resume
+    if (!mobileAuto() || touching || run.style.transform) return;
+    x = -track.scrollLeft; track.scrollLeft = 0; place();
   }
   const shift = d => { if (half > 0) { x = (((x + d) % half) - half) % half; place(); } };
   function setPaused(p) { paused = p; el.classList.toggle('paused', p); el.setAttribute('data-paused', p ? '1' : '0'); }
   const toggle = () => setPaused(!paused);
-  el.addEventListener('pointerenter', () => { hold = true; });
+  el.addEventListener('pointerenter', () => { if (hoverFine.matches) hold = true; });   // iOS tap can stick :hover / pointerenter; only pause on a real mouse
   el.addEventListener('pointerleave', () => { hold = false; });
   // 0.6.6 (Nik): scrub the tape while hovered: click-drag, or mouse wheel / trackpad. A drag past 4 px is not a click, so the frame / tag targets keep working.
   let drag = null, blockClick = false;
@@ -477,8 +514,18 @@ export function createTape(getCfg) {
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d || !active) return;
     e.preventDefault(); shift(-d * (e.deltaMode === 1 ? 16 : 1));
   }, { passive: false });
-  el.addEventListener('focusin', () => { hold = true; });
+  el.addEventListener('focusin', () => { if (hoverFine.matches) hold = true; });
   el.addEventListener('focusout', () => { hold = false; });
+  track.addEventListener('touchstart', grab, { passive: true });
+  track.addEventListener('touchend', release, { passive: true });
+  track.addEventListener('touchcancel', release, { passive: true });
+  track.addEventListener('scroll', () => {
+    if (muteScroll) { muteScroll = false; return; }
+    if (mobileAuto() && run.style.transform) return;
+    if (half > track.clientWidth && track.scrollLeft >= half) track.scrollLeft -= half;
+    if (mobq.matches) x = -track.scrollLeft;
+  }, { passive: true });
+  idleTimer = setInterval(() => { if (active) idle(); }, 3000);
   el.addEventListener('keydown', e => {
     if (e.target !== el) return;   // the frame buttons keep Enter and the deck's arrow navigation
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); }
@@ -499,7 +546,7 @@ export function createTape(getCfg) {
   }
   const offH12 = bus.on('clock:hour12', () => { if (active) updateSession(); });   // 0.7.24: corner-tag times follow the 12/24 toggle
   const offMode = bus.on('layoutmode', sync);
-  mobq.addEventListener('change', () => { sync(); if (active) paint(); });
+  mobq.addEventListener('change', () => { touching = false; holdUntil = 0; sync(); if (active) paint(); });
   mobq.addEventListener('change', () => { for (const k of ['a', 'b']) { const p = pins[k]; const host = mobq.matches ? p.s : p.c.parentNode; if (p.v.parentNode !== host) { if (mobq.matches) host.append(p.v); else host.insertBefore(p.v, p.c); } } if (active) updateSession(); });   // 0.7.24 web: move the corner-tag time between the phone and desktop spots
-  return { el, sync, toggle, destroy() { offH12(); offMine(); offTick(); offKey(); offMode(); offSym(); document.removeEventListener('keydown', onEsc); ro.disconnect(); clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); cancelAnimationFrame(raf); } };
+  return { el, sync, toggle, destroy() { offH12(); offMine(); offTick(); offKey(); offMode(); offSym(); document.removeEventListener('keydown', onEsc); ro.disconnect(); clearTimeout(timer); clearInterval(calTimer); clearInterval(sesTimer); clearInterval(idleTimer); cancelAnimationFrame(raf); } };
 }

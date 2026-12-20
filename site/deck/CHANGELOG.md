@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.56
+
+Phone market tape under the session strip scrolls on its own.
+
+- The quote strip under the NYSE / London / Hong Kong panel now moves right to left with a CSS transform, the same iPhone Safari fix already used by the top ticker. The phone layout had left that strip as a still swipe row and forced `transform: none`, so it never received the top-ticker fix.
+- A finger can still swipe the tape; auto-scroll resumes after the swipe. Hover-pause stays on mouse and trackpad only. Reduced motion keeps the old still, swipeable row.
+- Cache `?v=0756`.
+
 ## 0.7.55
 
 UNIT-07 status lamps flash a welcome check, then follow the signal.
