@@ -14,7 +14,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0747c';
+const SKIN_V = '0747e';
 const bust = url => {
   const next = new URL(url, ROOT);
   next.searchParams.set('v', SKIN_V);
@@ -43,6 +43,260 @@ function knobTurn(spec, state) {
   return n > 1 ? state.idx / (n - 1) : 0;
 }
 
+const inkOf = el => getComputedStyle(el).getPropertyValue('--lcd-ink').trim() || '#1a0c02';
+
+function fitCanvas(canvas) {
+  const box = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(box.width * dpr));
+  const hgt = Math.max(1, Math.round(box.height * dpr));
+  if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  return { w, h: hgt, dpr };
+}
+
+const hair = (ctx, x1, y1, x2, y2) => {
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+  ctx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
+  ctx.stroke();
+};
+const scopeFont = (dpr, px) => '600 ' + Math.max(7, Math.round(px * dpr)) + 'px "IBM Plex Mono", ui-monospace, monospace';
+const levelDb = v => v <= 0.001 ? -48 : Math.max(-48, Math.round(20 * Math.log10(v)));
+const liveOn = state => state.powered && (state.status === 'live' || state.status === 'buffering');
+
+function bandLevel(freq, i, n) {
+  if (!freq?.length) return 0;
+  const a = Math.floor(Math.pow(i / n, 1.35) * freq.length * 0.72);
+  const b = Math.max(a + 1, Math.floor(Math.pow((i + 1) / n, 1.35) * freq.length * 0.72));
+  let peak = 0;
+  for (let k = a; k < b && k < freq.length; k++) if (freq[k] > peak) peak = freq[k];
+  return clamp(Math.pow(peak / 255, 0.62) * 1.35, 0, 1);
+}
+
+function fallbackBand(i, n, t, level) {
+  const x = i / Math.max(1, n - 1);
+  const bass = Math.exp(-Math.pow((x - 0.1) / 0.2, 2));
+  const mid = Math.exp(-Math.pow((x - 0.4) / 0.22, 2));
+  const air = Math.exp(-Math.pow((x - 0.76) / 0.16, 2)) * 0.58;
+  const motion = 0.52 + 0.48 * Math.abs(Math.sin(t * (1.55 + i * 0.21) + i * 0.83));
+  const beat = 0.16 * Math.pow(Math.max(0, Math.sin(t * 2.35)), 5) * (1 - x * 0.7);
+  return clamp(level * (0.34 + 1.12 * (bass * 1.05 + mid * 0.9 + air) * motion + beat), 0.12, 1);
+}
+
+function drawSpectrum(canvas, state, meter, peaks) {
+  const { w, h, dpr } = fitCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const ink = inkOf(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'butt';
+
+  const live = liveOn(state);
+  const t = performance.now() / 1000;
+  const level = live ? Math.max(0.08, meter?.level || state.level || 0.2) : 0;
+  peaks.db = live ? levelDb(level) : -48;
+  const head = Math.max(9 * dpr, Math.round(h * 0.2));
+  const foot = Math.max(8 * dpr, Math.round(h * 0.16));
+  const left = Math.max(11 * dpr, Math.round(w * 0.07));
+  const plotX = left;
+  const plotY = head;
+  const plotW = w - left - dpr;
+  const plotH = Math.max(8, h - head - foot);
+  const bands = w > 280 * dpr ? 20 : 16;
+  const rows = plotH > 36 * dpr ? 12 : 9;
+  const gap = Math.max(1, Math.round(dpr * 0.7));
+  const bw = Math.max(1, (plotW - gap * (bands + 1)) / bands);
+
+  ctx.font = scopeFont(dpr, 7);
+  ctx.textBaseline = 'top';
+  ctx.globalAlpha = 0.78;
+  ctx.fillText('SPECTRUM', 0, 0);
+  ctx.textAlign = 'right';
+  ctx.fillText(live ? ('LEVEL  ' + peaks.db + ' dB') : 'LEVEL  — dB', w, 0);
+  ctx.textAlign = 'left';
+
+  ctx.globalAlpha = 0.28;
+  for (let i = 0; i <= 4; i++) {
+    const y = plotY + plotH * i / 4;
+    hair(ctx, plotX, y, w - 1, y);
+    hair(ctx, plotX - 3 * dpr, y, plotX - dpr, y);
+  }
+  ctx.globalAlpha = 0.55;
+  hair(ctx, plotX, plotY + plotH, w - 1, plotY + plotH);
+  ctx.font = scopeFont(dpr, 6);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = 0.5;
+  ctx.fillText('0', left - 4 * dpr, plotY);
+  ctx.fillText('-24', left - 4 * dpr, plotY + plotH / 2);
+  ctx.fillText('-48', left - 4 * dpr, plotY + plotH);
+  ctx.textAlign = 'left';
+
+  if (!peaks.v) peaks.v = [];
+  if (!peaks.s) peaks.s = [];
+  for (let i = 0; i < bands; i++) {
+    let raw = 0;
+    if (live) raw = meter?.real && meter.freq ? bandLevel(meter.freq, i, bands) : fallbackBand(i, bands, t, level);
+    const prev = peaks.s[i] || 0;
+    const next = prev + (raw - prev) * (raw > prev ? 0.45 : 0.18);
+    peaks.s[i] = next;
+    peaks.v[i] = Math.max(next, (peaks.v[i] || 0) - 0.014);
+    const lit = live ? Math.max(1, Math.round(next * rows)) : 0;
+    const x = plotX + gap + i * (bw + gap);
+    for (let r = 0; r < rows; r++) {
+      const y = plotY + plotH - (r + 1) * (plotH / rows) + 0.6;
+      const bh = Math.max(1, plotH / rows - Math.max(1, dpr * 0.55));
+      ctx.globalAlpha = r < lit ? 0.96 : 0.14;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(bw)), Math.max(1, Math.round(bh)));
+    }
+    if (live) {
+      const py = plotY + plotH - peaks.v[i] * plotH;
+      ctx.globalAlpha = 0.98;
+      ctx.fillRect(Math.round(x), Math.round(py - dpr), Math.max(1, Math.round(bw)), Math.max(2, Math.round(1.6 * dpr)));
+    }
+  }
+
+  ctx.globalAlpha = 0.42;
+  const ticks = 8;
+  for (let i = 0; i <= ticks; i++) {
+    const x = plotX + plotW * i / ticks;
+    hair(ctx, x, plotY + plotH, x, plotY + plotH + 2.4 * dpr);
+  }
+  ctx.font = scopeFont(dpr, 6);
+  ctx.textBaseline = 'bottom';
+  ctx.globalAlpha = 0.5;
+  ctx.fillText('dB', 0, h);
+  ctx.fillText('0.2', plotX, h);
+  ctx.textAlign = 'center';
+  ctx.fillText('1', plotX + plotW * 0.38, h);
+  ctx.fillText('4', plotX + plotW * 0.68, h);
+  ctx.textAlign = 'right';
+  ctx.fillText('12 kHz', w, h);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+}
+
+function waveSample(i, n, t, level, meter, live) {
+  if (!live) return 0;
+  if (meter?.real && meter.wave?.length) {
+    const idx = Math.floor(i / Math.max(1, n - 1) * (meter.wave.length - 1));
+    return (meter.wave[idx] - 128) / 128;
+  }
+  const p = i / Math.max(1, n - 1);
+  return level * (0.5 * Math.sin(p * Math.PI * 5.1 + t * 6.4) + 0.26 * Math.sin(p * Math.PI * 11.3 - t * 4.2) + 0.14 * Math.sin(p * Math.PI * 19.7 + t * 9.1) + 0.07 * Math.sin(p * Math.PI * 31.4 - t * 12.6));
+}
+
+function drawWave(canvas, state, meter, hold) {
+  const { w, h, dpr } = fitCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const ink = inkOf(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'miter';
+
+  const live = liveOn(state);
+  const t = performance.now() / 1000;
+  const level = live ? Math.max(0.1, meter?.level || state.level || 0.22) : 0;
+  const head = Math.max(9 * dpr, Math.round(h * 0.2));
+  const foot = Math.max(7 * dpr, Math.round(h * 0.14));
+  const plotX = 2 * dpr;
+  const plotY = head;
+  const plotW = w - 4 * dpr;
+  const plotH = Math.max(8, h - head - foot);
+  const mid = plotY + plotH / 2;
+  const amp = plotH * 0.42;
+  const n = Math.max(48, Math.min(220, Math.round(plotW)));
+  const samples = new Float32Array(n);
+  let peak = 0, cross = -1;
+  for (let i = 0; i < n; i++) {
+    const s = waveSample(i, n, t, level, meter, live);
+    samples[i] = s;
+    peak = Math.max(peak, Math.abs(s));
+    if (cross < 0 && i && samples[i - 1] < 0 && s >= 0) cross = i;
+  }
+  let gain = 1;
+  if (live && meter?.real && peak > 0.02) gain = Math.min(3.2, 0.86 / peak);
+  hold.v = Math.max(peak * gain, (hold.v || 0) - 0.012);
+  hold.phase = live ? (cross >= 0 ? Math.round(cross / (n - 1) * 360) : Math.round((t * 42) % 360)) : 0;
+
+  ctx.font = scopeFont(dpr, 7);
+  ctx.textBaseline = 'top';
+  ctx.globalAlpha = 0.78;
+  ctx.fillText('SCOPE', 0, 0);
+  ctx.textAlign = 'right';
+  ctx.fillText(live ? ('PHASE  ' + hold.phase + '°') : 'PHASE  —', w, 0);
+  ctx.textAlign = 'left';
+
+  ctx.globalAlpha = 0.22;
+  const cols = 10, rows = 4;
+  for (let i = 0; i <= cols; i++) {
+    const x = plotX + plotW * i / cols;
+    hair(ctx, x, plotY, x, plotY + plotH);
+  }
+  for (let i = 0; i <= rows; i++) {
+    const y = plotY + plotH * i / rows;
+    hair(ctx, plotX, y, plotX + plotW, y);
+  }
+  ctx.globalAlpha = 0.4;
+  hair(ctx, plotX, mid, plotX + plotW, mid);
+  ctx.globalAlpha = 0.55;
+  const tick = 2.2 * dpr;
+  for (let i = 0; i <= cols; i++) {
+    const x = plotX + plotW * i / cols;
+    hair(ctx, x, plotY, x, plotY + tick);
+    hair(ctx, x, plotY + plotH - tick, x, plotY + plotH);
+  }
+  for (let i = 0; i <= rows; i++) {
+    const y = plotY + plotH * i / rows;
+    hair(ctx, plotX, y, plotX + tick, y);
+    hair(ctx, plotX + plotW - tick, y, plotX + plotW, y);
+  }
+  const corner = 4 * dpr;
+  hair(ctx, plotX, plotY, plotX + corner, plotY);
+  hair(ctx, plotX, plotY, plotX, plotY + corner);
+  hair(ctx, plotX + plotW, plotY, plotX + plotW - corner, plotY);
+  hair(ctx, plotX + plotW, plotY, plotX + plotW, plotY + corner);
+  hair(ctx, plotX, plotY + plotH, plotX + corner, plotY + plotH);
+  hair(ctx, plotX, plotY + plotH, plotX, plotY + plotH - corner);
+  hair(ctx, plotX + plotW, plotY + plotH, plotX + plotW - corner, plotY + plotH);
+  hair(ctx, plotX + plotW, plotY + plotH, plotX + plotW, plotY + plotH - corner);
+
+  if (live) {
+    ctx.globalAlpha = 0.28;
+    const env = hold.v * amp;
+    hair(ctx, plotX, mid - env, plotX + plotW, mid - env);
+    hair(ctx, plotX, mid + env, plotX + plotW, mid + env);
+  }
+
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = plotX + i / (n - 1) * plotW;
+    const y = mid - samples[i] * gain * amp;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.globalAlpha = live ? 0.96 : 0.7;
+  ctx.lineWidth = Math.max(1.15, 1.05 * dpr);
+  ctx.stroke();
+
+  ctx.font = scopeFont(dpr, 6);
+  ctx.textBaseline = 'bottom';
+  ctx.globalAlpha = 0.5;
+  ctx.fillText(live ? ('ENV  ' + Math.round(hold.v * 100) + '%') : 'ENV  0%', 0, h);
+  ctx.textAlign = 'right';
+  ctx.fillText(meter?.real ? '1 ms/DIV' : 'SIM  1 ms/DIV', w, h);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+}
+
 export function mountSkin(host, man, radio) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const stage = h('div', { class: 'hw-stage' });
@@ -62,17 +316,26 @@ export function mountSkin(host, man, radio) {
 
   const chassis = h('img', { class: 'hw-chassis', src: asset(man, man.chassis), alt: '', decoding: 'async', draggable: 'false' });
   if (man.chassisFallback) chassis.addEventListener('error', () => { chassis.src = asset(man, man.chassisFallback); }, { once: true });
+  const imgW = man.aspect[0], imgH = man.aspect[1];
+  const overlay = h('svg:svg', { class: 'hw-overlay', viewBox: '0 0 ' + imgW + ' ' + imgH, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
 
   const screen = h('div', { class: 'hw-screen' });
   place(screen, man.screen);
   if (pal.lcdBg) screen.style.setProperty('--lcd-bg', pal.lcdBg);
   if (pal.lcdInk) screen.style.setProperty('--lcd-ink', pal.lcdInk);
 
+  const flagEl = h('img', { class: 'hw-flag', alt: '', decoding: 'async', hidden: true });
+  flagEl.addEventListener('error', () => { flagEl.hidden = true; });
   const stnBtn = h('button', { class: 'hw-stn', type: 'button' }, '—');
   const subEl = h('div', { class: 'hw-lcd-sub' }, '—');
+  const tempEl = h('span', { class: 'hw-temp' }, '—');
+  const timeEl = h('span', { class: 'hw-time' }, '');
   const stEl = h('span', { class: 'hw-live' }, h('i', { 'aria-hidden': 'true' }), h('span', null, 'OFF'));
   const rateEl = h('span', { class: 'hw-rate' }, '');
-  const bars = h('div', { class: 'hw-bars', 'aria-hidden': 'true' }, ...Array.from({ length: 12 }, () => h('i')));
+  const volEl = h('span', { class: 'hw-vol' }, 'VOL 0%');
+  const scope = h('canvas', { class: 'hw-scope', 'aria-hidden': 'true' });
+  const peaks = { v: [], s: [], db: -48 };
+  const hold = { v: 0, phase: 0 };
   const soft = h('div', { class: 'hw-soft' });
   const softBtns = {};
   for (const id of man.softkeys || ['stations', 'favs', 'country', 'skin']) {
@@ -83,7 +346,12 @@ export function mountSkin(host, man, radio) {
     soft.append(b);
   }
   const linkIn = h('input', { class: 'hw-link', type: 'text', maxlength: 240, spellcheck: 'false', autocomplete: 'off', placeholder: 'PASTE LINK', 'aria-label': 'Paste a YouTube or stream link', hidden: true });
-  const lcd = h('div', { class: 'hw-lcd' }, stnBtn, subEl, h('div', { class: 'hw-lcd-row' }, stEl, rateEl), bars, linkIn, soft);
+  const lcd = h('div', { class: 'hw-lcd' },
+    h('div', { class: 'hw-lcd-top' }, flagEl, stnBtn),
+    subEl,
+    h('div', { class: 'hw-lcd-wx' }, tempEl, timeEl),
+    h('div', { class: 'hw-lcd-row' }, stEl, rateEl, volEl),
+    scope, linkIn, soft);
 
   const q = h('input', { type: 'search', maxlength: 40, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Filter' });
   const listEl = h('ul', { role: 'listbox' });
@@ -101,19 +369,21 @@ export function mountSkin(host, man, radio) {
     const fx = h('div', { class: 'hw-knob-fx', 'aria-hidden': 'true' }, h('i', { class: 'hw-arc' }), h('i', { class: 'hw-notch' }));
     if (pal.tickRing) {
       const n = spec.ticks || (spec.action === 'volume' ? 25 : 17);
-      const half = 0.9;
-      const r1 = (spec.tickInner || 0.55) / half * 50;
-      const r2 = (spec.tickOuter || 0.66) / half * 50;
-      const ring = h('svg:svg', { class: 'hw-ticks', viewBox: '0 0 100 100', 'aria-hidden': 'true' });
+      const cx = (spec.x + spec.w / 2) * imgW;
+      const cy = (spec.y + spec.h / 2) * imgH;
+      const span = spec.w * imgW;
+      const r1 = (spec.tickInner || 0.55) * span;
+      const r2 = (spec.tickOuter || 0.66) * span;
+      const ring = h('svg:g', { class: 'hw-ticks', 'data-ctrl': id });
       for (let i = 0; i < n; i++) {
         const a = (-135 + 270 * i / Math.max(1, n - 1)) * Math.PI / 180;
         const c = Math.sin(a), s = Math.cos(a);
         ring.append(h('svg:line', {
-          x1: (50 + c * r1).toFixed(2), y1: (50 - s * r1).toFixed(2),
-          x2: (50 + c * r2).toFixed(2), y2: (50 - s * r2).toFixed(2)
+          x1: (cx + c * r1).toFixed(2), y1: (cy - s * r1).toFixed(2),
+          x2: (cx + c * r2).toFixed(2), y2: (cy - s * r2).toFixed(2)
         }));
       }
-      el.append(ring);
+      overlay.append(ring);
       el._ticks = ring;
     }
     el.append(img, fx);
@@ -139,7 +409,7 @@ export function mountSkin(host, man, radio) {
     return el;
   };
 
-  stage.append(chassis, screen);
+  stage.append(chassis, overlay, screen);
   let lamp = null;
   if (man.lamp) {
     lamp = h('i', { class: 'hw-lamp', 'aria-hidden': 'true' });
@@ -314,21 +584,17 @@ export function mountSkin(host, man, radio) {
     }
   }
 
-  let meterT = 0;
-  const paintBars = state => {
-    const live = state.powered && (state.status === 'live' || state.status === 'buffering');
-    const sig = !state.powered ? 0 : live ? 0.78 : state.status === 'paused' ? 0.16 : 0.08;
-    const n = Math.round(sig * bars.children.length);
-    [...bars.children].forEach((b, i) => {
-      const wobble = live && !reduce.matches ? 0.55 + 0.45 * Math.abs(Math.sin((performance.now() / 180) + i)) : 1;
-      b.classList.toggle('on', i < n);
-      b.style.height = (22 + i * 6 * wobble) + '%';
-    });
+  let scopeRaf = 0;
+  const paintScope = () => {
+    const state = radio.state();
+    const meter = radio.meter ? radio.meter() : { live: false, real: false, level: state.level || 0 };
+    if (man.scope === 'wave') drawWave(scope, state, meter, hold);
+    else drawSpectrum(scope, state, meter, peaks);
   };
-  const runMeter = state => {
-    const live = state.powered && (state.status === 'live' || state.status === 'buffering');
-    if (!live || reduce.matches) { if (meterT) { clearInterval(meterT); meterT = 0; } paintBars(state); return; }
-    if (!meterT) meterT = setInterval(() => paintBars(radio.state()), 140);
+  const runScope = () => {
+    paintScope();
+    if (reduce.matches || document.hidden) { scopeRaf = 0; return; }
+    scopeRaf = requestAnimationFrame(runScope);
   };
 
   const litOn = (el, state) => {
@@ -350,7 +616,12 @@ export function mountSkin(host, man, radio) {
     root.dataset.src = raptor ? 'raptor' : 'radio';
     linkIn.hidden = !raptor || !s.powered;
     stnBtn.textContent = s.station || (s.powered ? (raptor ? 'DROP A LINK' : 'NO STATION') : 'POWER OFF');
-    subEl.textContent = raptor ? 'LINK / YT  ·  OMARAPTOR' : ((s.country || s.cc || '—') + (s.genre ? '  ·  ' + s.genre : '')).toUpperCase();
+    if (!raptor && s.flag) {
+      if (flagEl.dataset.cc !== s.cc) { flagEl.dataset.cc = s.cc; flagEl.src = s.flag; flagEl.hidden = false; }
+    } else { flagEl.hidden = true; flagEl.removeAttribute('src'); flagEl.dataset.cc = ''; }
+    subEl.textContent = raptor ? 'LINK / YT  ·  OMARAPTOR' : [s.country || s.cc || '—', s.city, s.genre].filter(Boolean).join('  ·  ').toUpperCase();
+    tempEl.textContent = s.temp == null ? '—°' : (s.temp + '°C  ' + s.tempF + '°F');
+    timeEl.textContent = [s.localDay, s.localTime].filter(Boolean).join('  ') || '—';
     if (softBtns.stations) {
       const lab = raptor ? SOFT.pins : SOFT.stations;
       softBtns.stations.querySelector('.sk-f').textContent = lab[0];
@@ -365,7 +636,8 @@ export function mountSkin(host, man, radio) {
     }
     const lab = !s.powered ? 'OFF' : s.scan ? 'SCAN' : s.status === 'live' ? 'LIVE' : s.status === 'paused' ? 'PAUSED' : s.status === 'buffering' ? 'TUNING' : s.status === 'error' ? 'NO SIG' : 'STBY';
     stEl.lastChild.textContent = lab;
-    rateEl.textContent = [s.kbps ? s.kbps + ' KBPS' : '', s.codec || '', 'VOL ' + s.vol + '%'].filter(Boolean).join('  ·  ');
+    rateEl.textContent = [s.kbps ? s.kbps + ' KBPS' : '', s.codec || ''].filter(Boolean).join('  ·  ');
+    volEl.textContent = 'VOL ' + s.vol + '%';
     for (const el of Object.values(nodes)) {
       if (el.classList.contains('hw-knob')) {
         const t = knobTurn(el._spec, s);
@@ -392,7 +664,7 @@ export function mountSkin(host, man, radio) {
     }
     if (lamp) lamp.classList.toggle('on', !!s.powered);
     for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
-    paintBars(s); runMeter(s);
+    paintScope();
     if (!s.powered) closePick();
     else if (!pick.hidden) renderPick();
   };
@@ -406,6 +678,7 @@ export function mountSkin(host, man, radio) {
   const ro = new ResizeObserver(() => sync());
   ro.observe(screen);
   sync();
+  runScope();
 
   return {
     el: root,
@@ -413,7 +686,7 @@ export function mountSkin(host, man, radio) {
     openPick,
     closePick,
     unmount() {
-      if (meterT) clearInterval(meterT);
+      if (scopeRaf) cancelAnimationFrame(scopeRaf);
       ro.disconnect();
       removeEventListener('keydown', onKey);
       reduce.removeEventListener?.('change', sync);

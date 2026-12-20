@@ -143,7 +143,7 @@ export function mount(body, { panel }) {
   const chipEl = panel.querySelector('.chip-st');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const aPlain = h('audio', { preload: 'none' }), aCors = h('audio', { preload: 'none' }); aCors.crossOrigin = 'anonymous';
-  let au = aPlain, ctx = null, an = null, anBuf = null, useAn = false;
+  let au = aPlain, ctx = null, an = null, anBuf = null, freqBuf = null, useAn = false;
   let eqLive = false;   // EQ painters are ready (set at boot)
   let list = [], idx = 0, cty = [], M = {}, playing = false, everPlayed = false, mode = 'standby', skips = 0, tmo = 0, deb = 0, tok = 0, failed = new Set();
   const corsMap = (() => { try { return JSON.parse(sessionStorage.getItem('okd.radio.cors')) || {}; } catch { return {}; } })();
@@ -446,7 +446,7 @@ export function mount(body, { panel }) {
   const capWx = cc => { const ll = capLL(cc); return ll ? wxGet(ll[0], ll[1]) : null; };
   const wxText = cc => { const c = capWx(cc), cap = M[cc]?.[0]; return c && cap ? cap.toUpperCase() + ' ' + Math.round(c.temp) + '°C · ' + Math.round(c.temp * 9 / 5 + 32) + '°F' + (WX_TEXT[c.code] ? ' ' + WX_TEXT[c.code] : '') : ''; };
   const paintCapWx = () => { const c = capWx(st.cc); cWx.hidden = !c; if (!c) { cWx.replaceChildren(); return; } cWx.dataset.t = wxTone(c.temp); cWx.replaceChildren(wxIcon(c.code, c.day), h('b', null, Math.round(c.temp) + '°C'), h('small', null, Math.round(c.temp * 9 / 5 + 32) + '°F')); };
-  wxSub(() => { infoPaint(true); paintCapWx(); });
+  wxSub(() => { infoPaint(true); paintCapWx(); skinSync(); });
   const localTxt = () => {
     const tz = M[st.cc]?.[1]; if (!tz) return '';
     try { const d = new Date(), day = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(d).toUpperCase(), tm = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(d).toUpperCase(); return 'LOCAL ' + day + ' ' + tm; } catch { return ''; }
@@ -1059,21 +1059,53 @@ export function mount(body, { panel }) {
   };
   paintSkinSw();
   const clockTxt = () => { try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()); } catch { return ''; } };
+  const localParts = () => {
+    const tz = M[st.cc]?.[1];
+    if (!tz) return { day: '', time: '' };
+    try {
+      const d = new Date();
+      return {
+        day: new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(d).toUpperCase(),
+        time: new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(d).toUpperCase()
+      };
+    } catch { return { day: '', time: '' }; }
+  };
   const radioApi = {
-    state: () => ({
+    state: () => {
+      const wx = capWx(st.cc);
+      const local = localParts();
+      const station = srcMode === 'raptor' ? null : list[idx];
+      return {
       powered, knobMode, memSel, vol: st.vol, band: st.band, bands: BANDS.length, bandName: BANDS[st.band][0],
       cc: st.cc, country: cname(st.cc),
-      station: srcMode === 'raptor' ? (curLink?.title || '') : (list[idx]?.name || ''),
+      flag: st.cc ? flagUrl(st.cc, M) : '',
+      city: srcMode === 'raptor' ? '' : (station?.city || M[st.cc]?.[0] || ''),
+      temp: wx ? Math.round(wx.temp) : null,
+      tempF: wx ? Math.round(wx.temp * 9 / 5 + 32) : null,
+      localDay: local.day, localTime: local.time,
+      station: srcMode === 'raptor' ? (curLink?.title || '') : (station?.name || ''),
       idx: srcMode === 'raptor' ? pinSel : idx, n: srcMode === 'raptor' ? 4 : list.length,
       status: mode, scan: !!scanT, clock: clockTxt(), skin: skinId, src: srcMode,
-      genre: srcMode === 'raptor' ? (curLink?.kind === 'yt' ? 'youtube' : curLink ? 'stream' : '') : (list[idx]?.tag || ''),
-      codec: srcMode === 'raptor' ? (curLink?.kind === 'yt' ? 'YT' : '') : (list[idx]?.codec || ''),
-      kbps: srcMode === 'raptor' ? 0 : (list[idx]?.kbps || 0),
+      genre: srcMode === 'raptor' ? (curLink?.kind === 'yt' ? 'youtube' : curLink ? 'stream' : '') : (station?.tag || ''),
+      codec: srcMode === 'raptor' ? (curLink?.kind === 'yt' ? 'YT' : '') : (station?.codec || ''),
+      kbps: srcMode === 'raptor' ? 0 : (station?.kbps || 0),
+      level: lv,
       memLabel: srcMode === 'raptor' ? (pins[memSel]?.title || '') : (presets[memSel]?.name || ''),
       presets: srcMode === 'raptor'
         ? pins.map((p, i) => p ? { name: p.title || p.url, cur: !!curLink && p.url === curLink.url, i } : { cur: false, i })
         : presets.map((p, i) => p ? { ...p, cur: p.id === list[idx]?.id } : { cur: false, i })
-    }),
+      };
+    },
+    meter: () => {
+      const live = mode === 'live' || mode === 'buffering';
+      if (useAn && an && anBuf) {
+        if (!freqBuf || freqBuf.length !== an.frequencyBinCount) freqBuf = new Uint8Array(an.frequencyBinCount);
+        an.getByteFrequencyData(freqBuf);
+        an.getByteTimeDomainData(anBuf);
+        return { live, real: true, freq: freqBuf, wave: anBuf, level: lv };
+      }
+      return { live, real: false, freq: null, wave: null, level: lv };
+    },
     countries: () => cty,
     stations: () => list,
     presets: () => srcMode === 'raptor'

@@ -24,22 +24,29 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 .hw-stage > *{position:absolute}
 .hw-chassis{position:relative}
 
+.hw-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+.hw-overlay line{stroke:#163040;stroke-width:2.4;stroke-linecap:butt}
+.hw-overlay line.on{stroke:var(--hw-glow,#4ec4ff);stroke-width:2.8}
+.hw[data-off="1"] .hw-overlay line,.hw[data-off="1"] .hw-overlay line.on{stroke:#163040;stroke-width:2.4}
+.hw-screen,.hw-knob,.hw-sw,.hw-btn,.hw-lamp{z-index:2}
 .hw-screen{overflow:hidden;border-radius:0;color:var(--lcd-ink,#1a0c02);font-family:var(--mono);container:lcd/size;
   background:
     radial-gradient(130% 105% at 50% 36%, var(--lcd-hi,#f0b24a) 0%, var(--lcd-bg,#e0861c) 48%, var(--lcd-lo,#b86210) 100%);
   box-shadow:inset 0 0 1.15rem var(--lcd-spill,rgba(255,196,90,.46)), 0 0 .7rem var(--lcd-spill,rgba(255,196,90,.46))}
 .hw-screen::after{content:"";position:absolute;inset:0;background:color-mix(in srgb, var(--lcd-glass,#14100c) 88%, #000);opacity:0;pointer-events:none}
-.hw-lcd{position:absolute;inset:0;display:flex;flex-direction:column;padding:4.2cqh 4.6cqw 3.4cqh;box-sizing:border-box;color:inherit;gap:.12em}
-.hw-stn{display:block;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:700 max(9px,7.2cqw)/1.08 var(--mono);letter-spacing:.03em;text-align:left;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.hw-lcd-sub,.hw-lcd-row,.hw-rate{font-size:max(7px,4.5cqw);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hw-lcd-row{display:flex;align-items:center;justify-content:space-between;gap:.4em;min-width:0}
-.hw-live{flex:none}
-.hw-rate{min-width:0;text-align:right}
+.hw-lcd{position:absolute;inset:0;display:flex;flex-direction:column;padding:3.4cqh 4.2cqw 2.8cqh;box-sizing:border-box;color:inherit;gap:.08em}
+.hw-lcd-top{display:flex;align-items:center;gap:.38em;min-width:0}
+.hw-flag{flex:none;width:1.35em;height:1em;object-fit:cover;border:1px solid color-mix(in srgb, var(--lcd-ink,#1a0c02) 55%, transparent);background:transparent}
+.hw-flag[hidden]{display:none}
+.hw-stn{display:block;flex:1;min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:700 max(9px,6.6cqw)/1.05 var(--mono);letter-spacing:.03em;text-align:left;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.hw-lcd-sub,.hw-lcd-wx,.hw-lcd-row,.hw-rate,.hw-temp,.hw-time,.hw-vol{font-size:max(7px,4.15cqw);letter-spacing:.05em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.hw-lcd-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(6.5px,3.7cqw);letter-spacing:.02em}
+.hw-lcd-wx,.hw-lcd-row{display:flex;align-items:center;justify-content:space-between;gap:.4em;min-width:0}
+.hw-temp,.hw-time,.hw-vol,.hw-live{flex:none;white-space:nowrap}
+.hw-rate{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .hw-live{display:inline-flex;align-items:center;gap:.28em}
 .hw-live i{width:.42em;height:.42em;background:currentColor;flex:none}
-.hw-bars{display:flex;align-items:flex-end;gap:2px;height:max(8px,12cqh);margin-top:.1em}
-.hw-bars i{flex:1 1 0;background:currentColor;opacity:.18;min-width:2px}
-.hw-bars i.on{opacity:1}
+.hw-scope{display:block;width:100%;flex:1 1 auto;min-height:max(34px,28cqh);height:0;margin:.08em 0 .28em;pointer-events:none}
 .hw-soft{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:max(1px,1.6cqi);min-width:0}
 .hw-softk{appearance:none;margin:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:.22em .02em;border:1px solid currentColor;border-radius:0;background:transparent;color:inherit;font:700 clamp(6px,10.5cqi,10px)/1 var(--mono);letter-spacing:.02em;text-transform:uppercase;cursor:pointer;overflow:hidden;white-space:nowrap}
 .hw-softk .sk-s{display:none}
@@ -54,7 +61,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 .kp-yt[hidden]{display:none}
 .kp-yt iframe,.kp-yt > div{width:100%;height:100%;border:0}
 .hw-softk.on,.hw-softk:active{background:color-mix(in srgb, var(--lcd-ink,#1a0c02) 18%, transparent)}
-.hw-lcd,.hw-stn,.hw-lcd-sub,.hw-lcd-row,.hw-rate{text-shadow:0 0 .35px currentColor}
+.hw-lcd,.hw-stn,.hw-lcd-sub,.hw-lcd-wx,.hw-lcd-row,.hw-rate,.hw-temp,.hw-time,.hw-vol{text-shadow:0 0 .35px currentColor}
 .hw[data-off="1"] .hw-screen{color:var(--lcd-off,#3a2208);background:var(--lcd-glass,#14100c);box-shadow:inset 0 0 1rem rgba(0,0,0,.72)}
 .hw[data-off="1"] .hw-screen::after{opacity:1}
 .hw[data-off="1"] .hw-lcd{opacity:.28}
@@ -78,11 +85,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"])[data-webfill="1"][data-pro="
 .hw-knob-fx{position:absolute;inset:0;z-index:2;pointer-events:none;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
 .hw-arc{position:absolute;inset:7%;border-radius:50%;border:2px solid transparent;border-top-color:var(--hw-glow,#ffb24a);border-right-color:color-mix(in srgb,var(--hw-glow,#ffb24a) 55%,transparent);opacity:calc(.25 + var(--hw-t,0) * .75)}
 .hw-notch{position:absolute;left:50%;top:11%;width:3px;height:16%;margin-left:-1.5px;background:var(--hw-glow,#ffb24a);box-shadow:0 0 4px var(--hw-glow,#ffb24a)}
-.hw-ticks{position:absolute;inset:-40%;z-index:0;width:auto;height:auto;overflow:visible;pointer-events:none}
-.hw-ticks line{stroke:#163040;stroke-width:1.55;stroke-linecap:butt}
-.hw-ticks line.on{stroke:var(--hw-glow,#4ec4ff);stroke-width:1.85;filter:drop-shadow(0 0 1.8px var(--hw-glow,#4ec4ff))}
 .hw[data-ticks="1"] .hw-arc{display:none}
-.hw[data-off="1"] .hw-ticks line,.hw[data-off="1"] .hw-ticks line.on{stroke:#163040;filter:none;stroke-width:1.55}
 .hw[data-off="1"] .hw-notch,.hw[data-off="1"] .hw-arc{opacity:0}
 .hw-btn,.hw-sw{outline:none;box-shadow:none;border:0;background:transparent}
 .hw-btn:focus,.hw-btn:focus-visible,.hw-sw:focus,.hw-sw:focus-visible{outline:none;box-shadow:none}
@@ -116,9 +119,9 @@ html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .bo
 html[data-app=radio] .hw,html[data-app=radio] .hw-stage{background:#000000}
 html[data-app=radio] .hw{height:100%;padding:0}
 @container lcd (max-height: 8.2rem){
-  .hw-bars{display:none}
-  .hw-lcd{padding:3.2cqh 4cqw 2.6cqh;gap:0}
-  .hw-stn{font-size:max(8px,6.4cqw)}
+  .hw-lcd{padding:2.6cqh 3.6cqw 2.2cqh;gap:0}
+  .hw-stn{font-size:max(8px,6.2cqw)}
+  .hw-scope{min-height:max(28px,22cqh);margin-bottom:.18em}
 }
 
 @media (prefers-reduced-motion:reduce){

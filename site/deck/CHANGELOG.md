@@ -13,6 +13,7 @@ KP Radio MODE unifies World Radio and OmaRaptor LINK / YT, plus a standalone `/r
 - UNIT-07 Olive stays warm vivid amber. UNIT-08 Titanium uses retro instrument blue for the LCD, PWR LED, knob pointer, and progressive volume/tune tick rings.
 - On `/radio/`, hardware skins sit on pure black, hide the top skin bar, and keep the full chassis inside the safe area. RACK still shows the skin switcher.
 - `/radio/` reloads fetch fresh skin CSS, JS, and UNIT-08 palette data, so switching from UNIT-07 to UNIT-08 keeps the retro blue LCD, LED, pointers, and ticks. UNIT-07 has a finished lower rim under the bottom screws.
+- Hardware LCDs show the World Radio readout: color flag, station, country/city/genre, local temperature, local day and time, status, bitrate, codec, and VOL. UNIT-07 draws a Greeble-style SPECTRUM analyzer with segmented bars, falling peak-hold caps, dB ticks, and a LEVEL dB readout. UNIT-08 draws a SCOPE trace over a calibrated hairline graticule with PHASE and envelope telemetry. Volume ticks are locked to the chassis image.
 
 ## 0.7.46
 
