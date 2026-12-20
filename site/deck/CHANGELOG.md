@@ -1,5 +1,12 @@
 # OmaKarDeck
 
+## 0.7.55
+
+UNIT-07 status lamps flash a welcome check, then follow the signal.
+
+- Power-on flashes red, amber, and green together three times, then the bank follows the signal directly: green when locked, amber while tuning or weak, red when stopped, muted, or faulted.
+- Cache `kp-radio-v17`.
+
 ## 0.7.54
 
 UNIT-07 carries a red, amber, and green caged status bank.

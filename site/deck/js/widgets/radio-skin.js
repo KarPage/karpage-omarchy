@@ -16,7 +16,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0754';
+const SKIN_V = '0755';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -970,56 +970,79 @@ export function mountSkin(host, man, radio) {
   };
 
   let wasPowered = radio.state().powered;
-  let bootStarted = 0;
   let cooling = false;
   let coolT = 0;
+  let welcome = false;
+  let welcomeT = 0;
+  let welcomeStarted = 0;
+  const WELCOME_ON = 180;
+  const WELCOME_OFF = 140;
+  const WELCOME_N = 3;
   const setLamps = modes => {
     for (const el of pilots) el.dataset.mode = modes[el.dataset.lamp] || 'off';
   };
-  const bootLamps = () => {
-    const dur = reduce.matches ? 420 : 2600;
-    const u = (performance.now() - bootStarted) / dur;
-    if (u < 0.18) return { red: 'on', amber: 'off', green: 'off' };
-    if (u < 0.36) return { red: 'off', amber: 'on', green: 'off' };
-    if (u < 0.54) return { red: 'off', amber: 'off', green: 'on' };
-    if (u < 0.72) return { red: 'on', amber: 'on', green: 'on' };
-    return null;
+  const weakSignal = s => {
+    if (s.status !== 'live') return false;
+    const meter = radio.meter ? radio.meter() : { level: s.level || 0 };
+    return (meter.level || s.level || 0) < 0.05;
   };
   const settledLamps = s => {
     if (!s.powered) return { red: 'off', amber: 'off', green: 'off' };
-    const tuning = !!(s.scan || s.status === 'buffering');
-    const stopped = s.status === 'paused' || s.status === 'standby';
-    if (s.status === 'error') return { red: 'fault', amber: tuning ? 'pulse' : 'off', green: 'off' };
-    if (s.muted || (stopped && !tuning)) return { red: 'on', amber: 'off', green: 'off' };
-    if (tuning) return { red: 'off', amber: 'pulse', green: 'dim' };
-    if (s.status === 'live') return { red: 'off', amber: 'carrier', green: 'live' };
+    if (s.status === 'error' || s.muted || s.status === 'paused' || s.status === 'standby') {
+      return { red: 'on', amber: 'off', green: 'off' };
+    }
+    if (s.scan || s.status === 'buffering' || weakSignal(s)) return { red: 'off', amber: 'pulse', green: 'off' };
+    if (s.status === 'live') return { red: 'off', amber: 'off', green: 'live' };
     return { red: 'on', amber: 'off', green: 'off' };
+  };
+  const welcomeModes = () => {
+    const cycle = WELCOME_ON + WELCOME_OFF;
+    const t = performance.now() - welcomeStarted;
+    if (t >= cycle * WELCOME_N) return null;
+    const lit = (t % cycle) < WELCOME_ON;
+    return lit ? { red: 'flash', amber: 'flash', green: 'flash' } : { red: 'off', amber: 'off', green: 'off' };
+  };
+  const stopWelcome = () => {
+    welcome = false;
+    if (welcomeT) clearTimeout(welcomeT);
+    welcomeT = 0;
   };
   const paintPilot = () => {
     if (!pilots.length || cooling) return;
-    const s = radio.state();
-    if (s.powered && boot.active()) {
-      const step = bootLamps();
+    if (welcome) {
+      const step = welcomeModes();
       if (step) { setLamps(step); return; }
+      welcome = false;
     }
-    setLamps(settledLamps(s));
+    setLamps(settledLamps(radio.state()));
   };
-  let bootWatchT = 0;
-  const watchBoot = () => {
+  const watchWelcome = () => {
     paintPilot();
-    clearTimeout(bootWatchT);
-    if (boot.active()) bootWatchT = setTimeout(watchBoot, 70);
+    clearTimeout(welcomeT);
+    welcomeT = 0;
+    if (!welcome) return;
+    const cycle = WELCOME_ON + WELCOME_OFF;
+    const t = performance.now() - welcomeStarted;
+    const edge = (t % cycle) < WELCOME_ON ? WELCOME_ON - (t % cycle) : cycle - (t % cycle);
+    welcomeT = setTimeout(watchWelcome, Math.max(16, edge));
+  };
+  const startWelcome = () => {
+    stopWelcome();
+    welcome = true;
+    welcomeStarted = performance.now();
+    watchWelcome();
   };
   const sync = () => {
     const s = radio.state();
-    if (s.powered && !wasPowered) { cooling = false; clearTimeout(coolT); bootStarted = performance.now(); boot.start(); watchBoot(); }
+    if (s.powered && !wasPowered) { cooling = false; clearTimeout(coolT); boot.start(); if (pilots.length) startWelcome(); }
     if (!s.powered && wasPowered && pilots.length) {
       boot.stop();
+      stopWelcome();
       cooling = true;
       pilots.forEach(el => { el.dataset.mode = 'cool'; });
       clearTimeout(coolT);
       coolT = setTimeout(() => { cooling = false; paintPilot(); }, reduce.matches ? 80 : 250);
-    } else if (!s.powered) boot.stop();
+    } else if (!s.powered) { boot.stop(); stopWelcome(); }
     wasPowered = s.powered;
     root.dataset.off = s.powered ? '0' : '1';
     standby.hidden = !!s.powered;
@@ -1133,7 +1156,7 @@ export function mountSkin(host, man, radio) {
       if (scopeRaf) cancelAnimationFrame(scopeRaf);
       if (expandT) clearTimeout(expandT);
       if (coolT) clearTimeout(coolT);
-      if (bootWatchT) clearTimeout(bootWatchT);
+      stopWelcome();
       ro.disconnect();
       removeEventListener('keydown', onKey);
       reduce.removeEventListener?.('change', sync);
