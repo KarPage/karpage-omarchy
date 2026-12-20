@@ -32,6 +32,14 @@
     "bottom": 0.718,
     "pad": 0.016
   },
+  "pilot": {
+    "x": 0.670448,
+    "y": 0.007993,
+    "w": 0.081325,
+    "h": 0.051441,
+    "off": "pilot-off.png",
+    "on": "pilot-on.png"
+  },
   "controls": {
     "volume": {
       "type": "knob",

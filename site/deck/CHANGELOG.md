@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.53
+
+Dim standby clocks, on-display power prompts, and the UNIT-07 caged pilot lamp.
+
+- When UNIT-07 Olive or UNIT-08 Titanium is powered off, the LCD stays in a dim standby glass instead of going blank. UNIT-07 shows a warm-amber clock with `STANDBY` / `OFF` and a bottom-right slide prompt above `PWR: OFF/ON`. UNIT-08 shows a dim retro-blue VFD clock with `STANDBY` and a `PWR` prompt above the physical POWER button. Turning power on still runs the existing boot sequence into the full live display.
+- UNIT-07 mounts a 3D caged military pilot lamp in the top-right olive bezel. The lamp stays dark while the unit is off, pulses while booting, tuning, buffering, or reconnecting, and glows warm when the signal is locked, with a brief dip on station change or stall.
+- Cache `kp-radio-v15`.
+
 ## 0.7.52
 
 UNIT-07 clock padding, a single LEVEL readout, and UNIT-08 date/temp spacing.
