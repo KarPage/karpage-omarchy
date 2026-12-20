@@ -476,10 +476,12 @@ export function mountSkin(host, man, radio) {
     h('span', { class: 'hw-standby-pwr-lab' }, 'PWR'),
     h('span', { class: 'hw-standby-ptr' }, '▼'));
   const standby = h('div', { class: 'hw-standby', hidden: true, 'aria-hidden': 'true' },
+    h('div', { class: 'hw-standby-frame', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')),
     h('div', { class: 'hw-standby-top' },
       h('span', { class: 'hw-standby-tag' }, 'STANDBY'),
       h('span', { class: 'hw-standby-off' }, 'OFF')),
-    h('div', { class: 'hw-standby-mid' }, kpMark('hw-standby-mark'), standbyClock),
+    h('div', { class: 'hw-standby-mid' }, standbyClock),
+    kpMark('hw-standby-mark'),
     standbyPwr);
   const pwrBox = man.controls?.power;
   if (pwrBox && man.screen) {

@@ -94,18 +94,27 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-off="1"] .hw-screen{color:var(--lcd-off,#3a2208);background:var(--lcd-glass,#14100c);box-shadow:inset 0 0 1rem rgba(0,0,0,.72)}
 .hw[data-off="1"] .hw-screen::after{opacity:0}
 .hw[data-off="1"] .hw-lcd{visibility:hidden;opacity:0}
-.hw-standby{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;padding:5.5% 5.5% 20%;box-sizing:border-box;pointer-events:none;font-family:var(--mono)}
+.hw-standby{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;padding:5.5% 5.5% 18%;box-sizing:border-box;pointer-events:none;font-family:var(--mono)}
 .hw-standby[hidden]{display:none}
 .hw[data-off="1"] .hw-standby{display:flex}
+.hw-standby-frame{display:none}
 .hw-standby-top{display:flex;align-items:center;justify-content:space-between;gap:.4em;letter-spacing:.16em;text-transform:uppercase}
 .hw-standby-tag,.hw-standby-off{font:700 max(7px,3.3cqw)/1 var(--mono);opacity:.78}
 .hw-standby-off{letter-spacing:.18em}
-.hw-standby-mid{margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:max(9px,4.6cqh);min-height:0}
+.hw-standby-mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
 .hw-standby-mark,.hw-boot-mark{display:block;flex:none;width:auto;aspect-ratio:2500/4172;fill:currentColor;overflow:visible}
-.hw-standby-mark{height:max(20px,14cqh);opacity:.78}
+.hw-standby-mark{position:absolute;height:max(18px,12cqh);opacity:.78}
 .hw-standby-clock{margin:0;font:700 max(16px,11.2cqw)/.95 var(--mono);letter-spacing:.06em;font-variant-numeric:tabular-nums;text-align:center}
 .hw-standby-pwr{position:absolute;left:var(--pwr-x,86%);bottom:3.4%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.1em;min-width:0}
-.hw[data-lcd="tactical"] .hw-standby-pwr{left:auto;right:2.6%;transform:none}
+.hw[data-lcd="tactical"] .hw-standby{padding:7.2% 7% 16%}
+.hw[data-lcd="tactical"] .hw-standby-frame{display:block;position:absolute;inset:3.6% 3.4% 3.8%;border:1px solid rgba(176,122,56,.4);pointer-events:none}
+.hw[data-lcd="tactical"] .hw-standby-frame i{position:absolute;width:max(5px,2.4cqw);height:max(5px,2.4cqw);border-color:rgba(196,138,66,.72);border-style:solid}
+.hw[data-lcd="tactical"] .hw-standby-frame i:nth-child(1){left:-1px;top:-1px;border-width:1px 0 0 1px}
+.hw[data-lcd="tactical"] .hw-standby-frame i:nth-child(2){right:-1px;top:-1px;border-width:1px 1px 0 0}
+.hw[data-lcd="tactical"] .hw-standby-frame i:nth-child(3){left:-1px;bottom:-1px;border-width:0 0 1px 1px}
+.hw[data-lcd="tactical"] .hw-standby-frame i:nth-child(4){right:-1px;bottom:-1px;border-width:0 1px 1px 0}
+.hw[data-lcd="tactical"] .hw-standby-mark{left:6.6%;bottom:7.1%;height:max(20px,13cqh)}
+.hw[data-lcd="tactical"] .hw-standby-pwr{left:auto;right:6.4%;bottom:6.6%;transform:none}
 .hw-standby-slide{display:inline-flex;align-items:center;gap:.22em;font:700 max(7px,3.1cqw)/1 var(--mono);letter-spacing:.04em;white-space:nowrap}
 .hw-standby-slide i{display:block;width:max(11px,4.6cqw);height:max(6px,2.3cqw);border:1px solid currentColor;position:relative;box-sizing:border-box}
 .hw-standby-slide i::after{content:"";position:absolute;left:1px;top:1px;bottom:1px;width:38%;background:currentColor}
@@ -133,12 +142,11 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 }
 .hw[data-lcd="hifi"] .hw-standby-clock{font-family:DSEG7,var(--mono);font-weight:300;font-size:max(15px,min(10.4cqw,22cqh));letter-spacing:.05em;color:#5aafc8;text-shadow:0 0 .35em rgba(90,190,220,.22)}
 .hw[data-lcd="hifi"] .hw-standby-top,.hw[data-lcd="hifi"] .hw-standby-pwr,.hw[data-lcd="hifi"] .hw-standby-mark{color:#4d9bb6}
-.hw[data-lcd="hifi"] .hw-standby-mark{height:max(15px,11.5cqh);opacity:.82;filter:drop-shadow(0 0 .28em rgba(90,190,220,.28))}
-.hw[data-lcd="hifi"] .hw-standby-mid{gap:max(7px,3.6cqh)}
+.hw[data-lcd="hifi"] .hw-standby-mark{right:5.2%;bottom:5.6%;height:max(20px,16.5cqh);opacity:.84;filter:drop-shadow(0 0 .28em rgba(90,190,220,.28))}
 .hw[data-lcd="hifi"] .hw-boot{gap:.08em;padding:2.2% 5.5% 2.2%}
 .hw[data-lcd="hifi"] .hw-boot-mark{height:max(11px,8.2cqh)}
 .hw[data-lcd="hifi"] .hw-standby-pwr{min-width:max(28px,11cqw);gap:.08em}
-.hw[data-lcd="hifi"] .hw-standby{padding:4.2% 4.6% 16%}
+.hw[data-lcd="hifi"] .hw-standby{padding:4.2% 4.6% 18%}
 .hw-screen.hw-booting .hw-standby{display:none}
 
 /* UNIT-07 Olive: military field radio, dark ink on warm amber glass. */
@@ -345,9 +353,8 @@ html[data-app=radio] .hw{height:100%;padding:0}
   .hw[data-lcd="hifi"] .hw-id{padding:0}
 }
 @container lcd (max-height: 132px){
-  .hw-standby{padding:4% 4% 18%}
+  .hw-standby{padding:4% 4% 16%}
   .hw-standby-mark{height:max(16px,13cqh)}
-  .hw-standby-mid{gap:max(4px,2.4cqh)}
   .hw-standby-clock{font-size:max(13px,9.2cqw)}
   .hw-boot-mark{height:max(11px,8cqh)}
   .hw[data-lcd="hifi"] .hw-standby-clock{font-size:max(13px,min(8.6cqw,20cqh))}
