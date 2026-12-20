@@ -10,7 +10,7 @@
     { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png" },
     { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true },
     { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true },
-    { id: "kpradio", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-192.png", photo: true }
+    { id: "kpradio", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-square.svg", photo: true }
   ];
   /* etch: the home-screen look (logo etched into the board, no tile). Detail pages keep the plain glyph. */
   function glyph(app, etch) {
