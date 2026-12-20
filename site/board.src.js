@@ -14,7 +14,7 @@
   var NS = "http://www.w3.org/2000/svg", seen = new WeakMap();
   var svg, art, live, byLi, io, sig = "", wait = 0;
   var raf = 0, cx = -900, cy = -900, ptr = 0, lastT = 0, lx = -1, ly = -1;
-  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCans, pwRaf = 0, pwLast = 0, pwDpr = 1, pwAct = [], pwCard = -1, pwA = [], pwG, pwR, pwF, pwBz, pwAt = 0, sbT, sbK, FP, SB, FN, PC;
+  var hotCan, hotCtx, cache, bakeN = 0, onView = 1, dashing = 0, PG, RB, bandRec, pwCan, pwCans, pwRaf = 0, pwLast = 0, pwDpr = 1, pwAct = [], pwCard = -1, pwA = [], pwG, pwR, pwF, pwBz, pwAt = 0, FP, SB, FN, PC;
   var track = !reduce.matches && !coarse.matches;
   var B, Q, Lanes, blocks, phone, W, H, xL, xR, busL, busR, nBus, mz;
   var cL, cR, tL, tR, footY, gN, nU, nQ, tp, amb, rects, tiles, rows, poured = 0;
@@ -923,57 +923,22 @@
     fr.list = fr.list.concat(list);
   }
 
-  /* SB2 storage bay is live only while the last card is selected and the tab is in view. */
-  function sbOn() {
-    var t = tiles && tiles[pwCard];
-    return !!(t && t.querySelector('a[href="/sky"]'));
+  /* SB2 storage bay: keep the native frame and publish the interior for the live telemetry canvas. */
+  function sbHide() {
+    window.__kpSb2 = null;
+    document.dispatchEvent(new CustomEvent("kp:sb2", { detail: null }));
   }
   function sbGo() {
-    var g = live && live.querySelector(".mb-sb2"), on = !!(g && sbOn()), L, n, c, w;
-    if (sbK) { clearInterval(sbK); sbK = 0; }
-    if (g) g.classList.toggle("on", on);
-    sbT = g ? g.querySelector(".sb-ro") : null;
-    if (!sbT) return;
-    if (!on) { sbT.textContent = ""; return; }
-    L = "DRV0 \u00b7 SPIN UP|SEEK|READ|SYNC OK".split("|");
-    if (reduce.matches || document.hidden || !onView) { sbT.textContent = L[0]; return; }
-    n = c = w = 0;
-    sbT.textContent = "";
-    sbK = setInterval(function () {
-      if (document.hidden || !onView) return;
-      var s = L[n];
-      if (w) { if (!--w) { n = (n + 1) & 3; c = 0; sbT.textContent = ""; } return; }
-      sbT.textContent = s.slice(0, ++c);
-      if (c >= s.length) w = 16;
-    }, 70);
+    if (!window.__kpSb2) sbHide();
   }
   function sb2(x, y, w, h) {
-    var g = E("g", 0, "mb-sb2", live), p, pl, ar, lv, ps, vs, i, j, cx = x + 64, cy = y + 74;
-    var n = Math.max(4, ((h - 70) / 10) | 0), hx = x + w - 44, hy = y + 34, vx;
-    p = E("g", { transform: "translate(" + cx + " " + cy + ")" }, 0, g);
-    pl = E("g", 0, "sb-pl", p);
-    E("path", { d: "M22 0H28M0 22V28M-22 0H-28M0-22V-28M16 16L20 20M-16 16L-20 20M16-16L20-20M-16-16L-20-20" }, "sb-tk", pl);
-    ar = E("g", { transform: "translate(26 22)" }, 0, p);
-    lv = E("g", 0, "sb-arm", ar);
-    E("circle", { r: 3.4 }, "sb-pv", lv);
-    E("path", { d: "M2 1L-32-22L-36-17L-28-20Z" }, "sb-ah", lv);
-    E("circle", { cx: 28, cy: -28, r: 2.1 }, "sb-led", p);
-    lv = E("g", 0, "sb-live", g);
-    ps = E("g", 0, "sb-ps", lv);
-    for (i = 0; i < n; i++) {
-      E("circle", { cx: hx + 12, cy: hy + i * 10, r: 2.2, style: "--i:" + i }, "sb-pn", ps);
-    }
-    vs = E("g", 0, "sb-ts", lv);
-    for (i = 0; i < 3; i++) E("rect", { x: x + [140, 170, 140][i], y: y + [30, 30, 50][i], width: 14, height: 7 }, "sb-tl", vs);
-    vs = E("g", 0, "sb-vs", lv);
-    for (j = 0; j < (w > 220 ? 2 : 1); j++) {
-      vx = x + (j ? 98 : 30);
-      for (i = 0; i < 16; i++) E("circle", { cx: vx + (i % 4) * 7, cy: y + h - 62 + ((i / 4) | 0) * 7, r: 1.5 }, "sb-v", vs);
-    }
-    E("text", { x: x + 128, y: y + (h >> 1) }, "sb-ro mb-silk", lv);
+    var rec = { x: x, y: y, w: w, h: h, hx: x + w - 44, hy: y + 34, n: Math.max(4, ((h - 70) / 10) | 0) };
+    window.__kpSb2 = rec;
+    document.dispatchEvent(new CustomEvent("kp:sb2", { detail: rec }));
   }
-  /* Big empty board regions (right of a short last row): a sub-board with a round part, a pin header and vias. */
+  /* Big empty board regions (right of a short last row): a sub-board with a pin header and vias. */
   function voids() {
+    window.__kpSb2 = null;
     if (phone || !rows.length) return;
     var last = rows[rows.length - 1], ids = last.ids, r = rects[ids[ids.length - 1]];
     var x = r.x + r.w + 96, w = tR - x, y = r.y + 8, h = last.h - 16;
@@ -987,28 +952,13 @@
     hole(x + 4, y + 4); hole(x + w - 18, y + 4); hole(x + 4, y + h - 18); hole(x + w - 18, y + h - 18);
     silk(label, x + 24, y + 15, 0);
     ob.push({ x: x - 4, y: y - 4, w: w + 8, h: h + 8 });
-    var cx = x + 64, cy = y + 74;
-    drive(cx, cy, 30);
     header(x + w - 44, y + 34, Math.max(4, ((h - 70) / 10) | 0), "J9");
     via4(x + 30, y + h - 62, "V1");
     if (w > 220) via4(x + 98, y + h - 62, "V2");
-    var j, d = "";
-    for (j = 0; j < 5; j++) d += "M" + (cx + 34) + " " + (cy - 8 + j * 4) + "H" + (x + w - 64) + "l8 8";
-    u("fan", d);
     smd(x + 140, y + 30, "R14"); smd(x + 140, y + 50, "C22"); smd(x + 170, y + 30, "R15");
     sb2(x, y, w, h);
   }
   function hole(x, y) { rc("sub", x, y, 14, 14); circ("ring", x + 7, y + 7, 4); }
-  function drive(cx, cy, r) {
-    rc("sub", cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
-    circ("ring", cx, cy, r);
-    circ("ring", cx, cy, r * 0.7);
-    circ("ring", cx, cy, r * 0.42);
-    circ("rpad", cx, cy, 2.2);
-    circ("ring", cx + 26, cy + 22, 4);
-    circ("rpad", cx + 26, cy + 22, 1.5);
-    silk("HD1", cx - r - 4, cy + r + 18, 0);
-  }
   function roundPart(cx, cy, r, label) {
     rc("sub", cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
     circ("ring", cx, cy, r); circ("ring", cx, cy, r * 0.55); circ("rpad", cx, cy, 2);
