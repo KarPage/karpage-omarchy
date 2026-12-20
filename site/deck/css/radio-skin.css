@@ -142,7 +142,10 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 }
 .hw[data-lcd="hifi"] .hw-standby-clock{font-family:DSEG7,var(--mono);font-weight:300;font-size:max(15px,min(10.4cqw,22cqh));letter-spacing:.05em;color:#5aafc8;text-shadow:0 0 .35em rgba(90,190,220,.22)}
 .hw[data-lcd="hifi"] .hw-standby-top,.hw[data-lcd="hifi"] .hw-standby-pwr,.hw[data-lcd="hifi"] .hw-standby-mark{color:#4d9bb6}
-.hw[data-lcd="hifi"] .hw-standby-mark{right:5.2%;bottom:5.6%;height:max(20px,16.5cqh);opacity:.84;filter:drop-shadow(0 0 .28em rgba(90,190,220,.28))}
+.hw[data-lcd="hifi"] .hw-standby-top{position:absolute;inset:0;display:block}
+.hw[data-lcd="hifi"] .hw-standby-off{position:absolute;left:5.2%;top:5.4%}
+.hw[data-lcd="hifi"] .hw-standby-tag{position:absolute;left:calc(var(--pwr-x,4.83%) + max(22px,9.2cqw));bottom:calc(2.6% + 9px);transform:none}
+.hw[data-lcd="hifi"] .hw-standby-mark{top:5.4%;right:5.2%;bottom:auto;left:auto;height:max(20px,16.5cqh);opacity:.84;filter:drop-shadow(0 0 .28em rgba(90,190,220,.28))}
 .hw[data-lcd="hifi"] .hw-boot{gap:.08em;padding:2.2% 5.5% 2.2%}
 .hw[data-lcd="hifi"] .hw-boot-mark{height:max(11px,8.2cqh)}
 .hw[data-lcd="hifi"] .hw-standby-pwr{min-width:max(28px,11cqw);gap:.08em}
