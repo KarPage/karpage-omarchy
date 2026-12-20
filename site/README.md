@@ -4,7 +4,7 @@ Static site for [apps.karpage.com](https://apps.karpage.com). A front page with 
 
 ## Build
 
-App detail pages and the sitemap are generated. The circuit-board `index.html` is hand-maintained and the builder deliberately preserves it; update its tiles, filter counts and rotating subtitle when adding an app.
+App detail pages and the sitemap are generated. The circuit-board `index.html` is hand-maintained and the builder deliberately preserves it; update its tiles, filter counts and rotating subtitle when adding an app. The hero signal board (`#sigboard`, `sentinel.js`) is part of that hand-made home page.
 
 ```sh
 python3 tools/measure.py     # optional: re-measure sizes, commits, licenses, releases into apps.json

@@ -126,9 +126,10 @@ class SiteTests(unittest.TestCase):
         self.assertTrue((ROOT / "site/api/rss.mjs").is_file())
         self.assertTrue((ROOT / "site/api/markets.mjs").is_file())
         home = (ROOT / "site/index.html").read_text()
+        tiles = home[home.index('<ul class="tiles"'):home.index("</ul>", home.index('<ul class="tiles"'))]
         self.assertIn('href="/omakardeck"', home)
-        self.assertLess(home.index('href="/omakardeck"'), home.index('href="/mcholev"'))
-        self.assertLess(home.index('href="/launcher"'), home.index('href="/omakardeck"'))
+        self.assertLess(tiles.index('href="/omakardeck"'), tiles.index('href="/mcholev"'))
+        self.assertLess(tiles.index('href="/launcher"'), tiles.index('href="/omakardeck"'))
         self.assertIn("<h2>OmaKarDeck</h2>", home)
 
     def test_deck_headers_are_separate_from_the_site_headers(self):
@@ -236,6 +237,31 @@ class SiteTests(unittest.TestCase):
         self.assertIn("kpr-u08-stations", home)
         self.assertTrue((ROOT / "site/kp-radio.html").is_file())
         self.assertIn("/kp-radio", (ROOT / "site/sitemap.xml").read_text())
+
+    def test_home_signal_board_replaces_icon_strip(self):
+        """Hero signal board sits under the title and keeps the four flagship detail links."""
+        home = (ROOT / "site/index.html").read_text()
+        css = (ROOT / "site/styles.css").read_text()
+        js = (ROOT / "site/sentinel.js").read_text()
+        self.assertIn('id="sigboard"', home)
+        self.assertIn("KARPAGE · SYS HUB", home)
+        self.assertIn('href="/kar-page"', home)
+        self.assertIn('href="/sky"', home)
+        self.assertIn('href="/omakardeck"', home)
+        self.assertIn('href="/kp-radio"', home)
+        self.assertIn("radio/icons/icon-square.svg", home)
+        self.assertIn('src="sentinel.js"', home)
+        self.assertNotIn('id="home-screen"', home)
+        self.assertNotIn('id="hs-grid"', home)
+        self.assertIn('id="kp-radio"', home)
+        self.assertIn('data-filter="all"', home)
+        self.assertIn("AUDIO: OFF", home)
+        self.assertIn("visibilitychange", js)
+        self.assertIn("prefers-reduced-motion", js)
+        self.assertLess(len(js.encode()), 16 * 1024)
+        self.assertIn(".sigboard", css)
+        self.assertIn("@media (max-width: 760px)", css)
+        self.assertNotIn("border-radius: 12", css)
 
     def test_legacy_reel_is_unchanged(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]

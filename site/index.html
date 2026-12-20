@@ -47,7 +47,28 @@
 <div class="pitchrow"><span class="hsub" aria-hidden="true"><span class="hs-t" data-tw="# open tools for people who drive computers|/omaraptor — youtube player for omarchy|/kar-page — your cars. your story.|/oma-year — your year on one screen|/jade-rain-matrix — calm digital rain|/launcher — kar page as a desktop app|/omakardash — your car on your desktop|/omakardeck — your home dashboard|/mcholev — commercial helicopter pilot &amp; cfi|/sky — live sky map for southern california|/kp-radio — world radio for your phone"><span class="sl">#</span> open tools for people who drive computers<span class="hs-c"></span></span></span></div>
 <p class="ktip keys" aria-hidden="true"><i class="t-kb"><span class="kg"><kbd data-key="ArrowLeft">←</kbd><kbd data-key="ArrowUp">↑</kbd><kbd data-key="ArrowDown">↓</kbd><kbd data-key="ArrowRight">→</kbd><em>roam</em></span><span class="kd">·</span><span class="kg"><kbd class="w kn" data-key="1">1–4</kbd><em>light a bus</em></span><span class="kd">·</span><span class="kg"><kbd class="w" data-key="Shift">⇧</kbd><kbd data-key="?">?</kbd><em>keys map</em></span></i><i class="t-touch">tap a bus to light its apps · tap a card to open</i></p>
 <!-- hand-made home board: tools/build-site.py leaves index.html alone -->
-<section class="home-screen" id="home-screen" aria-labelledby="hs-title"><div class="hs-head"><span class="hs-ref" aria-hidden="true">U2</span><h2 id="hs-title">HOME SCREEN</h2><span class="hs-sub">pick an app to see what it does</span></div><ul class="hs-grid" id="hs-grid"></ul></section>
+<section class="sigboard" id="sigboard" aria-labelledby="sb-title">
+<div class="sb-head"><span class="sb-ref" aria-hidden="true">U2</span><h2 id="sb-title">LIVE SIGNAL BOARD</h2><span class="sb-sub">orthogonal bus · hub to flagship nodes</span></div>
+<div class="sb-stage" id="sb-stage">
+<svg class="sb-wires" id="sb-wires" aria-hidden="true" focusable="false"></svg>
+<canvas class="sb-pulse" id="sb-pulse" aria-hidden="true"></canvas>
+<a class="sb-node hs-app" data-node="karpage" data-bus="01" data-path="/kar-page" href="/kar-page" aria-label="Kar Page: open details"><span class="sb-pin" aria-hidden="true">J1</span><span class="sb-ico" aria-hidden="true"><img draggable="false" src="img/kp-logo-white-192.png" alt="" width="192" height="192" decoding="async"></span><span class="sb-copy"><span class="sb-label">KAR PAGE</span><span class="sb-meta">WEB APP · /kar-page</span></span><span class="sb-read" aria-hidden="true"><span class="sb-read-k">NODE 01 · LIVE</span><canvas class="sb-mini" width="88" height="22"></canvas></span></a>
+<div class="sb-hub" id="sb-hub">
+<p class="sb-hub-k"><i class="sb-live" aria-hidden="true"></i>KARPAGE · SYS HUB</p>
+<p class="sb-hub-clock"><time id="sb-clock">--:--:--</time></p>
+<p class="sb-hub-st" id="sb-status">BUS IDLE · 4 NODES · SYNC</p>
+<canvas class="sb-hub-scope" id="sb-hub-scope" width="220" height="36" aria-hidden="true"></canvas>
+</div>
+<a class="sb-node hs-app" data-node="skymap" data-bus="02" data-path="/sky" href="/sky" aria-label="SkyMap: open details"><span class="sb-pin" aria-hidden="true">J2</span><span class="sb-ico sb-ico-full" aria-hidden="true"></span><span class="sb-copy"><span class="sb-label">SKYMAP</span><span class="sb-meta">LIVE MAP · /sky</span></span><span class="sb-read" aria-hidden="true"><span class="sb-read-k">NODE 02 · LIVE</span><canvas class="sb-mini" width="88" height="22"></canvas></span></a>
+<a class="sb-node hs-app" data-node="deck" data-bus="03" data-path="/omakardeck" href="/omakardeck" aria-label="OmaKarDeck: open details"><span class="sb-pin" aria-hidden="true">J3</span><span class="sb-ico sb-ico-full" aria-hidden="true"></span><span class="sb-copy"><span class="sb-label">OMAKARDECK</span><span class="sb-meta">DASHBOARD · /deck</span></span><span class="sb-read" aria-hidden="true"><span class="sb-read-k">NODE 03 · LIVE</span><canvas class="sb-mini" width="88" height="22"></canvas></span></a>
+<a class="sb-node hs-app" data-node="kpradio" data-bus="04" data-path="/kp-radio" href="/kp-radio" aria-label="KP Radio: open details"><span class="sb-pin" aria-hidden="true">J4</span><span class="sb-ico" aria-hidden="true"><img draggable="false" src="radio/icons/icon-square.svg" alt="" width="192" height="192" decoding="async"></span><span class="sb-copy"><span class="sb-label">KP RADIO</span><span class="sb-meta">PWA · /radio/</span></span><span class="sb-read" aria-hidden="true"><span class="sb-read-k">NODE 04 · LIVE</span><canvas class="sb-mini" width="88" height="22"></canvas></span></a>
+</div>
+<div class="sb-bus">
+<canvas class="sb-bus-wave" id="sb-bus-wave" width="280" height="28" aria-hidden="true"></canvas>
+<p class="sb-route" id="sb-route">BUS 00 · HUB · IDLE</p>
+<button class="sb-audio" id="sb-audio" type="button" aria-pressed="false">AUDIO: OFF</button>
+</div>
+</section>
 <p class="probe" id="probe" aria-live="polite"><span class="probe-plate"><span class="probe-t"></span><button class="reset" type="button" hidden>× ALL</button></span></p>
 <div class="pads" role="group" aria-label="Filter apps"><button class="pad" type="button" aria-pressed="false" aria-controls="grid" data-filter="all" data-name="all apps" aria-label="All apps: 10 apps"><i class="pled" aria-hidden="true"></i><span class="ref" aria-hidden="true">J1</span><span class="pk" aria-hidden="true"><span class="pl">all apps</span><span class="ps">all</span></span><span class="pv" data-g="88" aria-hidden="true">10</span></button><button class="pad" type="button" aria-pressed="false" aria-controls="grid" data-filter="open" data-name="open source · MIT" aria-label="Open source · mit: 4 apps"><i class="pled" aria-hidden="true"></i><span class="ref" aria-hidden="true">J2</span><span class="pk" aria-hidden="true"><span class="pl">open · MIT</span><span class="ps">open</span></span><span class="pv" data-g="88" aria-hidden="true">4</span></button><button class="pad" type="button" aria-pressed="false" aria-controls="grid" data-filter="marketplace" data-name="omarchy marketplace" aria-label="Omarchy marketplace: 2 apps"><i class="pled" aria-hidden="true"></i><span class="ref" aria-hidden="true">J3</span><span class="pk" aria-hidden="true"><span class="pl">marketplace</span><span class="ps">mkt</span></span><span class="pv" data-g="88" aria-hidden="true">2</span></button><button class="pad" type="button" aria-pressed="false" aria-controls="grid" data-filter="soon" data-name="coming soon" aria-label="Coming soon: 1 app"><i class="pled" aria-hidden="true"></i><span class="ref" aria-hidden="true">J4</span><span class="pk" aria-hidden="true"><span class="pl">coming soon</span><span class="ps">soon</span></span><span class="pv" data-g="88" aria-hidden="true">1</span></button></div>
 <div class="bus" aria-hidden="true"></div>
@@ -133,5 +154,6 @@
 </footer>
 <script src="board.js" defer></script>
 <script src="site.js"></script>
+<script src="sentinel.js"></script>
 </body>
 </html>

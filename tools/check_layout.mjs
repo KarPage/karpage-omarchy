@@ -31,7 +31,7 @@ for (const w of [900, 920, 960, 1100, 1280, 1440, 1920]) {
   await page.waitForTimeout(600);
   const r = await page.evaluate(() => {
     const W = document.documentElement.clientWidth, out = { W, left: 1e9, right: 0, feedL: 0, feedR: 0, fans: 0, scroll: document.documentElement.scrollWidth > W };
-    for (const e of document.querySelectorAll(".home-w h1, .home-w .prompt, .home-w .keys, .home-w .probe, .pads, #grid > li")) {
+    for (const e of document.querySelectorAll(".home-w h1, .home-w .prompt, .home-w .keys, .home-w .probe, .sigboard, .pads, #grid > li")) {
       const b = e.getBoundingClientRect();
       if (b.width) { out.left = Math.min(out.left, b.left); out.right = Math.max(out.right, b.right); }
     }
