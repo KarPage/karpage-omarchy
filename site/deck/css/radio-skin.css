@@ -1,4 +1,4 @@
-/* OmaKarDeck 0.7.52 · data-driven KP Radio hardware skins.
+/* OmaKarDeck 0.7.55 · data-driven KP Radio hardware skins.
    Chassis + sliced knobs come from radio-skins/<id>/skin.json. Square 1px chrome only. */
 
 .rd-skin{display:inline-flex;align-items:stretch;flex:none;height:1.15rem;border:1px solid var(--line2);background:#0a0c0d}
@@ -37,6 +37,13 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-bit[data-bit=pwrThumb].dragging{transition:none}
 .hw-bit[hidden]{display:none}
 .hw-screen,.hw-knob,.hw-sw,.hw-btn,.hw-lamp{z-index:3}
+.hw-pilot{z-index:2;pointer-events:none}
+.hw-pilot img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.hw-pilot-on{position:absolute;inset:0;opacity:0}
+.hw-pilot[data-mode="on"] .hw-pilot-on,.hw-pilot[data-mode="live"] .hw-pilot-on,.hw-pilot[data-mode="flash"] .hw-pilot-on{opacity:1}
+.hw-pilot[data-mode="dim"] .hw-pilot-on{opacity:.36}
+.hw-pilot[data-mode="carrier"] .hw-pilot-on{opacity:.26}
+.hw-pilot[data-mode="pulse"] .hw-pilot-on,.hw-pilot[data-mode="fault"] .hw-pilot-on{opacity:1}
 .hw-screen{overflow:hidden;border-radius:0;color:var(--lcd-ink,#1a0c02);font-family:var(--mono);container:lcd/size;
   background:
     radial-gradient(130% 105% at 50% 36%, var(--lcd-hi,#f0b24a) 0%, var(--lcd-bg,#e0861c) 48%, var(--lcd-lo,#b86210) 100%);
@@ -87,8 +94,65 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-softk.on,.hw-softk:active{background:color-mix(in srgb, var(--lcd-ink,#1a0c02) 18%, transparent)}
 .hw-lcd,.hw-stn,.hw-lcd-sub,.hw-rate,.hw-temp,.hw-date,.hw-vol,.hw-lvl,.hw-clk-hm,.hw-clk-ap{text-shadow:0 0 .35px currentColor}
 .hw[data-off="1"] .hw-screen{color:var(--lcd-off,#3a2208);background:var(--lcd-glass,#14100c);box-shadow:inset 0 0 1rem rgba(0,0,0,.72)}
-.hw[data-off="1"] .hw-screen::after{opacity:1}
-.hw[data-off="1"] .hw-lcd{opacity:.28}
+.hw[data-off="1"] .hw-screen::after{opacity:0}
+.hw[data-off="1"] .hw-lcd{visibility:hidden;opacity:0}
+.hw-standby{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;padding:5.5% 5.5% 18%;box-sizing:border-box;pointer-events:none;font-family:var(--mono)}
+.hw-standby[hidden]{display:none}
+.hw[data-off="1"] .hw-standby{display:flex}
+.hw-standby-frame{display:none}
+.hw-standby-top{display:flex;align-items:center;justify-content:space-between;gap:.4em;letter-spacing:.16em;text-transform:uppercase}
+.hw-standby-tag,.hw-standby-off{font:700 max(7px,3.3cqw)/1 var(--mono);opacity:.78}
+.hw-standby-off{letter-spacing:.18em}
+.hw-standby-mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.hw-standby-mark,.hw-boot-mark{display:block;flex:none;width:auto;aspect-ratio:2500/4172;fill:currentColor;overflow:visible}
+.hw-standby-mark{position:absolute;height:max(18px,12cqh);opacity:.78}
+.hw-standby-clock{margin:0;font:700 max(16px,11.2cqw)/.95 var(--mono);letter-spacing:.06em;font-variant-numeric:tabular-nums;text-align:center}
+.hw-standby-pwr{position:absolute;left:var(--pwr-x,86%);bottom:3.4%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.1em;min-width:0}
+.hw[data-lcd="tactical"] .hw-standby{padding:7.2% 7% 16%}
+.hw[data-lcd="tactical"] .hw-standby-frame{display:block;position:absolute;inset:3.6% 3.4% 3.8%;border:1px solid rgba(176,122,56,.4);pointer-events:none}
+.hw[data-lcd="tactical"] .hw-standby-frame i{position:absolute;width:max(5px,2.4cqw);height:max(5px,2.4cqw);border-color:rgba(196,138,66,.72);border-style:solid}
+.hw[data-lcd="tactical"] .hw-standby-frame i:nth-child(1){left:-1px;top:-1px;border-width:1px 0 0 1px}
+.hw[data-lcd="tactical"] .hw-standby-frame i:nth-child(2){right:-1px;top:-1px;border-width:1px 1px 0 0}
+.hw[data-lcd="tactical"] .hw-standby-frame i:nth-child(3){left:-1px;bottom:-1px;border-width:0 0 1px 1px}
+.hw[data-lcd="tactical"] .hw-standby-frame i:nth-child(4){right:-1px;bottom:-1px;border-width:0 1px 1px 0}
+.hw[data-lcd="tactical"] .hw-standby-mark{left:6.6%;bottom:7.1%;height:max(20px,13cqh)}
+.hw[data-lcd="tactical"] .hw-standby-pwr{left:auto;right:6.4%;bottom:6.6%;transform:none}
+.hw-standby-slide{display:inline-flex;align-items:center;gap:.22em;font:700 max(7px,3.1cqw)/1 var(--mono);letter-spacing:.04em;white-space:nowrap}
+.hw-standby-slide i{display:block;width:max(11px,4.6cqw);height:max(6px,2.3cqw);border:1px solid currentColor;position:relative;box-sizing:border-box}
+.hw-standby-slide i::after{content:"";position:absolute;left:1px;top:1px;bottom:1px;width:38%;background:currentColor}
+.hw-standby-slide b{font-weight:700}
+.hw-standby-slide em{font-style:normal;letter-spacing:.08em;opacity:.86}
+.hw-standby-ico{display:block;width:max(9px,3.6cqw);height:max(9px,3.6cqw);border:1.4px solid currentColor;border-radius:50%;position:relative;box-sizing:border-box}
+.hw-standby-ico::before{content:"";position:absolute;left:50%;top:-18%;width:1.4px;height:52%;background:currentColor;transform:translateX(-50%)}
+.hw-standby-pwr-lab{font:700 max(7px,3.2cqw)/1 var(--mono);letter-spacing:.16em}
+.hw-standby-ptr{font:700 max(8px,3.6cqw)/1 var(--mono);line-height:.8}
+.hw[data-lcd="tactical"][data-off="1"] .hw-screen{
+  color:#b07a38;
+  background:
+    repeating-linear-gradient(180deg, rgba(176,122,56,.045) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 100% at 50% 38%, #2c1c0e 0%, #171008 58%, #0c0906 100%);
+  box-shadow:inset 0 0 1.15rem rgba(0,0,0,.58);
+}
+.hw[data-lcd="tactical"] .hw-standby-clock{color:#c48a42;text-shadow:0 0 .4px #c48a42}
+.hw[data-lcd="tactical"] .hw-standby-mark{color:#b07a38}
+.hw[data-lcd="hifi"][data-off="1"] .hw-screen{
+  color:#4d9bb6;
+  background:
+    repeating-linear-gradient(180deg, rgba(90,180,210,.04) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 95% at 50% 18%, #0b1a24 0%, #050b10 58%, #03070a 100%);
+  box-shadow:inset 0 0 1.05rem rgba(0,0,0,.7);
+}
+.hw[data-lcd="hifi"] .hw-standby-clock{font-family:DSEG7,var(--mono);font-weight:300;font-size:max(15px,min(10.4cqw,22cqh));letter-spacing:.05em;color:#5aafc8;text-shadow:0 0 .35em rgba(90,190,220,.22)}
+.hw[data-lcd="hifi"] .hw-standby-top,.hw[data-lcd="hifi"] .hw-standby-pwr,.hw[data-lcd="hifi"] .hw-standby-mark{color:#4d9bb6}
+.hw[data-lcd="hifi"] .hw-standby-top{position:absolute;inset:0;display:block}
+.hw[data-lcd="hifi"] .hw-standby-off{position:absolute;left:5.2%;top:5.4%}
+.hw[data-lcd="hifi"] .hw-standby-tag{position:absolute;left:calc(var(--pwr-x,4.83%) + max(22px,9.2cqw));bottom:calc(2.6% + 9px);transform:none}
+.hw[data-lcd="hifi"] .hw-standby-mark{top:5.4%;right:5.2%;bottom:auto;left:auto;height:max(20px,16.5cqh);opacity:.84;filter:drop-shadow(0 0 .28em rgba(90,190,220,.28))}
+.hw[data-lcd="hifi"] .hw-boot{gap:.08em;padding:2.2% 5.5% 2.2%}
+.hw[data-lcd="hifi"] .hw-boot-mark{height:max(11px,8.2cqh)}
+.hw[data-lcd="hifi"] .hw-standby-pwr{min-width:max(28px,11cqw);gap:.08em}
+.hw[data-lcd="hifi"] .hw-standby{padding:4.2% 4.6% 18%}
+.hw-screen.hw-booting .hw-standby{display:none}
 
 /* UNIT-07 Olive: military field radio, dark ink on warm amber glass. */
 .hw[data-lcd="tactical"] .hw-screen{
@@ -160,7 +224,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="hifi"] .hw-sig i.on{opacity:1;box-shadow:0 0 .28em rgba(122,226,255,.4)}
 .hw[data-lcd="hifi"] .hw-softk{border-color:color-mix(in srgb, var(--lcd-ink,#9aeeff) 72%, transparent);letter-spacing:.1em;text-shadow:0 0 .35em color-mix(in srgb, var(--lcd-ink,#9aeeff) 35%, transparent)}
 .hw[data-lcd="hifi"] .hw-lcd,.hw[data-lcd="hifi"] .hw-stn,.hw[data-lcd="hifi"] .hw-lcd-sub,.hw[data-lcd="hifi"] .hw-rate,.hw[data-lcd="hifi"] .hw-temp,.hw[data-lcd="hifi"] .hw-date,.hw[data-lcd="hifi"] .hw-vol,.hw[data-lcd="hifi"] .hw-lvl{text-shadow:0 0 .38em color-mix(in srgb, var(--lcd-ink,#9aeeff) 32%, transparent)}
-.hw[data-lcd="hifi"][data-off="1"] .hw-screen{color:var(--lcd-off,#1a2a34);background:var(--lcd-glass,#050b10)}
+.hw[data-lcd="hifi"][data-off="1"] .hw-screen{color:#4d9bb6}
 
 .hw-pick{position:absolute;inset:0;display:flex;flex-direction:column;background:color-mix(in srgb,var(--lcd-bg,#c47a1c) 94%,#000);color:var(--lcd-ink,#2a1404);padding:3.2cqh 3.2cqw 2.4cqh;z-index:2}
 .hw-pick[hidden]{display:none}
@@ -189,7 +253,10 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-pick-badge{flex:none;border:1px solid currentColor;padding:.08em .28em;font-size:.72em;letter-spacing:.08em}
 .hw-pick li[aria-selected=true],.hw-pick li.cur{background:var(--lcd-ink,#1a0c02);color:var(--lcd-bg,#e0861c)}
 .hw-pick li.cur .hw-pick-badge{border-color:currentColor}
-.hw-boot{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;gap:.28em;padding:6% 6% 5%;box-sizing:border-box;background:var(--lcd-bg,#e0861c);color:var(--lcd-ink,#1a0c02);font-family:var(--mono);cursor:pointer}
+.hw-boot{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;gap:.16em;padding:4% 6% 3.4%;box-sizing:border-box;background:var(--lcd-bg,#e0861c);color:var(--lcd-ink,#1a0c02);font-family:var(--mono);cursor:pointer}
+.hw-boot-mark{align-self:center;height:max(13px,7.4cqh);margin:0}
+.hw[data-lcd="hifi"] .hw-boot{color:#9aeeff;background:#07141c}
+.hw[data-lcd="hifi"] .hw-boot-mark{filter:drop-shadow(0 0 .35em rgba(122,226,255,.42))}
 .hw-boot[hidden]{display:none}
 .hw-boot-h{display:flex;flex-direction:column;gap:.08em;letter-spacing:.12em;text-transform:uppercase}
 .hw-boot-h b{font-size:max(9px,6.2cqw);font-weight:700}
@@ -291,6 +358,13 @@ html[data-app=radio] .hw{height:100%;padding:0}
   .hw[data-lcd="hifi"] .hw-id{padding:0}
 }
 @container lcd (max-height: 132px){
+  .hw-standby{padding:4% 4% 16%}
+  .hw-standby-mark{height:max(16px,13cqh)}
+  .hw-standby-clock{font-size:max(13px,9.2cqw)}
+  .hw-boot-mark{height:max(11px,8cqh)}
+  .hw[data-lcd="hifi"] .hw-standby-clock{font-size:max(13px,min(8.6cqw,20cqh))}
+  .hw-standby-pwr{bottom:2.6%}
+  .hw-standby-slide em{display:none}
   .hw-lcd{padding:1.8cqh 3.2cqw 2.6cqh;gap:2px}
   .hw-stn{font-size:max(8px,5.6cqw)}
   .hw-clk-hm{font-size:max(12px,7.6cqw)}
@@ -451,13 +525,53 @@ html[data-radio-skin="unit-08"] .hw-pick li.cur{background:#9aeeff;color:#041018
   .hw-screen.hw-expand .hw-pick-flag{width:1.25em;height:.9em}
 }
 
+@keyframes hw-lamp-pulse{
+  0%,100%{opacity:.16}
+  42%{opacity:1}
+  58%{opacity:.9}
+}
+@keyframes hw-lamp-flicker{
+  0%,86%,100%{opacity:1}
+  88%{opacity:.82}
+  90%{opacity:.97}
+  93%{opacity:.86}
+  95%{opacity:1}
+}
+@keyframes hw-lamp-dim{
+  0%,100%{opacity:.28}
+  46%{opacity:.46}
+  72%{opacity:.22}
+}
+@keyframes hw-lamp-carrier{
+  0%,76%,100%{opacity:.2}
+  84%{opacity:.38}
+  91%{opacity:.24}
+}
+@keyframes hw-lamp-fault{
+  0%,100%{opacity:.42}
+  50%{opacity:1}
+}
+
 @media (prefers-reduced-motion:reduce){
   .hw-knob-fx,.hw-btn,.hw-sw,.hw-bit[data-bit=pwrThumb]{transition:none}
   .hw-screen,.hw-screen::after{transition:none}
+  .hw-pilot[data-mode="pulse"] .hw-pilot-on,.hw-pilot[data-mode="fault"] .hw-pilot-on,.hw-pilot[data-mode="live"] .hw-pilot-on,.hw-pilot[data-mode="dim"] .hw-pilot-on,.hw-pilot[data-mode="carrier"] .hw-pilot-on{animation:none}
+  .hw-pilot[data-mode="pulse"] .hw-pilot-on,.hw-pilot[data-mode="fault"] .hw-pilot-on,.hw-pilot[data-mode="live"] .hw-pilot-on{opacity:1}
+  .hw-pilot[data-mode="dim"] .hw-pilot-on{opacity:.4}
+  .hw-pilot[data-mode="carrier"] .hw-pilot-on{opacity:.28}
 }
 @media (prefers-reduced-motion:no-preference){
   .hw-knob-fx{transition:transform .08s linear}
   .hw-btn,.hw-sw{transition:transform .06s linear}
+  .hw-screen{transition:background .28s ease,box-shadow .28s ease,color .22s ease}
   .hw-screen::after{transition:opacity .12s linear}
+  .hw-pilot-on{transition:opacity .16s ease}
+  .hw-pilot[data-mode="flash"] .hw-pilot-on,.hw-pilot[data-mode="off"] .hw-pilot-on{transition:opacity .04s linear}
+  .hw-pilot[data-mode="cool"] .hw-pilot-on{opacity:0;transition:opacity .25s ease}
+  .hw-pilot[data-mode="pulse"] .hw-pilot-on{animation:hw-lamp-pulse 1.18s ease-in-out infinite}
+  .hw-pilot[data-mode="live"] .hw-pilot-on{animation:hw-lamp-flicker 6.4s ease-in-out infinite}
+  .hw-pilot[data-mode="dim"] .hw-pilot-on{animation:hw-lamp-dim 2.8s ease-in-out infinite}
+  .hw-pilot[data-mode="carrier"] .hw-pilot-on{animation:hw-lamp-carrier 3.6s ease-in-out infinite}
+  .hw-pilot[data-mode="fault"] .hw-pilot-on{animation:hw-lamp-fault 1.7s ease-in-out infinite}
   .hw.hw-picking .hw-screen,.hw-screen.hw-expand{transition:left 200ms ease,width 200ms ease,height 200ms ease,padding 200ms ease}
 }

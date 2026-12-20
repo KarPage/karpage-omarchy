@@ -2,6 +2,7 @@
 // The renderer never branches on skin id; a new unit is a new folder plus a registry row.
 import { h, clamp } from '../util.js';
 import { mountBoot } from './radio-boot.js';
+import { kpMark } from './kp-mark.js';
 
 const ROOT = new URL('../../radio-skins/', import.meta.url);
 const SOFT = {
@@ -15,7 +16,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0752';
+const SKIN_V = '0755';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -466,6 +467,28 @@ export function mountSkin(host, man, radio) {
   const pick = h('div', { class: 'hw-pick', hidden: true, role: 'dialog' },
     h('div', { class: 'hw-pick-h' }, pickBack, pickTitle, h('span', { class: 'sp' }), pickCount, pickX), qWrap, listEl);
   screen.append(lcd, pick);
+  const pwrSlide = man.controls?.power?.slide === 'y' ? 'y' : 'x';
+  const standbyClock = h('div', { class: 'hw-standby-clock' }, '--:--:--');
+  const standbyPwr = h('div', { class: 'hw-standby-pwr' },
+    pwrSlide === 'x'
+      ? h('span', { class: 'hw-standby-slide' }, h('i', { 'aria-hidden': 'true' }), h('b', null, '→'), h('em', null, 'OFF → ON'))
+      : h('span', { class: 'hw-standby-ico', 'aria-hidden': 'true' }),
+    h('span', { class: 'hw-standby-pwr-lab' }, 'PWR'),
+    h('span', { class: 'hw-standby-ptr' }, '▼'));
+  const standby = h('div', { class: 'hw-standby', hidden: true, 'aria-hidden': 'true' },
+    h('div', { class: 'hw-standby-frame', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')),
+    h('div', { class: 'hw-standby-top' },
+      h('span', { class: 'hw-standby-tag' }, 'STANDBY'),
+      h('span', { class: 'hw-standby-off' }, 'OFF')),
+    h('div', { class: 'hw-standby-mid' }, standbyClock),
+    kpMark('hw-standby-mark'),
+    standbyPwr);
+  const pwrBox = man.controls?.power;
+  if (pwrBox && man.screen) {
+    const cx = ((pwrBox.x + pwrBox.w / 2) - man.screen.x) / man.screen.w;
+    standby.style.setProperty('--pwr-x', (clamp(cx, 0.045, 0.92) * 100).toFixed(2) + '%');
+  }
+  screen.append(standby);
   const boot = mountBoot(screen, { unit: man.name || man.id, reduce });
 
   const nodes = {};
@@ -536,6 +559,17 @@ export function mountSkin(host, man, radio) {
     place(lamp, man.lamp);
     stage.append(lamp);
   }
+  const pilotSpecs = man.pilot?.lamps || (man.pilot?.off ? [{ id: 'amber', ...man.pilot }] : []);
+  const pilots = pilotSpecs.map(spec => {
+    const el = h('div', { class: 'hw-pilot', 'data-lamp': spec.id || 'amber', 'data-mode': 'off', 'aria-hidden': 'true' });
+    place(el, spec);
+    el.append(
+      h('img', { src: asset(man, spec.off), alt: '', draggable: 'false', decoding: 'async' }),
+      h('img', { class: 'hw-pilot-on', src: asset(man, spec.on), alt: '', draggable: 'false', decoding: 'async' })
+    );
+    stage.append(el);
+    return el;
+  });
   for (const [id, spec] of Object.entries(man.controls || {})) {
     if (spec.type === 'knob') mkKnob(id, spec);
     else mkBtn(id, spec);
@@ -915,6 +949,7 @@ export function mountSkin(host, man, radio) {
   };
   const runScope = () => {
     paintScope();
+    paintPilot();
     if (reduce.matches || document.hidden) { scopeRaf = 0; return; }
     scopeRaf = requestAnimationFrame(runScope);
   };
@@ -935,12 +970,83 @@ export function mountSkin(host, man, radio) {
   };
 
   let wasPowered = radio.state().powered;
+  let cooling = false;
+  let coolT = 0;
+  let welcome = false;
+  let welcomeT = 0;
+  let welcomeStarted = 0;
+  const WELCOME_ON = 180;
+  const WELCOME_OFF = 140;
+  const WELCOME_N = 3;
+  const setLamps = modes => {
+    for (const el of pilots) el.dataset.mode = modes[el.dataset.lamp] || 'off';
+  };
+  const weakSignal = s => {
+    if (s.status !== 'live') return false;
+    const meter = radio.meter ? radio.meter() : { level: s.level || 0 };
+    return (meter.level || s.level || 0) < 0.05;
+  };
+  const settledLamps = s => {
+    if (!s.powered) return { red: 'off', amber: 'off', green: 'off' };
+    if (s.status === 'error' || s.muted || s.status === 'paused' || s.status === 'standby') {
+      return { red: 'on', amber: 'off', green: 'off' };
+    }
+    if (s.scan || s.status === 'buffering' || weakSignal(s)) return { red: 'off', amber: 'pulse', green: 'off' };
+    if (s.status === 'live') return { red: 'off', amber: 'off', green: 'live' };
+    return { red: 'on', amber: 'off', green: 'off' };
+  };
+  const welcomeModes = () => {
+    const cycle = WELCOME_ON + WELCOME_OFF;
+    const t = performance.now() - welcomeStarted;
+    if (t >= cycle * WELCOME_N) return null;
+    const lit = (t % cycle) < WELCOME_ON;
+    return lit ? { red: 'flash', amber: 'flash', green: 'flash' } : { red: 'off', amber: 'off', green: 'off' };
+  };
+  const stopWelcome = () => {
+    welcome = false;
+    if (welcomeT) clearTimeout(welcomeT);
+    welcomeT = 0;
+  };
+  const paintPilot = () => {
+    if (!pilots.length || cooling) return;
+    if (welcome) {
+      const step = welcomeModes();
+      if (step) { setLamps(step); return; }
+      welcome = false;
+    }
+    setLamps(settledLamps(radio.state()));
+  };
+  const watchWelcome = () => {
+    paintPilot();
+    clearTimeout(welcomeT);
+    welcomeT = 0;
+    if (!welcome) return;
+    const cycle = WELCOME_ON + WELCOME_OFF;
+    const t = performance.now() - welcomeStarted;
+    const edge = (t % cycle) < WELCOME_ON ? WELCOME_ON - (t % cycle) : cycle - (t % cycle);
+    welcomeT = setTimeout(watchWelcome, Math.max(16, edge));
+  };
+  const startWelcome = () => {
+    stopWelcome();
+    welcome = true;
+    welcomeStarted = performance.now();
+    watchWelcome();
+  };
   const sync = () => {
     const s = radio.state();
-    if (s.powered && !wasPowered) boot.start();
-    if (!s.powered) boot.stop();
+    if (s.powered && !wasPowered) { cooling = false; clearTimeout(coolT); boot.start(); if (pilots.length) startWelcome(); }
+    if (!s.powered && wasPowered && pilots.length) {
+      boot.stop();
+      stopWelcome();
+      cooling = true;
+      pilots.forEach(el => { el.dataset.mode = 'cool'; });
+      clearTimeout(coolT);
+      coolT = setTimeout(() => { cooling = false; paintPilot(); }, reduce.matches ? 80 : 250);
+    } else if (!s.powered) { boot.stop(); stopWelcome(); }
     wasPowered = s.powered;
     root.dataset.off = s.powered ? '0' : '1';
+    standby.hidden = !!s.powered;
+    if (!s.powered) standbyClock.textContent = s.clock || '--:--:--';
     const raptor = s.src === 'raptor';
     root.dataset.src = raptor ? 'raptor' : 'radio';
     linkIn.hidden = !raptor || !s.powered;
@@ -1022,6 +1128,7 @@ export function mountSkin(host, man, radio) {
       lamp.hidden = !s.powered && !!bits.pwrOff;
       lamp.classList.toggle('on', !!s.powered);
     }
+    if (pilots.length) paintPilot();
     for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
     paintScope();
     if (!s.powered && (!pick.hidden || pickKind || screen.classList.contains('hw-expand'))) closePick();
@@ -1048,6 +1155,8 @@ export function mountSkin(host, man, radio) {
       boot.unmount();
       if (scopeRaf) cancelAnimationFrame(scopeRaf);
       if (expandT) clearTimeout(expandT);
+      if (coolT) clearTimeout(coolT);
+      stopWelcome();
       ro.disconnect();
       removeEventListener('keydown', onKey);
       reduce.removeEventListener?.('change', sync);

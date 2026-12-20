@@ -1,4 +1,6 @@
 // Modular KP Radio LCD boot sequence. Swap BOOT_SPEC (or this renderer) to drop in custom boot graphics.
+import { kpMark } from './kp-mark.js';
+
 export const BOOT_SPEC = {
   ms: 2600,
   brand: 'KARPAGE LABS',
@@ -54,7 +56,7 @@ export function mountBoot(screen, { unit = 'UNIT-07', reduce } = {}) {
   hint.className = 'hw-boot-skip';
   hint.textContent = 'TAP TO SKIP';
 
-  root.append(head, list, bar, sweep, hint);
+  root.append(kpMark('hw-boot-mark'), head, list, bar, sweep, hint);
   screen.append(root);
 
   let raf = 0, t0 = 0, on = false;

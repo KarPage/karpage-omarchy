@@ -1,5 +1,28 @@
 # OmaKarDeck
 
+## 0.7.55
+
+UNIT-07 status lamps flash a welcome check, then follow the signal.
+
+- Power-on flashes red, amber, and green together three times, then the bank follows the signal directly: green when locked, amber while tuning or weak, red when stopped, muted, or faulted.
+- Cache `kp-radio-v17`.
+
+## 0.7.54
+
+UNIT-07 carries a red, amber, and green caged status bank.
+
+- The single top-right pilot lamp is now three caged lamps in a row, red then amber then green, between the `WORLD RADIO` recess and the top-right hex bolt. All three stay dark on standby. Power-on runs a lamp test: red, then amber, then green, then a brief all-on check. Tuning pulses amber and dims green. A locked signal holds green with a light filament flicker and a quiet amber carrier flicker. Stream error, mute, or stop while powered lights red. Power-off fades the filaments out.
+- Cache `kp-radio-v16`.
+
+## 0.7.53
+
+Dim standby clocks, on-display power prompts, and the UNIT-07 caged pilot lamp.
+
+- When UNIT-07 Olive or UNIT-08 Titanium is powered off, the LCD stays in a dim standby glass instead of going blank. UNIT-07 shows a warm-amber clock with `STANDBY` / `OFF` and a bottom-right slide prompt above `PWR: OFF/ON`. UNIT-08 shows a dim retro-blue VFD clock with `STANDBY` and a `PWR` prompt above the physical POWER button. Turning power on still runs the existing boot sequence into the full live display.
+- UNIT-07 mounts a 3D caged military pilot lamp in the top-right olive bezel. The lamp stays dark while the unit is off, pulses while booting, tuning, buffering, or reconnecting, and glows warm when the signal is locked, with a brief dip on station change or stall.
+- Standby and boot screens on UNIT-07 and UNIT-08 show the official KarPage `K` emblem. UNIT-07 standby frames the dim display and sets the emblem in the bottom-left corner. UNIT-08 standby sets the emblem in the top-right corner, with `OFF` at the top-left and `STANDBY` beside the `PWR` prompt. The live playing screen stays unchanged.
+- Cache `kp-radio-v15`.
+
 ## 0.7.52
 
 UNIT-07 clock padding, a single LEVEL readout, and UNIT-08 date/temp spacing.
