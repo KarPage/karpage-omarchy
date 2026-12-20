@@ -1,4 +1,4 @@
-/* OmaKarDeck 0.7.48 · data-driven KP Radio hardware skins.
+/* OmaKarDeck 0.7.49 · data-driven KP Radio hardware skins.
    Chassis + sliced knobs come from radio-skins/<id>/skin.json. Square 1px chrome only. */
 
 .rd-skin{display:inline-flex;align-items:stretch;flex:none;height:1.15rem;border:1px solid var(--line2);background:#0a0c0d}

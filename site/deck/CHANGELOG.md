@@ -1,12 +1,21 @@
 # OmaKarDeck
 
-## 0.7.48
+## 0.7.49
 
 KP Radio hardware pickers expand the LCD, and UNIT-08 live softkeys stay inside the glass.
 
 - UNIT-07 Olive and UNIT-08 Titanium COUNTRY and STATIONS pickers no longer sit inside the compact LCD cutout. Opening either list extends the backlit display down the chassis as a built-in module, with the unit frame, compact BACK / title / count / close bar, slim search, flags, Quick Picks, and isolated touch scrolling. BACK, close, Escape, or the active COUNTRY / STATION key collapses it. The 200 ms expand is skipped when prefers-reduced-motion is set. `/deck/` keeps normal page scroll.
 - UNIT-08 Titanium live LCD spacing is tighter so STATIONS / COUNTRY / SKIN sit fully inside the blue glass with a bottom margin at phone and desktop sizes. UNIT-07 Olive live softkeys stay unclipped as well.
-- Cache `kp-radio-v9`.
+- Cache `kp-radio-v10`.
+
+## 0.7.48
+
+Phone theme switcher for the five deck skins.
+
+- The mobile header (`<= 760px`) shows a sharp `JDE | CLR | AMB | RED | PUR` switcher beside OMAKARDECK and LIVE. Desktop Theme cycling is unchanged.
+- The pick is saved in the existing `cfg.theme` localStorage slot. `<meta name="theme-color">` follows the active theme background so the iOS status bar matches.
+- Phone clock, world clocks, markets chrome, timer faceplate, and KP Radio RACK follow `clear`, `amber` (orange), `red`, and `purple`. Jade keeps the current olive look.
+- UNIT-07 and UNIT-08 hardware skins are unchanged. Phone no-scroll-jump and no-text-selection rules stay in place.
 
 ## 0.7.47
 

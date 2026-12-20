@@ -7,10 +7,10 @@
   html[data-layout] .grid{display:flex;flex-direction:column;gap:.6rem;flex:none}
   html[data-layout] .grid>.p{width:100%;max-width:none;margin:0;flex:none;height:auto}
 
-  /* header: small brand + live lamp only; no news ticker, no edit/theme/menu controls */
-  html[data-layout] .hd{height:2.6rem;min-height:0;flex-wrap:nowrap;justify-content:space-between;align-items:center;padding:0 .2rem;gap:.5rem}
+  /* header: brand, theme switcher, live lamp; no news ticker, no edit/menu controls */
+  html[data-layout] .hd{height:auto;min-height:2.75rem;flex-wrap:nowrap;justify-content:space-between;align-items:center;padding:0 .2rem;gap:.35rem}
   html[data-layout] .hd .brand{flex:none;font-size:1.15rem;text-align:left}
-  html[data-layout] .hd>:not(.brand):not(.hbtn:has(.lamp)){display:none!important}
+  html[data-layout] .hd>:not(.brand):not(.m-theme):not(.hbtn:has(.lamp)){display:none!important}
   html[data-layout] .hd .hbtn:has(.lamp){min-height:0;pointer-events:none}
   html[data-layout] .ft{display:none}
   html[data-layout] .grid>.w-news,html[data-layout] .grid>.w-frame,html[data-layout] .grid>.w-todo,html[data-layout] .grid>.w-x{display:none!important}
@@ -707,7 +707,7 @@ html[data-layout=mobile] .w-timer .tg-sty{display:none}
 @media (max-width: 760px) {
   html{overscroll-behavior-y:contain}
   .m-ptr{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top,0px) + 21px);display:flex;align-items:center;gap:.5rem;
-    padding:.3rem .5rem .3rem .45rem;border:1px solid var(--line2);border-left:.2rem solid var(--acc);background:rgba(6,10,12,.96);
+    padding:.3rem .5rem .3rem .45rem;border:1px solid var(--line2);border-left:.2rem solid var(--acc);background:color-mix(in srgb,var(--bg) 96%,transparent);
     color:var(--mut);font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;border-radius:0;
     pointer-events:none;opacity:0;transform:translate(-50%,-50%);transition:opacity .12s linear;
     font-size:calc(.6rem * var(--m-ptr-k,1));padding:calc(.3rem * var(--m-ptr-k,1)) calc(.5rem * var(--m-ptr-k,1)) calc(.3rem * var(--m-ptr-k,1)) calc(.45rem * var(--m-ptr-k,1));gap:calc(.5rem * var(--m-ptr-k,1))}
@@ -872,4 +872,74 @@ html[data-layout=mobile][data-edit] :is(.w-world .body > .wtile, .w-markets .bod
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* 0.7.48: phone theme switcher. Hidden above 760px so the desktop header is unchanged. */
+.m-theme{display:none}
+@media (max-width: 760px) {
+  html[data-layout] .m-theme{display:inline-flex;align-items:stretch;flex:none;height:2.75rem;min-height:44px;
+    border:1px solid var(--line2);background:var(--panel);touch-action:manipulation}
+  html[data-layout] .m-theme button{appearance:none;margin:0;min-width:2.05rem;min-height:44px;padding:0 .22rem;border:0;border-right:1px solid var(--line2);
+    background:transparent;color:var(--mut);font:600 .5rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  html[data-layout] .m-theme button:last-child{border-right:0}
+  html[data-layout] .m-theme button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+  html[data-layout] .m-theme button:focus-visible{outline:1px solid var(--acc);outline-offset:-1px}
+  html[data-layout] .hd .hbtn:has(.lamp){flex:none}
+}
+@media (max-width: 389px) {
+  html[data-layout] .hd{gap:.22rem;padding-left:calc(.5rem + env(safe-area-inset-left,0px));padding-right:calc(.4rem + env(safe-area-inset-right,0px))}
+  html[data-layout] .hd .brand{font-size:1.02rem;letter-spacing:.06em}
+  html[data-layout] .m-theme button{min-width:1.78rem;padding:0 .08rem;font-size:.46rem;letter-spacing:.03em}
+  html[data-layout] .hd .hbtn:has(.lamp){font-size:.5rem;letter-spacing:.08em;gap:.28rem}
+}
+
+/* 0.7.48: phone panels follow the active deck theme. Jade keeps the current olive / jade chrome.
+   UNIT-07 and UNIT-08 hardware skins stay on their chassis renders (no .hf / .twm overlays). */
+@media (max-width: 760px) {
+  html[data-layout=mobile]:not([data-theme=jade]) .w-clock .bigclock .lcd .lcd-hf{background:color-mix(in srgb,var(--bg) 72%,#000);border-color:var(--line2)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-clock .lcd-hf .hf-c{color:var(--mut)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-clock .lcd-hf[data-mode="24"] .hf-12{color:var(--mut)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-clock .bigclock .lcd .lcd-temp{color:color-mix(in srgb,var(--acc) 72%,#fff)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-world .wwx{color:color-mix(in srgb,var(--acc) 68%,#fff)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-markets .body.mk-dense .tile.mk-big .mtag{color:var(--mut);border-color:var(--line2);background:color-mix(in srgb,var(--panel2) 80%,transparent)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-markets .body.mk-dense .tile.mk-big .hl{color:var(--mut)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-markets .body.mk-dense .msum .su-feed{color:var(--mut)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-markets .body.mk-dense .msum .su-f[data-st=live]{color:var(--acc)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-markets .body.mk-dense .msum .su-upd{color:var(--mut2)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-markets .body.mk-dense .tile .spark .srail{stroke:color-mix(in srgb,var(--ink) 22%,transparent)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .hf{
+    --vfd:color-mix(in srgb,var(--acc) 78%,#fff);
+    --vfdg:color-mix(in srgb,var(--acc) 10%,transparent)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rd-mq,
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .hf .seg7 .live,
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .hf-cap{text-shadow:0 0 .4rem var(--acc-glow)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rd-shint{color:color-mix(in srgb,var(--vfd,var(--acc)) 80%,transparent);text-shadow:0 0 .3rem var(--acc-glow)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .hf-key.k-sel .kv{background:color-mix(in srgb,var(--bg) 70%,#000);color:var(--vfd,var(--acc))}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .hf-key.k-sel.open .led,
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .hf-key.k-sel[aria-expanded=true] .led{background:var(--acc);box-shadow:0 0 .3rem var(--acc)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rs-v line{stroke:color-mix(in srgb,var(--acc) 28%,transparent)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rs-v line.lit{stroke:var(--acc)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rs-v line.cur{stroke:color-mix(in srgb,var(--acc) 35%,#fff);filter:drop-shadow(0 0 2px var(--acc))}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rs-v text{fill:var(--acc)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rd-sw{color:color-mix(in srgb,var(--acc) 55%,transparent);border-color:color-mix(in srgb,var(--acc) 32%,transparent);background:color-mix(in srgb,var(--acc) 6%,transparent)}
+  html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rd-sw:active,html[data-layout=mobile]:not([data-theme=jade]) .w-radio .rd-sw.hit{color:color-mix(in srgb,var(--acc) 35%,#fff);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-st{color:color-mix(in srgb,var(--acc) 70%,#fff)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-state .kl{background:color-mix(in srgb,var(--bg) 70%,#000);border-color:var(--line2)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-dig{color:var(--acc);text-shadow:0 0 .45rem var(--acc-glow)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-dig.seg7 .ghost{color:color-mix(in srgb,var(--acc) 12%,#0a0a0a)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-dig .live .colon::before,html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-dig .live .colon::after{--cdot:var(--acc);--cglow:var(--acc-glow)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-dig .ghost .colon::before,html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-dig .ghost .colon::after{--cdot:color-mix(in srgb,var(--acc) 12%,#0a0a0a)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm[data-run="1"] .tw-dig{color:color-mix(in srgb,var(--acc) 45%,#fff);text-shadow:0 0 .7rem var(--acc-glow)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm[data-run="1"] .tw-dig .live .colon::before,html[data-layout]:not([data-theme=jade]) .w-timer .twm[data-run="1"] .tw-dig .live .colon::after{--cdot:color-mix(in srgb,var(--acc) 45%,#fff);--cglow:var(--acc-glow)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-lamp[data-l=run].on i{background:radial-gradient(circle at 35% 30%,#fff,var(--acc) 55%,var(--acc-d));box-shadow:0 0 .4rem var(--acc),0 0 0 1px rgba(0,0,0,.6)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .kb[aria-pressed=true] .kl{background:var(--acc);box-shadow:0 0 .3rem var(--acc)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-nbox{background:color-mix(in srgb,var(--bg) 80%,#000);border-color:var(--line)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-nlab{color:var(--fp-ink,var(--ink));border-right-color:var(--fp-line,var(--line2))}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-note{color:var(--fp-ink,var(--ink))}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-note::placeholder{color:var(--mut)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-mq polygon{fill:var(--acc)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .tw-mq polygon.off{fill:color-mix(in srgb,var(--acc) 14%,#0a0a0a)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .kb.kb-go{color:var(--acc);border-color:var(--acc-d)}
+  html[data-layout]:not([data-theme=jade]) .w-timer .twm .kb.kb-go:hover:not(:disabled){color:color-mix(in srgb,var(--acc) 45%,#fff);border-color:var(--acc)}
 }

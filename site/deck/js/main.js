@@ -16,7 +16,7 @@ import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
 
-export const VERSION = '0.7.48';
+export const VERSION = '0.7.49';
 export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'radio']);
 // 0.7.16 (Nik): in edit mode the diagonal hazard-stripe mark on the yellow-framed panels (World clocks, Markets) is a DONE control (hidden by CSS outside edit mode)
@@ -28,6 +28,26 @@ function editDone() {
 }
 let cfg = load();
 const root = document.documentElement;
+const themeLabel = t => t === 'amber' ? 'orange' : t;
+function syncThemeColor() {
+  const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && bg) meta.setAttribute('content', bg);
+}
+function paintTheme() {
+  root.dataset.theme = cfg.theme;
+  syncThemeColor();
+  bus.emit('theme', cfg.theme);
+}
+export function setTheme(next, announce = true) {
+  const t = THEMES.includes(next) ? next : cfg.theme;
+  cfg.theme = t;
+  paintTheme();
+  save();
+  if (announce) toast('Theme · ' + themeLabel(t));
+}
+bus.on('theme:set', t => setTheme(t));
+paintTheme();
 // 0.7.10 (Nik): the website is a visitor's own board: clocks, markets and radio are theirs (browser storage), but sources are fixed: no Build mode, no news / proxy / link editing.
 export const WEB = true;
 root.dataset.web = '1'; cfg.feeds = [...DEFAULT_FEEDS]; cfg.newsProxy = DEFAULTS.newsProxy; cfg.frame = { ...DEFAULTS.frame };
@@ -192,7 +212,7 @@ function render() {
   header.querySelector('.w-news')?.remove(); header.classList.remove('hd-news');
   pickLayout();
   while (mounted.length) { try { mounted.pop().unmount?.(); } catch (e) { console.error(e); } }
-  root.dataset.theme = cfg.theme;
+  paintTheme();
   const kids = cfg.layout.map((l, i) => [l, i]).filter(([l]) => l.t !== 'x').map(([l, i]) => {   // web: no X panel
     const W = WIDGETS[l.t]; const ix = String(i + 1).padStart(2, '0');
     const body = h('div', { class: 'body' });
@@ -284,7 +304,7 @@ function colonPhase() {
 }
 colonPhase();
 
-function cycleTheme() { cfg.theme = THEMES[(THEMES.indexOf(cfg.theme) + 1) % THEMES.length]; root.dataset.theme = cfg.theme; save(); toast('Theme · ' + (cfg.theme === 'amber' ? 'orange' : cfg.theme)); }
+function cycleTheme() { setTheme(THEMES[(THEMES.indexOf(cfg.theme) + 1) % THEMES.length]); }
 function fullscreen() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen not allowed here')); }
 // 0.3.7: Edit (key E, was Layout) puts the World clocks and Markets panels into an editable state in place:
 // remove (×) on each clock / ticker, add clock / add symbol from the panel. Changes save like the rest of the config (localStorage).
