@@ -15,7 +15,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0750';
+const SKIN_V = '0751';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -82,7 +82,7 @@ function bandLevel(freq, i, n) {
   const b = Math.max(a + 1, Math.floor(Math.pow((i + 1) / n, 1.35) * freq.length * 0.72));
   let peak = 0;
   for (let k = a; k < b && k < freq.length; k++) if (freq[k] > peak) peak = freq[k];
-  return clamp(Math.pow(peak / 255, 0.62) * 1.35, 0, 1);
+  return clamp(Math.pow(peak / 255, 0.58) * 1.55, 0, 1);
 }
 
 function fallbackBand(i, n, t, level) {
@@ -90,9 +90,83 @@ function fallbackBand(i, n, t, level) {
   const bass = Math.exp(-Math.pow((x - 0.1) / 0.2, 2));
   const mid = Math.exp(-Math.pow((x - 0.4) / 0.22, 2));
   const air = Math.exp(-Math.pow((x - 0.76) / 0.16, 2)) * 0.58;
-  const motion = 0.52 + 0.48 * Math.abs(Math.sin(t * (1.55 + i * 0.21) + i * 0.83));
-  const beat = 0.16 * Math.pow(Math.max(0, Math.sin(t * 2.35)), 5) * (1 - x * 0.7);
-  return clamp(level * (0.34 + 1.12 * (bass * 1.05 + mid * 0.9 + air) * motion + beat), 0.12, 1);
+  const motion = 0.62 + 0.38 * Math.abs(Math.sin(t * (0.72 + i * 0.09) + i * 0.83));
+  const beat = 0.08 * Math.pow(Math.max(0, Math.sin(t * 1.35)), 5) * (1 - x * 0.7);
+  return clamp(level * (0.36 + 1.02 * (bass * 1.05 + mid * 0.9 + air) * motion + beat), 0.16, 0.94);
+}
+
+function splitClock(raw) {
+  const m = /^(.*?)(?:\s+([AP]M))?$/i.exec(String(raw || '').trim());
+  return { hm: (m?.[1] || raw || '--:--').replace(/\s+/g, ''), ap: (m?.[2] || '').toUpperCase() };
+}
+
+function signalBars(state, meter) {
+  if (!state.powered) return 0;
+  if (state.status === 'error') return 1;
+  if (state.status === 'live' || state.status === 'buffering') {
+    const lv = Math.max(0.12, meter?.level || state.level || 0.28);
+    return clamp(Math.round(1 + lv * 4.2), 2, 5);
+  }
+  if (state.status === 'paused') return 2;
+  return 1;
+}
+
+function quantizeFlag(data, face) {
+  const px = data.data;
+  const step = face === 'vfd' ? 28 : 32;
+  for (let i = 0; i < px.length; i += 4) {
+    px[i] = Math.round(px[i] / step) * step;
+    px[i + 1] = Math.round(px[i + 1] / step) * step;
+    px[i + 2] = Math.round(px[i + 2] / step) * step;
+  }
+}
+
+function paintLcdFlag(canvas, src, face) {
+  if (!canvas || !src) return;
+  const img = paintLcdFlag._img || (paintLcdFlag._img = new Image());
+  const draw = () => {
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height || !img.naturalWidth) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(box.width * dpr));
+    const hgt = Math.max(1, Math.round(box.height * dpr));
+    if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
+    const ctx = canvas.getContext('2d');
+    const cols = face === 'vfd' ? 24 : 20;
+    const rows = face === 'vfd' ? 16 : 13;
+    const tmp = paintLcdFlag._tmp || (paintLcdFlag._tmp = document.createElement('canvas'));
+    tmp.width = cols; tmp.height = rows;
+    const t = tmp.getContext('2d', { willReadFrequently: true });
+    t.imageSmoothingEnabled = true;
+    t.clearRect(0, 0, cols, rows);
+    t.drawImage(img, 0, 0, cols, rows);
+    const pix = t.getImageData(0, 0, cols, rows);
+    quantizeFlag(pix, face);
+    t.putImageData(pix, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, hgt);
+    ctx.drawImage(tmp, 0, 0, w, hgt);
+    const step = Math.max(2, Math.round(dpr * (face === 'vfd' ? 1.55 : 1.35)));
+    ctx.fillStyle = face === 'vfd' ? 'rgba(4, 14, 22, .34)' : 'rgba(26, 12, 2, .26)';
+    for (let y = 0; y < hgt; y += step) ctx.fillRect(0, y, w, 1);
+    for (let x = 0; x < w; x += step) ctx.fillRect(x, 0, 1, hgt);
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.fillStyle = face === 'vfd' ? 'rgba(90, 210, 255, .42)' : 'rgba(255, 176, 64, .38)';
+    ctx.fillRect(0, 0, w, hgt);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = face === 'vfd' ? 'rgba(154, 238, 255, .55)' : 'rgba(26, 12, 2, .7)';
+    ctx.lineWidth = Math.max(1, dpr);
+    ctx.strokeRect(0.5, 0.5, w - 1, hgt - 1);
+  };
+  if (img.dataset.src !== src) {
+    img.dataset.src = src;
+    img.onload = draw;
+    img.onerror = () => { canvas.closest('.hw-flagbtn')?.setAttribute('hidden', ''); };
+    img.src = src;
+    return;
+  }
+  if (img.complete) draw();
 }
 
 function drawSpectrum(canvas, state, meter, peaks) {
@@ -109,9 +183,10 @@ function drawSpectrum(canvas, state, meter, peaks) {
   const t = performance.now() / 1000;
   const level = live ? Math.max(0.08, meter?.level || state.level || 0.2) : 0;
   peaks.db = live ? levelDb(level) : -48;
-  const head = Math.max(9 * dpr, Math.round(h * 0.2));
-  const foot = Math.max(8 * dpr, Math.round(h * 0.16));
-  const left = Math.max(11 * dpr, Math.round(w * 0.07));
+  const compact = h < 34 * dpr;
+  const head = compact ? Math.max(2 * dpr, Math.round(h * 0.06)) : Math.max(9 * dpr, Math.round(h * 0.2));
+  const foot = compact ? Math.max(2 * dpr, Math.round(h * 0.06)) : Math.max(8 * dpr, Math.round(h * 0.16));
+  const left = compact ? Math.max(2 * dpr, Math.round(w * 0.02)) : Math.max(11 * dpr, Math.round(w * 0.07));
   const plotX = left;
   const plotY = head;
   const plotW = w - left - dpr;
@@ -121,30 +196,34 @@ function drawSpectrum(canvas, state, meter, peaks) {
   const gap = Math.max(1, Math.round(dpr * 0.7));
   const bw = Math.max(1, (plotW - gap * (bands + 1)) / bands);
 
-  ctx.font = scopeFont(dpr, 7);
-  ctx.textBaseline = 'top';
-  ctx.globalAlpha = 0.78;
-  ctx.fillText('SPECTRUM', 0, 0);
-  ctx.textAlign = 'right';
-  ctx.fillText(live ? ('LEVEL  ' + peaks.db + ' dB') : 'LEVEL  — dB', w, 0);
-  ctx.textAlign = 'left';
+  if (!compact) {
+    ctx.font = scopeFont(dpr, 7);
+    ctx.textBaseline = 'top';
+    ctx.globalAlpha = 0.78;
+    ctx.fillText('SPECTRUM', 0, 0);
+    ctx.textAlign = 'right';
+    ctx.fillText(live ? ('LEVEL  ' + peaks.db + ' dB') : 'LEVEL  — dB', w, 0);
+    ctx.textAlign = 'left';
+  }
 
   ctx.globalAlpha = 0.28;
   for (let i = 0; i <= 4; i++) {
     const y = plotY + plotH * i / 4;
     hair(ctx, plotX, y, w - 1, y);
-    hair(ctx, plotX - 3 * dpr, y, plotX - dpr, y);
+    if (!compact) hair(ctx, plotX - 3 * dpr, y, plotX - dpr, y);
   }
   ctx.globalAlpha = 0.55;
   hair(ctx, plotX, plotY + plotH, w - 1, plotY + plotH);
-  ctx.font = scopeFont(dpr, 6);
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.globalAlpha = 0.5;
-  ctx.fillText('0', left - 4 * dpr, plotY);
-  ctx.fillText('-24', left - 4 * dpr, plotY + plotH / 2);
-  ctx.fillText('-48', left - 4 * dpr, plotY + plotH);
-  ctx.textAlign = 'left';
+  if (!compact) {
+    ctx.font = scopeFont(dpr, 6);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.5;
+    ctx.fillText('0', left - 4 * dpr, plotY);
+    ctx.fillText('-24', left - 4 * dpr, plotY + plotH / 2);
+    ctx.fillText('-48', left - 4 * dpr, plotY + plotH);
+    ctx.textAlign = 'left';
+  }
 
   if (!peaks.v) peaks.v = [];
   if (!peaks.s) peaks.s = [];
@@ -152,9 +231,9 @@ function drawSpectrum(canvas, state, meter, peaks) {
     let raw = 0;
     if (live) raw = meter?.real && meter.freq ? bandLevel(meter.freq, i, bands) : fallbackBand(i, bands, t, level);
     const prev = peaks.s[i] || 0;
-    const next = prev + (raw - prev) * (raw > prev ? 0.45 : 0.18);
+    const next = prev + (raw - prev) * (raw > prev ? 0.22 : 0.08);
     peaks.s[i] = next;
-    peaks.v[i] = Math.max(next, (peaks.v[i] || 0) - 0.014);
+    peaks.v[i] = Math.max(next, (peaks.v[i] || 0) - 0.007);
     const lit = live ? Math.max(1, Math.round(next * rows)) : 0;
     const x = plotX + gap + i * (bw + gap);
     for (let r = 0; r < rows; r++) {
@@ -174,19 +253,21 @@ function drawSpectrum(canvas, state, meter, peaks) {
   const ticks = 8;
   for (let i = 0; i <= ticks; i++) {
     const x = plotX + plotW * i / ticks;
-    hair(ctx, x, plotY + plotH, x, plotY + plotH + 2.4 * dpr);
+    hair(ctx, x, plotY + plotH, x, plotY + plotH + (compact ? 1.4 : 2.4) * dpr);
   }
-  ctx.font = scopeFont(dpr, 6);
-  ctx.textBaseline = 'bottom';
-  ctx.globalAlpha = 0.5;
-  ctx.fillText('dB', 0, h);
-  ctx.fillText('0.2', plotX, h);
-  ctx.textAlign = 'center';
-  ctx.fillText('1', plotX + plotW * 0.38, h);
-  ctx.fillText('4', plotX + plotW * 0.68, h);
-  ctx.textAlign = 'right';
-  ctx.fillText('12 kHz', w, h);
-  ctx.textAlign = 'left';
+  if (!compact) {
+    ctx.font = scopeFont(dpr, 6);
+    ctx.textBaseline = 'bottom';
+    ctx.globalAlpha = 0.5;
+    ctx.fillText('dB', 0, h);
+    ctx.fillText('0.2', plotX, h);
+    ctx.textAlign = 'center';
+    ctx.fillText('1', plotX + plotW * 0.38, h);
+    ctx.fillText('4', plotX + plotW * 0.68, h);
+    ctx.textAlign = 'right';
+    ctx.fillText('12 kHz', w, h);
+    ctx.textAlign = 'left';
+  }
   ctx.globalAlpha = 1;
 }
 
@@ -197,7 +278,7 @@ function waveSample(i, n, t, level, meter, live) {
     return (meter.wave[idx] - 128) / 128;
   }
   const p = i / Math.max(1, n - 1);
-  return level * (0.5 * Math.sin(p * Math.PI * 5.1 + t * 6.4) + 0.26 * Math.sin(p * Math.PI * 11.3 - t * 4.2) + 0.14 * Math.sin(p * Math.PI * 19.7 + t * 9.1) + 0.07 * Math.sin(p * Math.PI * 31.4 - t * 12.6));
+  return level * (0.46 * Math.sin(p * Math.PI * 4.2 + t * 2.4) + 0.22 * Math.sin(p * Math.PI * 8.6 - t * 1.7) + 0.1 * Math.sin(p * Math.PI * 14.1 + t * 3.2) + 0.04 * Math.sin(p * Math.PI * 22.4 - t * 4.1));
 }
 
 function drawWave(canvas, state, meter, hold) {
@@ -214,8 +295,9 @@ function drawWave(canvas, state, meter, hold) {
   const live = liveOn(state);
   const t = performance.now() / 1000;
   const level = live ? Math.max(0.1, meter?.level || state.level || 0.22) : 0;
-  const head = Math.max(9 * dpr, Math.round(h * 0.2));
-  const foot = Math.max(7 * dpr, Math.round(h * 0.14));
+  const compact = h < 30 * dpr;
+  const head = compact ? Math.max(2 * dpr, Math.round(h * 0.08)) : Math.max(9 * dpr, Math.round(h * 0.2));
+  const foot = compact ? Math.max(2 * dpr, Math.round(h * 0.08)) : Math.max(7 * dpr, Math.round(h * 0.14));
   const plotX = 2 * dpr;
   const plotY = head;
   const plotW = w - 4 * dpr;
@@ -233,16 +315,18 @@ function drawWave(canvas, state, meter, hold) {
   }
   let gain = 1;
   if (live && meter?.real && peak > 0.02) gain = Math.min(3.2, 0.86 / peak);
-  hold.v = Math.max(peak * gain, (hold.v || 0) - 0.012);
-  hold.phase = live ? (cross >= 0 ? Math.round(cross / (n - 1) * 360) : Math.round((t * 42) % 360)) : 0;
+  hold.v = Math.max(peak * gain, (hold.v || 0) - 0.006);
+  hold.phase = live ? (cross >= 0 ? Math.round(cross / (n - 1) * 360) : Math.round((t * 18) % 360)) : 0;
 
-  ctx.font = scopeFont(dpr, 7);
-  ctx.textBaseline = 'top';
-  ctx.globalAlpha = 0.78;
-  ctx.fillText('SCOPE', 0, 0);
-  ctx.textAlign = 'right';
-  ctx.fillText(live ? ('PHASE  ' + hold.phase + '°') : 'PHASE  —', w, 0);
-  ctx.textAlign = 'left';
+  if (!compact) {
+    ctx.font = scopeFont(dpr, 7);
+    ctx.textBaseline = 'top';
+    ctx.globalAlpha = 0.78;
+    ctx.fillText('SCOPE', 0, 0);
+    ctx.textAlign = 'right';
+    ctx.fillText(live ? ('PHASE  ' + hold.phase + '°') : 'PHASE  —', w, 0);
+    ctx.textAlign = 'left';
+  }
 
   ctx.globalAlpha = 0.22;
   const cols = 10, rows = 4;
@@ -291,17 +375,22 @@ function drawWave(canvas, state, meter, hold) {
     const y = mid - samples[i] * gain * amp;
     if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
   }
-  ctx.globalAlpha = live ? 0.96 : 0.7;
-  ctx.lineWidth = Math.max(1.15, 1.05 * dpr);
+  ctx.globalAlpha = live ? 0.92 : 0.62;
+  ctx.lineWidth = Math.max(1.05, 0.95 * dpr);
+  ctx.shadowColor = ink;
+  ctx.shadowBlur = 5 * dpr;
   ctx.stroke();
+  ctx.shadowBlur = 0;
 
-  ctx.font = scopeFont(dpr, 6);
-  ctx.textBaseline = 'bottom';
-  ctx.globalAlpha = 0.5;
-  ctx.fillText(live ? ('ENV  ' + Math.round(hold.v * 100) + '%') : 'ENV  0%', 0, h);
-  ctx.textAlign = 'right';
-  ctx.fillText(meter?.real ? '1 ms/DIV' : 'SIM  1 ms/DIV', w, h);
-  ctx.textAlign = 'left';
+  if (!compact) {
+    ctx.font = scopeFont(dpr, 6);
+    ctx.textBaseline = 'bottom';
+    ctx.globalAlpha = 0.5;
+    ctx.fillText(live ? ('ENV  ' + Math.round(hold.v * 100) + '%') : 'ENV  0%', 0, h);
+    ctx.textAlign = 'right';
+    ctx.fillText(meter?.real ? '1 ms/DIV' : 'SIM  1 ms/DIV', w, h);
+    ctx.textAlign = 'left';
+  }
   ctx.globalAlpha = 1;
   ctx.lineWidth = 1;
 }
@@ -333,16 +422,20 @@ export function mountSkin(host, man, radio) {
   if (pal.lcdBg) screen.style.setProperty('--lcd-bg', pal.lcdBg);
   if (pal.lcdInk) screen.style.setProperty('--lcd-ink', pal.lcdInk);
 
-  const flagEl = h('img', { class: 'hw-flag', alt: '', decoding: 'async', hidden: true });
+  const lcdFace = man.lcd?.face || 'amber';
+  const flagEl = h('canvas', { class: 'hw-flag', 'aria-hidden': 'true' });
   const flagBtn = h('button', { class: 'hw-flagbtn', type: 'button', 'aria-label': 'Choose country', hidden: true }, flagEl);
-  flagEl.addEventListener('error', () => { flagEl.hidden = true; flagBtn.hidden = true; });
   const stnBtn = h('button', { class: 'hw-stn', type: 'button' }, '—');
   const subEl = h('button', { class: 'hw-lcd-sub', type: 'button', 'aria-label': 'Choose country' }, '—');
-  const tempEl = h('span', { class: 'hw-temp' }, '—');
-  const timeEl = h('span', { class: 'hw-time' }, '');
+  const sigEl = h('span', { class: 'hw-sig', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i'));
   const stEl = h('span', { class: 'hw-live' }, h('i', { 'aria-hidden': 'true' }), h('span', null, 'OFF'));
+  const clockHm = h('span', { class: 'hw-clk-hm' }, '--:--');
+  const clockAp = h('span', { class: 'hw-clk-ap' }, '');
+  const dateEl = h('span', { class: 'hw-date' }, '—');
+  const tempEl = h('span', { class: 'hw-temp' }, '—');
   const rateEl = h('span', { class: 'hw-rate' }, '');
   const volEl = h('span', { class: 'hw-vol' }, 'VOL 0%');
+  const lvlEl = h('span', { class: 'hw-lvl' }, 'LEVEL — dB');
   const scope = h('canvas', { class: 'hw-scope', 'aria-hidden': 'true' });
   const peaks = { v: [], s: [], db: -48 };
   const hold = { v: 0, phase: 0 };
@@ -356,12 +449,14 @@ export function mountSkin(host, man, radio) {
     soft.append(b);
   }
   const linkIn = h('input', { class: 'hw-link', type: 'text', maxlength: 240, spellcheck: 'false', autocomplete: 'off', placeholder: 'PASTE LINK', 'aria-label': 'Paste a YouTube or stream link', hidden: true });
-  const lcd = h('div', { class: 'hw-lcd' },
-    h('div', { class: 'hw-lcd-top' }, flagBtn, stnBtn),
-    subEl,
-    h('div', { class: 'hw-lcd-wx' }, tempEl, timeEl),
-    h('div', { class: 'hw-lcd-row' }, stEl, rateEl, volEl),
-    scope, linkIn, soft);
+  const idMod = h('div', { class: 'hw-mod hw-id' }, flagBtn, h('div', { class: 'hw-idtxt' }, stnBtn, subEl));
+  const clkMod = h('div', { class: 'hw-mod hw-clk' },
+    h('div', { class: 'hw-clk-top' }, sigEl, stEl),
+    h('div', { class: 'hw-clk-main' }, clockHm, clockAp),
+    h('div', { class: 'hw-clk-sub' }, dateEl, tempEl));
+  const telMod = h('div', { class: 'hw-mod hw-tel' }, rateEl, volEl, lvlEl);
+  const bayMod = h('div', { class: 'hw-mod hw-bay' }, scope);
+  const lcd = h('div', { class: 'hw-lcd' }, idMod, clkMod, telMod, bayMod, linkIn, soft);
 
   const q = h('input', { type: 'search', maxlength: 40, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Filter' });
   const qClear = h('button', { class: 'hw-pick-clear', type: 'button', 'aria-label': 'Clear search' }, '×');
@@ -458,7 +553,8 @@ export function mountSkin(host, man, radio) {
     bits[bit.id] = { el: img, spec: bit };
   }
   if (bits.pwrTrack && nodes.power?._img) nodes.power._img.hidden = true;
-  const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0' }, stage);
+  const lcdLayout = man.lcd?.layout || 'tactical';
+  const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0', 'data-lcd': lcdLayout, 'data-face': lcdFace }, stage);
   root.style.setProperty('--hw-ar', man.aspect[0] + ' / ' + man.aspect[1]);
   if (man.tone) {
     root.style.setProperty('--hw-tone', man.tone);
@@ -853,11 +949,16 @@ export function mountSkin(host, man, radio) {
     linkIn.hidden = !raptor || !s.powered;
     stnBtn.textContent = s.station || (s.powered ? (raptor ? 'DROP A LINK' : 'NO STATION') : 'POWER OFF');
     if (!raptor && s.flag) {
-      if (flagEl.dataset.cc !== s.cc) { flagEl.dataset.cc = s.cc; flagEl.src = s.flag; flagEl.hidden = false; flagBtn.hidden = false; }
-    } else { flagEl.hidden = true; flagBtn.hidden = true; flagEl.removeAttribute('src'); flagEl.dataset.cc = ''; }
+      flagBtn.hidden = false;
+      if (flagEl.dataset.cc !== s.cc) flagEl.dataset.cc = s.cc;
+      paintLcdFlag(flagEl, s.flag, lcdFace);
+    } else { flagBtn.hidden = true; flagEl.dataset.cc = ''; }
     subEl.textContent = raptor ? 'LINK / YT  ·  OMARAPTOR' : [s.country || s.cc || '—', s.city, s.genre].filter(Boolean).join('  ·  ').toUpperCase();
-    tempEl.textContent = s.temp == null ? '—°' : (s.temp + '°C  ' + s.tempF + '°F');
-    timeEl.textContent = [s.localDay, s.localTime].filter(Boolean).join('  ') || '—';
+    const clk = splitClock(s.localTime);
+    clockHm.textContent = clk.hm || '--:--';
+    clockAp.textContent = clk.ap;
+    dateEl.textContent = [s.localDay, s.localDate].filter(Boolean).join(' ') || '—';
+    tempEl.textContent = s.temp == null ? '—°C' : (s.temp + '°C · ' + s.tempF + '°F');
     if (softBtns.stations) {
       const lab = raptor ? SOFT.pins : SOFT.stations;
       softBtns.stations.querySelector('.sk-f').textContent = lab[0];
@@ -872,8 +973,13 @@ export function mountSkin(host, man, radio) {
     }
     const lab = !s.powered ? 'OFF' : s.scan ? 'SCAN' : s.status === 'live' ? 'LIVE' : s.status === 'paused' ? 'PAUSED' : s.status === 'buffering' ? 'TUNING' : s.status === 'error' ? 'NO SIG' : 'STBY';
     stEl.lastChild.textContent = lab;
-    rateEl.textContent = [s.kbps ? s.kbps + ' KBPS' : '', s.codec || ''].filter(Boolean).join('  ·  ');
+    rateEl.textContent = [s.kbps ? s.kbps + ' KBPS' : '', s.codec || ''].filter(Boolean).join(' · ') || '—';
     volEl.textContent = 'VOL ' + s.vol + '%';
+    const meterNow = radio.meter ? radio.meter() : { live: false, real: false, level: s.level || 0 };
+    const bars = signalBars(s, meterNow);
+    [...sigEl.children].forEach((bar, i) => bar.classList.toggle('on', i < bars));
+    sigEl.dataset.n = String(bars);
+    lvlEl.textContent = liveOn(s) ? ('LEVEL ' + levelDb(Math.max(0.001, meterNow.level || s.level || 0.2)) + ' dB') : 'LEVEL — dB';
     for (const el of Object.values(nodes)) {
       if (el.classList.contains('hw-knob')) {
         const t = knobTurn(el._spec, s);
