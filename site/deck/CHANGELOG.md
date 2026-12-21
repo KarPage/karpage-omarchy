@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.59
+
+Panel `03 CHART` ladder is a wall-to-wall twin ruler, with candle charge transfer and range-break surges.
+
+- USD ticks sit on the candle wall and SATS ticks sit on the outer wall. Dense rungs run inward from both walls, and up or down ticks cascade a jade or crimson wave across those rungs.
+- Charge bars stay stacked through the candle with only a slow decay. When the candle timestamp rolls to a new bucket, the stacks discharge on thin arcs into the new rightmost candle, which fills in the dominant jade or crimson.
+- A live break above the visible range high, or below the visible range low, fires a horizontal voltage surge along that new HIGH or LOW line, pulses the tag, and ripples the matching half of the twin ruler. `ALL` uses the same rule, so a true ATH break is included.
+- Cache `?v=0759`.
+
 ## 0.7.58
 
 Panel `03 CHART` gets a dual USD / SATS price ladder and an electron light-board.

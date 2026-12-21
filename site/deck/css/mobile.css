@@ -56,7 +56,7 @@
   html[data-layout] .w-chart .ph .ser,html[data-layout] .w-chart .ph .chip-st{display:none}
   html[data-layout] .w-chart .range button,html[data-layout] .w-chart .kc{min-height:44px;min-width:44px;font-size:.8rem}
   html[data-layout] .w-chart .body{display:flex;flex-direction:column;height:auto}
-  html[data-layout] .w-chart .chart-wrap{--plw:9.2rem;flex:none;height:15rem;margin:.4rem var(--plw) 1.4rem .2rem}
+  html[data-layout] .w-chart .chart-wrap{--plw:11.4rem;flex:none;height:15rem;margin:.4rem var(--plw) 1.4rem .2rem}
   html[data-layout] .w-chart .sk-bar{display:none}
   html[data-layout] .w-chart .stats{order:5;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;padding:0 .5rem .5rem}
   html[data-layout] .w-chart .stats .stat.st-last{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem;padding:.4rem .3rem .2rem;border-bottom:1px solid var(--line)}
@@ -396,7 +396,7 @@ html[data-layout=mobile] .w-radio .hf-c1{min-width:max-content}
   html[data-layout] .w-chart>.ph>.ttl{padding:.15rem 0}
   html[data-layout] .w-chart>.ph>.range{grid-column:1 / -1;justify-self:stretch;margin:0 .35rem;padding:.15rem 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.15rem}/* 0.7.26: candlesticks only */
   html[data-layout] .w-chart .range button,html[data-layout] .w-chart .kc{min-height:1.7rem;height:1.7rem;min-width:0;padding:0 .3rem;font-size:.5rem;letter-spacing:.04em;border-bottom-width:2px}
-  html[data-layout] .w-chart .chart-wrap{--yf:.5rem;--plw:9rem;height:21rem;margin:.3rem var(--plw) 1.1rem .6rem}
+  html[data-layout] .w-chart .chart-wrap{--yf:.5rem;--plw:11.2rem;height:21rem;margin:.3rem var(--plw) 1.1rem .6rem}
   html[data-layout] .w-chart .stats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:.2rem;padding:0 .35rem .3rem}
   html[data-layout] .w-chart .stats .stat{padding:.15rem .25rem}
   html[data-layout] .w-chart .stats .stat label{font-size:.34rem;letter-spacing:.06em}

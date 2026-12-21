@@ -29,9 +29,10 @@ export function mount(body, { cfg, panel, save, toast }) {
   const capDn = h('div', { class: 'plad-cap dn', 'aria-hidden': 'true' }, ...Array.from({ length: 8 }, () => h('i')));
   const elUp = h('i', { class: 'plad-el up', 'aria-hidden': 'true' }), elDn = h('i', { class: 'plad-el dn', 'aria-hidden': 'true' });
   const trUp = h('i', { class: 'plad-tr up', 'aria-hidden': 'true' }), trDn = h('i', { class: 'plad-tr dn', 'aria-hidden': 'true' });
-  const railPx = h('div', { class: 'plad-rail' }, ticksL, ticksR, h('i', { class: 'plad-dat', 'aria-hidden': 'true' }), capUp, capDn, trUp, trDn, elUp, elDn);
+  const railPx = h('div', { class: 'plad-rail' }, ticksL, ticksR, h('i', { class: 'plad-dat', 'aria-hidden': 'true' }), h('i', { class: 'plad-scan', 'aria-hidden': 'true' }), capUp, capDn, trUp, trDn, elUp, elDn);
   const ptag = h('button', { class: 'ptag', type: 'button', 'aria-label': 'Live price · click to switch USD / SATS', 'data-unit': unit });
-  const plad = h('div', { class: 'plad', 'data-unit': unit }, h('span', { class: 'plad-hd usd' }, 'USD'), h('span', { class: 'plad-hd sats' }, 'SATS'), ylab, railPx, slab, ptag);
+  const mom = h('span', { class: 'plad-mom', 'aria-hidden': 'true' }, ...Array.from({ length: 5 }, () => h('i')));
+  const plad = h('div', { class: 'plad', 'data-unit': unit }, h('span', { class: 'plad-hd usd' }, 'USD'), mom, h('span', { class: 'plad-hd sats' }, 'SATS'), ylab, railPx, slab, ptag);
   const mhi = h('div', { class: 'mark hi' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot ptr' }), plink = h('div', { class: 'plink' }), tip = h('div', { class: 'ctip' });
   const msg = h('div', { class: 'cmsg' }, 'Loading…');
   // sketch tool bar (square keys, top-left of the plot) + full screen
@@ -70,7 +71,8 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const rail = h('div', { class: 'fl-rail', role: 'group', 'aria-label': 'Chart layers' }, h('span', { class: 'fl-lab' }, 'Layers'), gridBtn, cycBtn, volBtn, cycKey);
   // board chart: small square volume toggle just left of the full-screen button (left of the reset button when it shows)
   const vbBtn = h('button', { class: 'ch-fs ch-vol', type: 'button', 'aria-label': 'Volume bars', 'aria-pressed': 'true', title: 'Volume bars on / off', onclick: () => setVol(!volOff) }, volIcon());
-  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, plad, xlab, mhi, mlo, plink, dot, tip, msg, bar, axY, axX, fsBtn, rsBtn, vbBtn, rail);
+  const fx = h('canvas', { class: 'ch-fx', 'aria-hidden': 'true' });
+  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, plad, xlab, mhi, mlo, plink, dot, tip, msg, bar, axY, axX, fsBtn, rsBtn, vbBtn, rail, fx);
   const stat = (lab, i, cls, sub) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' + (cls ? ' ' + cls : '') }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b, sub), b, sub]; };
   const lastSub = h('small', { class: 'st-sub' }, '');
   const S = [['Open', 'st-open'], ['High', 'st-high'], ['Low', 'st-low'], ['Volume', 'st-vol'], ['Last', 'st-last']].map(([l, c], i) => stat(l, i + 1, c, c === 'st-last' ? lastSub : null));
@@ -199,6 +201,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     }
     live(); paintLadder(ladLv); hov();
     drawSketch(); syncReset(); syncVol(); drawCyc();
+    sizeFx(true); if (xfOn || surgeKind) paintFrame(performance.now());
     const k = tickers.get(pairOf());
     paintLast(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
     S[0][1].textContent = fmtPrice(rows[0].o);
@@ -220,7 +223,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       const face = unit === 'sats' ? '' : ' dseg';
       const sc = h('span', { class: 'pt-sc', 'aria-hidden': 'true' }, (unit === 'sats' ? slab : ylab).querySelector('span')?.textContent || t), gh = h('span', { class: 'pt-g' + face }, t);
       const lv = h('span', { class: 'pt-l' + face }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /[\d.]/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
-      ptag.replaceChildren(h('i', { class: 'pt-n usd', 'aria-hidden': 'true' }), h('i', { class: 'pt-n sats', 'aria-hidden': 'true' }), sc, h('span', { class: 'pt-d' + face }, gh, lv));
+      ptag.replaceChildren(h('i', { class: 'pt-w l', 'aria-hidden': 'true' }), h('i', { class: 'pt-w r', 'aria-hidden': 'true' }), h('i', { class: 'pt-n usd', 'aria-hidden': 'true' }), h('i', { class: 'pt-n sats', 'aria-hidden': 'true' }), sc, h('span', { class: 'pt-d' + face }, gh, lv));
       if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); firePulse(dir); }
     }
     ptP = p; ptPair = pairOf();
@@ -509,8 +512,10 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     try {
       const r = await ohlc(pair, iv); if (my !== seq) return;
       if (cycOn) { if (cycSave) cycSave.all = r; return; }
-      all = r; loadedPair = pair; if (!keep) { panX = 0; panY = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
+      const prevT = all.at(-1)?.t;
+      all = r; loadedPair = pair; if (!keep) { panX = 0; panY = 0; capT = 0; rolledT = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
       setChip(st, 'live', 'Kraken OHLC · ' + cfg.chartRange); draw();
+      noteCandle(all.at(-1)?.t, !!(keep && prevT && all.at(-1)?.t > prevT));
     } catch (e) {
       if (my !== seq) return;
       setChip(st, navigator.onLine ? 'error' : 'offline', 'OHLC · ' + (navigator.onLine ? 'unavailable' : 'offline'));
@@ -528,12 +533,51 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const b = lastB; if (lastPx != null && t.last !== lastPx) { b.dataset.dir = t.last > lastPx ? 'up' : 'dn'; b.classList.remove('blip'); void b.offsetWidth; b.classList.add('blip'); }
     lastPx = t.last; paintLast(t.last);
     if (loadedPair !== pair) return;
-    const arr = cycOn ? (cycSave?.all || []) : all; if (arr.length) { const r = arr.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live(); }
+    const arr = cycOn ? (cycSave?.all || []) : all; if (arr.length) {
+      const r = arr.at(-1); let brk = '';
+      if (!cycOn && !panX && rows.length && rows.at(-1) === r) {
+        let hi = -Infinity, lo = Infinity;
+        for (const row of rows) { if (row.h > hi) hi = row.h; if (row.l < lo) lo = row.l; }
+        if (t.last > hi) brk = 'hi'; else if (t.last < lo) brk = 'lo';
+      }
+      r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live();
+      if (brk) fireSurge(brk);
+    }
   });
-  const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } }, 1000);
+  const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } maybeRoll(); }, 1000);
   const re = setInterval(() => !document.hidden && load(true), 5 * 60000);
   const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
-  const stackN = { up: 0, dn: 0 }; let decayT = 0, pulseT = 0;
+  const stackN = { up: 0, dn: 0 }; let decayT = 0, pulseT = 0, cascT = 0, ripT = 0, surgeClear = 0;
+  let capT = 0, rolledT = 0, xfOn = false, xfHold = false, xfRaf = 0, xfT0 = 0, xfUp = 0, xfDn = 0;
+  let surgeKind = '', surgeHold = false, surgeT0 = 0, pulseHold = '', ripHold = '';
+  const surgeAt = { hi: 0, lo: 0 };
+  const momHist = [];
+  function paintMom(dir) {
+    if (dir === 'up' || dir === 'dn') { momHist.push(dir); if (momHist.length > 5) momHist.shift(); }
+    [...mom.children].forEach((el, i) => { el.className = momHist[i - (5 - momHist.length)] || ''; });
+  }
+  function rungs() { return [...ticksL.children, ...ticksR.children]; }
+  function paintNear() {
+    const py = clamp(parseFloat(ptag.style.top) || 50, 0, 100);
+    railPx.style.setProperty('--py', py + '%');
+    for (const r of rungs()) r.classList.toggle('near', Math.abs((parseFloat(r.style.top) || 0) - py) < 12);
+  }
+  function cascade(dir, hold) {
+    const py = clamp(parseFloat(ptag.style.top) || 50, 0, 100);
+    const span = dir === 'up' ? py : 100 - py;
+    for (const r of rungs()) {
+      const ry = parseFloat(r.style.top) || 0;
+      const hit = dir === 'up' ? ry <= py + 0.4 : ry >= py - 0.4;
+      r.classList.remove('wv-up', 'wv-dn', 'wv-hold');
+      if (!hit) continue;
+      const dist = Math.abs(py - ry), front = hold ? span * (dir === 'up' ? 0.62 : 0.58) : span;
+      if (hold && dist > front) continue;
+      r.style.setProperty('--d', (span ? dist / span * 0.52 : 0) + 's');
+      r.classList.add(dir === 'up' ? 'wv-up' : 'wv-dn');
+      if (hold) r.classList.add('wv-hold');
+    }
+    if (!hold) { clearTimeout(cascT); cascT = setTimeout(() => { for (const r of rungs()) r.classList.remove('wv-up', 'wv-dn', 'wv-hold'); }, 780); }
+  }
   function btcUsd() {
     const t = tickers.get('BTC/USD') || tickers.get('XBT/USD');
     if (t?.last > 0) return t.last;
@@ -561,41 +605,198 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   function decayStack() {
     clearTimeout(decayT);
     decayT = setTimeout(() => {
+      if (xfOn) { decayStack(); return; }
       if (stackN.up) stackN.up--; if (stackN.dn) stackN.dn--;
       paintStack();
       if (stackN.up || stackN.dn) decayStack();
-    }, 420);
+    }, 2800);
   }
   function firePulse(dir, hold) {
     if (dir !== 'up' && dir !== 'dn') return;
+    if (hold) pulseHold = pulseHold && pulseHold !== dir ? 'both' : dir;
     const y = clamp(parseFloat(ptag.style.top) || 50, 0, 100);
     railPx.style.setProperty('--py', y + '%');
     const el = dir === 'up' ? elUp : elDn, tr = dir === 'up' ? trUp : trDn;
-    el.classList.remove('go'); tr.classList.remove('go'); void el.offsetWidth;
-    if (!reduceMo.matches) { el.classList.add('go'); tr.classList.add('go'); }
+    el.classList.remove('go', 'hold'); tr.classList.remove('go', 'hold'); void el.offsetWidth;
+    if (!reduceMo.matches) { el.classList.add('go'); tr.classList.add('go'); cascade(dir, hold); }
+    else cascade(dir, true);
     if (hold) { el.classList.add('hold'); tr.classList.add('hold'); }
-    else { stackN[dir] = Math.min(8, stackN[dir] + 1); paintStack(); decayStack(); }
+    else { stackN[dir] = Math.min(8, stackN[dir] + 1); paintStack(); decayStack(); paintMom(dir); }
     if (!hold) { clearTimeout(pulseT); pulseT = setTimeout(() => { el.classList.remove('go'); tr.classList.remove('go'); }, 720); }
+  }
+  function ripple(kind, hold) {
+    const hi = kind === 'hi';
+    for (const r of rungs()) {
+      const ry = parseFloat(r.style.top) || 0;
+      const hit = hi ? ry <= 46 : ry >= 54;
+      r.classList.remove('rp-hi', 'rp-lo', 'rp-hold');
+      if (!hit) continue;
+      const dist = hi ? ry : 100 - ry;
+      r.style.setProperty('--d', (dist / 46 * 0.42) + 's');
+      r.classList.add(hi ? 'rp-hi' : 'rp-lo');
+      if (hold) r.classList.add('rp-hold');
+    }
+    if (!hold) { clearTimeout(ripT); ripT = setTimeout(() => { for (const r of rungs()) r.classList.remove('rp-hi', 'rp-lo', 'rp-hold'); ripHold = ''; }, 820); }
+    else ripHold = kind;
+  }
+  function sizeFx(clear) {
+    const cssW = wrap.clientWidth + (plad.offsetWidth || 0) + 6, cssH = wrap.clientHeight || 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (fx.style.width !== cssW + 'px') fx.style.width = cssW + 'px';
+    if (fx.style.height !== cssH + 'px') fx.style.height = cssH + 'px';
+    const bw = Math.max(1, Math.round(cssW * dpr)), bh = Math.max(1, Math.round(cssH * dpr));
+    if (fx.width !== bw || fx.height !== bh) { fx.width = bw; fx.height = bh; }
+    const ctx = fx.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (clear) ctx.clearRect(0, 0, cssW, cssH);
+    return ctx;
+  }
+  function mapPt(x, y) { return { x: x / W * wrap.clientWidth, y: y / H * wrap.clientHeight }; }
+  function capOrigin(el) {
+    const b = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    return { x: b.left - w.left + 1, y: b.top - w.top + b.height / 2 };
+  }
+  function candleBox() {
+    if (!rows.length) return null;
+    const i = rows.length - 1, r = rows[i], slot = W * xr / rows.length, bw = Math.max(1, slot * 0.62);
+    const x = sx(i), yo = sy(r.o), yc = sy(r.c), top = Math.min(yo, yc), bh = Math.max(0.8, Math.abs(yo - yc));
+    const a = mapPt(x - bw / 2, top), b = mapPt(x + bw / 2, top + bh);
+    return { l: a.x, r: b.x, t: a.y, b: b.y, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  }
+  function drawBeam(ctx, x0, y0, x1, y1, p, color) {
+    const head = clamp(p / 0.58, 0, 1), hx = x0 + (x1 - x0) * head, yy = Math.round(y0) + 0.5;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.25; ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(hx, yy); ctx.stroke();
+    if (head >= 1) {
+      const drop = clamp((p - 0.58) / 0.16, 0, 1);
+      ctx.beginPath(); ctx.moveTo(Math.round(x1) + 0.5, y0); ctx.lineTo(Math.round(x1) + 0.5, y0 + (y1 - y0) * drop); ctx.stroke();
+    }
+    const hy = head >= 1 ? y0 + (y1 - y0) * clamp((p - 0.58) / 0.16, 0, 1) : y0;
+    const hx2 = head >= 1 ? x1 : hx;
+    ctx.fillRect(hx2 - 2, hy - 2, 4, 4);
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(hx2 + (x1 < x0 ? 5 : -8), hy - 1, 3, 2);
+    ctx.fillRect(hx2 + (x1 < x0 ? 10 : -13), hy - 0.5, 2, 1);
+    ctx.globalAlpha = 1;
+  }
+  function drawFill(ctx, box, p, color) {
+    if (!box || p <= 0.62) return;
+    let t = box.t, b = box.b;
+    if (b - t < 12) { const m = (t + b) / 2; t = m - 6; b = m + 6; }
+    const fill = clamp((p - 0.62) / 0.28, 0, 1), hgt = Math.max(1, b - t), sweep = hgt * fill;
+    const l = box.l - 1, w = Math.max(3, box.r - box.l + 2);
+    ctx.save(); ctx.beginPath(); ctx.rect(l, t, w, hgt); ctx.clip();
+    ctx.globalAlpha = 0.34; ctx.fillStyle = color; ctx.fillRect(l, b - sweep, w, sweep);
+    ctx.globalAlpha = 1; ctx.fillRect(l, b - sweep, w, 1.5);
+    ctx.restore();
+    ctx.globalAlpha = 0.45 + 0.5 * (1 - Math.abs(fill - 0.5));
+    ctx.strokeStyle = color; ctx.lineWidth = 1;
+    ctx.strokeRect(l - 0.5, t - 0.5, w + 1, hgt + 1);
+    ctx.globalAlpha = 1;
+  }
+  function drawSurge(ctx, kind, p, now) {
+    if (!rows.length) return;
+    const hi = kind === 'hi';
+    let bi = 0, v = hi ? -Infinity : Infinity;
+    rows.forEach((r, i) => { if (hi ? r.h >= v : r.l <= v) { v = hi ? r.h : r.l; bi = i; } });
+    const y = Math.round(mapPt(0, sy(v)).y) + 0.5;
+    const x0 = mapPt(sx(bi), 0).x, x1 = wrap.clientWidth + 1;
+    const head = clamp(p / 0.52, 0, 1), hx = x0 + (x1 - x0) * head;
+    const color = hi ? '#3dff9a' : '#ff5a48';
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1; ctx.globalAlpha = 0.95;
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(hx, y); ctx.stroke();
+    ctx.fillRect(hx - 1, y - 2.5, 2, 5);
+    const span = Math.max(1, hx - x0), n = Math.max(3, Math.floor(span / 15));
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + span * (i / n), flick = (((now / 36) | 0) + i * 3) % 4 === 0;
+      ctx.fillRect(x - 1, y - (flick ? 3.5 : 2), 2, flick ? 7 : 4);
+      if (flick) { ctx.fillRect(x - 4, y - 0.5, 2.5, 1); ctx.fillRect(x + 2, y - 0.5, 2.5, 1); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function paintFrame(now) {
+    const ctx = sizeFx(true);
+    if (xfOn) {
+      const p = xfHold ? 0.72 : clamp((now - xfT0) / 980, 0, 1);
+      const drain = xfHold ? 0.42 : clamp((p - 0.12) / 0.7, 0, 1);
+      stackN.up = Math.round(xfUp * (1 - drain)); stackN.dn = Math.round(xfDn * (1 - drain)); paintStack();
+      const box = candleBox(), jade = '#3dff9a', red = '#ff5a48';
+      if (xfUp) { const c = capOrigin(capUp); drawBeam(ctx, c.x, c.y, box ? box.r : c.x - 40, box ? box.t : c.y, p, jade); }
+      if (xfDn) { const c = capOrigin(capDn); drawBeam(ctx, c.x, c.y, box ? box.r : c.x - 40, box ? box.b : c.y, p, red); }
+      const dom = xfUp === xfDn ? (xfUp ? 'up' : 'dn') : xfUp > xfDn ? 'up' : 'dn';
+      if (xfUp || xfDn) drawFill(ctx, box, p, dom === 'up' ? jade : red);
+      if (!xfHold && p >= 1) { xfOn = false; stackN.up = 0; stackN.dn = 0; paintStack(); if (stackN.up || stackN.dn) decayStack(); }
+    }
+    if (surgeKind) {
+      const p = surgeHold ? 0.78 : clamp((now - surgeT0) / 740, 0, 1);
+      drawSurge(ctx, surgeKind, p, now);
+      if (!surgeHold && p >= 1) surgeKind = '';
+    }
+  }
+  function kickFx() { if (!xfRaf) xfRaf = requestAnimationFrame(stepFx); }
+  function stepFx(now) {
+    xfRaf = 0; paintFrame(now);
+    if ((xfOn && !xfHold) || (surgeKind && !surgeHold)) xfRaf = requestAnimationFrame(stepFx);
+  }
+  function noteCandle(t, fire) {
+    if (!t) return;
+    if (fire && capT && t > capT && rolledT !== capT) { rolledT = capT; fireTransfer(false); }
+    capT = t;
+  }
+  function maybeRoll() {
+    if (cycOn || !capT || panX) return;
+    const ivMs = (RANGES[cfg.chartRange]?.[0] || 15) * 60000;
+    if (Date.now() >= capT + ivMs && rolledT !== capT) { rolledT = capT; fireTransfer(false); }
+  }
+  function fireTransfer(hold) {
+    if (!stackN.up && !stackN.dn) {
+      if (!hold) return;
+      stackN.up = 6; stackN.dn = 4; paintStack();
+    }
+    if (reduceMo.matches && !hold) { stackN.up = 0; stackN.dn = 0; paintStack(); sizeFx(true); return; }
+    xfUp = stackN.up; xfDn = stackN.dn; xfOn = true; xfHold = !!hold; xfT0 = performance.now();
+    clearTimeout(decayT);
+    paintFrame(xfT0);
+    if (!hold) kickFx();
+  }
+  function fireSurge(kind, hold) {
+    if (kind !== 'hi' && kind !== 'lo') return;
+    const now = performance.now();
+    if (!hold && now - surgeAt[kind] < 170) return;
+    surgeAt[kind] = now;
+    if (!hold && rows.length) { tickDirty = false; draw(); }
+    const tag = kind === 'hi' ? mhi : mlo;
+    tag.classList.remove('surge'); void tag.offsetWidth; tag.classList.add('surge');
+    clearTimeout(surgeClear); surgeClear = setTimeout(() => tag.classList.remove('surge'), hold ? 4000 : 900);
+    ripple(kind, hold);
+    if (reduceMo.matches && !hold) return;
+    surgeKind = kind; surgeHold = !!hold; surgeT0 = now;
+    paintFrame(now);
+    if (!hold) kickFx();
   }
   function paintLadder(levels) {
     ladLv = levels || [];
     const yh = ylab.clientHeight || 1, tagH = ptag.offsetHeight || 18, lvY = (parseFloat(ptag.style.top) || 50) / 100 * yh;
     for (const s of ylab.querySelectorAll('span')) {
       const top = parseFloat(s.style.top) || 0;
-      s.style.visibility = Math.abs(top / 100 * yh - lvY) < tagH / 2 + 6 ? 'hidden' : '';
+      s.style.visibility = top < 7 || Math.abs(top / 100 * yh - lvY) < tagH / 2 + 6 ? 'hidden' : '';
     }
     const satsLabs = [];
     for (const lv of ladLv) {
-      if (Math.abs(lv.y / H * yh - lvY) < tagH / 2 + 6) continue;
+      if (lv.y / H * 100 < 7 || Math.abs(lv.y / H * yh - lvY) < tagH / 2 + 6) continue;
       const s = h('span', null, fmtSats(satsAt(lv.v), fs)); s.style.top = (lv.y / H * 100) + '%'; satsLabs.push(s);
     }
     slab.replaceChildren(...satsLabs);
-    const n = fs ? clamp(Math.floor(yh / 7), 32, 80) : clamp(Math.floor(yh / 6), 18, 40);
-    const mk = side => Array.from({ length: n + 1 }, (_, i) => {
-      const maj = i % (fs ? 4 : 5) === 0, mid = !maj && i % 2 === 0;
+    const n = fs ? clamp(Math.floor(yh / 5), 48, 110) : clamp(Math.floor(yh / 4.2), 28, 64);
+    const mk = () => Array.from({ length: n + 1 }, (_, i) => {
+      const maj = i % (fs ? 5 : 6) === 0, mid = !maj && i % 2 === 0;
       const t = h('i', { class: maj ? 'mj' : mid ? 'md' : 'mn' }); t.style.top = (i / n * 100) + '%'; return t;
     });
-    ticksL.replaceChildren(...mk('l')); ticksR.replaceChildren(...mk('r'));
+    ticksL.replaceChildren(...mk()); ticksR.replaceChildren(...mk());
+    paintNear();
+    if (pulseHold === 'both' || pulseHold === 'up') cascade('up', true);
+    if (pulseHold === 'both' || pulseHold === 'dn') cascade('dn', true);
+    if (ripHold) ripple(ripHold, true);
     plad.dataset.unit = unit; ptag.dataset.unit = unit;
     plad.querySelector('.plad-hd.sats').textContent = (cycOn || pairOf() === 'BTC/USD' || pairOf() === 'XBT/USD') ? 'SATS/$1' : 'SATS';
   }
@@ -613,9 +814,11 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (d.pulse === 'both' || d.pulse === 'up') firePulse('up', true);
     if (d.pulse === 'both' || d.pulse === 'dn') firePulse('dn', true);
     if (d.stack) { stackN.up = clamp(d.stack.up | 0, 0, 8); stackN.dn = clamp(d.stack.dn | 0, 0, 8); paintStack(); }
+    if (d.transfer) fireTransfer(true);
+    if (d.surge === 'hi' || d.surge === 'lo') fireSurge(d.surge, true);
   });
   load();
-  return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); } };
+  return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); cancelAnimationFrame(xfRaf); } };
 }
 // ----- 0.7.18 preview: Bitcoin cycle model (pure, from the chart's own Kraken weekly candles) -----
 const CYC_PAIR = 'BTC/USD', WK = 6048e5, MONU = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
