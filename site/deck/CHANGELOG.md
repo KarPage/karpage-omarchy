@@ -1,5 +1,29 @@
 # OmaKarDeck
 
+## 0.7.59
+
+Panel `03 CHART` ladder is a wall-to-wall twin ruler, with candle charge transfer and range-break surges.
+
+- USD ticks sit on the candle wall and SATS ticks sit on the outer wall. Dense rungs run inward from both walls, and up or down ticks cascade a jade or crimson wave across those rungs.
+- Charge bars stay stacked through the candle with only a slow decay. When the candle timestamp rolls to a new bucket, the stacks discharge on thin arcs into the new rightmost candle, which fills in the dominant jade or crimson.
+- A live break above the visible range high, or below the visible range low, fires a horizontal voltage surge along that new HIGH or LOW line, pulses the tag, and ripples the matching half of the twin ruler. `ALL` uses the same rule, so a true ATH break is included.
+- On the fullscreen BTC CYCLES layer, halving lines stay amber. The live price line and the live-candle datum are a pale-jade hairline, so they no longer match the halving lines.
+- The sliding price box keeps one inward notch on the active USD or SATS side. Scale numbers are brighter and denser, idle rungs are quieter, and the box fill is translucent so the ruler stays visible behind the live price.
+- The twin ruler draws a visible-range volume profile from the candles on screen. Each candle's volume is spread across the price buckets between its low and high, bullish volume on the left comb and bearish volume on the right. Every rung keeps a thin baseline tick, and the live price bucket heats and breathes as ticks arrive.
+- The live price digits in the sliding box are larger and drawn once, with no ghost digits behind them.
+- Cache `?v=0762`.
+
+## 0.7.58
+
+Panel `03 CHART` gets a dual USD / SATS price ladder and an electron light-board.
+
+- The right axis is a Greeble altitude-tape ladder: USD ticks on the left, live SATS on the right, a thin dashed center rail, and a sliding price box that bridges both columns. Click the box to switch USD / SATS; the choice is saved in localStorage.
+- On `BTC/USD` the right ladder reads `SATS/$1`. Other pairs convert each USD level with the live BTC/USD price.
+- Up-ticks fire a thin jade electron up the rail and stack micro-LEDs at the top cap. Down-ticks fire a crimson electron down and stack the bottom cap. Both stacks decay over a few seconds. The price box keeps its per-digit flash.
+- Bottom stats read `OPEN | HIGH | LOW | VOLUME | LAST`, so `LAST` sits under the ladder and follows the active unit.
+- Full screen uses finer USD and SATS subdivisions. Desktop `/deck` stays RACK-only.
+- Cache `?v=0758`.
+
 ## 0.7.57
 
 Desktop `/deck` KP Radio stays on the RACK tuner.

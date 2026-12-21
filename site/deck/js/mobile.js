@@ -14,7 +14,7 @@ function paintHero() {
   const stats = body.querySelector('.stats'); if (!stats) return;
   let hero = body.querySelector('.m-hero');
   if (!hero) { hero = h('div', { class: 'm-hero' }); body.prepend(hero); }
-  const px = stats.querySelector('.stat b')?.textContent || '—';
+  const px = stats.querySelector('.stat.st-last b')?.textContent || stats.querySelector('.stat b')?.textContent || '—';
   const sym = (document.querySelector('.w-chart .ph .ttl')?.textContent || '').replace(/^Chart\s*·\s*/, '');
   const tiles = [...document.querySelectorAll('.w-markets .tile')];
   const tile = tiles.find(t => t.getAttribute('aria-pressed') === 'true') || tiles.find(t => t.querySelector('.sym')?.textContent.trim() === 'BTC');

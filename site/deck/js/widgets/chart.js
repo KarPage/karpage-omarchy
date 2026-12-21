@@ -21,8 +21,19 @@ export function mount(body, { cfg, panel, save, toast }) {
   const cx1 = h('svg:line', { class: 'cross' }), cx2 = h('svg:line', { class: 'cross' }), hv = h('svg:line', { class: 'hcross' }), hx = h('svg:line', { class: 'hcross' });
   const cand = h('svg:g', { class: 'ccand' }), sk = h('svg:g', { class: 'sketch', 'clip-path': 'url(#skclip)' });
   const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, cycG, grid, vol, cand, sk, cx1, cx2, hv, hx, h('svg:clipPath', { id: 'skclip' }, h('svg:rect', { x: 0, y: 0, width: W, height: H })));
-  const ylab = h('div', { class: 'ylab' }), xlab = h('div', { class: 'xlab' });
-  const mhi = h('div', { class: 'mark hi' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot ptr' }), plink = h('div', { class: 'plink' }), tip = h('div', { class: 'ctip' }), ptag = h('div', { class: 'ptag', 'aria-label': 'Live price' });
+  const ylab = h('div', { class: 'ylab plad-usd' }), xlab = h('div', { class: 'xlab' }), slab = h('div', { class: 'slab plad-sats' });
+  const UNIT_KEY = 'omakardeck.chart.unit.v1';
+  let unit = 'usd'; try { const u = localStorage.getItem(UNIT_KEY); if (u === 'sats' || u === 'usd') unit = u; } catch {}
+  const ticksL = h('div', { class: 'plad-tk l', 'aria-hidden': 'true' }), ticksR = h('div', { class: 'plad-tk r', 'aria-hidden': 'true' });
+  const capUp = h('div', { class: 'plad-cap up', 'aria-hidden': 'true' }, ...Array.from({ length: 8 }, () => h('i')));
+  const capDn = h('div', { class: 'plad-cap dn', 'aria-hidden': 'true' }, ...Array.from({ length: 8 }, () => h('i')));
+  const elUp = h('i', { class: 'plad-el up', 'aria-hidden': 'true' }), elDn = h('i', { class: 'plad-el dn', 'aria-hidden': 'true' });
+  const trUp = h('i', { class: 'plad-tr up', 'aria-hidden': 'true' }), trDn = h('i', { class: 'plad-tr dn', 'aria-hidden': 'true' });
+  const railPx = h('div', { class: 'plad-rail' }, ticksL, ticksR, h('i', { class: 'plad-dat', 'aria-hidden': 'true' }), h('i', { class: 'plad-scan', 'aria-hidden': 'true' }), capUp, capDn, trUp, trDn, elUp, elDn);
+  const ptag = h('button', { class: 'ptag', type: 'button', 'aria-label': 'Live price · click to switch USD / SATS', 'data-unit': unit });
+  const mom = h('span', { class: 'plad-mom', 'aria-hidden': 'true' }, ...Array.from({ length: 5 }, () => h('i')));
+  const plad = h('div', { class: 'plad', 'data-unit': unit }, h('span', { class: 'plad-hd usd' }, 'USD'), mom, h('span', { class: 'plad-hd sats' }, 'SATS'), ylab, railPx, slab, ptag);
+  const mhi = h('div', { class: 'mark hi' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot ptr' }), plink = h('div', { class: 'plink' }), tip = h('div', { class: 'ctip' });
   const msg = h('div', { class: 'cmsg' }, 'Loading…');
   // sketch tool bar (square keys, top-left of the plot) + full screen
 const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linejoin': 'miter', 'stroke-linecap': 'butt' }, d.map(x => h('svg:path', { d: x })));
@@ -60,12 +71,15 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const rail = h('div', { class: 'fl-rail', role: 'group', 'aria-label': 'Chart layers' }, h('span', { class: 'fl-lab' }, 'Layers'), gridBtn, cycBtn, volBtn, cycKey);
   // board chart: small square volume toggle just left of the full-screen button (left of the reset button when it shows)
   const vbBtn = h('button', { class: 'ch-fs ch-vol', type: 'button', 'aria-label': 'Volume bars', 'aria-pressed': 'true', title: 'Volume bars on / off', onclick: () => setVol(!volOff) }, volIcon());
-  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn, rsBtn, vbBtn, rail);
-  const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
-  const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
+  const fx = h('canvas', { class: 'ch-fx', 'aria-hidden': 'true' });
+  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, plad, xlab, mhi, mlo, plink, dot, tip, msg, bar, axY, axX, fsBtn, rsBtn, vbBtn, rail, fx);
+  const stat = (lab, i, cls, sub) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' + (cls ? ' ' + cls : '') }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b, sub), b, sub]; };
+  const lastSub = h('small', { class: 'st-sub' }, '');
+  const S = [['Open', 'st-open'], ['High', 'st-high'], ['Low', 'st-low'], ['Volume', 'st-vol'], ['Last', 'st-last']].map(([l, c], i) => stat(l, i + 1, c, c === 'st-last' ? lastSub : null));
   body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));   // 0.6.6 (Nik): the BTC stats row under the chart is gone; its cells moved to the tape, the freed height goes to the chart
-  let gridOff = true, volOff = cfg.chartVolume === false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false;
-  let rows = [], all = [], sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null, zoomN = null, yScale = 1, rq = 0;
+  const lastB = S[4][1];
+  let gridOff = true, volOff = cfg.chartVolume === false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false, ladLv = [];
+  let rows = [], all = [], loadedPair = '', sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null, zoomN = null, yScale = 1, rq = 0;
   // window of `all` that is on screen: the selected range, shifted back in time by panX candles (full screen only)
   const baseN = () => (cycOn ? 0 : RANGES[cfg.chartRange][1]) || all.length || 1;
   const capN = () => Math.max(1, all.length), clampN = v => Math.min(capN(), Math.max(Math.min(MIN_N, capN()), v));
@@ -131,14 +145,16 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const bw = Math.max(0.8, W * xr / rows.length * 0.6);
     if (volOff) vol.replaceChildren(); else vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
 
+    const levels = [];
     if (!fs) {
     // grid + labels: 4 nice price levels
-    const step = nice((hi - lo) / 4); const lines = [], labs = [];
-    let lastY = -1e9; const yh = ylab.clientHeight || 1; const minGap = Math.max(14, parseFloat(getComputedStyle(ylab).fontSize) * 1.6) * (H / yh);
+    const step = nice((hi - lo) / 8); const lines = [], labs = [];
+    let lastY = -1e9; const yh = ylab.clientHeight || 1; const minGap = Math.max(12, parseFloat(getComputedStyle(ylab).fontSize) * 1.4) * (H / yh);
     for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
       const ypx = sy(v); if (Math.abs(ypx - lastY) < minGap) continue; lastY = ypx;
       lines.push(h('svg:line', { x1: 0, x2: W, y1: sy(v).toFixed(1), y2: sy(v).toFixed(1) }));
       const s = h('span', null, fmtAxis(v)); s.style.top = (sy(v) / H * 100) + '%'; labs.push(s);
+      levels.push({ v: logY ? 10 ** v : v, y: sy(v) });
     }
     const xl = [];
     for (let k = 0; k < 6; k++) {
@@ -149,21 +165,22 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     grid.replaceChildren(...(fs && gridOff ? [] : lines)); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
     } else {
     // full screen: a proper price scale (levels follow the zoom, minor lines between) and a calendar timeline
-    const yh = ylab.clientHeight || 1, target = clamp(Math.floor(yh / 30), 4, 28), raw = (hi - lo) / target || 1;
+    const yh = ylab.clientHeight || 1, target = clamp(Math.floor(yh / 22), 8, 36), raw = (hi - lo) / target || 1;
     const pw = 10 ** Math.floor(Math.log10(raw)), mm = raw / pw, mant = [1, 2, 2.5, 5, 10].find(m => m >= mm - 1e-9) || 10, step = mant * pw, sub = mant === 2 ? 4 : 5, ms = step / sub;
     let dec = 0; while (dec < 8 && Math.abs(step * 10 ** dec - Math.round(step * 10 ** dec)) > 1e-7 * Math.max(1, step * 10 ** dec)) dec++;
     const fmtL = v => v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
     const lp = (cycOn ? null : tickers.get(pairOf())?.last) ?? closes.at(-1), tagH = ptag.offsetHeight || 22, lvY = sy(lp) / H * yh;
     const lines = [], labs = [], xl = [];
-    if (logY) logLevels(lines, labs, yh, lvY, tagH); else for (let k = Math.ceil(lo / ms - 1e-9); k * ms < hi && lines.length < 400; k++) {
+    if (logY) logLevels(lines, labs, yh, lvY, tagH, levels); else for (let k = Math.ceil(lo / ms - 1e-9); k * ms < hi && lines.length < 400; k++) {
       const v = k * ms, major = k % sub === 0, y = sy(v);
       lines.push(h('svg:line', { class: major ? 'mj' : 'mn', x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1) }));
-      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, fmtL(k * ms)); t.style.top = (y / H * 100) + '%'; labs.push(t); }
+      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, fmtL(k * ms)); t.style.top = (y / H * 100) + '%'; labs.push(t); levels.push({ v, y }); }
     }
     const tk = timeTicks(rows[0].t, xr < 1 ? xT(W) : rows.at(-1).t, clamp(Math.floor((xlab.clientWidth || 800) / 92), 3, 16));
     for (const t of tk) { const x = tX(t.t); if (!(x >= 0 && x <= W)) continue; lines.push(h('svg:line', { class: t.major ? 'mj' : '', y1: 0, y2: H, x1: x.toFixed(1), x2: x.toFixed(1) })); const t2 = h('span', { class: t.major ? 'mj' : '' }, t.text); t2.style.left = clamp(x / W * 100, 3, 97) + '%'; xl.push(t2); }
     grid.replaceChildren(...(fs && gridOff ? [] : lines)); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
     }
+    ladLv = levels;
     // high / low of the visible time range: a short level line at the wick, label beside it (HIGH above, LOW below)
     let ih = 0, il = 0; rows.forEach((r, i) => { if (r.h > rows[ih].h) ih = i; if (r.l < rows[il].l) il = i; });
     const mk = (el, i, v, lab, txt) => {
@@ -182,14 +199,15 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     mk(mlo, il, rows[il].l, 'LOW', fmtPrice(rows[il].l));
     age(mhi, ih, 'r'); age(mlo, il, 'l');
     }
-    live(); hov();
+    live(); paintLadder(ladLv); hov();
     drawSketch(); syncReset(); syncVol(); drawCyc();
+    sizeFx(true); if (xfOn || surgeKind) paintFrame(performance.now());
     const k = tickers.get(pairOf());
-    S[0][1].textContent = fmtPrice(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
-    S[1][1].textContent = fmtPrice(rows[0].o);
-    S[2][1].textContent = fmtPrice(Math.max(...rows.map(r => r.h)));
-    S[3][1].textContent = fmtPrice(Math.min(...rows.map(r => r.l)));
-    S[4][1].textContent = fmtCompact(rows.reduce((a, r) => a + r.v, 0)) + ' ' + (sym || '');
+    paintLast(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
+    S[0][1].textContent = fmtPrice(rows[0].o);
+    S[1][1].textContent = fmtPrice(Math.max(...rows.map(r => r.h)));
+    S[2][1].textContent = fmtPrice(Math.min(...rows.map(r => r.l)));
+    S[3][1].textContent = fmtCompact(rows.reduce((a, r) => a + r.v, 0)) + ' ' + (sym || '');
   }
   // 0.7.5 (Nik): the live price lives on the right price axis (a solid tag that rides up and down with the live price, clamped to the edge with an arrow when it is off screen);
   // the mouse gets its own label that follows the pointer and reads the price under it. The live tag never moves with the mouse.
@@ -197,16 +215,18 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   function live() {
     const k = cycOn ? null : tickers.get(pairOf()), p = k?.last ?? all.at(-1)?.c; if (p == null || !rows.length) return;
     const y = sy(p), off = y < 0 ? 'up' : y > H ? 'dn' : '', cur = rows.at(-1) === all.at(-1), x = sx(rows.length - 1);
-    const t = fmtPrice(p);
+    const t = unit === 'sats' ? fmtSatsLive(satsAt(p)) : fmtPrice(p);
     if (ptag.dataset.v !== t) {
       // 0.7.9 (Nik): a real move (same pair, price changed) blinks the corner arrow + half the frame and tints only the digits that changed
       const prev = ptag.dataset.v || '', pair = pairOf(), dir = ptP != null && ptPair === pair && prev && p !== ptP ? (p > ptP ? 'up' : 'dn') : '';
       ptag.dataset.v = t;
-      const sc = h('span', { class: 'pt-sc', 'aria-hidden': 'true' }, ylab.querySelector('span')?.textContent || t), gh = h('span', { class: 'pt-g dseg' }, t);
-      const lv = h('span', { class: 'pt-l dseg' }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /\d/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
-      ptag.replaceChildren(sc, h('span', { class: 'pt-d dseg' }, gh, lv));
-      if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); }
+      const face = unit === 'sats' ? '' : ' dseg';
+      const lv = h('span', { class: 'pt-l' + face }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /[\d.]/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
+      ptag.replaceChildren(h('i', { class: 'pt-w l', 'aria-hidden': 'true' }), h('i', { class: 'pt-w r', 'aria-hidden': 'true' }), h('i', { class: 'pt-n usd', 'aria-hidden': 'true' }), h('i', { class: 'pt-n sats', 'aria-hidden': 'true' }), h('span', { class: 'pt-d' + face }, lv));
+      if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); firePulse(dir); }
     }
+    if (ptP != null && ptPair === pairOf() && p !== ptP) bumpHeat(p, p > ptP ? 'up' : 'dn');
+    else if (heatI < 0) bumpHeat(p, '');
     ptP = p; ptPair = pairOf();
     ptag.dataset.dir = off;
     ptag.style.top = (clamp(y, 0, H) / H * 100) + '%'; ptag.dataset.off = off;
@@ -216,9 +236,10 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     dot.style.display = 'none'; plink.style.display = show ? '' : 'none';
     const slot = W / rows.length, half = slot * 0.31 + 3;
     pct(dot, Math.min(W, x + half), y);
-    const cw = wrap.clientWidth || 1, gapPx = ptag.offsetLeft - cw;
+    const wr = wrap.getBoundingClientRect(), gapPx = Math.max(0, ptag.getBoundingClientRect().left - wr.right);
     plink.style.left = '100%'; plink.style.top = (y / H * 100) + '%';
     plink.style.width = gapPx + 'px';
+    if (ladLv.length) paintLadder(ladLv);
   }
   function hov() {
     if (!hp || !rows.length) { hv.style.display = hx.style.display = tip.style.display = 'none'; return; }
@@ -228,7 +249,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     pct(tip, hp.x, hp.y); tip.classList.toggle('flip', hp.x > W * 0.7); tip.classList.toggle('low', hp.y < H * 0.18);
     tip.replaceChildren(h('b', null, fmtPrice(yP(hp.y))), h('em', null, cycOn || ['5Y', 'ALL'].includes(cfg.chartRange) ? 'wk ' + fmtT(rows[i].t, 'full') : fmtT(rows[i].t, 'tip')));
   }
-  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar, .fl-rail')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
+  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar, .fl-rail, .ptag, .plad')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
   wrap.addEventListener('pointerleave', () => { hp = null; hov(); });
   // ----- sketches (memory only) -----
   const tX = t => { const t0 = rows[0].t, t1 = rows.at(-1).t; return sx(t1 > t0 ? (t - t0) / (t1 - t0) * (rows.length - 1) : 0); };
@@ -270,7 +291,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (hit) { e.preventDefault(); e.stopPropagation(); win(); draw(); }
   }
   wrap.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs, .fl-rail') || !rows.length) return;
+    if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag') || !rows.length) return;
     const b = wrap.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
     const ax = e.target.closest('.ax-y, .ax-x');
     if (ax) {   // axis gestures: drag the price scale up / down to stretch vertically, the timeline left / right to stretch horizontally
@@ -303,7 +324,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   wrap.addEventListener('pointerup', endDrag); wrap.addEventListener('pointercancel', endDrag);
   // wheel / trackpad pinch (ctrl+wheel): zoom the time window around the pointer; over the price scale it stretches the price axis instead; sideways swipes pan
   wrap.addEventListener('wheel', e => {
-    if (!rows.length || e.target.closest?.('.sk-bar, .ch-fs, .fl-rail')) return;
+    if (!rows.length || e.target.closest?.('.sk-bar, .ch-fs, .fl-rail, .ptag')) return;
     e.preventDefault();
     const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dy = e.deltaY * u, dx = e.deltaX * u;
     if (e.target.closest?.('.ax-y')) { yScale = clamp(yScale * Math.exp(dy * 0.0016), 0.02, 40); sched(); return; }
@@ -312,7 +333,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     zoomAt(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0016)), clamp((e.clientX - b.left) / b.width, 0, 1));
   }, { passive: false });
   wrap.addEventListener('dblclick', e => {
-    if (e.target.closest('.sk-bar, .ch-fs, .fl-rail')) return;
+    if (e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag')) return;
     if (e.target.closest('.ax-y')) { yScale = 1; panY = 0; } else if (e.target.closest('.ax-x')) zoomN = null; else if (!tool) { zoomN = null; yScale = 1; panX = 0; panY = 0; } else return;
     sched();
   });
@@ -347,12 +368,12 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       h('span', { class: 'k-src' }, 'BTC/USD · weekly · log'), h('span', { class: 'k-src' }, 'Kraken OHLC · ' + cmy(all[0]?.t) + ' → now'));
     cycKey.hidden = false;
   }
-  function logLevels(lines, labs, yh, lvY, tagH) {
+  function logLevels(lines, labs, yh, lvY, tagH, levels) {
     for (let e = Math.floor(lo) - 1; e <= Math.ceil(hi) + 1; e++) for (let m = 1; m <= 9; m++) {
       const v = m * 10 ** e, u = Math.log10(v); if (u < lo || u > hi) continue;
       const major = m === 1 || m === 2 || m === 5, y = sy(v);
       lines.push(h('svg:line', { class: major ? 'mj' : 'mn', x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1) }));
-      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, v.toLocaleString('en-US', { maximumFractionDigits: 2 })); t.style.top = (y / H * 100) + '%'; labs.push(t); }
+      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, v.toLocaleString('en-US', { maximumFractionDigits: 2 })); t.style.top = (y / H * 100) + '%'; labs.push(t); levels?.push({ v, y }); }
     }
   }
   function drawCyc() {
@@ -477,7 +498,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   function pairOf() { return (cfg.symbols.find(s => s.sym === cfg.selected) || cfg.symbols[0])?.pair; }
   async function load(keep) {
-    const pair = pairOf(); const my = ++seq;
+    const pair = pairOf(); const my = ++seq; if (pair !== loadedPair) loadedPair = '';
     if (!pair) { msg.textContent = 'No symbols · press E'; return; }
     const sel = cfg.symbols.find(s => s.pair === pair);
     if (sel?.src === 'finnhub' || sel?.src === 'yahoo' || sel?.src === 'ystock') {
@@ -492,8 +513,10 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     try {
       const r = await ohlc(pair, iv); if (my !== seq) return;
       if (cycOn) { if (cycSave) cycSave.all = r; return; }
-      all = r; if (!keep) { panX = 0; panY = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
+      const prevT = all.at(-1)?.t;
+      all = r; loadedPair = pair; if (!keep) { panX = 0; panY = 0; capT = 0; rolledT = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
       setChip(st, 'live', 'Kraken OHLC · ' + cfg.chartRange); draw();
+      noteCandle(all.at(-1)?.t, !!(keep && prevT && all.at(-1)?.t > prevT));
     } catch (e) {
       if (my !== seq) return;
       setChip(st, navigator.onLine ? 'error' : 'offline', 'OHLC · ' + (navigator.onLine ? 'unavailable' : 'offline'));
@@ -506,15 +529,369 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   // LAST follows the live ticker immediately on every tick (Nik, Dec 8); the chart line redraws at most once a second.
   let lastPx = null;
   const offTick = bus.on('tick', ({ pair, t }) => {
+    if ((pair === 'BTC/USD' || pair === 'XBT/USD') && pair !== pairOf()) { paintLast(lastPx ?? tickers.get(pairOf())?.last ?? all.at(-1)?.c); if (ladLv.length) paintLadder(ladLv); if (unit === 'sats') { ptag.dataset.v = ''; live(); } return; }
     if (pair !== pairOf()) return;
-    const b = S[0][1]; if (lastPx != null && t.last !== lastPx) { b.dataset.dir = t.last > lastPx ? 'up' : 'dn'; b.classList.remove('blip'); void b.offsetWidth; b.classList.add('blip'); }
-    lastPx = t.last; b.textContent = fmtPrice(t.last);
-    const arr = cycOn ? (cycSave?.all || []) : all; if (arr.length) { const r = arr.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live(); }
+    const b = lastB; if (lastPx != null && t.last !== lastPx) { b.dataset.dir = t.last > lastPx ? 'up' : 'dn'; b.classList.remove('blip'); void b.offsetWidth; b.classList.add('blip'); }
+    lastPx = t.last; paintLast(t.last);
+    if (loadedPair !== pair) return;
+    const arr = cycOn ? (cycSave?.all || []) : all; if (arr.length) {
+      const r = arr.at(-1); let brk = '';
+      if (!cycOn && !panX && rows.length && rows.at(-1) === r) {
+        let hi = -Infinity, lo = Infinity;
+        for (const row of rows) { if (row.h > hi) hi = row.h; if (row.l < lo) lo = row.l; }
+        if (t.last > hi) brk = 'hi'; else if (t.last < lo) brk = 'lo';
+      }
+      r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live();
+      if (brk) fireSurge(brk);
+    }
   });
-  const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } }, 1000);
+  const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } else if (ladLv.length && heatLive()) paintProfile(); maybeRoll(); }, 1000);
   const re = setInterval(() => !document.hidden && load(true), 5 * 60000);
+  const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
+  const stackN = { up: 0, dn: 0 }; let decayT = 0, pulseT = 0, cascT = 0, ripT = 0, surgeClear = 0;
+  let capT = 0, rolledT = 0, xfOn = false, xfHold = false, xfRaf = 0, xfT0 = 0, xfUp = 0, xfDn = 0;
+  let surgeKind = '', surgeHold = false, surgeT0 = 0, pulseHold = '', ripHold = '';
+  const surgeAt = { hi: 0, lo: 0 };
+  const momHist = [];
+  let heatI = -1, heatBuy = 0, heatSell = 0, heatAt = 0, heatN = 0;
+  function heatLive() { return heatAt && performance.now() - heatAt < 4600; }
+  function bumpHeat(p, dir) {
+    const n = heatN || Math.max(1, ticksL.childElementCount - 1);
+    const i = clamp(Math.round(sy(p) / H * n), 0, n);
+    const now = performance.now(), decay = heatAt ? Math.exp(-(now - heatAt) / 2400) : 0;
+    heatBuy *= decay; heatSell *= decay;
+    if (heatI >= 0 && i !== heatI) { heatBuy *= 0.28; heatSell *= 0.28; }
+    heatI = i; heatN = n; heatAt = now;
+    if (dir === 'dn') heatSell += 1; else heatBuy += 1;
+  }
+  function paintMom(dir) {
+    if (dir === 'up' || dir === 'dn') { momHist.push(dir); if (momHist.length > 5) momHist.shift(); }
+    [...mom.children].forEach((el, i) => { el.className = momHist[i - (5 - momHist.length)] || ''; });
+  }
+  function rungs() { return [...ticksL.children, ...ticksR.children]; }
+  function paintNear() {
+    const py = clamp(parseFloat(ptag.style.top) || 50, 0, 100);
+    railPx.style.setProperty('--py', py + '%');
+    for (const r of rungs()) r.classList.toggle('near', Math.abs((parseFloat(r.style.top) || 0) - py) < 12);
+  }
+  function cascade(dir, hold) {
+    const py = clamp(parseFloat(ptag.style.top) || 50, 0, 100);
+    const span = dir === 'up' ? py : 100 - py;
+    for (const r of rungs()) {
+      const ry = parseFloat(r.style.top) || 0;
+      const hit = dir === 'up' ? ry <= py + 0.4 : ry >= py - 0.4;
+      r.classList.remove('wv-up', 'wv-dn', 'wv-hold');
+      if (!hit) continue;
+      const dist = Math.abs(py - ry), front = hold ? span * (dir === 'up' ? 0.62 : 0.58) : span;
+      if (hold && dist > front) continue;
+      r.style.setProperty('--d', (span ? dist / span * 0.52 : 0) + 's');
+      r.classList.add(dir === 'up' ? 'wv-up' : 'wv-dn');
+      if (hold) r.classList.add('wv-hold');
+    }
+    if (!hold) { clearTimeout(cascT); cascT = setTimeout(() => { for (const r of rungs()) r.classList.remove('wv-up', 'wv-dn', 'wv-hold'); }, 780); }
+  }
+  function btcUsd() {
+    const t = tickers.get('BTC/USD') || tickers.get('XBT/USD');
+    if (t?.last > 0) return t.last;
+    const pair = pairOf();
+    if (pair === 'BTC/USD' || pair === 'XBT/USD' || cycOn) return all.at(-1)?.c ?? null;
+    return null;
+  }
+  function satsAt(usd) {
+    const b = btcUsd(); if (!(usd > 0) || !(b > 0)) return null;
+    const pair = pairOf() || '';
+    if (cycOn || pair === 'BTC/USD' || pair === 'XBT/USD') return 1e8 / usd;
+    return usd / b * 1e8;
+  }
+  function paintLast(p) {
+    if (p == null || !isFinite(p)) { lastB.textContent = '—'; lastSub.textContent = ''; return; }
+    const sats = satsAt(p), pair = pairOf() || '';
+    const satsLab = (cycOn || pair === 'BTC/USD' || pair === 'XBT/USD') ? 'SATS/$1' : 'SATS';
+    if (unit === 'sats') { lastB.textContent = fmtSatsLive(sats); lastSub.textContent = fmtPrice(p) + ' USD'; }
+    else { lastB.textContent = fmtPrice(p); lastSub.textContent = sats == null ? '' : fmtSatsLive(sats) + ' ' + satsLab; }
+  }
+  function paintStack() {
+    [...capUp.children].forEach((el, i) => el.classList.toggle('on', i < stackN.up));
+    [...capDn.children].forEach((el, i) => el.classList.toggle('on', i < stackN.dn));
+  }
+  function decayStack() {
+    clearTimeout(decayT);
+    decayT = setTimeout(() => {
+      if (xfOn) { decayStack(); return; }
+      if (stackN.up) stackN.up--; if (stackN.dn) stackN.dn--;
+      paintStack();
+      if (stackN.up || stackN.dn) decayStack();
+    }, 2800);
+  }
+  function firePulse(dir, hold) {
+    if (dir !== 'up' && dir !== 'dn') return;
+    if (hold) pulseHold = pulseHold && pulseHold !== dir ? 'both' : dir;
+    const y = clamp(parseFloat(ptag.style.top) || 50, 0, 100);
+    railPx.style.setProperty('--py', y + '%');
+    const el = dir === 'up' ? elUp : elDn, tr = dir === 'up' ? trUp : trDn;
+    el.classList.remove('go', 'hold'); tr.classList.remove('go', 'hold'); void el.offsetWidth;
+    if (!reduceMo.matches) { el.classList.add('go'); tr.classList.add('go'); cascade(dir, hold); }
+    else cascade(dir, true);
+    if (hold) { el.classList.add('hold'); tr.classList.add('hold'); }
+    else { stackN[dir] = Math.min(8, stackN[dir] + 1); paintStack(); decayStack(); paintMom(dir); }
+    if (!hold) { clearTimeout(pulseT); pulseT = setTimeout(() => { el.classList.remove('go'); tr.classList.remove('go'); }, 720); }
+  }
+  function ripple(kind, hold) {
+    const hi = kind === 'hi';
+    for (const r of rungs()) {
+      const ry = parseFloat(r.style.top) || 0;
+      const hit = hi ? ry <= 46 : ry >= 54;
+      r.classList.remove('rp-hi', 'rp-lo', 'rp-hold');
+      if (!hit) continue;
+      const dist = hi ? ry : 100 - ry;
+      r.style.setProperty('--d', (dist / 46 * 0.42) + 's');
+      r.classList.add(hi ? 'rp-hi' : 'rp-lo');
+      if (hold) r.classList.add('rp-hold');
+    }
+    if (!hold) { clearTimeout(ripT); ripT = setTimeout(() => { for (const r of rungs()) r.classList.remove('rp-hi', 'rp-lo', 'rp-hold'); ripHold = ''; }, 820); }
+    else ripHold = kind;
+  }
+  function sizeFx(clear) {
+    const cssW = wrap.clientWidth + (plad.offsetWidth || 0) + 6, cssH = wrap.clientHeight || 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (fx.style.width !== cssW + 'px') fx.style.width = cssW + 'px';
+    if (fx.style.height !== cssH + 'px') fx.style.height = cssH + 'px';
+    const bw = Math.max(1, Math.round(cssW * dpr)), bh = Math.max(1, Math.round(cssH * dpr));
+    if (fx.width !== bw || fx.height !== bh) { fx.width = bw; fx.height = bh; }
+    const ctx = fx.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (clear) ctx.clearRect(0, 0, cssW, cssH);
+    return ctx;
+  }
+  function mapPt(x, y) { return { x: x / W * wrap.clientWidth, y: y / H * wrap.clientHeight }; }
+  function capOrigin(el) {
+    const b = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    return { x: b.left - w.left + 1, y: b.top - w.top + b.height / 2 };
+  }
+  function candleBox() {
+    if (!rows.length) return null;
+    const i = rows.length - 1, r = rows[i], slot = W * xr / rows.length, bw = Math.max(1, slot * 0.62);
+    const x = sx(i), yo = sy(r.o), yc = sy(r.c), top = Math.min(yo, yc), bh = Math.max(0.8, Math.abs(yo - yc));
+    const a = mapPt(x - bw / 2, top), b = mapPt(x + bw / 2, top + bh);
+    return { l: a.x, r: b.x, t: a.y, b: b.y, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  }
+  function drawBeam(ctx, x0, y0, x1, y1, p, color) {
+    const head = clamp(p / 0.58, 0, 1), hx = x0 + (x1 - x0) * head, yy = Math.round(y0) + 0.5;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.25; ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(hx, yy); ctx.stroke();
+    if (head >= 1) {
+      const drop = clamp((p - 0.58) / 0.16, 0, 1);
+      ctx.beginPath(); ctx.moveTo(Math.round(x1) + 0.5, y0); ctx.lineTo(Math.round(x1) + 0.5, y0 + (y1 - y0) * drop); ctx.stroke();
+    }
+    const hy = head >= 1 ? y0 + (y1 - y0) * clamp((p - 0.58) / 0.16, 0, 1) : y0;
+    const hx2 = head >= 1 ? x1 : hx;
+    ctx.fillRect(hx2 - 2, hy - 2, 4, 4);
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(hx2 + (x1 < x0 ? 5 : -8), hy - 1, 3, 2);
+    ctx.fillRect(hx2 + (x1 < x0 ? 10 : -13), hy - 0.5, 2, 1);
+    ctx.globalAlpha = 1;
+  }
+  function drawFill(ctx, box, p, color) {
+    if (!box || p <= 0.62) return;
+    let t = box.t, b = box.b;
+    if (b - t < 12) { const m = (t + b) / 2; t = m - 6; b = m + 6; }
+    const fill = clamp((p - 0.62) / 0.28, 0, 1), hgt = Math.max(1, b - t), sweep = hgt * fill;
+    const l = box.l - 1, w = Math.max(3, box.r - box.l + 2);
+    ctx.save(); ctx.beginPath(); ctx.rect(l, t, w, hgt); ctx.clip();
+    ctx.globalAlpha = 0.34; ctx.fillStyle = color; ctx.fillRect(l, b - sweep, w, sweep);
+    ctx.globalAlpha = 1; ctx.fillRect(l, b - sweep, w, 1.5);
+    ctx.restore();
+    ctx.globalAlpha = 0.45 + 0.5 * (1 - Math.abs(fill - 0.5));
+    ctx.strokeStyle = color; ctx.lineWidth = 1;
+    ctx.strokeRect(l - 0.5, t - 0.5, w + 1, hgt + 1);
+    ctx.globalAlpha = 1;
+  }
+  function drawSurge(ctx, kind, p, now) {
+    if (!rows.length) return;
+    const hi = kind === 'hi';
+    let bi = 0, v = hi ? -Infinity : Infinity;
+    rows.forEach((r, i) => { if (hi ? r.h >= v : r.l <= v) { v = hi ? r.h : r.l; bi = i; } });
+    const y = Math.round(mapPt(0, sy(v)).y) + 0.5;
+    const x0 = mapPt(sx(bi), 0).x, x1 = wrap.clientWidth + 1;
+    const head = clamp(p / 0.52, 0, 1), hx = x0 + (x1 - x0) * head;
+    const color = hi ? '#3dff9a' : '#ff5a48';
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1; ctx.globalAlpha = 0.95;
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(hx, y); ctx.stroke();
+    ctx.fillRect(hx - 1, y - 2.5, 2, 5);
+    const span = Math.max(1, hx - x0), n = Math.max(3, Math.floor(span / 15));
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + span * (i / n), flick = (((now / 36) | 0) + i * 3) % 4 === 0;
+      ctx.fillRect(x - 1, y - (flick ? 3.5 : 2), 2, flick ? 7 : 4);
+      if (flick) { ctx.fillRect(x - 4, y - 0.5, 2.5, 1); ctx.fillRect(x + 2, y - 0.5, 2.5, 1); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function paintFrame(now) {
+    const ctx = sizeFx(true);
+    if (xfOn) {
+      const p = xfHold ? 0.72 : clamp((now - xfT0) / 980, 0, 1);
+      const drain = xfHold ? 0.42 : clamp((p - 0.12) / 0.7, 0, 1);
+      stackN.up = Math.round(xfUp * (1 - drain)); stackN.dn = Math.round(xfDn * (1 - drain)); paintStack();
+      const box = candleBox(), jade = '#3dff9a', red = '#ff5a48';
+      if (xfUp) { const c = capOrigin(capUp); drawBeam(ctx, c.x, c.y, box ? box.r : c.x - 40, box ? box.t : c.y, p, jade); }
+      if (xfDn) { const c = capOrigin(capDn); drawBeam(ctx, c.x, c.y, box ? box.r : c.x - 40, box ? box.b : c.y, p, red); }
+      const dom = xfUp === xfDn ? (xfUp ? 'up' : 'dn') : xfUp > xfDn ? 'up' : 'dn';
+      if (xfUp || xfDn) drawFill(ctx, box, p, dom === 'up' ? jade : red);
+      if (!xfHold && p >= 1) { xfOn = false; stackN.up = 0; stackN.dn = 0; paintStack(); if (stackN.up || stackN.dn) decayStack(); }
+    }
+    if (surgeKind) {
+      const p = surgeHold ? 0.78 : clamp((now - surgeT0) / 740, 0, 1);
+      drawSurge(ctx, surgeKind, p, now);
+      if (!surgeHold && p >= 1) surgeKind = '';
+    }
+  }
+  function kickFx() { if (!xfRaf) xfRaf = requestAnimationFrame(stepFx); }
+  function stepFx(now) {
+    xfRaf = 0; paintFrame(now);
+    if ((xfOn && !xfHold) || (surgeKind && !surgeHold)) xfRaf = requestAnimationFrame(stepFx);
+  }
+  function noteCandle(t, fire) {
+    if (!t) return;
+    if (fire && capT && t > capT && rolledT !== capT) { rolledT = capT; fireTransfer(false); }
+    capT = t;
+  }
+  function maybeRoll() {
+    if (cycOn || !capT || panX) return;
+    const ivMs = (RANGES[cfg.chartRange]?.[0] || 15) * 60000;
+    if (Date.now() >= capT + ivMs && rolledT !== capT) { rolledT = capT; fireTransfer(false); }
+  }
+  function fireTransfer(hold) {
+    if (!stackN.up && !stackN.dn) {
+      if (!hold) return;
+      stackN.up = 6; stackN.dn = 4; paintStack();
+    }
+    if (reduceMo.matches && !hold) { stackN.up = 0; stackN.dn = 0; paintStack(); sizeFx(true); return; }
+    xfUp = stackN.up; xfDn = stackN.dn; xfOn = true; xfHold = !!hold; xfT0 = performance.now();
+    clearTimeout(decayT);
+    paintFrame(xfT0);
+    if (!hold) kickFx();
+  }
+  function fireSurge(kind, hold) {
+    if (kind !== 'hi' && kind !== 'lo') return;
+    const now = performance.now();
+    if (!hold && now - surgeAt[kind] < 170) return;
+    surgeAt[kind] = now;
+    if (!hold && rows.length) { tickDirty = false; draw(); }
+    const tag = kind === 'hi' ? mhi : mlo;
+    tag.classList.remove('surge'); void tag.offsetWidth; tag.classList.add('surge');
+    clearTimeout(surgeClear); surgeClear = setTimeout(() => tag.classList.remove('surge'), hold ? 4000 : 900);
+    ripple(kind, hold);
+    if (reduceMo.matches && !hold) return;
+    surgeKind = kind; surgeHold = !!hold; surgeT0 = now;
+    paintFrame(now);
+    if (!hold) kickFx();
+  }
+  function paintLadder(levels) {
+    ladLv = levels || [];
+    const yh = ylab.clientHeight || 1, tagH = ptag.offsetHeight || 18, lvY = (parseFloat(ptag.style.top) || 50) / 100 * yh;
+    for (const s of ylab.querySelectorAll('span')) {
+      const top = parseFloat(s.style.top) || 0;
+      s.style.visibility = top < 7 || Math.abs(top / 100 * yh - lvY) < tagH / 2 + 6 ? 'hidden' : '';
+    }
+    const satsLabs = [];
+    for (const lv of ladLv) {
+      if (lv.y / H * 100 < 7 || Math.abs(lv.y / H * yh - lvY) < tagH / 2 + 6) continue;
+      const s = h('span', null, fmtSats(satsAt(lv.v), fs)); s.style.top = (lv.y / H * 100) + '%'; satsLabs.push(s);
+    }
+    slab.replaceChildren(...satsLabs);
+    const n = fs ? clamp(Math.floor(yh / 5), 48, 110) : clamp(Math.floor(yh / 4.2), 28, 64);
+    heatN = n;
+    if (ticksL.childElementCount !== n + 1 || ticksR.childElementCount !== n + 1) {
+      const mk = () => Array.from({ length: n + 1 }, (_, i) => {
+        const maj = i % (fs ? 5 : 6) === 0, mid = !maj && i % 2 === 0;
+        const t = h('i', { class: maj ? 'mj' : mid ? 'md' : 'mn' }); t.style.top = (i / n * 100) + '%'; return t;
+      });
+      ticksL.replaceChildren(...mk()); ticksR.replaceChildren(...mk());
+    }
+    paintProfile();
+    paintNear();
+    if (pulseHold === 'both' || pulseHold === 'up') cascade('up', true);
+    if (pulseHold === 'both' || pulseHold === 'dn') cascade('dn', true);
+    if (ripHold) ripple(ripHold, true);
+    plad.dataset.unit = unit; ptag.dataset.unit = unit;
+    plad.querySelector('.plad-hd.sats').textContent = (cycOn || pairOf() === 'BTC/USD' || pairOf() === 'XBT/USD') ? 'SATS/$1' : 'SATS';
+  }
+  function heatTone(side, t, poc) {
+    const u = clamp(t, 0, 1);
+    if (side === 'buy') {
+      if (poc) return '#ffe08a';
+      if (u < 0.34) return '#1f7a5c';
+      if (u < 0.68) return '#2fe39a';
+      return '#7dffc0';
+    }
+    if (u < 0.34) return '#6e3430';
+    if (u < 0.68) return '#e24a3c';
+    return '#ffb15a';
+  }
+  function paintProfile() {
+    const n = ticksL.childElementCount - 1;
+    if (n < 1 || !rows.length) return;
+    const buy = new Float64Array(n + 1), sell = new Float64Array(n + 1);
+    for (const r of rows) {
+      const ya = sy(r.h), yb = sy(r.l);
+      let i0 = clamp(Math.floor(Math.min(ya, yb) / H * n), 0, n);
+      let i1 = clamp(Math.ceil(Math.max(ya, yb) / H * n), 0, n);
+      const share = (Number(r.v) || 0) / (i1 - i0 + 1);
+      const bucket = r.c >= r.o ? buy : sell;
+      for (let i = i0; i <= i1; i++) bucket[i] += share;
+    }
+    let maxBuy = 0, maxSell = 0, poc = 0, pocV = -1;
+    for (let i = 0; i <= n; i++) {
+      if (buy[i] > maxBuy) maxBuy = buy[i];
+      if (sell[i] > maxSell) maxSell = sell[i];
+      const tot = buy[i] + sell[i];
+      if (tot > pocV) { pocV = tot; poc = i; }
+    }
+    const now = performance.now(), decay = heatAt ? Math.exp(-(now - heatAt) / 2400) : 0;
+    const hb = heatBuy * decay, hs = heatSell * decay, live = heatI >= 0 && heatI <= n && heatAt && now - heatAt < 4200 && (hb > 0.04 || hs > 0.04);
+    if (live) {
+      buy[heatI] += maxBuy * 0.2 * Math.min(1, hb / 2.4);
+      sell[heatI] += maxSell * 0.2 * Math.min(1, hs / 2.4);
+      if (buy[heatI] > maxBuy) maxBuy = buy[heatI];
+      if (sell[heatI] > maxSell) maxSell = sell[heatI];
+    }
+    const paint = (el, i, side, vol, max) => {
+      const t = max > 0 ? Math.sqrt(vol / max) : 0;
+      const isPoc = side === 'buy' && i === poc && pocV > 0;
+      el.style.setProperty('--rw', (22 + 70 * t) + '%');
+      el.style.setProperty('--ho', String(0.4 + 0.6 * Math.max(t, el.classList.contains('mj') ? 0.28 : 0)));
+      el.style.setProperty('--rc', heatTone(side, t, isPoc));
+      el.style.setProperty('--rg', isPoc || t > 0.78 ? (side === 'buy' ? '0 0 4px rgba(255,214,120,.75)' : '0 0 4px rgba(255,120,70,.7)') : 'none');
+      el.classList.toggle('poc', isPoc);
+      el.classList.toggle('live', live && i === heatI);
+      el.classList.toggle('hot', t > 0.72);
+    };
+    for (let i = 0; i <= n; i++) {
+      paint(ticksL.children[i], i, 'buy', buy[i], maxBuy);
+      paint(ticksR.children[i], i, 'sell', sell[i], maxSell);
+    }
+    plad.dataset.vp = '1';
+    plad.dataset.poc = String(poc);
+  }
+  function setUnit(next) {
+    unit = next === 'sats' ? 'sats' : 'usd';
+    try { localStorage.setItem(UNIT_KEY, unit); } catch {}
+    plad.dataset.unit = unit; ptag.dataset.unit = unit; ptag.dataset.v = '';
+    live(); paintLast(lastPx ?? tickers.get(pairOf())?.last ?? all.at(-1)?.c); if (rows.length) draw();
+  }
+  ptag.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); setUnit(unit === 'usd' ? 'sats' : 'usd'); });
+  ptag.addEventListener('pointerdown', e => e.stopPropagation());
+  panel.addEventListener('omakar-proof', e => {
+    const d = e.detail || {};
+    if (d.unit) setUnit(d.unit);
+    if (d.pulse === 'both' || d.pulse === 'up') firePulse('up', true);
+    if (d.pulse === 'both' || d.pulse === 'dn') firePulse('dn', true);
+    if (d.stack) { stackN.up = clamp(d.stack.up | 0, 0, 8); stackN.dn = clamp(d.stack.dn | 0, 0, 8); paintStack(); }
+    if (d.transfer) fireTransfer(true);
+    if (d.surge === 'hi' || d.surge === 'lo') fireSurge(d.surge, true);
+  });
   load();
-  return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); } };
+  return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); cancelAnimationFrame(xfRaf); } };
 }
 // ----- 0.7.18 preview: Bitcoin cycle model (pure, from the chart's own Kraken weekly candles) -----
 const CYC_PAIR = 'BTC/USD', WK = 6048e5, MONU = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -596,6 +973,22 @@ function ageText(t, live) {
 }
 function nice(x) { const p = 10 ** Math.floor(Math.log10(x || 1)); const f = x / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
 function fmtAxis(v) { return v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(3); }
+function fmtSats(v, fine) {
+  if (v == null || !isFinite(v)) return '—';
+  const a = Math.abs(v), trim = s => s.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+  if (a >= 1e6) return trim((v / 1e6).toFixed(2)) + 'M';
+  if (a >= 1e4) { const k = v / 1e3, d = fine ? (Math.abs(k) >= 100 ? 1 : 2) : (Math.abs(k) >= 100 ? 0 : 1); return trim(k.toFixed(d)) + 'K'; }
+  if (fine && a < 100) return trim(a >= 10 ? v.toFixed(1) : v.toFixed(2));
+  return Math.round(v).toLocaleString('en-US');
+}
+function fmtSatsLive(v) {
+  if (v == null || !isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 1e6) return (v / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'M';
+  if (a >= 1e5) return (v / 1e3).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'K';
+  const d = a >= 100 ? 1 : 2;
+  return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
 function fmtT(t, mode) {
   const d = new Date(t); const p = n => String(n).padStart(2, '0');
   const hm = `${p(d.getHours())}:${p(d.getMinutes())}`, md = `${p(d.getMonth() + 1)}/${p(d.getDate())}`;
