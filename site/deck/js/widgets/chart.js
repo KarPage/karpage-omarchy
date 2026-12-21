@@ -45,7 +45,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const fsBtn = h('button', { class: 'ch-fs', type: 'button', 'aria-label': 'Full screen chart', title: 'Full screen chart', onclick: () => setFs(!fs) }, ic(...icExpand));
   // 0.7.17 chart reset: square button beside the full-screen button; shown only once the chart has been zoomed, panned or stretched
   const icReset = ['M3 4.5H9.5L11.5 6.5V11.5H3V4.5', 'M5.6 2L3 4.5L5.6 7'];
-  const rsBtn = h('button', { class: 'ch-fs ch-reset', type: 'button', 'aria-label': 'Reset chart view', title: 'Reset chart view (Home)', hidden: true, onclick: () => { resetView(); fsBtn.focus(); } }, ic(...icReset));
+  const rsBtn = h('button', { class: 'ch-fs ch-reset', type: 'button', 'aria-label': 'Reset chart view', title: 'Reset chart view (Home)', hidden: true, onclick: () => { resetView(); if (document.documentElement.dataset.layout !== 'mobile') fsBtn.focus(); } }, ic(...icReset));
   function resetView() { zoomN = null; yScale = 1; panX = 0; panY = 0; win(); draw(); }
   function syncReset() {
     const moved = (zoomN != null && Math.abs(visNf() - clampN(baseN())) > 1e-6) || Math.abs(yScale - 1) > 1e-6 || Math.abs(panX) > 1e-6 || Math.abs(panY) > 1e-6;
@@ -197,7 +197,9 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (!cycOn) {
     mk(mhi, ih, rows[ih].h, 'HIGH', fmtPrice(rows[ih].h));
     mk(mlo, il, rows[il].l, 'LOW', fmtPrice(rows[il].l));
+    clampMarks();
     age(mhi, ih, 'r'); age(mlo, il, 'l');
+    clampMarks();
     }
     live(); paintLadder(ladLv); hov();
     drawSketch(); syncReset(); syncVol(); drawCyc();
@@ -220,7 +222,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       // 0.7.9 (Nik): a real move (same pair, price changed) blinks the corner arrow + half the frame and tints only the digits that changed
       const prev = ptag.dataset.v || '', pair = pairOf(), dir = ptP != null && ptPair === pair && prev && p !== ptP ? (p > ptP ? 'up' : 'dn') : '';
       ptag.dataset.v = t;
-      const face = unit === 'sats' ? '' : ' dseg';
+      const face = ' dseg';
       const lv = h('span', { class: 'pt-l' + face }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /[\d.]/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
       ptag.replaceChildren(h('i', { class: 'pt-w l', 'aria-hidden': 'true' }), h('i', { class: 'pt-w r', 'aria-hidden': 'true' }), h('i', { class: 'pt-n usd', 'aria-hidden': 'true' }), h('i', { class: 'pt-n sats', 'aria-hidden': 'true' }), h('span', { class: 'pt-d' + face }, lv));
       if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); firePulse(dir); }
@@ -249,7 +251,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     pct(tip, hp.x, hp.y); tip.classList.toggle('flip', hp.x > W * 0.7); tip.classList.toggle('low', hp.y < H * 0.18);
     tip.replaceChildren(h('b', null, fmtPrice(yP(hp.y))), h('em', null, cycOn || ['5Y', 'ALL'].includes(cfg.chartRange) ? 'wk ' + fmtT(rows[i].t, 'full') : fmtT(rows[i].t, 'tip')));
   }
-  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar, .fl-rail, .ptag, .plad')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
+  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (mobChart() && e.pointerType !== 'mouse' && wrap.classList.contains('panning')) { hp = null; hov(); return; } if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar, .fl-rail, .ptag, .plad')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
   wrap.addEventListener('pointerleave', () => { hp = null; hov(); });
   // ----- sketches (memory only) -----
   const tX = t => { const t0 = rows[0].t, t1 = rows.at(-1).t; return sx(t1 > t0 ? (t - t0) / (t1 - t0) * (rows.length - 1) : 0); };
@@ -290,8 +292,44 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     else hit = false;
     if (hit) { e.preventDefault(); e.stopPropagation(); win(); draw(); }
   }
+  // 0.7.60: keep HIGH / LOW callouts inside the mobile plot, above the time labels and clear of the stats strip and ladder.
+  const mobChart = () => document.documentElement.dataset.layout === 'mobile';
+  function clampMarks() {
+    if (!mobChart() || cycOn) return;
+    const wr = wrap.getBoundingClientRect();
+    if (wr.width < 8 || wr.height < 8) return;
+    const inset = 5;
+    for (const el of [mhi, mlo]) {
+      el.classList.remove('mk-in');
+      el.style.removeProperty('--mkdx'); el.style.removeProperty('--mkdy');
+      const tx = el.querySelector('.mk-tx'); if (!tx) continue;
+      const boxOf = () => {
+        const bits = [tx, el.querySelector('.mk-age'), el.querySelector('.mk-at')].filter(Boolean);
+        let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+        for (const n of bits) {
+          const r = n.getBoundingClientRect();
+          if (r.width < 0.5 && r.height < 0.5) continue;
+          L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom);
+        }
+        return { L, T, R, B };
+      };
+      let box = boxOf();
+      if (!isFinite(box.L)) continue;
+      if (el.classList.contains('lo') && box.B > wr.bottom - inset) el.classList.add('mk-in');
+      if (el.classList.contains('hi') && box.T < wr.top + inset) el.classList.add('mk-in');
+      box = boxOf();
+      let dx = 0, dy = 0;
+      if (box.L < wr.left + inset) dx += wr.left + inset - box.L;
+      if (box.R + dx > wr.right - inset) dx -= box.R + dx - (wr.right - inset);
+      if (box.T < wr.top + inset) dy += wr.top + inset - box.T;
+      if (box.B + dy > wr.bottom - inset) dy -= box.B + dy - (wr.bottom - inset);
+      if (dx) el.style.setProperty('--mkdx', dx.toFixed(1) + 'px');
+      if (dy) el.style.setProperty('--mkdy', dy.toFixed(1) + 'px');
+    }
+  }
   wrap.addEventListener('pointerdown', e => {
     if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag') || !rows.length) return;
+    if (mobChart() && e.pointerType !== 'mouse') { mobDown(e); return; }
     const b = wrap.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
     const ax = e.target.closest('.ax-y, .ax-x');
     if (ax) {   // axis gestures: drag the price scale up / down to stretch vertically, the timeline left / right to stretch horizontally
@@ -307,6 +345,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     }
   });
   wrap.addEventListener('pointermove', e => {
+    if (mobChart() && e.pointerType !== 'mouse') return;   // window listeners own the phone gesture so a finger can leave the plot
     if (!drag) return;
     const b = drag.b;
     if (drag.axis === 'y') { yScale = clamp(drag.ys0 * Math.exp(-(e.clientY - drag.y) / 220), 0.02, 40); sched(); return; }
@@ -316,17 +355,86 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (cur.k === 'h') cur.p = yP(y); else if (cur.k === 'r') { cur.t2 = xT(x); cur.p2 = yP(y); } else cur.pts.push([xT(x), yP(y)]);
     drawSketch();
   });
-  const endDrag = () => {
+  const endDrag = e => {
+    if (mobChart() && e && e.pointerType !== 'mouse') return;
     if (!drag) return;
     if (cur && (cur.k !== 'p' || cur.pts.length > 1) && (cur.k !== 'r' || cur.t1 !== cur.t2 || cur.p1 !== cur.p2)) sketches.push(cur);
     cur = null; drag = null; wrap.classList.remove('panning', 'stretching'); drawSketch();
   };
   wrap.addEventListener('pointerup', endDrag); wrap.addEventListener('pointercancel', endDrag);
+  // 0.7.60 mobile chart gestures: vertical page scroll stays native; a horizontal drag pans; two fingers pinch-zoom.
+  const ptrs = new Map();
+  let gest = null;
+  const pinchSpan = () => { const a = [...ptrs.values()]; return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+  const pinchMid = () => { const a = [...ptrs.values()]; return a.length < 2 ? null : { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; };
+  function mobUnlock() { wrap.style.touchAction = ''; wrap.classList.remove('panning'); }
+  function mobDown(e) {
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size >= 2) {
+      e.preventDefault();
+      gest = { kind: 'pinch', d0: pinchSpan() || 1, n0: visNf() };
+      wrap.style.touchAction = 'none'; wrap.classList.add('panning');
+      for (const id of ptrs.keys()) try { wrap.setPointerCapture(id); } catch {}
+      return;
+    }
+    gest = { kind: 'pending', id: e.pointerId, x: e.clientX, y: e.clientY, px: panX, py: panY };
+  }
+  function mobMove(e) {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!gest || !rows.length) return;
+    if (gest.kind === 'pinch' || ptrs.size >= 2) {
+      e.preventDefault();
+      const d = pinchSpan(), mid = pinchMid(); if (!(d > 8) || !mid) return;
+      const b = wrap.getBoundingClientRect();
+      const f = gest.d0 / d; if (!isFinite(f) || f <= 0) return;
+      zoomAt(f, clamp((mid.x - b.left) / Math.max(1, b.width), 0, 1));
+      gest.d0 = d;
+      return;
+    }
+    if (gest.kind === 'pending' && e.pointerId === gest.id) {
+      const dx = e.clientX - gest.x, dy = e.clientY - gest.y;
+      if (Math.hypot(dx, dy) < 9) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.12) { gest.kind = 'scroll'; return; }
+      gest.kind = 'pan'; wrap.style.touchAction = 'none'; wrap.classList.add('panning');
+      try { wrap.setPointerCapture(e.pointerId); } catch {}
+    }
+    if (gest.kind === 'scroll') return;
+    if (gest.kind === 'pan' && e.pointerId === gest.id) {
+      e.preventDefault();
+      const b = wrap.getBoundingClientRect();
+      panX = gest.px + (e.clientX - gest.x) / (Math.max(1, b.width) / Math.max(1, rows.length));
+      panY = gest.py + (e.clientY - gest.y) / Math.max(1, b.height * (H - TOP - BOT) / H);
+      if (!isFinite(panX)) panX = gest.px; else panX = clamp(panX, 0, Math.max(0, all.length - rangeN()));
+      if (!isFinite(panY)) panY = gest.py; else panY = clamp(panY, -1.35, 1.35);
+      sched();
+    }
+  }
+  function mobUp(e) {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size >= 2) return;
+    if (gest?.kind === 'pinch' && ptrs.size === 1) {
+      const left = [...ptrs.entries()][0];
+      gest = { kind: 'pan', id: left[0], x: left[1].x, y: left[1].y, px: panX, py: panY };
+      return;
+    }
+    gest = null; ptrs.clear(); mobUnlock(); hp = null; hov();
+  }
+  const onMobPtrMove = e => { if (mobChart() && e.pointerType !== 'mouse' && (gest || ptrs.has(e.pointerId))) mobMove(e); };
+  const onMobPtrUp = e => { if (mobChart() && e.pointerType !== 'mouse' && (gest || ptrs.has(e.pointerId))) mobUp(e); };
+  const onMobTouchMove = e => {
+    if (!mobChart()) return;
+    if (gest && (gest.kind === 'pan' || gest.kind === 'pinch')) e.preventDefault();
+  };
+  window.addEventListener('pointermove', onMobPtrMove);
+  window.addEventListener('pointerup', onMobPtrUp);
+  window.addEventListener('pointercancel', onMobPtrUp);
+  window.addEventListener('touchmove', onMobTouchMove, { passive: false });
   // wheel / trackpad pinch (ctrl+wheel): zoom the time window around the pointer; over the price scale it stretches the price axis instead; sideways swipes pan
   wrap.addEventListener('wheel', e => {
     if (!rows.length || e.target.closest?.('.sk-bar, .ch-fs, .fl-rail, .ptag')) return;
-    e.preventDefault();
     const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dy = e.deltaY * u, dx = e.deltaX * u;
+    if (mobChart() && !e.ctrlKey && Math.abs(dy) >= Math.abs(dx)) return;   // vertical wheel / page scroll stays with the page on phones
+    e.preventDefault();
     if (e.target.closest?.('.ax-y')) { yScale = clamp(yScale * Math.exp(dy * 0.0016), 0.02, 40); sched(); return; }
     const b = wrap.getBoundingClientRect();
     if (!e.ctrlKey && Math.abs(dx) > Math.abs(dy)) { panX -= dx / (b.width / Math.max(1, rows.length)); sched(); return; }
@@ -891,7 +999,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (d.surge === 'hi' || d.surge === 'lo') fireSurge(d.surge, true);
   });
   load();
-  return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); cancelAnimationFrame(xfRaf); } };
+  return { unmount() { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointermove', onMobPtrMove); window.removeEventListener('pointerup', onMobPtrUp); window.removeEventListener('pointercancel', onMobPtrUp); window.removeEventListener('touchmove', onMobTouchMove); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); cancelAnimationFrame(xfRaf); } };
 }
 // ----- 0.7.18 preview: Bitcoin cycle model (pure, from the chart's own Kraken weekly candles) -----
 const CYC_PAIR = 'BTC/USD', WK = 6048e5, MONU = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
