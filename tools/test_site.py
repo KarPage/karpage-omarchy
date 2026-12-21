@@ -462,6 +462,17 @@ class SiteTests(unittest.TestCase):
         self.assertIn("dataset.grid", greeble)
         self.assertIn("dataset.hits", greeble)
         self.assertIn("pointer-events: auto", css)
+        self.assertIn('"trk"', greeble)
+        self.assertIn('"fft"', greeble)
+        self.assertIn("TMP ", greeble)
+        self.assertIn("I/O ", greeble)
+        self.assertIn("ctx.clip()", greeble)
+        self.assertIn("TRK", greeble)
+        self.assertIn("FFT", greeble)
+        self.assertIn("dataset.j9", greeble)
+        self.assertNotIn("foot-note", html)
+        self.assertIn("foot-meta", html)
+        self.assertIn("body.home .foot-top", css)
 
 
     def test_motherboard_script_is_shared_and_light(self):

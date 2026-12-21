@@ -17,7 +17,9 @@
   var sbHit = { id: "", n: 0, at: 0 };
   var scopeMode = 0, phaseN = 0, hd1Ping = 0, ioSpike = 0, bitSweep = 0, j9Burst = 0;
   var attNudge = 0, eyeShift = 0, tempSpike = 0, lockFlip = 0, crcTick = 0, laneBurst = 0, pktJump = 0, ladFill = 0, railTick = 0;
+  var trkSeek = 0, fftMode = 0, j9Pin = -1;
   var PHASES = [[2, 3], [3, 4], [5, 4]];
+  var FFT_MODES = ["HARM", "CHIRP", "FLOOR"];
 
   if (sbCan && sbCan.parentNode) document.body.appendChild(sbCan);
 
@@ -37,6 +39,48 @@
   }
   function micro(ctx, x, y, name, value, unit) {
     label(ctx, x, y, name + " \u00b7 " + value + (unit ? " \u00b7 " + unit : ""), SILK, 0.9, 8);
+  }
+  function fitLabel(ctx, x, y, text, maxW, color, a, px) {
+    var size = px || 8, w, i, clipped;
+    font(ctx, size);
+    w = ctx.measureText(text).width;
+    while (size > 6 && w > maxW) {
+      size -= 0.5;
+      font(ctx, size);
+      w = ctx.measureText(text).width;
+    }
+    clipped = text;
+    if (w > maxW && maxW > 8) {
+      for (i = text.length - 1; i > 1; i--) {
+        clipped = text.slice(0, i);
+        if (ctx.measureText(clipped).width <= maxW) break;
+      }
+      w = ctx.measureText(clipped).width;
+    }
+    ctx.fillStyle = rgba(color || SILK, a == null ? 0.9 : a);
+    ctx.fillText(clipped, snap(x), snap(y));
+    return w;
+  }
+  function pickLabel(ctx, options, maxW, px) {
+    var i, size = px || 8;
+    font(ctx, size);
+    for (i = 0; i < options.length; i++) {
+      if (ctx.measureText(options[i]).width <= maxW) return options[i];
+    }
+    return options[options.length - 1];
+  }
+  function headLabel(ctx, tile, options, color) {
+    var text = Array.isArray(options) ? pickLabel(ctx, options, tile.w - 10, tile.w < 78 ? 7 : 8) : options;
+    fitLabel(ctx, tile.x + 5, tile.y + 11, text, tile.w - 10, color || SILK, 0.92, tile.w < 78 ? 7 : 8);
+  }
+  function j9Geom(rec) {
+    return {
+      padX: rec.w - 60,
+      ringX: rec.w - 50,
+      y0: 16,
+      step: 10,
+      n: rec && rec.n ? rec.n : 10
+    };
   }
   function frame(ctx, x, y, w, h, hot) {
     hair(ctx);
@@ -83,7 +127,7 @@
       sbOn = 0;
       return;
     }
-    var left = rec.x + 18, top = rec.y + 18, width = rec.w - 68, height = rec.h - 36;
+    var left = rec.x + 18, top = rec.y + 18, width = rec.w - 28, height = rec.h - 36;
     if (width < 120 || height < 90) {
       sbCan.style.display = "none";
       sbOn = 0;
@@ -117,12 +161,13 @@
     var topH = Math.max(54, Math.min(72, Math.max(p.smd.y + p.smd.h + 2, h * 0.18)));
     var botH = Math.max(50, Math.min(68, h - p.via.y + 2));
     var midY = topH + g, midH = h - topH - botH - g * 2;
-    var j9w = Math.max(38, Math.min(48, w * 0.075));
-    var ladW = Math.max(40, Math.min(56, w * 0.085));
+    var j9w = Math.max(68, Math.min(86, w * 0.118));
+    var ladW = Math.max(40, Math.min(56, w * 0.08));
     var leftW = Math.max(108, p.smd.x - g);
     var rightX = p.smd.x + p.smd.w + g;
     var rightW = w - rightX - j9w - g;
     var names = ["eye", "thermal", "crc", "lock", "phase"], i, x, tw;
+    var splitG = g, hd1H, scopeH;
 
     addTile(tiles, "compass", 2, 2, leftW - 2, topH - 2);
     tw = (rightW - g * (names.length - 1)) / names.length;
@@ -132,11 +177,20 @@
     }
 
     var inner = w - j9w - ladW - g * 3 - 2;
-    var heroW = Math.max(148, inner * 0.38);
-    var scopeW = Math.max(128, inner * 0.34);
+    var heroW = Math.max(112, inner * 0.38);
+    var scopeW = Math.max(100, inner * 0.34);
     var bitW = inner - heroW - scopeW;
-    addTile(tiles, "hd1", 2, midY, heroW, midH);
-    addTile(tiles, "scope", 2 + heroW + g, midY, scopeW, midH);
+    if (bitW < 52) {
+      heroW = Math.max(96, inner * 0.36);
+      scopeW = Math.max(90, inner * 0.32);
+      bitW = inner - heroW - scopeW;
+    }
+    hd1H = Math.max(78, Math.min(midH - 56, midH * 0.58));
+    scopeH = Math.max(78, Math.min(midH - 56, midH * 0.56));
+    addTile(tiles, "hd1", 2, midY, heroW, hd1H);
+    addTile(tiles, "trk", 2, midY + hd1H + splitG, heroW, midH - hd1H - splitG);
+    addTile(tiles, "scope", 2 + heroW + g, midY, scopeW, scopeH);
+    addTile(tiles, "fft", 2 + heroW + g, midY + scopeH + splitG, scopeW, midH - scopeH - splitG);
     addTile(tiles, "bits", 2 + heroW + scopeW + g * 2, midY, bitW, midH);
     addTile(tiles, "ladder", w - j9w - ladW - g, midY, ladW, midH);
     addTile(tiles, "j9", w - j9w, 2, j9w - 2, h - 4);
@@ -146,8 +200,8 @@
     var railW = w - railX - j9w - g;
     addTile(tiles, "wave", railX, botY, railW * 0.36, botH - 2);
     addTile(tiles, "hex", railX + railW * 0.36 + g, botY, railW * 0.28, botH - 2);
-    addTile(tiles, "io", railX + railW * 0.64 + g, botY, railW * 0.18, botH - 2);
-    addTile(tiles, "rail", railX + railW * 0.82 + g, botY, railW * 0.18 - g, botH - 2);
+    addTile(tiles, "io", railX + railW * 0.62 + g, botY, railW * 0.22, botH - 2);
+    addTile(tiles, "rail", railX + railW * 0.84 + g, botY, railW * 0.16 - g, botH - 2);
     return tiles;
   }
 
@@ -222,19 +276,29 @@
   }
 
   function lissajous(ctx, cx, cy, rx, ry, t, still) {
-    var i, a, px, py, pr = PHASES[phaseN], tt = still ? 0.4 : t * 0.7;
+    var i, a, px, py, pr = PHASES[phaseN], tt = still ? 0.4 : t * 0.85, head, trail;
     hair(ctx);
     ctx.strokeStyle = rgba(JADE, 0.22);
     ctx.strokeRect(cx - rx, cy - ry, rx * 2, ry * 2);
-    ctx.beginPath();
-    for (i = 0; i <= 90; i++) {
-      a = i / 90 * TAU;
-      px = cx + Math.sin(a * pr[0] + tt) * rx * 0.84;
-      py = cy + Math.sin(a * pr[1] + tt * 0.7) * ry * 0.84;
-      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    ctx.strokeStyle = rgba(JADE, 0.12);
+    ctx.beginPath(); ctx.moveTo(cx - rx, cy); ctx.lineTo(cx + rx, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - ry); ctx.lineTo(cx, cy + ry); ctx.stroke();
+    for (trail = 3; trail >= 0; trail--) {
+      ctx.beginPath();
+      for (i = 0; i <= 110; i++) {
+        a = i / 110 * TAU;
+        px = cx + Math.sin(a * pr[0] + tt - trail * 0.18) * rx * 0.84;
+        py = cy + Math.sin(a * pr[1] + (tt - trail * 0.18) * 0.7) * ry * 0.84;
+        if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      }
+      ctx.strokeStyle = rgba(trail ? JADE : HI, trail ? 0.16 + (3 - trail) * 0.08 : 0.92);
+      ctx.stroke();
     }
-    ctx.strokeStyle = rgba(HI, 0.9);
-    ctx.stroke();
+    head = still ? 1.2 : t * 2.4;
+    px = cx + Math.sin(head * pr[0] + tt) * rx * 0.84;
+    py = cy + Math.sin(head * pr[1] + tt * 0.7) * ry * 0.84;
+    ctx.fillStyle = rgba(HI, 0.98);
+    ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
   }
 
   function spectrum(ctx, x, y, w, h, t, still, spike) {
@@ -269,64 +333,131 @@
   }
 
   function eyeDiag(ctx, x, y, w, h, t, still) {
-    var k, j, i, u, f, v, cy = y + h / 2;
+    var trail, j, i, u, f, v, cy = y + h / 2, jitter, sampleX, sampleY;
     hair(ctx);
     ctx.strokeStyle = rgba(JADE, 0.16);
     ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + w, cy); ctx.stroke();
-    for (k = 0; k < 2; k++) {
+    ctx.strokeStyle = rgba(JADE, 0.1);
+    ctx.beginPath(); ctx.moveTo(x + w * 0.5, y); ctx.lineTo(x + w * 0.5, y + h); ctx.stroke();
+    for (trail = 4; trail >= 0; trail--) {
       ctx.beginPath();
-      for (j = 0; j < (k ? 2 : 5); j++) {
-        for (i = 0; i <= 28; i++) {
-          u = i / 28; f = TAU * u + 0.2 * Math.sin(j * 3.1 + (still ? 0 : t));
-          v = cy + h * 0.32 * Math.tanh(Math.cos(f) * 1.4) * (j % 2 ? 1 : -1);
+      for (j = 0; j < 6; j++) {
+        jitter = still ? 0 : 0.08 * Math.sin(t * 3.1 + j * 1.7 + trail);
+        for (i = 0; i <= 36; i++) {
+          u = i / 36;
+          f = TAU * u + 0.22 * Math.sin(j * 3.1 + (still ? 0 : t * 1.15) - trail * 0.12) + jitter;
+          v = cy + h * 0.34 * Math.tanh(Math.cos(f) * 1.45) * (j % 2 ? 1 : -1);
           if (i) ctx.lineTo(x + w * u, v); else ctx.moveTo(x, v);
         }
       }
-      ctx.strokeStyle = rgba(k ? HI : JADE, k ? 0.7 : 0.28);
+      ctx.strokeStyle = rgba(trail ? JADE : HI, trail ? 0.12 + (4 - trail) * 0.06 : 0.78);
       ctx.stroke();
     }
+    sampleX = x + w * (still ? 0.5 : 0.5 + 0.04 * Math.sin(t * 2.2 + eyeShift));
+    sampleY = cy + (still ? 0 : h * 0.08 * Math.sin(t * 4.4));
+    ctx.strokeStyle = rgba(COPPER, 0.85);
+    ctx.beginPath(); ctx.moveTo(sampleX - 4, sampleY); ctx.lineTo(sampleX + 4, sampleY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sampleX, sampleY - 4); ctx.lineTo(sampleX, sampleY + 4); ctx.stroke();
+    ctx.fillStyle = rgba(HI, 0.98);
+    ctx.fillRect(sampleX - 1.5, sampleY - 1.5, 3, 3);
   }
 
   function compass(ctx, cx, cy, r, t, still) {
-    var a = still ? 0.6 : t * 0.35, i;
+    var a = still ? 0.6 : t * 0.42 + attNudge * 0.08;
+    var pitch = still ? 0.35 : 0.28 + 0.18 * Math.sin(t * 0.9);
+    var pip = still ? 1.1 : t * 0.7 + 0.4;
+    var i, tx, ty;
     hair(ctx);
-    ctx.strokeStyle = rgba(JADE, 0.4);
+    ctx.strokeStyle = rgba(JADE, 0.28);
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
-    for (i = 0; i < 12; i++) {
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, TAU); ctx.stroke();
+    for (i = 0; i < 24; i++) {
+      ctx.strokeStyle = rgba(JADE, i % 6 === 0 ? 0.7 : 0.32);
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(i * TAU / 12) * (r - 3), cy + Math.sin(i * TAU / 12) * (r - 3));
-      ctx.lineTo(cx + Math.cos(i * TAU / 12) * r, cy + Math.sin(i * TAU / 12) * r);
+      ctx.moveTo(cx + Math.cos(i * TAU / 24) * (r - (i % 6 === 0 ? 5 : 3)), cy + Math.sin(i * TAU / 24) * (r - (i % 6 === 0 ? 5 : 3)));
+      ctx.lineTo(cx + Math.cos(i * TAU / 24) * r, cy + Math.sin(i * TAU / 24) * r);
       ctx.stroke();
     }
-    ctx.strokeStyle = rgba(HI, 0.9);
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3)); ctx.stroke();
+    ctx.fillStyle = rgba(SILK, 0.7);
+    font(ctx, 6);
+    ctx.fillText("N", cx - 2, cy - r + 8);
+    ctx.strokeStyle = rgba(COPPER, 0.7);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.78, a - 0.55, a + 0.18);
+    ctx.stroke();
+    ctx.strokeStyle = rgba(HI, 0.92);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); ctx.stroke();
+    ctx.strokeStyle = rgba(JADE, 0.55);
+    ctx.beginPath(); ctx.arc(cx, cy, r * pitch, -0.4, 1.1); ctx.stroke();
+    tx = cx + Math.cos(pip) * r * 0.48;
+    ty = cy + Math.sin(pip) * r * 0.48;
+    ctx.fillStyle = rgba(COPPER, 0.95);
+    ctx.fillRect(tx - 1.5, ty - 1.5, 3, 3);
+    ctx.fillStyle = rgba(HI, 0.95);
+    ctx.fillRect(cx - 1, cy - 1, 2, 2);
   }
 
-  function thermal(ctx, x, y, w, h, t, still) {
-    var v = still ? 0.46 : 0.42 + 0.12 * Math.sin(t * 0.7);
+  function thermal(ctx, x, y, w, h, t, still, spike) {
+    var v = still ? 0.46 : 0.4 + 0.14 * Math.sin(t * 0.85) + (spike ? 0.18 : 0);
+    var segs = Math.max(6, Math.min(10, (h / 4) | 0)), i, on, colW = Math.max(8, w * 0.28);
+    var colX = x + 2, sparkX = colX + colW + 4, sparkW = Math.max(10, w - colW - 8);
     hair(ctx);
     ctx.strokeStyle = rgba(JADE, 0.35);
-    ctx.strokeRect(x + w * 0.38, y, w * 0.24, h);
-    ctx.fillStyle = rgba(JADE, 0.55);
-    ctx.fillRect(x + w * 0.38 + 1, y + h * (1 - v), w * 0.24 - 2, h * v);
-    ticksV(ctx, x + w * 0.68, y, h, 6);
+    ctx.strokeRect(colX, y, colW, h);
+    for (i = 0; i < segs; i++) {
+      on = (i + 1) / segs <= v;
+      ctx.fillStyle = rgba(i > segs * 0.78 ? COPPER : (on ? HI : JADE), on ? 0.82 : 0.12);
+      ctx.fillRect(colX + 1, y + h - (i + 1) * (h / segs) + 1, colW - 2, Math.max(2, h / segs - 2));
+    }
+    ctx.fillStyle = rgba(COPPER, 0.9);
+    ctx.fillRect(colX - 1, y + h * (1 - 0.78), colW + 2, 1);
+    ctx.beginPath();
+    for (i = 0; i <= sparkW; i += 2) {
+      var sv = still ? 0.45 : 0.42 + 0.28 * Math.sin(i * 0.18 + t * 2.1) + 0.1 * Math.sin(i * 0.41 - t);
+      var sy = y + h - sv * h;
+      if (i) ctx.lineTo(sparkX + i, sy); else ctx.moveTo(sparkX, sy);
+    }
+    ctx.strokeStyle = rgba(HI, 0.8);
+    ctx.stroke();
   }
 
-  function lockBadge(ctx, x, y, w, h, t, still) {
-    var on = still || ((t * 2) | 0) % 5;
-    ctx.fillStyle = rgba(on ? HI : JADE, on ? 0.85 : 0.25);
-    ctx.fillRect(x + w * 0.28, y + h * 0.28, w * 0.44, h * 0.44);
+  function lockBadge(ctx, x, y, w, h, t, still, hover) {
+    var cx = x + w / 2, cy = y + h * 0.52, r = Math.min(w, h) * 0.34;
+    var locked = still || !(lockFlip && performance.now() - sbHit.at < 500);
+    var err = still ? 0.4 : t * (locked ? 1.6 : 3.4);
+    var pulse = still ? 0.7 : 0.55 + 0.35 * Math.abs(Math.sin(t * 2.4));
     hair(ctx);
-    ctx.strokeStyle = rgba(JADE, 0.5);
-    ctx.strokeRect(x + w * 0.22, y + h * 0.22, w * 0.56, h * 0.56);
+    ctx.strokeStyle = rgba(locked ? HI : COPPER, 0.35 + pulse * 0.4);
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = rgba(JADE, 0.45);
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.28, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = rgba(locked ? HI : COPPER, 0.9);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(err) * (r - 1), cy + Math.sin(err) * (r - 1));
+    ctx.stroke();
+    ctx.fillStyle = rgba(locked ? HI : COPPER, 0.95);
+    ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+    if (hover) {
+      ctx.strokeStyle = rgba(COPPER, 0.7);
+      ctx.strokeRect(cx - r - 2, cy - r - 2, r * 2 + 4, r * 2 + 4);
+    }
   }
 
   function crcMatrix(ctx, x, y, w, h, t, still) {
-    var nx = 6, ny = 4, i, j, on;
+    var nx = Math.max(6, Math.min(9, (w / 7) | 0)), ny = Math.max(4, Math.min(6, (h / 7) | 0));
+    var i, j, on, scroll = still ? 0 : ((t * 9 + crcTick * 3) | 0), check = still ? 2 : ((t * 7) | 0) % nx;
+    ctx.fillStyle = rgba(COPPER, 0.14);
+    ctx.fillRect(x + check * (w / nx), y, w / nx - 1, h);
     for (i = 0; i < nx; i++) for (j = 0; j < ny; j++) {
-      on = still ? ((i + j) & 1) : ((i * 3 + j * 5 + ((t * 4) | 0)) & 3) === 0;
-      ctx.fillStyle = rgba(on ? HI : JADE, on ? 0.8 : 0.16);
+      on = still ? ((i + j) & 1) : ((i * 3 + j * 5 + scroll) & 3) === 0;
+      ctx.fillStyle = rgba(on ? HI : JADE, on ? 0.84 : 0.14);
       ctx.fillRect(x + i * (w / nx), y + j * (h / ny), Math.max(2, w / nx - 2), Math.max(2, h / ny - 2));
+      if (!still && i === check && ((scroll + j) & 3) === 0) {
+        ctx.fillStyle = rgba(COPPER, 0.95);
+        ctx.fillRect(x + i * (w / nx) + 1, y + j * (h / ny) + 1, 2, 2);
+      }
     }
   }
 
@@ -358,7 +489,7 @@
     }
   }
 
-  function railStrip(ctx, x, y, w, h, t, still) {
+  function railStrip(ctx, tile, t, still) {
     var vals = [
       ["CLK", still ? "100" : String(96 + ((t * 3 + railTick) | 0) % 8)],
       ["BUS", still ? "4F" : hexLine(t, still, 1).slice(0, 2)],
@@ -366,76 +497,178 @@
       ["TMP", still ? "38" : String(36 + ((t * 1.3) | 0) % 5)],
       ["LD", still ? "41" : String(28 + ((t * 11) | 0) % 40)]
     ];
-    var i, yy = y + 10, step = Math.max(9, (h - 8) / vals.length);
-    for (i = 0; i < vals.length; i++) {
-      label(ctx, x, yy + i * step, vals[i][0] + " " + vals[i][1], i === 2 ? HI : SILK, 0.88, 7);
+    var pad = 5, innerH = tile.h - pad * 2, n = vals.length, i, size, step, base, maxW;
+    size = tile.w < 54 ? 6 : 7;
+    if (innerH < n * (size + 3)) {
+      n = Math.max(3, Math.min(5, (innerH / (size + 3)) | 0));
+    }
+    step = innerH / n;
+    maxW = tile.w - pad * 2;
+    for (i = 0; i < n; i++) {
+      base = tile.y + pad + size + i * step;
+      if (base > tile.y + tile.h - pad - 1) base = tile.y + tile.h - pad - 1;
+      fitLabel(ctx, tile.x + pad, base, vals[i][0] + " " + vals[i][1], maxW, i === 2 ? HI : SILK, 0.9, size);
     }
   }
 
-  function j9strip(ctx, x, y, w, h, t, still, rec) {
-    var n = rec && rec.n ? Math.min(rec.n, Math.max(6, (h / 8) | 0)) : 10, i, on, burst = j9Burst && performance.now() - sbHit.at < 500;
+  function servoTrace(ctx, x, y, w, h, t, still, hover) {
+    var seeking = trkSeek && performance.now() - sbHit.at < 700;
+    var head = hover ? clamp((hover.x - x) / Math.max(1, w), 0.04, 0.96) :
+      (still ? 0.42 : 0.5 + 0.38 * Math.sin(t * (seeking ? 2.4 : 0.95) + (seeking ? 1.1 : 0)));
+    var i, n = Math.max(8, Math.min(16, (w / 8) | 0)), v, hx = x + head * w;
+    var trackY = y + h * 0.32, histY = y + h * 0.52, histH = h * 0.44;
+    hair(ctx);
+    ctx.strokeStyle = rgba(JADE, 0.28);
+    ctx.beginPath(); ctx.moveTo(x, trackY); ctx.lineTo(x + w, trackY); ctx.stroke();
+    ticksH(ctx, x, trackY + 4, w, 10);
+    ctx.fillStyle = rgba(JADE, 0.16);
+    ctx.fillRect(x, trackY - 5, w, 10);
+    ctx.fillStyle = rgba(seeking ? COPPER : HI, 0.95);
+    ctx.fillRect(hx - 2, trackY - 7, 4, 14);
+    ctx.strokeStyle = rgba(COPPER, 0.8);
+    ctx.beginPath(); ctx.moveTo(hx, y + 2); ctx.lineTo(hx, histY - 2); ctx.stroke();
     for (i = 0; i < n; i++) {
-      on = still ? i % 3 === 0 : (((t * 6) | 0) + i) % 4 === 0 || burst;
-      ctx.fillStyle = rgba(on ? HI : JADE, on ? 0.85 : 0.18);
-      ctx.fillRect(x + 4, y + 4 + i * ((h - 8) / n), w - 8, Math.max(2, (h - 8) / n - 2));
+      v = still ? 0.3 + 0.4 * Math.abs(Math.sin(i * 0.55)) :
+        0.22 + 0.55 * Math.abs(Math.sin(i * 0.47 + t * 1.6)) + (Math.abs(i / n - head) < 0.08 ? 0.22 : 0);
+      ctx.fillStyle = rgba(Math.abs(i / n - head) < 0.08 ? COPPER : JADE, 0.28 + v * 0.55);
+      ctx.fillRect(snap(x + i * (w / n)), snap(histY + histH * (1 - v)), Math.max(2, w / n - 2), histH * v);
+    }
+  }
+
+  function fftPlot(ctx, x, y, w, h, t, still, hover) {
+    var n = Math.max(8, Math.min(20, (w / 6) | 0)), i, v, peak = 0, peakI = 0, step = w / n;
+    var cursor = hover ? clamp(((hover.x - x) / Math.max(1, w)) * n | 0, 0, n - 1) : -1;
+    hair(ctx);
+    ctx.strokeStyle = rgba(JADE, 0.16);
+    ctx.beginPath(); ctx.moveTo(x, y + h - 1); ctx.lineTo(x + w, y + h - 1); ctx.stroke();
+    for (i = 0; i < n; i++) {
+      if (fftMode === 1) v = still ? 0.4 : 0.28 + 0.55 * Math.abs(Math.sin(i * 0.22 - t * 2.2));
+      else if (fftMode === 2) v = still ? 0.22 : 0.16 + 0.18 * Math.abs(Math.sin(i * 1.3 + t));
+      else v = still ? 0.3 + 0.45 * Math.abs(Math.sin(i * 0.7)) :
+        0.18 + 0.5 * Math.abs(Math.sin(i * 0.62 + t * 1.4)) + (i % 4 === 0 ? 0.18 : 0);
+      if (v > peak) { peak = v; peakI = i; }
+      ctx.fillStyle = rgba(i === cursor || i === peakI ? COPPER : JADE, i === cursor ? 0.9 : 0.28 + v * 0.55);
+      ctx.fillRect(snap(x + i * step), snap(y + h * (1 - v)), Math.max(2, step - 2), h * v);
+    }
+    ctx.beginPath();
+    for (i = 0; i <= w; i += 2) {
+      v = fftMode === 1 ? 0.5 + 0.35 * Math.sin(i * 0.08 - (still ? 0 : t * 2.4)) :
+        0.42 + 0.22 * Math.sin(i * 0.11 + (still ? 0 : t * 1.3));
+      if (i) ctx.lineTo(x + i, y + h * (1 - v)); else ctx.moveTo(x, y + h * (1 - v));
+    }
+    ctx.strokeStyle = rgba(HI, 0.75);
+    ctx.stroke();
+  }
+
+  function j9strip(ctx, tile, t, still, rec) {
+    var pins = j9Geom(rec), n = pins.n, i, on, amber, py, barX, barW, barH, pulse, strobe;
+    var burst = j9Burst && performance.now() - sbHit.at < 700;
+    var hover = sbHover === "j9" && sbPtr.on;
+    barX = tile.x + 4;
+    barW = Math.max(10, pins.padX - tile.x - 16);
+    hair(ctx);
+    for (i = 0; i < n; i++) {
+      py = pins.y0 + i * pins.step;
+      if (py < tile.y + 12 || py > tile.y + tile.h - 6) continue;
+      strobe = burst && ((performance.now() - sbHit.at) / 28 | 0) % n === i;
+      on = still ? i % 3 === 0 : (((t * 6) | 0) + i) % 4 === 0 || strobe || (hover && j9Pin === i);
+      amber = !still && (((t * 3) | 0) + i * 5) % 17 === 0;
+      barH = 4;
+      ctx.fillStyle = rgba(amber || strobe ? COPPER : (on ? HI : JADE), on || strobe ? 0.9 : 0.2);
+      ctx.fillRect(barX, py - 2, barW, barH);
+      ctx.strokeStyle = rgba(on || strobe ? HI : JADE, on || strobe ? 0.85 : 0.28);
+      ctx.beginPath();
+      ctx.moveTo(barX + barW, py);
+      ctx.lineTo(pins.padX - 3, py);
+      ctx.stroke();
+      if (!still && (on || strobe)) {
+        pulse = ((t * 1.8 + i * 0.17) % 1);
+        ctx.fillStyle = rgba(amber || strobe ? COPPER : HI, 0.95);
+        ctx.fillRect(barX + barW + pulse * (pins.padX - 3 - barX - barW), py - 1, 3, 2);
+      }
+      ctx.fillStyle = rgba(amber || strobe ? COPPER : (on ? HI : JADE), on || strobe ? 0.98 : 0.35);
+      ctx.beginPath(); ctx.arc(pins.padX, py, 2.2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba(on || strobe ? HI : JADE, on || strobe ? 0.95 : 0.4);
+      ctx.beginPath(); ctx.arc(pins.ringX, py, 2.7, 0, TAU); ctx.stroke();
+      if (on || strobe) {
+        ctx.strokeStyle = rgba(amber || strobe ? COPPER : HI, 0.55);
+        ctx.beginPath(); ctx.arc(pins.ringX, py, 4.1, 0, TAU); ctx.stroke();
+      }
     }
   }
 
   function drawTile(ctx, tile, t, still, rec) {
     var id = tile.id, x = tile.x, y = tile.y, w = tile.w, h = tile.h, hot = tileHot(id);
     var hover = sbHover === id && sbPtr.on ? sbPtr : null;
-    var ix = x + 5, iy = y + 14, iw = w - 10, ih = h - 20;
+    var ix = x + 5, iy = y + 15, iw = w - 10, ih = Math.max(8, h - 22);
+    var rpm = still ? "7200" : String(7180 + ((t * 9) | 0) % 40);
+    var att = still ? "274" : String((260 + ((t * 8 + attNudge) | 0) % 30));
+    var tmp = still ? "38" : String(36 + ((t * 1.3) | 0) % 5 + (tempSpike && performance.now() - sbHit.at < 500 ? 6 : 0));
+    var io = still ? "84" : String((62 + 20 * Math.abs(Math.sin(t * 0.7)) + (ioSpike && performance.now() - sbHit.at < 500 ? 30 : 0)) | 0);
+    var seek = hover ? String((hover.x - x) | 0) : (still ? "12" : String(8 + ((t * 7) | 0) % 19));
+    var innerX = x + 2, innerY = y + 2, innerW = w - 4, innerH = h - 4;
     frame(ctx, x, y, w, h, hot);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(innerX, innerY, innerW, innerH);
+    ctx.clip();
     if (id === "hd1") {
-      micro(ctx, x + 5, y + 11, "HD1", still ? "7200" : String(7180 + ((t * 9) | 0) % 40), "RPM");
-      platter(ctx, x + w * 0.5, y + h * 0.56, Math.min(w, h) * 0.40, t, still, hover && {
+      headLabel(ctx, tile, ["HD1 \u00b7 " + rpm + " \u00b7 RPM", "HD1 " + rpm, "HD1"]);
+      platter(ctx, x + w * 0.5, y + h * 0.54, Math.min(w * 0.44, (h - 26) * 0.46), t, still, hover && {
         x: clamp(hover.x, x + 10, x + w - 10), y: clamp(hover.y, y + 16, y + h - 10)
       });
-      label(ctx, x + 5, y + h - 5, "SEEK \u00b7 " + (hover ? String((hover.x - x) | 0) : (still ? "12" : String(8 + ((t * 7) | 0) % 19))) + " \u00b7 ms", SILK, 0.8, 8);
+      fitLabel(ctx, x + 5, y + h - 6, pickLabel(ctx, ["SEEK " + seek + " ms", "SK " + seek], w - 10, 7), w - 10, SILK, 0.82, 7);
+    } else if (id === "trk") {
+      headLabel(ctx, tile, ["TRK \u00b7 SERVO", "TRK SERVO", "TRK"]);
+      servoTrace(ctx, ix, iy, iw, ih, t, still, hover);
     } else if (id === "scope") {
-      micro(ctx, x + 5, y + 11, "SCOPE", ["SIN", "CHIRP", "MOD"][scopeMode], "V");
+      headLabel(ctx, tile, ["SCOPE \u00b7 " + ["SIN", "CHIRP", "MOD"][scopeMode] + " \u00b7 V", "SCOPE " + ["SIN", "CHIRP", "MOD"][scopeMode], "SCOPE"]);
       scope(ctx, ix, iy, iw, ih, t, still, hover ? clamp(hover.x, ix, ix + iw) : null);
+    } else if (id === "fft") {
+      headLabel(ctx, tile, ["FFT \u00b7 " + FFT_MODES[fftMode] + " \u00b7 dB", "FFT " + FFT_MODES[fftMode], "FFT"]);
+      fftPlot(ctx, ix, iy, iw, ih, t, still, hover);
     } else if (id === "bits") {
-      micro(ctx, x + 5, y + 11, "BUS", hexLine(t, still, 1), "HEX");
-      bitfield(ctx, ix, iy, iw, ih - 10, t, still, hover);
-      label(ctx, x + 5, y + h - 5, "0x" + hexLine(t, still, 4), HI, 0.86, 8);
+      headLabel(ctx, tile, ["BUS " + hexLine(t, still, 1) + " HEX", "BUS " + hexLine(t, still, 1), "BUS"]);
+      bitfield(ctx, ix, iy, iw, Math.max(8, ih - 10), t, still, hover);
+      fitLabel(ctx, x + 5, y + h - 6, "0x" + hexLine(t, still, w < 120 ? 2 : 4), w - 10, HI, 0.86, 7);
     } else if (id === "phase") {
-      micro(ctx, x + 5, y + 11, "XY", PHASES[phaseN][0] + ":" + PHASES[phaseN][1], "");
+      headLabel(ctx, tile, ["XY " + PHASES[phaseN][0] + ":" + PHASES[phaseN][1], "XY"]);
       lissajous(ctx, x + w / 2, y + h * 0.58, Math.min(w, h) * 0.28, Math.min(w, h) * 0.24, t, still);
     } else if (id === "compass") {
-      micro(ctx, x + 5, y + 11, "ATT", still ? "274" : String((260 + ((t * 8 + attNudge) | 0) % 30)), "DEG");
+      headLabel(ctx, tile, ["ATT " + att + "\u00b0", "ATT " + att, "ATT"]);
       compass(ctx, x + w * 0.5, y + h * 0.58, Math.min(w, h) * 0.28, t + attNudge * 0.2, still);
     } else if (id === "thermal") {
-      micro(ctx, x + 5, y + 11, "TEMP", still ? "38" : String(36 + ((t * 1.3) | 0) % 5 + (tempSpike && performance.now() - sbHit.at < 500 ? 6 : 0)), "C");
-      thermal(ctx, ix, iy, iw, ih, t, still);
+      headLabel(ctx, tile, ["TMP " + tmp + "\u00b0C", "TMP " + tmp + "C", "TMP"]);
+      thermal(ctx, ix, iy, iw, ih, t, still, tempSpike && performance.now() - sbHit.at < 500);
     } else if (id === "lock") {
-      micro(ctx, x + 5, y + 11, "SYNC", lockFlip && performance.now() - sbHit.at < 500 ? "RDY" : (still ? "OK" : "LOCK"), "");
-      lockBadge(ctx, ix, iy, iw, ih, t, still);
+      headLabel(ctx, tile, ["SYNC " + (lockFlip && performance.now() - sbHit.at < 500 ? "RDY" : (still ? "OK" : "LOCK")), "SYNC"]);
+      lockBadge(ctx, ix, iy, iw, ih, t, still, hover);
     } else if (id === "wave") {
-      micro(ctx, x + 5, y + 11, "LANE", "WF", "");
+      headLabel(ctx, tile, ["LANE WF", "LANE"]);
       waterfall(ctx, ix, iy, iw, ih, t + (laneBurst && performance.now() - sbHit.at < 500 ? 2 : 0), still);
     } else if (id === "hex") {
-      micro(ctx, x + 5, y + 11, "PKT", "BUS", "");
-      label(ctx, x + 5, y + h * 0.62, hexLine(t + pktJump, still, 3), HI, 0.88, 8);
+      headLabel(ctx, tile, ["PKT BUS", "PKT"]);
+      fitLabel(ctx, x + 5, y + h * 0.62, hexLine(t + pktJump, still, w < 110 ? 2 : 3), w - 10, HI, 0.88, 8);
     } else if (id === "io") {
-      micro(ctx, x + 5, y + 11, "I/O", still ? "84" : String((62 + 20 * Math.abs(Math.sin(t * 0.7)) + (ioSpike && performance.now() - sbHit.at < 500 ? 30 : 0)) | 0), "MB/S");
+      headLabel(ctx, tile, ["I/O " + io + " MB/S", "I/O " + io + "M", "I/O " + io, "I/O"]);
       spectrum(ctx, ix, iy, iw, ih, t, still, ioSpike && performance.now() - sbHit.at < 500 ? 1 : 0);
     } else if (id === "ladder") {
-      micro(ctx, x + 4, y + 11, "REG", "ADR", "");
+      headLabel(ctx, tile, ["REG ADR", "REG"]);
       ladder(ctx, ix, iy, iw, ih, t, still);
     } else if (id === "j9") {
-      label(ctx, x + 4, y + 11, "J9", SILK, 0.9, 8);
-      j9strip(ctx, x, iy, w, h - 16, t, still, rec);
+      headLabel(ctx, tile, ["J9 LIVE", "J9"]);
+      j9strip(ctx, tile, t, still, rec);
     } else if (id === "rail") {
-      railStrip(ctx, x + 4, y + 4, w - 8, h - 8, t, still);
+      railStrip(ctx, tile, t, still);
     } else if (id === "crc") {
-      micro(ctx, x + 5, y + 11, "CRC", still ? "OK" : String((crcTick + ((t * 5) | 0)) % 97), "");
+      headLabel(ctx, tile, ["CRC " + (still ? "OK" : String((crcTick + ((t * 5) | 0)) % 97)), "CRC"]);
       crcMatrix(ctx, ix, iy, iw, ih, t + crcTick, still);
     } else if (id === "eye") {
-      micro(ctx, x + 5, y + 11, "EYE", "NRZ", "");
+      headLabel(ctx, tile, ["EYE NRZ", "EYE"]);
       eyeDiag(ctx, ix, iy, iw, ih, t + eyeShift, still);
     }
-    if (hover) label(ctx, x + w - 52, y + 11, ((hover.x - x) | 0) + "," + ((hover.y - y) | 0), COPPER, 0.9, 8);
+    if (hover && w >= 118) fitLabel(ctx, x + w - 46, y + 11, ((hover.x - x) | 0) + "," + ((hover.y - y) | 0), 40, COPPER, 0.9, 7);
+    ctx.restore();
   }
 
   function drawSb2(t, still) {
@@ -448,7 +681,11 @@
     ctx.fillRect(0, 0, w, h);
     ctx.clearRect(p.smd.x, p.smd.y, p.smd.w, p.smd.h);
     ctx.clearRect(p.via.x, p.via.y, p.via.w, p.via.h);
+    var pins = j9Geom(rec);
+    ctx.fillStyle = "rgba(2, 10, 6, 0.94)";
+    ctx.fillRect(pins.padX - 8, Math.max(0, pins.y0 - 8), w - (pins.padX - 8), pins.n * pins.step + 12);
     sbTiles = layoutSb2(w, h, rec);
+    sbCan.dataset.j9 = "live";
     for (i = 0; i < sbTiles.length; i++) drawTile(ctx, sbTiles[i], t, still, rec);
     sbCan.dataset.tick = String((t * 10) | 0);
     sbCan.dataset.hover = sbHover || "";
@@ -559,12 +796,18 @@
     var p = localPtr(e), tile = hitTile(p.x, p.y);
     sbPtr = { x: p.x, y: p.y, on: 1 };
     sbHover = tile ? tile.id : "";
+    j9Pin = -1;
+    if (tile && tile.id === "j9" && window.__kpSb2) {
+      var pins = j9Geom(window.__kpSb2);
+      j9Pin = clamp(((p.y - pins.y0 + pins.step / 2) / pins.step) | 0, 0, pins.n - 1);
+    }
     sbCan.style.cursor = tile ? "pointer" : "default";
     kick();
   }
   function onSbLeave() {
     sbHover = "";
     sbPtr.on = 0;
+    j9Pin = -1;
     if (sbCan) sbCan.style.cursor = "default";
     kick();
   }
@@ -577,7 +820,9 @@
     else if (tile.id === "phase") phaseN = (phaseN + 1) % PHASES.length;
     else if (tile.id === "bits") { bitSweep = 1; j9Burst = 1; }
     else if (tile.id === "io") ioSpike = 1;
-    else if (tile.id === "j9") j9Burst = 1;
+    else if (tile.id === "j9") { j9Burst = 1; }
+    else if (tile.id === "trk") trkSeek = 1;
+    else if (tile.id === "fft") fftMode = (fftMode + 1) % FFT_MODES.length;
     else if (tile.id === "compass") attNudge += 7;
     else if (tile.id === "eye") eyeShift += 0.8;
     else if (tile.id === "thermal") tempSpike = 1;

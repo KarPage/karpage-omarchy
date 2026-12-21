@@ -745,7 +745,7 @@
     });
     var pads = document.querySelectorAll(".pad");
     for (i = 0; i < pads.length; i++) ob.push(grow(box(pads[i]), 8));
-    tbs(".foot p, .foot cite, .foot-legal span, .foot-legal a", 6, ob);
+    tbs(".foot p, .foot cite, .foot-meta a, .foot-legal span, .foot-legal a", 6, ob);
     if (isApp) {
       tbs(APPQ, 6, ob);
       tbs(".frame,.gallery > figure", 8, ob);

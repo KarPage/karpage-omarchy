@@ -480,6 +480,18 @@ section h2 span { margin-right: 10px; color: var(--jade-hi); }
 .foot-legal nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .foot-legal a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
 .foot-legal a:hover, .foot-legal a:focus-visible { color: var(--jade-hi); border-bottom-color: currentColor; }
+.foot-meta { display: none; }
+.foot-k { margin: 0 0 8px; color: var(--jade-hi); font-size: 10px; letter-spacing: 0.16em; }
+body.home .foot { position: relative; padding: 22px 28px 28px; background: rgba(0, 8, 5, 0.78); border: 1px solid var(--line-dim); }
+body.home .foot-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: start; padding: 4px 0 2px; }
+body.home .foot-main { max-width: 68ch; }
+body.home .foot-main p { margin: 0 0 8px; line-height: 1.55; }
+body.home .foot-brand { margin-bottom: 10px; }
+body.home .foot-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 168px; padding: 2px 0 0 18px; border-left: 1px solid var(--line); text-align: right; }
+body.home .foot-meta a { color: var(--fg); text-decoration: none; letter-spacing: 0.08em; border-bottom: 1px solid transparent; }
+body.home .foot-meta a:hover, body.home .foot-meta a:focus-visible { color: var(--jade-hi); border-bottom-color: currentColor; }
+body.home .foot-legal { margin-top: 18px; padding-top: 12px; }
+body.home .foot-legal nav { display: none; }
 
 @media (max-width: 1080px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -509,6 +521,10 @@ section h2 span { margin-right: 10px; color: var(--jade-hi); }
   .gallery.g3 { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .foot-top { grid-template-columns: minmax(0, 1fr); }
   .foot-legal { justify-content: flex-start; }
+  body.home .foot { padding: 18px 16px 24px; }
+  body.home .foot-top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  body.home .foot-main { max-width: none; }
+  body.home .foot-meta { align-items: flex-start; min-width: 0; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line-dim); text-align: left; }
   .tiles { gap: 14px; }
   .bar { padding: 10px 16px; }
   .bar nav { display: none; }
