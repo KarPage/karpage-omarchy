@@ -1,5 +1,16 @@
 # OmaKarDeck
 
+## 0.7.58
+
+Panel `03 CHART` gets a dual USD / SATS price ladder and an electron light-board.
+
+- The right axis is a Greeble altitude-tape ladder: USD ticks on the left, live SATS on the right, a thin dashed center rail, and a sliding price box that bridges both columns. Click the box to switch USD / SATS; the choice is saved in localStorage.
+- On `BTC/USD` the right ladder reads `SATS/$1`. Other pairs convert each USD level with the live BTC/USD price.
+- Up-ticks fire a thin jade electron up the rail and stack micro-LEDs at the top cap. Down-ticks fire a crimson electron down and stack the bottom cap. Both stacks decay over a few seconds. The price box keeps its per-digit flash.
+- Bottom stats read `OPEN | HIGH | LOW | VOLUME | LAST`, so `LAST` sits under the ladder and follows the active unit.
+- Full screen uses finer USD and SATS subdivisions. Desktop `/deck` stays RACK-only.
+- Cache `?v=0758`.
+
 ## 0.7.57
 
 Desktop `/deck` KP Radio stays on the RACK tuner.

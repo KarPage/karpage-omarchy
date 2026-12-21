@@ -56,12 +56,12 @@
   html[data-layout] .w-chart .ph .ser,html[data-layout] .w-chart .ph .chip-st{display:none}
   html[data-layout] .w-chart .range button,html[data-layout] .w-chart .kc{min-height:44px;min-width:44px;font-size:.8rem}
   html[data-layout] .w-chart .body{display:flex;flex-direction:column;height:auto}
-  html[data-layout] .w-chart .chart-wrap{flex:none;height:15rem;margin:.4rem 2.4rem 1.4rem .2rem}
+  html[data-layout] .w-chart .chart-wrap{--plw:9.2rem;flex:none;height:15rem;margin:.4rem var(--plw) 1.4rem .2rem}
   html[data-layout] .w-chart .sk-bar{display:none}
   html[data-layout] .w-chart .stats{order:5;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;padding:0 .5rem .5rem}
-  html[data-layout] .w-chart .stats .stat:first-child{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem;padding:.4rem .3rem .2rem;border-bottom:1px solid var(--line)}
-  html[data-layout] .w-chart .stats .stat:first-child b{font-size:2.6rem;line-height:1.05}
-  html[data-layout] .w-chart .stats .stat:first-child label{font-size:.8rem}
+  html[data-layout] .w-chart .stats .stat.st-last{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem;padding:.4rem .3rem .2rem;border-bottom:1px solid var(--line)}
+  html[data-layout] .w-chart .stats .stat.st-last b{font-size:2.6rem;line-height:1.05}
+  html[data-layout] .w-chart .stats .stat.st-last label{font-size:.8rem}
   html[data-layout] .w-chart .stats .stat b{font-size:1rem}
   html[data-layout] .w-chart .m-chg{font-family:var(--tape);font-weight:600;font-size:1.25rem;color:var(--mut)}
   html[data-layout] .w-chart .m-chg[data-dir=up]{color:#2dff7a}
@@ -101,7 +101,7 @@
   html[data-layout] .w-chart .m-hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem;padding:.55rem .7rem .45rem;border-bottom:1px solid var(--line)}
   html[data-layout] .w-chart .m-hero .m-sym{flex:1 0 100%;font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
   html[data-layout] .w-chart .m-hero .m-px{font-family:var(--tape);font-weight:600;font-size:2.7rem;line-height:1.05;color:var(--ink)}
-  html[data-layout] .w-chart .stats .stat:first-child{display:none}
+  html[data-layout] .w-chart .stats .stat.st-last{display:none}
   html[data-layout] .w-chart .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
 
   /* 0.6.7 FX lines on world clocks (desktop scopes them to the PRO board) */
@@ -396,7 +396,7 @@ html[data-layout=mobile] .w-radio .hf-c1{min-width:max-content}
   html[data-layout] .w-chart>.ph>.ttl{padding:.15rem 0}
   html[data-layout] .w-chart>.ph>.range{grid-column:1 / -1;justify-self:stretch;margin:0 .35rem;padding:.15rem 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.15rem}/* 0.7.26: candlesticks only */
   html[data-layout] .w-chart .range button,html[data-layout] .w-chart .kc{min-height:1.7rem;height:1.7rem;min-width:0;padding:0 .3rem;font-size:.5rem;letter-spacing:.04em;border-bottom-width:2px}
-  html[data-layout] .w-chart .chart-wrap{--yf:.5rem;height:21rem;margin:.3rem 5rem 1.1rem .6rem}
+  html[data-layout] .w-chart .chart-wrap{--yf:.5rem;--plw:9rem;height:21rem;margin:.3rem var(--plw) 1.1rem .6rem}
   html[data-layout] .w-chart .stats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:.2rem;padding:0 .35rem .3rem}
   html[data-layout] .w-chart .stats .stat{padding:.15rem .25rem}
   html[data-layout] .w-chart .stats .stat label{font-size:.34rem;letter-spacing:.06em}

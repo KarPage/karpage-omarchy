@@ -21,8 +21,18 @@ export function mount(body, { cfg, panel, save, toast }) {
   const cx1 = h('svg:line', { class: 'cross' }), cx2 = h('svg:line', { class: 'cross' }), hv = h('svg:line', { class: 'hcross' }), hx = h('svg:line', { class: 'hcross' });
   const cand = h('svg:g', { class: 'ccand' }), sk = h('svg:g', { class: 'sketch', 'clip-path': 'url(#skclip)' });
   const svg = h('svg:svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, cycG, grid, vol, cand, sk, cx1, cx2, hv, hx, h('svg:clipPath', { id: 'skclip' }, h('svg:rect', { x: 0, y: 0, width: W, height: H })));
-  const ylab = h('div', { class: 'ylab' }), xlab = h('div', { class: 'xlab' });
-  const mhi = h('div', { class: 'mark hi' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot ptr' }), plink = h('div', { class: 'plink' }), tip = h('div', { class: 'ctip' }), ptag = h('div', { class: 'ptag', 'aria-label': 'Live price' });
+  const ylab = h('div', { class: 'ylab plad-usd' }), xlab = h('div', { class: 'xlab' }), slab = h('div', { class: 'slab plad-sats' });
+  const UNIT_KEY = 'omakardeck.chart.unit.v1';
+  let unit = 'usd'; try { const u = localStorage.getItem(UNIT_KEY); if (u === 'sats' || u === 'usd') unit = u; } catch {}
+  const ticksL = h('div', { class: 'plad-tk l', 'aria-hidden': 'true' }), ticksR = h('div', { class: 'plad-tk r', 'aria-hidden': 'true' });
+  const capUp = h('div', { class: 'plad-cap up', 'aria-hidden': 'true' }, ...Array.from({ length: 8 }, () => h('i')));
+  const capDn = h('div', { class: 'plad-cap dn', 'aria-hidden': 'true' }, ...Array.from({ length: 8 }, () => h('i')));
+  const elUp = h('i', { class: 'plad-el up', 'aria-hidden': 'true' }), elDn = h('i', { class: 'plad-el dn', 'aria-hidden': 'true' });
+  const trUp = h('i', { class: 'plad-tr up', 'aria-hidden': 'true' }), trDn = h('i', { class: 'plad-tr dn', 'aria-hidden': 'true' });
+  const railPx = h('div', { class: 'plad-rail' }, ticksL, ticksR, h('i', { class: 'plad-dat', 'aria-hidden': 'true' }), capUp, capDn, trUp, trDn, elUp, elDn);
+  const ptag = h('button', { class: 'ptag', type: 'button', 'aria-label': 'Live price · click to switch USD / SATS', 'data-unit': unit });
+  const plad = h('div', { class: 'plad', 'data-unit': unit }, h('span', { class: 'plad-hd usd' }, 'USD'), h('span', { class: 'plad-hd sats' }, 'SATS'), ylab, railPx, slab, ptag);
+  const mhi = h('div', { class: 'mark hi' }), mlo = h('div', { class: 'mark lo' }), dot = h('div', { class: 'cdot ptr' }), plink = h('div', { class: 'plink' }), tip = h('div', { class: 'ctip' });
   const msg = h('div', { class: 'cmsg' }, 'Loading…');
   // sketch tool bar (square keys, top-left of the plot) + full screen
 const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linejoin': 'miter', 'stroke-linecap': 'butt' }, d.map(x => h('svg:path', { d: x })));
@@ -60,12 +70,14 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const rail = h('div', { class: 'fl-rail', role: 'group', 'aria-label': 'Chart layers' }, h('span', { class: 'fl-lab' }, 'Layers'), gridBtn, cycBtn, volBtn, cycKey);
   // board chart: small square volume toggle just left of the full-screen button (left of the reset button when it shows)
   const vbBtn = h('button', { class: 'ch-fs ch-vol', type: 'button', 'aria-label': 'Volume bars', 'aria-pressed': 'true', title: 'Volume bars on / off', onclick: () => setVol(!volOff) }, volIcon());
-  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, ylab, xlab, mhi, mlo, plink, dot, ptag, tip, msg, bar, axY, axX, fsBtn, rsBtn, vbBtn, rail);
-  const stat = (lab, i) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b), b]; };
-  const S = ['Last', 'Open', 'High', 'Low', 'Volume'].map((l, i) => stat(l, i + 1));
+  const wrap = h('div', { class: 'chart-wrap' }, svg, cycLay, plad, xlab, mhi, mlo, plink, dot, tip, msg, bar, axY, axX, fsBtn, rsBtn, vbBtn, rail);
+  const stat = (lab, i, cls, sub) => { const b = h('b', null, '—'); return [h('div', { class: 'stat' + (cls ? ' ' + cls : '') }, h('span', { class: 'tidx' }, '.0' + i), h('label', null, lab), b, sub), b, sub]; };
+  const lastSub = h('small', { class: 'st-sub' }, '');
+  const S = [['Open', 'st-open'], ['High', 'st-high'], ['Low', 'st-low'], ['Volume', 'st-vol'], ['Last', 'st-last']].map(([l, c], i) => stat(l, i + 1, c, c === 'st-last' ? lastSub : null));
   body.append(wrap, h('div', { class: 'stats' }, S.map(s => s[0])));   // 0.6.6 (Nik): the BTC stats row under the chart is gone; its cells moved to the tape, the freed height goes to the chart
-  let gridOff = true, volOff = cfg.chartVolume === false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false;
-  let rows = [], all = [], sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null, zoomN = null, yScale = 1, rq = 0;
+  const lastB = S[4][1];
+  let gridOff = true, volOff = cfg.chartVolume === false, cycOn = false, cycSave = null, cycM = null, nextHalv = null, xr = 1, logY = false, ladLv = [];
+  let rows = [], all = [], loadedPair = '', sym, lo, hi, vmax, seq = 0, hp = null, panX = 0, panY = 0, fs = false, cur = null, drag = null, zoomN = null, yScale = 1, rq = 0;
   // window of `all` that is on screen: the selected range, shifted back in time by panX candles (full screen only)
   const baseN = () => (cycOn ? 0 : RANGES[cfg.chartRange][1]) || all.length || 1;
   const capN = () => Math.max(1, all.length), clampN = v => Math.min(capN(), Math.max(Math.min(MIN_N, capN()), v));
@@ -131,6 +143,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const bw = Math.max(0.8, W * xr / rows.length * 0.6);
     if (volOff) vol.replaceChildren(); else vol.replaceChildren(...rows.map((r, i) => h('svg:rect', { x: (sx(i) - bw / 2).toFixed(1), y: (H - r.v / vmax * 34).toFixed(1), width: bw.toFixed(1), height: (r.v / vmax * 34).toFixed(1) })));
 
+    const levels = [];
     if (!fs) {
     // grid + labels: 4 nice price levels
     const step = nice((hi - lo) / 4); const lines = [], labs = [];
@@ -139,6 +152,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       const ypx = sy(v); if (Math.abs(ypx - lastY) < minGap) continue; lastY = ypx;
       lines.push(h('svg:line', { x1: 0, x2: W, y1: sy(v).toFixed(1), y2: sy(v).toFixed(1) }));
       const s = h('span', null, fmtAxis(v)); s.style.top = (sy(v) / H * 100) + '%'; labs.push(s);
+      levels.push({ v: logY ? 10 ** v : v, y: sy(v) });
     }
     const xl = [];
     for (let k = 0; k < 6; k++) {
@@ -155,15 +169,16 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const fmtL = v => v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
     const lp = (cycOn ? null : tickers.get(pairOf())?.last) ?? closes.at(-1), tagH = ptag.offsetHeight || 22, lvY = sy(lp) / H * yh;
     const lines = [], labs = [], xl = [];
-    if (logY) logLevels(lines, labs, yh, lvY, tagH); else for (let k = Math.ceil(lo / ms - 1e-9); k * ms < hi && lines.length < 400; k++) {
+    if (logY) logLevels(lines, labs, yh, lvY, tagH, levels); else for (let k = Math.ceil(lo / ms - 1e-9); k * ms < hi && lines.length < 400; k++) {
       const v = k * ms, major = k % sub === 0, y = sy(v);
       lines.push(h('svg:line', { class: major ? 'mj' : 'mn', x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1) }));
-      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, fmtL(k * ms)); t.style.top = (y / H * 100) + '%'; labs.push(t); }
+      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, fmtL(k * ms)); t.style.top = (y / H * 100) + '%'; labs.push(t); levels.push({ v, y }); }
     }
     const tk = timeTicks(rows[0].t, xr < 1 ? xT(W) : rows.at(-1).t, clamp(Math.floor((xlab.clientWidth || 800) / 92), 3, 16));
     for (const t of tk) { const x = tX(t.t); if (!(x >= 0 && x <= W)) continue; lines.push(h('svg:line', { class: t.major ? 'mj' : '', y1: 0, y2: H, x1: x.toFixed(1), x2: x.toFixed(1) })); const t2 = h('span', { class: t.major ? 'mj' : '' }, t.text); t2.style.left = clamp(x / W * 100, 3, 97) + '%'; xl.push(t2); }
     grid.replaceChildren(...(fs && gridOff ? [] : lines)); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
     }
+    ladLv = levels;
     // high / low of the visible time range: a short level line at the wick, label beside it (HIGH above, LOW below)
     let ih = 0, il = 0; rows.forEach((r, i) => { if (r.h > rows[ih].h) ih = i; if (r.l < rows[il].l) il = i; });
     const mk = (el, i, v, lab, txt) => {
@@ -182,14 +197,14 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     mk(mlo, il, rows[il].l, 'LOW', fmtPrice(rows[il].l));
     age(mhi, ih, 'r'); age(mlo, il, 'l');
     }
-    live(); hov();
+    live(); paintLadder(ladLv); hov();
     drawSketch(); syncReset(); syncVol(); drawCyc();
     const k = tickers.get(pairOf());
-    S[0][1].textContent = fmtPrice(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
-    S[1][1].textContent = fmtPrice(rows[0].o);
-    S[2][1].textContent = fmtPrice(Math.max(...rows.map(r => r.h)));
-    S[3][1].textContent = fmtPrice(Math.min(...rows.map(r => r.l)));
-    S[4][1].textContent = fmtCompact(rows.reduce((a, r) => a + r.v, 0)) + ' ' + (sym || '');
+    paintLast(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
+    S[0][1].textContent = fmtPrice(rows[0].o);
+    S[1][1].textContent = fmtPrice(Math.max(...rows.map(r => r.h)));
+    S[2][1].textContent = fmtPrice(Math.min(...rows.map(r => r.l)));
+    S[3][1].textContent = fmtCompact(rows.reduce((a, r) => a + r.v, 0)) + ' ' + (sym || '');
   }
   // 0.7.5 (Nik): the live price lives on the right price axis (a solid tag that rides up and down with the live price, clamped to the edge with an arrow when it is off screen);
   // the mouse gets its own label that follows the pointer and reads the price under it. The live tag never moves with the mouse.
@@ -197,15 +212,16 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   function live() {
     const k = cycOn ? null : tickers.get(pairOf()), p = k?.last ?? all.at(-1)?.c; if (p == null || !rows.length) return;
     const y = sy(p), off = y < 0 ? 'up' : y > H ? 'dn' : '', cur = rows.at(-1) === all.at(-1), x = sx(rows.length - 1);
-    const t = fmtPrice(p);
+    const t = unit === 'sats' ? fmtSatsLive(satsAt(p)) : fmtPrice(p);
     if (ptag.dataset.v !== t) {
       // 0.7.9 (Nik): a real move (same pair, price changed) blinks the corner arrow + half the frame and tints only the digits that changed
       const prev = ptag.dataset.v || '', pair = pairOf(), dir = ptP != null && ptPair === pair && prev && p !== ptP ? (p > ptP ? 'up' : 'dn') : '';
       ptag.dataset.v = t;
-      const sc = h('span', { class: 'pt-sc', 'aria-hidden': 'true' }, ylab.querySelector('span')?.textContent || t), gh = h('span', { class: 'pt-g dseg' }, t);
-      const lv = h('span', { class: 'pt-l dseg' }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /\d/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
-      ptag.replaceChildren(sc, h('span', { class: 'pt-d dseg' }, gh, lv));
-      if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); }
+      const face = unit === 'sats' ? '' : ' dseg';
+      const sc = h('span', { class: 'pt-sc', 'aria-hidden': 'true' }, (unit === 'sats' ? slab : ylab).querySelector('span')?.textContent || t), gh = h('span', { class: 'pt-g' + face }, t);
+      const lv = h('span', { class: 'pt-l' + face }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /[\d.]/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
+      ptag.replaceChildren(h('i', { class: 'pt-n usd', 'aria-hidden': 'true' }), h('i', { class: 'pt-n sats', 'aria-hidden': 'true' }), sc, h('span', { class: 'pt-d' + face }, gh, lv));
+      if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); firePulse(dir); }
     }
     ptP = p; ptPair = pairOf();
     ptag.dataset.dir = off;
@@ -216,9 +232,10 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     dot.style.display = 'none'; plink.style.display = show ? '' : 'none';
     const slot = W / rows.length, half = slot * 0.31 + 3;
     pct(dot, Math.min(W, x + half), y);
-    const cw = wrap.clientWidth || 1, gapPx = ptag.offsetLeft - cw;
+    const wr = wrap.getBoundingClientRect(), gapPx = Math.max(0, ptag.getBoundingClientRect().left - wr.right);
     plink.style.left = '100%'; plink.style.top = (y / H * 100) + '%';
     plink.style.width = gapPx + 'px';
+    if (ladLv.length) paintLadder(ladLv);
   }
   function hov() {
     if (!hp || !rows.length) { hv.style.display = hx.style.display = tip.style.display = 'none'; return; }
@@ -228,7 +245,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     pct(tip, hp.x, hp.y); tip.classList.toggle('flip', hp.x > W * 0.7); tip.classList.toggle('low', hp.y < H * 0.18);
     tip.replaceChildren(h('b', null, fmtPrice(yP(hp.y))), h('em', null, cycOn || ['5Y', 'ALL'].includes(cfg.chartRange) ? 'wk ' + fmtT(rows[i].t, 'full') : fmtT(rows[i].t, 'tip')));
   }
-  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar, .fl-rail')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
+  wrap.addEventListener('pointermove', e => { if (!rows.length) return; if (e.target.closest?.('.ax-y, .ax-x, .ch-fs, .sk-bar, .fl-rail, .ptag, .plad')) { hp = null; hov(); return; } const r = wrap.getBoundingClientRect(); hp = { x: clamp((e.clientX - r.left) / r.width * W, 0, W), y: clamp((e.clientY - r.top) / r.height * H, 0, H) }; hov(); });
   wrap.addEventListener('pointerleave', () => { hp = null; hov(); });
   // ----- sketches (memory only) -----
   const tX = t => { const t0 = rows[0].t, t1 = rows.at(-1).t; return sx(t1 > t0 ? (t - t0) / (t1 - t0) * (rows.length - 1) : 0); };
@@ -270,7 +287,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (hit) { e.preventDefault(); e.stopPropagation(); win(); draw(); }
   }
   wrap.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs, .fl-rail') || !rows.length) return;
+    if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag') || !rows.length) return;
     const b = wrap.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
     const ax = e.target.closest('.ax-y, .ax-x');
     if (ax) {   // axis gestures: drag the price scale up / down to stretch vertically, the timeline left / right to stretch horizontally
@@ -303,7 +320,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   wrap.addEventListener('pointerup', endDrag); wrap.addEventListener('pointercancel', endDrag);
   // wheel / trackpad pinch (ctrl+wheel): zoom the time window around the pointer; over the price scale it stretches the price axis instead; sideways swipes pan
   wrap.addEventListener('wheel', e => {
-    if (!rows.length || e.target.closest?.('.sk-bar, .ch-fs, .fl-rail')) return;
+    if (!rows.length || e.target.closest?.('.sk-bar, .ch-fs, .fl-rail, .ptag')) return;
     e.preventDefault();
     const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dy = e.deltaY * u, dx = e.deltaX * u;
     if (e.target.closest?.('.ax-y')) { yScale = clamp(yScale * Math.exp(dy * 0.0016), 0.02, 40); sched(); return; }
@@ -312,7 +329,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     zoomAt(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0016)), clamp((e.clientX - b.left) / b.width, 0, 1));
   }, { passive: false });
   wrap.addEventListener('dblclick', e => {
-    if (e.target.closest('.sk-bar, .ch-fs, .fl-rail')) return;
+    if (e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag')) return;
     if (e.target.closest('.ax-y')) { yScale = 1; panY = 0; } else if (e.target.closest('.ax-x')) zoomN = null; else if (!tool) { zoomN = null; yScale = 1; panX = 0; panY = 0; } else return;
     sched();
   });
@@ -347,12 +364,12 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       h('span', { class: 'k-src' }, 'BTC/USD · weekly · log'), h('span', { class: 'k-src' }, 'Kraken OHLC · ' + cmy(all[0]?.t) + ' → now'));
     cycKey.hidden = false;
   }
-  function logLevels(lines, labs, yh, lvY, tagH) {
+  function logLevels(lines, labs, yh, lvY, tagH, levels) {
     for (let e = Math.floor(lo) - 1; e <= Math.ceil(hi) + 1; e++) for (let m = 1; m <= 9; m++) {
       const v = m * 10 ** e, u = Math.log10(v); if (u < lo || u > hi) continue;
       const major = m === 1 || m === 2 || m === 5, y = sy(v);
       lines.push(h('svg:line', { class: major ? 'mj' : 'mn', x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1) }));
-      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, v.toLocaleString('en-US', { maximumFractionDigits: 2 })); t.style.top = (y / H * 100) + '%'; labs.push(t); }
+      if (major && Math.abs(y / H * yh - lvY) > tagH / 2 + 8) { const t = h('span', null, v.toLocaleString('en-US', { maximumFractionDigits: 2 })); t.style.top = (y / H * 100) + '%'; labs.push(t); levels?.push({ v, y }); }
     }
   }
   function drawCyc() {
@@ -477,7 +494,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   function pairOf() { return (cfg.symbols.find(s => s.sym === cfg.selected) || cfg.symbols[0])?.pair; }
   async function load(keep) {
-    const pair = pairOf(); const my = ++seq;
+    const pair = pairOf(); const my = ++seq; if (pair !== loadedPair) loadedPair = '';
     if (!pair) { msg.textContent = 'No symbols · press E'; return; }
     const sel = cfg.symbols.find(s => s.pair === pair);
     if (sel?.src === 'finnhub' || sel?.src === 'yahoo' || sel?.src === 'ystock') {
@@ -492,7 +509,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     try {
       const r = await ohlc(pair, iv); if (my !== seq) return;
       if (cycOn) { if (cycSave) cycSave.all = r; return; }
-      all = r; if (!keep) { panX = 0; panY = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
+      all = r; loadedPair = pair; if (!keep) { panX = 0; panY = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
       setChip(st, 'live', 'Kraken OHLC · ' + cfg.chartRange); draw();
     } catch (e) {
       if (my !== seq) return;
@@ -506,15 +523,99 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   // LAST follows the live ticker immediately on every tick (Nik, Dec 8); the chart line redraws at most once a second.
   let lastPx = null;
   const offTick = bus.on('tick', ({ pair, t }) => {
+    if ((pair === 'BTC/USD' || pair === 'XBT/USD') && pair !== pairOf()) { paintLast(lastPx ?? tickers.get(pairOf())?.last ?? all.at(-1)?.c); if (ladLv.length) paintLadder(ladLv); if (unit === 'sats') { ptag.dataset.v = ''; live(); } return; }
     if (pair !== pairOf()) return;
-    const b = S[0][1]; if (lastPx != null && t.last !== lastPx) { b.dataset.dir = t.last > lastPx ? 'up' : 'dn'; b.classList.remove('blip'); void b.offsetWidth; b.classList.add('blip'); }
-    lastPx = t.last; b.textContent = fmtPrice(t.last);
+    const b = lastB; if (lastPx != null && t.last !== lastPx) { b.dataset.dir = t.last > lastPx ? 'up' : 'dn'; b.classList.remove('blip'); void b.offsetWidth; b.classList.add('blip'); }
+    lastPx = t.last; paintLast(t.last);
+    if (loadedPair !== pair) return;
     const arr = cycOn ? (cycSave?.all || []) : all; if (arr.length) { const r = arr.at(-1); r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live(); }
   });
   const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } }, 1000);
   const re = setInterval(() => !document.hidden && load(true), 5 * 60000);
+  const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
+  const stackN = { up: 0, dn: 0 }; let decayT = 0, pulseT = 0;
+  function btcUsd() {
+    const t = tickers.get('BTC/USD') || tickers.get('XBT/USD');
+    if (t?.last > 0) return t.last;
+    const pair = pairOf();
+    if (pair === 'BTC/USD' || pair === 'XBT/USD' || cycOn) return all.at(-1)?.c ?? null;
+    return null;
+  }
+  function satsAt(usd) {
+    const b = btcUsd(); if (!(usd > 0) || !(b > 0)) return null;
+    const pair = pairOf() || '';
+    if (cycOn || pair === 'BTC/USD' || pair === 'XBT/USD') return 1e8 / usd;
+    return usd / b * 1e8;
+  }
+  function paintLast(p) {
+    if (p == null || !isFinite(p)) { lastB.textContent = '—'; lastSub.textContent = ''; return; }
+    const sats = satsAt(p), pair = pairOf() || '';
+    const satsLab = (cycOn || pair === 'BTC/USD' || pair === 'XBT/USD') ? 'SATS/$1' : 'SATS';
+    if (unit === 'sats') { lastB.textContent = fmtSatsLive(sats); lastSub.textContent = fmtPrice(p) + ' USD'; }
+    else { lastB.textContent = fmtPrice(p); lastSub.textContent = sats == null ? '' : fmtSatsLive(sats) + ' ' + satsLab; }
+  }
+  function paintStack() {
+    [...capUp.children].forEach((el, i) => el.classList.toggle('on', i < stackN.up));
+    [...capDn.children].forEach((el, i) => el.classList.toggle('on', i < stackN.dn));
+  }
+  function decayStack() {
+    clearTimeout(decayT);
+    decayT = setTimeout(() => {
+      if (stackN.up) stackN.up--; if (stackN.dn) stackN.dn--;
+      paintStack();
+      if (stackN.up || stackN.dn) decayStack();
+    }, 420);
+  }
+  function firePulse(dir, hold) {
+    if (dir !== 'up' && dir !== 'dn') return;
+    const y = clamp(parseFloat(ptag.style.top) || 50, 0, 100);
+    railPx.style.setProperty('--py', y + '%');
+    const el = dir === 'up' ? elUp : elDn, tr = dir === 'up' ? trUp : trDn;
+    el.classList.remove('go'); tr.classList.remove('go'); void el.offsetWidth;
+    if (!reduceMo.matches) { el.classList.add('go'); tr.classList.add('go'); }
+    if (hold) { el.classList.add('hold'); tr.classList.add('hold'); }
+    else { stackN[dir] = Math.min(8, stackN[dir] + 1); paintStack(); decayStack(); }
+    if (!hold) { clearTimeout(pulseT); pulseT = setTimeout(() => { el.classList.remove('go'); tr.classList.remove('go'); }, 720); }
+  }
+  function paintLadder(levels) {
+    ladLv = levels || [];
+    const yh = ylab.clientHeight || 1, tagH = ptag.offsetHeight || 18, lvY = (parseFloat(ptag.style.top) || 50) / 100 * yh;
+    for (const s of ylab.querySelectorAll('span')) {
+      const top = parseFloat(s.style.top) || 0;
+      s.style.visibility = Math.abs(top / 100 * yh - lvY) < tagH / 2 + 6 ? 'hidden' : '';
+    }
+    const satsLabs = [];
+    for (const lv of ladLv) {
+      if (Math.abs(lv.y / H * yh - lvY) < tagH / 2 + 6) continue;
+      const s = h('span', null, fmtSats(satsAt(lv.v), fs)); s.style.top = (lv.y / H * 100) + '%'; satsLabs.push(s);
+    }
+    slab.replaceChildren(...satsLabs);
+    const n = fs ? clamp(Math.floor(yh / 7), 32, 80) : clamp(Math.floor(yh / 6), 18, 40);
+    const mk = side => Array.from({ length: n + 1 }, (_, i) => {
+      const maj = i % (fs ? 4 : 5) === 0, mid = !maj && i % 2 === 0;
+      const t = h('i', { class: maj ? 'mj' : mid ? 'md' : 'mn' }); t.style.top = (i / n * 100) + '%'; return t;
+    });
+    ticksL.replaceChildren(...mk('l')); ticksR.replaceChildren(...mk('r'));
+    plad.dataset.unit = unit; ptag.dataset.unit = unit;
+    plad.querySelector('.plad-hd.sats').textContent = (cycOn || pairOf() === 'BTC/USD' || pairOf() === 'XBT/USD') ? 'SATS/$1' : 'SATS';
+  }
+  function setUnit(next) {
+    unit = next === 'sats' ? 'sats' : 'usd';
+    try { localStorage.setItem(UNIT_KEY, unit); } catch {}
+    plad.dataset.unit = unit; ptag.dataset.unit = unit; ptag.dataset.v = '';
+    live(); paintLast(lastPx ?? tickers.get(pairOf())?.last ?? all.at(-1)?.c); if (rows.length) draw();
+  }
+  ptag.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); setUnit(unit === 'usd' ? 'sats' : 'usd'); });
+  ptag.addEventListener('pointerdown', e => e.stopPropagation());
+  panel.addEventListener('omakar-proof', e => {
+    const d = e.detail || {};
+    if (d.unit) setUnit(d.unit);
+    if (d.pulse === 'both' || d.pulse === 'up') firePulse('up', true);
+    if (d.pulse === 'both' || d.pulse === 'dn') firePulse('dn', true);
+    if (d.stack) { stackN.up = clamp(d.stack.up | 0, 0, 8); stackN.dn = clamp(d.stack.dn | 0, 0, 8); paintStack(); }
+  });
   load();
-  return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); } };
+  return { unmount() { window.removeEventListener('keydown', onKey, true); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); } };
 }
 // ----- 0.7.18 preview: Bitcoin cycle model (pure, from the chart's own Kraken weekly candles) -----
 const CYC_PAIR = 'BTC/USD', WK = 6048e5, MONU = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -596,6 +697,22 @@ function ageText(t, live) {
 }
 function nice(x) { const p = 10 ** Math.floor(Math.log10(x || 1)); const f = x / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
 function fmtAxis(v) { return v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(3); }
+function fmtSats(v, fine) {
+  if (v == null || !isFinite(v)) return '—';
+  const a = Math.abs(v), trim = s => s.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+  if (a >= 1e6) return trim((v / 1e6).toFixed(2)) + 'M';
+  if (a >= 1e4) { const k = v / 1e3, d = fine ? (Math.abs(k) >= 100 ? 1 : 2) : (Math.abs(k) >= 100 ? 0 : 1); return trim(k.toFixed(d)) + 'K'; }
+  if (fine && a < 100) return trim(a >= 10 ? v.toFixed(1) : v.toFixed(2));
+  return Math.round(v).toLocaleString('en-US');
+}
+function fmtSatsLive(v) {
+  if (v == null || !isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 1e6) return (v / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'M';
+  if (a >= 1e5) return (v / 1e3).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'K';
+  const d = a >= 100 ? 1 : 2;
+  return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
 function fmtT(t, mode) {
   const d = new Date(t); const p = n => String(n).padStart(2, '0');
   const hm = `${p(d.getHours())}:${p(d.getMinutes())}`, md = `${p(d.getMonth() + 1)}/${p(d.getDate())}`;
