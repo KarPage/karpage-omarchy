@@ -1,8 +1,8 @@
 # Live state
-Web `/deck`: OmaKarDeck 0.7.60. Desktop stays on RACK; mobile keeps RACK | UNIT-07 | UNIT-08.
+Web `/deck`: OmaKarDeck 0.7.61. Desktop stays on RACK; mobile keeps RACK | UNIT-07 | UNIT-08.
 `/radio`: KP Radio PWA, UNIT-07 default, no RACK, OLED `#000000`.
 Home: Osaka Jade PCB; SB2 STORAGE telemetry bonded on four sides.
-Chart `03`: twin USD/SATS ruler; phone ladder slimmed; SATS price box uses the USD DSEG face.
+Chart `03`: twin USD/SATS ruler; larger USD / SATS/$1 labels; tap a ladder half to switch the price box.
 Phone ticker: XPS LED housing on the finance strip and market tape.
-Last shipped: #174 home help in U7 chip; #175 twin-ruler ladder and charge transfer.
+Last shipped: #175 twin-ruler ladder; #176 phone chart ladder, touch, and LED ticker.
 Verify: `node tools/verify-deck.mjs`

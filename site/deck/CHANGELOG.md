@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.61
+
+Panel `03 CHART` dual ladder labels are larger, and each half switches the sliding price box.
+
+- The `USD` and `SATS/$1` header labels sit larger and crisper above the scale numbers, with clearance from the top capacitor strip and the first price tick. The active side stays lit amber; the idle side stays muted but readable. Hover shows a pointer.
+- Click or tap the left half of the ladder (`USD` header, USD scale, or left volume-profile comb) to show USD in the sliding price box. Click or tap the right half to show SATS. The price box itself still toggles USD ↔ SATS.
+- On a phone, a vertical swipe over the ladder still scrolls the page. The unit changes only on a tap.
+- Cache `?v=0765`.
+
 ## 0.7.60
 
 Phone `03 CHART` and the financial ticker get a slimmer ladder, a taller plot, clamped HIGH / LOW tags, and steadier touch.

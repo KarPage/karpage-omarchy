@@ -1305,8 +1305,9 @@ html[data-layout=mobile] .w-chart .body{padding-left:.6rem}
 .mark.hi .mk-at{bottom:calc(var(--yf,.5rem) * .22)}.mark.lo .mk-at{top:calc(var(--yf,.5rem) * .22)}
 
 /* ===== 0.7.16 (Nik, Dec 15, t4899u-t4903u): chart full screen / close button, horizontal sketch tools in full screen, price scale + timeline, axis stretch ===== */
-.chart-wrap .ylab,.chart-wrap .xlab,.chart-wrap .slab,.chart-wrap .plad-rail,.chart-wrap .plad-hd{pointer-events:none}
-.chart-wrap .ptag{pointer-events:auto}
+.chart-wrap .ylab,.chart-wrap .xlab,.chart-wrap .slab,.chart-wrap .plad-rail{pointer-events:none}
+.chart-wrap .plad,.chart-wrap .plad-hd,.chart-wrap .ptag{pointer-events:auto}
+.chart-wrap .plad,.chart-wrap .plad-hd{cursor:pointer}
 .ch-fs{position:absolute;right:.35rem;top:.35rem;z-index:5;width:1.5rem;height:1.4rem;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);background:color-mix(in srgb,var(--panel) 88%,#000);border:1px solid var(--line2);border-radius:0;cursor:pointer}
 .ch-fs svg{width:.85rem;height:.85rem}
 .ch-fs:hover{color:var(--acc);border-color:var(--acc-d)}
@@ -1417,11 +1418,11 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 
 /* 0.7.59: twin-ruler ladder, candle charge transfer, range-break surge */
 .ch-fx{position:absolute;left:0;top:0;pointer-events:none;z-index:7}
-.plad{position:absolute;left:calc(100% + 2px);top:0;bottom:0;width:calc(var(--plw) - 4px);display:grid;grid-template-columns:3.45rem minmax(0,1fr) 3.7rem;grid-template-rows:minmax(0,1fr);column-gap:2px;z-index:6;border:1px solid color-mix(in srgb,var(--acc) 28%,#13241c);background:linear-gradient(180deg,rgba(8,16,13,.42),rgba(6,12,10,.18));box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
-.plad-hd{position:absolute;top:.08rem;z-index:5;font-family:var(--mono);font-size:.4rem;letter-spacing:.14em;color:var(--mut2);text-transform:uppercase;line-height:1.1}
-.plad-hd.usd{left:.18rem;text-align:left}
-.plad-hd.sats{right:.18rem;text-align:right}
-.plad-mom{position:absolute;top:.1rem;left:50%;transform:translateX(-50%);display:flex;gap:2px;z-index:5}
+.plad{position:absolute;left:calc(100% + 2px);top:0;bottom:0;width:calc(var(--plw) - 4px);display:grid;grid-template-columns:3.45rem minmax(0,1fr) 3.7rem;grid-template-rows:minmax(0,1fr);column-gap:2px;z-index:6;border:1px solid color-mix(in srgb,var(--acc) 28%,#13241c);background:linear-gradient(180deg,rgba(8,16,13,.42),rgba(6,12,10,.18));box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);cursor:pointer}
+.plad-hd{position:absolute;top:.1rem;z-index:5;font-family:var(--mono);font-size:max(.86rem,9px);font-weight:600;letter-spacing:.05em;color:#9bb5aa;text-transform:uppercase;line-height:1;cursor:pointer;white-space:nowrap}
+.plad-hd.usd{left:.16rem;text-align:left}
+.plad-hd.sats{right:.16rem;text-align:right}
+.plad-mom{position:absolute;top:1.12rem;left:50%;transform:translateX(-50%);display:flex;gap:2px;z-index:5}
 .plad-mom i{display:block;width:.42rem;height:.18rem;background:#13241c}
 .plad-mom i.up{background:#35e68a}
 .plad-mom i.dn{background:#ff4d3d}
@@ -1455,7 +1456,7 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 @keyframes plad-heat{0%,100%{opacity:.2}50%{opacity:.95}}
 @keyframes plad-breathe{0%,100%{opacity:.35}50%{opacity:.9}}
 .plad-cap{position:absolute;left:50%;display:flex;flex-direction:column;gap:1px;transform:translateX(-50%);z-index:2}
-.plad-cap.up{top:.72rem;flex-direction:column-reverse}
+.plad-cap.up{top:1.42rem;flex-direction:column-reverse}
 .plad-cap.dn{bottom:1px}
 .plad-cap i{display:block;width:1.15rem;height:2px;background:#13241c;border:0}
 .plad-cap.up i.on{background:#35e68a}
@@ -1481,7 +1482,9 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 .plad-tr.dn.hold{top:var(--py,50%);height:calc(100% - var(--py,50%));opacity:.9}
 .w-chart.fs .plad{grid-template-columns:3.9rem minmax(0,1fr) 4.2rem}
 .w-chart.fs .plad .ylab,.w-chart.fs .plad .slab{font-size:calc(.56rem + 1.5px)}
-.w-chart.fs .plad-hd{font-size:.48rem}
+.w-chart.fs .plad-hd{font-size:max(.92rem,10.5px)}
+.w-chart.fs .plad-mom{top:1.22rem}
+.w-chart.fs .plad-cap.up{top:1.52rem}
 .w-chart.fs .plad-cap i{width:1.45rem;height:3px}
 .ptag .pt-w{position:absolute;top:50%;height:1px;width:14%;background:var(--bo);pointer-events:none;z-index:2}
 .ptag .pt-w.l{left:.95rem}.ptag .pt-w.r{right:.95rem}
@@ -1490,7 +1493,7 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 .ptag .pt-n.sats{right:4px;border-width:3.5px 5px 3.5px 0;border-color:transparent var(--bo) transparent transparent;transform:translateY(-50%)}
 .ptag[data-unit=usd] .pt-n.usd,.ptag[data-unit=sats] .pt-n.sats{opacity:1}
 .ptag .pt-d{padding:0 .9rem}
-.plad[data-unit=usd] .plad-hd.usd,.plad[data-unit=sats] .plad-hd.sats{color:var(--amber)}
+.plad[data-unit=usd] .plad-hd.usd,.plad[data-unit=sats] .plad-hd.sats{color:#ffd27a;text-shadow:0 0 .42em rgba(245,181,68,.72)}
 .ptag .pt-l:not(.dseg),.ptag .pt-d:not(.dseg){font-family:var(--tape,var(--mono));font-weight:700;letter-spacing:.02em}
 .ptag:focus-visible{outline:1px solid var(--amber);outline-offset:1px}
 .mark.surge .mk-ln,.mark.surge .mk-tx{animation:mk-surge .7s ease-out}
@@ -1499,7 +1502,9 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 @keyframes mk-surge{0%,40%{filter:brightness(1.45)}100%{filter:none}}
 html[data-layout=mobile] .w-chart .plad{grid-template-columns:2.9rem minmax(0,1fr) 3.1rem}
 html[data-layout=mobile] .w-chart .plad .ylab,html[data-layout=mobile] .w-chart .plad .slab{font-size:calc(.42rem + 1px)}
-html[data-layout=mobile] .w-chart .plad-hd{font-size:.32rem}
+html[data-layout=mobile] .w-chart .plad-hd{font-size:max(.62rem,9.5px);letter-spacing:.03em}
+html[data-layout=mobile] .w-chart .plad-mom{top:1.16rem}
+html[data-layout=mobile] .w-chart .plad-cap.up{top:1.46rem}
 html[data-layout=mobile] .w-chart .plad-cap i{width:.85rem}
 html[data-layout=mobile] .w-chart .stat .st-sub{font-size:.32rem}
 html[data-layout=center] .w-chart .plad{grid-template-columns:4.1rem minmax(0,1fr) 4.3rem}
