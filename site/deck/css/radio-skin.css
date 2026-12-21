@@ -1,4 +1,4 @@
-/* OmaKarDeck 0.7.55 · data-driven KP Radio hardware skins.
+/* OmaKarDeck 0.7.57 · data-driven KP Radio hardware skins.
    Chassis + sliced knobs come from radio-skins/<id>/skin.json. Square 1px chrome only. */
 
 .rd-skin{display:inline-flex;align-items:stretch;flex:none;height:1.15rem;border:1px solid var(--line2);background:#0a0c0d}
@@ -6,6 +6,13 @@
 .rd-skin button:last-child{border-right:0}
 .rd-skin button[aria-pressed=true]{background:#1a1d1f;color:var(--ink)}
 .rd-skin button:focus-visible{outline:1px solid var(--amber);outline-offset:1px}
+.rd-skin[hidden]{display:none!important}
+/* Desktop /deck stays on RACK. Mobile /deck keeps the skin switcher. /radio is unchanged. */
+html:not([data-app=radio]) .w-radio .ph .rd-skin{display:none}
+html[data-layout=mobile]:not([data-app=radio]) .w-radio .ph .rd-skin{display:inline-flex}
+@media (max-width:760px){
+  html:not([data-app=radio]) .w-radio .ph .rd-skin{display:inline-flex}
+}
 html[data-layout=mobile] .w-radio .ph .ser{display:none}
 html[data-layout=mobile] .rd-skin{height:1.35rem}
 html[data-layout=mobile] .rd-skin button{padding:0 .42rem;font-size:10px}
