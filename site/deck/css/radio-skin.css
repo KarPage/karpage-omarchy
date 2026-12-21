@@ -298,6 +298,77 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-knob{border-radius:50%;overflow:visible}
 .hw-knob img,.hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .hw-knob img{position:relative;z-index:1;transform:none}
+.hw[data-rotate="1"] .hw-knob img{transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
+.hw[data-rotate="1"] .hw-knob-fx{display:none}
+.hw-grille{position:absolute;z-index:1;display:block;pointer-events:none}
+.hw-bit[data-bit=grilleMask]{z-index:2}
+.hw-bit[data-bit=headlightL],.hw-bit[data-bit=headlightR]{transition:opacity .45s ease}
+.hw-bit[data-bit=badge]{transition:opacity .8s ease,filter .8s ease}
+.hw[data-lcd="willys"] .hw-screen{
+  color:var(--lcd-ink,#e0a24a);
+  background:radial-gradient(120% 140% at 50% 40%, #14110c 0%, #070605 72%);
+  box-shadow:inset 0 0 .55rem rgba(0,0,0,.72);
+  font-family:"IBM Plex Mono","Noto Sans Devanagari","Noto Sans",sans-serif
+}
+.hw[data-lcd="willys"] .hw-lcd{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"id clk" "stn stn";
+  padding:7% 5.5% 6%;
+  gap:.08em .4em;
+  align-items:center
+}
+.hw[data-lcd="willys"] .hw-id{grid-area:id;align-items:flex-start;gap:.28em}
+.hw[data-lcd="willys"] .hw-idtxt{justify-content:flex-start;gap:.12em}
+.hw[data-lcd="willys"] .hw-lcd-sub{order:-1}
+.hw[data-lcd="willys"] .hw-clk{grid-area:clk;justify-content:flex-start;align-self:start}
+.hw[data-lcd="willys"] .hw-tel,.hw[data-lcd="willys"] .hw-bay,.hw[data-lcd="willys"] .hw-soft,.hw[data-lcd="willys"] .hw-clk-top,.hw[data-lcd="willys"] .hw-temp{display:none}
+.hw[data-lcd="willys"] .hw-stn{
+  grid-area:stn;
+  font:700 max(11px,8.2cqw)/1.02 "IBM Plex Mono",sans-serif;
+  letter-spacing:.02em;
+  text-align:left;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis
+}
+.hw[data-lcd="willys"] .hw-lcd-sub{font-size:max(7px,3.6cqw);letter-spacing:.08em}
+.hw[data-lcd="willys"] .hw-flag{width:max(16px,7.2cqw);height:max(11px,5cqw);image-rendering:auto}
+.hw[data-lcd="willys"] .hw-flagbtn{border:0;background:transparent;padding:0}
+.hw[data-lcd="willys"] .hw-clk-hm{font-size:max(8px,4.1cqw);letter-spacing:.04em}
+.hw[data-lcd="willys"] .hw-clk-ap{font-size:max(6px,2.8cqw)}
+.hw[data-lcd="willys"] .hw-date{font-size:max(6px,2.7cqw);letter-spacing:.06em}
+.hw[data-lcd="willys"] .hw-clk-sub{justify-content:flex-end}
+.hw[data-lcd="willys"][data-off="1"] .hw-screen{background:#080705;color:#d4a056;box-shadow:inset 0 0 .7rem rgba(0,0,0,.8)}
+.hw[data-lcd="willys"] .hw-standby{padding:8% 6%;align-items:center;justify-content:center;gap:.28em}
+.hw[data-lcd="willys"] .hw-standby-top,.hw[data-lcd="willys"] .hw-standby-mark,.hw[data-lcd="willys"] .hw-standby-pwr,.hw[data-lcd="willys"] .hw-standby-frame{display:none}
+.hw[data-lcd="willys"] .hw-standby-mid{position:static;transform:none;gap:.28em;width:100%}
+.hw[data-lcd="willys"] .hw-standby-clock{font-size:max(9px,4.6cqw);letter-spacing:.08em;color:#d4a056}
+.hw-standby-greet{display:none}
+.hw[data-lcd="willys"] .hw-standby-greet{
+  display:block;
+  max-width:100%;
+  color:#e0b56a;
+  font:600 max(7px,3.5cqw)/1.25 "IBM Plex Mono","Noto Sans Devanagari","Noto Sans",sans-serif;
+  text-align:center;
+  letter-spacing:.01em
+}
+.hw[data-lcd="willys"] .hw-standby-greet[data-lang=hi]{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif;letter-spacing:0}
+.hw-ignite{display:none}
+.hw[data-lcd="willys"] .hw-ignite{
+  position:absolute;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.18em;
+  background:#080705;color:#e0a24a;font-family:"IBM Plex Mono",sans-serif;pointer-events:none
+}
+.hw[data-lcd="willys"][data-ignite="1"] .hw-ignite{display:flex}
+.hw[data-lcd="willys"][data-ignite="1"] .hw-lcd{visibility:hidden}
+.hw[data-lcd="willys"] .hw-ignite b{font-size:max(8px,4.4cqw);letter-spacing:.16em}
+.hw[data-lcd="willys"] .hw-ignite span{font-size:max(7px,3.2cqw);letter-spacing:.12em;opacity:.86}
+.hw[data-lcd="willys"] .hw-btn[data-action=viz]{background:transparent}
+.hw[data-lcd="willys"] .hw-btn[data-action=viz]::after{display:none}
+.hw[data-off="1"][data-lcd="willys"] .hw-btn[data-action=skin],
+.hw[data-off="1"][data-lcd="willys"] .hw-sw[data-action=power]{pointer-events:auto}
+.hw[data-lcd="willys"] .hw-pick{background:#0b0907;color:#e0a24a}
 .hw-knob-fx{position:absolute;inset:0;z-index:2;pointer-events:none;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
 .hw-knob[data-arc="1"] .hw-knob-fx{z-index:4}
 .hw-arc{position:absolute;inset:7%;border-radius:50%;border:2px solid transparent;border-top-color:var(--hw-glow,#ffb24a);border-right-color:color-mix(in srgb,var(--hw-glow,#ffb24a) 55%,transparent);opacity:calc(.25 + var(--hw-t,0) * .75)}

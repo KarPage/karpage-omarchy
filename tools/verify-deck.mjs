@@ -193,7 +193,7 @@ async function deckSkinState(page) {
 async function checkDeckDesktop(page, width, tag) {
   const s = await deckSkinState(page);
   const name = `deck desktop RACK ${tag} /deck/ ${width}`;
-  if (s.switcherVisible) record(false, name, "RACK | UNIT-07 | UNIT-08 switcher is visible");
+  if (s.switcherVisible) record(false, name, "RACK | UNIT-07 | UNIT-08 | UNIT-09 switcher is visible");
   else if (!s.rack) record(false, name, "RACK tuner is not visible");
   else if (s.skin && s.skin !== "rack") record(false, name, `skin is ${s.skin}`);
   else if (s.hardware) record(false, name, "hardware chassis is visible");
@@ -203,9 +203,9 @@ async function checkDeckDesktop(page, width, tag) {
 async function checkDeckMobile(page) {
   const s = await deckSkinState(page);
   const name = "deck mobile switcher /deck/ 390";
-  const want = ["RACK", "UNIT-07", "UNIT-08"];
+  const want = ["RACK", "UNIT-07", "UNIT-08", "UNIT-09"];
   if (!s.switcherVisible) { record(false, name, "switcher missing"); return; }
-  if (want.some((x, i) => s.labels[i] !== x) || s.labels.length !== 3) { record(false, name, `labels ${s.labels.join(" | ")}`); return; }
+  if (want.some((x, i) => s.labels[i] !== x) || s.labels.length !== 4) { record(false, name, `labels ${s.labels.join(" | ")}`); return; }
   await page.locator(".w-radio").scrollIntoViewIfNeeded();
   await page.locator('.rd-skin button[data-skin="unit-07"]').click();
   await page.waitForTimeout(400);
@@ -215,6 +215,10 @@ async function checkDeckMobile(page) {
   await page.waitForTimeout(400);
   const u8 = await deckSkinState(page);
   if (u8.skin !== "unit-08" || !u8.hardware) { record(false, name, "UNIT-08 click did not mount hardware"); return; }
+  await page.locator('.rd-skin button[data-skin="unit-09"]').click();
+  await page.waitForTimeout(400);
+  const u9 = await deckSkinState(page);
+  if (u9.skin !== "unit-09" || !u9.hardware) { record(false, name, "UNIT-09 click did not mount hardware"); return; }
   await page.locator('.rd-skin button[data-skin="rack"]').click();
   await page.waitForTimeout(400);
   const rack = await deckSkinState(page);
@@ -264,7 +268,7 @@ try {
       }
     }
     if (width >= 1280) {
-      for (const saved of ["unit-07", "unit-08"]) {
+      for (const saved of ["unit-07", "unit-08", "unit-09"]) {
         let context;
         try {
           const opened = await openPage(browser, base, "/deck/", width, `localStorage.setItem(${JSON.stringify(SKIN_KEY)}, ${JSON.stringify(saved)})`);

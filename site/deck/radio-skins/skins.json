@@ -17,6 +17,12 @@
       "name": "UNIT-08",
       "kind": "hardware",
       "manifest": "unit-08/skin.json"
+    },
+    {
+      "id": "unit-09",
+      "name": "UNIT-09",
+      "kind": "hardware",
+      "manifest": "unit-09/skin.json"
     }
   ]
 }
