@@ -975,13 +975,14 @@ html.lb-on { overflow: hidden; padding-right: var(--sbw, 0px); }
 
 /* Kar Page mark: the original logo, traced 1:1 from the master file; tint and sheen only */
 .kpm-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.ckrow { grid-area: clock; display: flex; align-items: flex-start; gap: 6px; }
+.ckgrp { grid-area: clock; display: flex; align-items: center; gap: 8px; }
+.ckrow { display: flex; align-items: flex-start; gap: 6px; }
 .ckrow .clock { grid-area: auto; }
 .kpbox { flex: none; box-sizing: border-box; width: 29px; height: 29px; padding: 1px 0; display: flex; justify-content: center; border: 1px solid var(--line); background: none; cursor: pointer; font: inherit; color: inherit; }
 .kpbox:hover, .kpbox:focus-visible { outline: 1px solid var(--jade-hi); outline-offset: 2px; }
 .kpbox:hover .kpm, .kpbox:focus-visible .kpm { filter: drop-shadow(0 0 6px rgba(63, 224, 164, 0.6)); }
 .kpbox .kpm { display: block; height: 100%; width: auto; aspect-ratio: 2500 / 4172; fill: var(--jade-hi); filter: drop-shadow(0 0 3px rgba(63, 224, 164, 0.22)); }
-@media (max-width: 760px) { .ckrow { align-self: center; margin-bottom: 10px; } .ckrow .clock { margin-bottom: 0; } .kpbox { width: 23px; height: 23px; } }
+@media (max-width: 760px) { .ckgrp { align-self: center; margin-bottom: 10px; } .ckrow .clock { margin-bottom: 0; } .kpbox { width: 23px; height: 23px; } }
 @media (max-width: 340px) { .kpbox { display: none; } }
 .ck-l { display: inline-flex; align-items: center; gap: 12px; }
 .ck-l .kpm-l { flex: none; fill: url(#kpm-g); filter: drop-shadow(0 0 6px rgba(63, 224, 164, 0.28)); }
@@ -1329,8 +1330,9 @@ path.mb-mid.on { stroke: rgba(72, 206, 150, 0.58); stroke-width: 1; }
 .home-w .mhead { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "prompt clock" "h1 h1"; column-gap: 16px; }
 .home-w .mhead .prompt { margin: 0; align-self: center; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .home-w .mhead h1 { margin-top: 56px; }
-/* The clock row is one IC package: logo, LOCAL, date, time, and the ? cap share one outline, die line, pin-1 notch and edge pins. */
-.home-w .ckrow { position: relative; align-self: center; align-items: center; gap: 0; margin: 6px 0; padding: 7px 8px 11px 10px; border: 1px solid var(--line); background: rgba(0, 168, 107, 0.08); }
+/* The clock row is one IC package: logo, LOCAL, date and time share one outline, die line, pin-1 notch and edge pins. U7 beside it is the help chip. */
+.home-w .ckgrp { grid-area: clock; align-self: center; gap: 8px; margin: 6px 0; }
+.home-w .ckrow { position: relative; align-self: center; align-items: center; gap: 0; margin: 0; padding: 7px 10px 11px 10px; border: 1px solid var(--line); background: rgba(0, 168, 107, 0.08); }
 .home-w .ckrow::before { content: ""; position: absolute; left: -5px; top: 50%; width: 9px; height: 9px; border: 1px solid var(--line); border-radius: 50%; background: #000; transform: translateY(-50%); pointer-events: none; z-index: 2; }
 .home-w .ckrow::after { content: ""; position: absolute; left: 8px; right: 8px; top: -5px; bottom: -5px; background: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 6px) 0 0 / 100% 4px no-repeat, repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 6px) 0 100% / 100% 4px no-repeat; pointer-events: none; }
 .home-w .ck-die { position: absolute; inset: 3px; border: 1px solid rgba(0, 168, 107, 0.16); display: flex; align-items: flex-end; padding: 0 4px 2px; color: rgba(159, 184, 171, 0.7); font: 6px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; pointer-events: none; }
@@ -1353,22 +1355,42 @@ path.mb-mid.on { stroke: rgba(72, 206, 150, 0.58); stroke-width: 1; }
 .home-w .kpbox { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
 .home-w .kpbox:hover, .home-w .kpbox:focus-visible { outline: 1px solid var(--jade-hi); outline-offset: 1px; }
 .home-w .kpbox .kpm { filter: none; }
-.home-w .qk kbd.qq { width: 22px; height: 22px; margin-left: 6px; border-color: var(--line); }
-.home-w .qk kbd.qq:hover { border-color: var(--line); color: var(--jade-hi); }
+/* U7 QFP: same Osaka Jade package as the board chip, with ? centered in the die.
+   On wide layouts the live board already draws U7, so the button sits on that chip and only paints the ?. */
+.home-w .u7 { position: relative; flex: none; box-sizing: border-box; width: 36px; height: 36px; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.home-w .u7-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.home-w .u7-pins { fill: none; stroke: rgba(0, 168, 107, 0.55); stroke-width: 1; stroke-linecap: square; }
+.home-w .u7-pkg { fill: rgba(0, 8, 5, 0.35); stroke: rgba(0, 168, 107, 0.58); stroke-width: 1; }
+.home-w .u7-die { fill: none; stroke: rgba(0, 168, 107, 0.3); stroke-width: 1; }
+.home-w .u7-dot { fill: rgba(0, 168, 107, 0.78); stroke: none; }
+.home-w .u7-silk { position: absolute; left: 8px; top: 5px; color: rgba(159, 184, 171, 0.7); font: 9px/1 var(--mono); letter-spacing: 0.16em; pointer-events: none; }
+.home-w .u7-q { position: absolute; left: 8px; right: 8px; top: 11px; bottom: 7px; display: flex; align-items: center; justify-content: center; color: var(--muted); font: 13px/1 var(--mono); pointer-events: none; }
+.home-w .u7:hover .u7-pkg, .home-w .u7:focus-visible .u7-pkg { stroke: var(--jade-hi); }
+.home-w .u7:hover .u7-die, .home-w .u7:focus-visible .u7-die { stroke: rgba(63, 224, 164, 0.7); }
+.home-w .u7:hover .u7-q, .home-w .u7:focus-visible .u7-q, .home-w .u7:hover .u7-silk, .home-w .u7:focus-visible .u7-silk { color: var(--jade-hi); }
+.home-w .u7:focus-visible { outline: 1px solid var(--jade-hi); outline-offset: 2px; }
+.home-w .u7:active, .home-w .u7.hit { transform: translateY(1px); }
+.home-w .u7:active .u7-die, .home-w .u7.hit .u7-die { fill: rgba(0, 168, 107, 0.28); stroke: var(--jade-hi); }
+.home-w .u7:active .u7-q, .home-w .u7.hit .u7-q { color: var(--jade-hi); }
+.home-w .u7.u7-board { position: absolute; z-index: 2; }
+.home-w .u7.u7-board .u7-art, .home-w .u7.u7-board .u7-silk { visibility: hidden; }
+.home-w .u7.u7-board:hover .u7-q, .home-w .u7.u7-board:focus-visible .u7-q { color: var(--jade-hi); text-shadow: 0 0 6px rgba(63, 224, 164, 0.45); }
+.home-w .u7.u7-board:hover, .home-w .u7.u7-board:focus-visible { outline: 1px solid var(--jade-hi); outline-offset: 1px; }
+.home-w .u7.u7-board:active .u7-q, .home-w .u7.u7-board.hit .u7-q { color: var(--ink); }
+.home-w .u7.u7-board:active::before, .home-w .u7.u7-board.hit::before { content: ""; position: absolute; left: 8px; top: 11px; width: 20px; height: 18px; background: rgba(0, 168, 107, 0.55); pointer-events: none; }
+.home-w .ckrow .keys.qk { position: absolute; right: 0; bottom: 0; width: 0; height: 0; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .home-w .u7:active, .home-w .u7.hit { transform: none; } }
 .home-w .pitchrow { margin: 14px 0 0; }
 .home-w .pitch { color: var(--muted); }
 .home-w .kact { box-shadow: none; border-color: var(--line); }
 .home-w .ktip { margin: 10px 0 0; color: #7fa392; }
 .home-w .ktip span { color: #7fa392; }
 
-/* Corner ? cap: the only key cap at rest. The four arrow caps sit hidden under it and show only while a dead end flashes them rose. */
+/* Hidden arrow caps under U7: they flash rose only while a dead-end wall cue is showing. */
 .mast .keys.qk { position: relative; display: inline-flex; margin: 0; gap: 0; }
-.qk kbd.qq { width: 29px; height: 29px; min-width: 0; padding: 0; border-color: var(--line-dim); background: none; box-shadow: none; color: var(--muted); font-size: 13px; }
-.qk kbd.qq:hover { color: var(--jade-hi); border-color: var(--line); }
-.qk kbd.qq.hit { background: var(--jade); color: var(--ink); box-shadow: none; }
 .qk .qw { position: absolute; right: 0; top: calc(100% + 6px); display: flex; gap: 4px; }
 .qk .qw kbd { visibility: hidden; }
-@media (hover: none), (pointer: coarse) { .mast .keys.qk { display: none; } html.kb .mast .keys.qk { display: inline-flex; } }
+.qk .qw kbd.kwall { visibility: visible; }
 
 /* The status line: only while a bus is lit. Silk on the board, one line in the gap between the mid rail and the J1-J4 pin row.
    The slot keeps the original flow height so the tiles and their pin/silk overlay do not shift. Long app-name lists scroll in a clipped lane; the prefix stays put. */
@@ -1457,11 +1479,15 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 @media (max-width: 760px) {
   .home-w .mast { padding-top: 18px; }
   .home-w .mhead h1 { margin-top: 40px; }
-  .home-w .kpbox, .qk kbd.qq { width: 20px; height: 20px; }
+  .home-w .kpbox { width: 20px; height: 20px; }
   .home-w .clock b { padding: 0 6px 0 4px; }
   .home-w .clock time { min-width: 0; padding: 0; font-size: 12px; }
   .wrap.home-w { padding: 0 22px; }
-  .home-w .ckrow { padding: 5px 6px 9px 8px; }
+  .home-w .ckgrp { gap: 6px; }
+  .home-w .ckrow { padding: 5px 8px 9px 8px; }
+  .home-w .u7 { width: 32px; height: 32px; }
+  .home-w .u7-silk { left: 7px; top: 4px; font-size: 8px; }
+  .home-w .u7-q { left: 7px; right: 7px; top: 10px; bottom: 6px; font-size: 12px; }
   .home-w .cdt { font-size: 10px; letter-spacing: 0.08em; padding: 0 8px 0 2px; gap: 0.6em; }
   .home-w .cseg { font-size: 16px; margin: 0 0 0 2px; padding: 3px 13px 3px 5px; }
   .home-w .cseg::before { right: 13px; top: 3px; }
@@ -1485,10 +1511,11 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
   .pins i.w { border-color: rgba(159, 184, 171, 0.4); }
   .pins i.on { border-color: var(--jade-hi); }
 }
-/* Phones: the top bar stacks. Line 1 is the prompt; line 2 is the whole clock chip (logo, date, time, ?). */
+/* Phones: the top bar stacks. Line 1 is the prompt; line 2 is the clock chip plus the U7 help chip. */
 @media (max-width: 500px) {
   .home-w .mhead { grid-template-columns: minmax(0, 1fr); grid-template-areas: "prompt" "clock" "h1"; column-gap: 6px; }
-  .home-w .ckrow { grid-area: clock; justify-self: start; max-width: 100%; margin-top: 10px; }
+  .home-w .ckgrp { grid-area: clock; justify-self: start; max-width: 100%; margin-top: 10px; }
+  .home-w .ckrow { max-width: calc(100% - 40px); }
   .home-w .cwd .wf { display: inline; }
   .home-w .cwd .ws { display: none; }
   .home-w .mhead h1 { margin-top: 34px; }
@@ -1621,7 +1648,7 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .pitchrow .hsub { display: block; width: auto; height: 26px; margin: 0; font-size: clamp(13px, 3.4vw, 17px); line-height: 26px; }
 @media (max-width: 760px) { .home-w .mhead .h1row { margin-top: 40px; } }
 @media (max-width: 500px) { .home-w .mhead .h1row { margin-top: 34px; column-gap: 48px; } .pitchrow .hsub { letter-spacing: 0; } }
-.mast .keys.qk.kwall { outline: none !important; animation: none; }
+.mast .u7.kwall { outline: none !important; animation: none; }
 
 /* Actual-screen rain loops: poster first, no motion or media download without opt-in. */
 .rain-loop { position: relative; }
