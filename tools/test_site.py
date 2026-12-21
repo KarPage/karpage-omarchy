@@ -452,6 +452,9 @@ class SiteTests(unittest.TestCase):
         self.assertIn("IntersectionObserver", greeble)
         self.assertIn("devicePixelRatio", greeble)
         self.assertIn("dataset.mode", greeble)
+        self.assertIn("dataset.grid", greeble)
+        self.assertIn("dataset.hits", greeble)
+        self.assertIn("pointer-events: auto", css)
 
 
     def test_motherboard_script_is_shared_and_light(self):
