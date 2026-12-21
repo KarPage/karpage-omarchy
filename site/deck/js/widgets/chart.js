@@ -148,8 +148,8 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const levels = [];
     if (!fs) {
     // grid + labels: 4 nice price levels
-    const step = nice((hi - lo) / 4); const lines = [], labs = [];
-    let lastY = -1e9; const yh = ylab.clientHeight || 1; const minGap = Math.max(14, parseFloat(getComputedStyle(ylab).fontSize) * 1.6) * (H / yh);
+    const step = nice((hi - lo) / 8); const lines = [], labs = [];
+    let lastY = -1e9; const yh = ylab.clientHeight || 1; const minGap = Math.max(12, parseFloat(getComputedStyle(ylab).fontSize) * 1.4) * (H / yh);
     for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
       const ypx = sy(v); if (Math.abs(ypx - lastY) < minGap) continue; lastY = ypx;
       lines.push(h('svg:line', { x1: 0, x2: W, y1: sy(v).toFixed(1), y2: sy(v).toFixed(1) }));
@@ -165,7 +165,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     grid.replaceChildren(...(fs && gridOff ? [] : lines)); ylab.replaceChildren(...labs); xlab.replaceChildren(...xl);
     } else {
     // full screen: a proper price scale (levels follow the zoom, minor lines between) and a calendar timeline
-    const yh = ylab.clientHeight || 1, target = clamp(Math.floor(yh / 30), 4, 28), raw = (hi - lo) / target || 1;
+    const yh = ylab.clientHeight || 1, target = clamp(Math.floor(yh / 22), 8, 36), raw = (hi - lo) / target || 1;
     const pw = 10 ** Math.floor(Math.log10(raw)), mm = raw / pw, mant = [1, 2, 2.5, 5, 10].find(m => m >= mm - 1e-9) || 10, step = mant * pw, sub = mant === 2 ? 4 : 5, ms = step / sub;
     let dec = 0; while (dec < 8 && Math.abs(step * 10 ** dec - Math.round(step * 10 ** dec)) > 1e-7 * Math.max(1, step * 10 ** dec)) dec++;
     const fmtL = v => v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
