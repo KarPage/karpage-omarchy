@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.64
+
+Panel `03 CHART` ladder keeps the slim overlay, with quieter volume bars and a calmer tick ripple.
+
+- USD and SATS scale numerals stay the bright readout (`#d8ece4`). The resting volume profile is a low-opacity Osaka-jade silhouette, softest under the price columns, with no yellow or red bars competing with the numbers.
+- A price tick sends a thin current along the center spine and a narrow glint across the inner bar tips, without flooding the ladder or washing out the numerals.
+- Cache `?v=0768`.
+
 ## 0.7.63
 
 Panel `03 CHART` ladder is a narrower overlaid-volume HUD, with a stronger tick wave and candle-synced capacitor discharge.
