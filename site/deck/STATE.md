@@ -1,0 +1,6 @@
+# Live state
+Web `/deck`: OmaKarDeck 0.7.57. Desktop stays on RACK; mobile keeps RACK | UNIT-07 | UNIT-08.
+`/radio`: KP Radio PWA, UNIT-07 default, no RACK, OLED `#000000`.
+Home: Osaka Jade PCB; SB2 STORAGE telemetry bonded on four sides.
+Last shipped: #170 SB2 telemetry/J9/footer; #171 desktop `/deck` RACK-only; #172 4-sided SB2 PCB grid.
+Verify: `node tools/verify-deck.mjs`
