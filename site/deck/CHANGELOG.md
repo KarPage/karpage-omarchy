@@ -9,6 +9,7 @@ KarPage World Radio adds UNIT-09, Navel's 1943 Willys.
 - The power key runs a short ignition: power glow, twin blinker double-flash, headlight warmup, badge wake, `IGNITION · GPW 270915`, then the live country, time, and station display. PLAY, DIG shuffle, CUT mute, presets 1–6, and the stationary grille visualizer follow the Willys controls.
 - SKIN cycles UNIT-07, UNIT-08, and UNIT-09. Cache `?v=0772` on `/deck` and `?v=0758` on `/radio`.
 - UNIT-09 polish: one live knob pointer, unlit pin-lamps and blinkers keep their bezels, standby headlights stay smooth dark glass, unlit PLAY matches PREV/NEXT, the amber clock clears the display top, and the grille equalizer uses segmented bars.
+- UNIT-09 review: the power stencil stays crisp, unlit lamps are the real fluted glass, the standby clock fills the dark glass, and power-on is a framed amber instrument with a full station name. Headlamps cycle low, high, audio sync, and blackout. Turn signals and hazards stay on the Jeep. The grille dances in four modes, and CUT lights a red pin with a pulsing MUTED badge and a crimson grille flatline. Cache `?v=0773` on `/deck` and `?v=0759` on `/radio`.
 
 ## 0.7.66
 

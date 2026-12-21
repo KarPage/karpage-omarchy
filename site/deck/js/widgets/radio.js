@@ -156,7 +156,7 @@ export function mount(body, { panel }) {
   const chipEl = panel.querySelector('.chip-st');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const aPlain = h('audio', { preload: 'none' }), aCors = h('audio', { preload: 'none' }); aCors.crossOrigin = 'anonymous';
-  let au = aPlain, ctx = null, an = null, anBuf = null, freqBuf = null, useAn = false;
+  let au = aPlain, ctx = null, an = null, anBuf = null, freqBuf = null, anL = null, anR = null, bufL = null, bufR = null, useAn = false;
   let eqLive = false;   // EQ painters are ready (set at boot)
   let list = [], idx = 0, cty = [], M = {}, playing = false, everPlayed = false, mode = 'standby', skips = 0, tmo = 0, deb = 0, tok = 0, failed = new Set();
   const corsMap = (() => { try { return JSON.parse(sessionStorage.getItem('okd.radio.cors')) || {}; } catch { return {}; } })();
@@ -507,7 +507,26 @@ export function mount(body, { panel }) {
   const stopAudio = () => { clearTimeout(tmo); for (const a of [aPlain, aCors]) { a.pause(); a.removeAttribute('src'); a.load(); } useAn = false; };
   const ensureCtx = () => {
     if (ctx || !(window.AudioContext || window.webkitAudioContext)) return;
-    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); const src = ctx.createMediaElementSource(aCors); an = ctx.createAnalyser(); an.fftSize = 1024; anBuf = new Uint8Array(an.fftSize); an.connect(ctx.destination); eqBuild(src); } catch { ctx = an = null; }
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaElementSource(aCors);
+      an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      an.smoothingTimeConstant = 0.75;
+      anBuf = new Uint8Array(an.fftSize);
+      an.connect(ctx.destination);
+      try {
+        const split = ctx.createChannelSplitter(2);
+        src.connect(split);
+        anL = ctx.createAnalyser();
+        anR = ctx.createAnalyser();
+        anL.fftSize = anR.fftSize = 1024;
+        anL.smoothingTimeConstant = anR.smoothingTimeConstant = 0.72;
+        split.connect(anL, 0);
+        split.connect(anR, 1);
+      } catch { anL = anR = null; }
+      eqBuild(src);
+    } catch { ctx = an = anL = anR = null; }
   };
   function start() {
     const s = list[idx]; if (!s) return;
@@ -1117,13 +1136,37 @@ export function mount(body, { panel }) {
     },
     meter: () => {
       const live = mode === 'live' || mode === 'buffering';
+      const pull = (node, which) => {
+        if (!node) return null;
+        const n = node.frequencyBinCount;
+        if (which === 'l') { if (!bufL || bufL.length !== n) bufL = new Uint8Array(n); node.getByteFrequencyData(bufL); return bufL; }
+        if (!bufR || bufR.length !== n) bufR = new Uint8Array(n);
+        node.getByteFrequencyData(bufR);
+        return bufR;
+      };
+      const energy = (buf, a, b) => {
+        if (!buf) return 0;
+        let sum = 0, n = 0;
+        const hi = Math.min(buf.length, b);
+        for (let i = a; i < hi; i++) { sum += buf[i]; n++; }
+        return n ? Math.pow((sum / n) / 255, 0.72) : 0;
+      };
       if (useAn && an && anBuf) {
         if (!freqBuf || freqBuf.length !== an.frequencyBinCount) freqBuf = new Uint8Array(an.frequencyBinCount);
         an.getByteFrequencyData(freqBuf);
         an.getByteTimeDomainData(anBuf);
-        return { live, real: true, freq: freqBuf, wave: anBuf, level: lv };
+        const leftBuf = pull(anL, 'l');
+        const rightBuf = pull(anR, 'r');
+        let left = leftBuf ? energy(leftBuf, 2, 90) : null;
+        let right = rightBuf ? energy(rightBuf, 2, 90) : null;
+        const bass = Math.max(energy(freqBuf, 1, 10), energy(leftBuf, 1, 8), energy(rightBuf, 1, 8));
+        if (left != null && right != null) {
+          if (left < 0.05 && right > 0.08) left = left * 0.28 + right * 0.72;
+          if (right < 0.05 && left > 0.08) right = right * 0.28 + left * 0.72;
+        }
+        return { live, real: true, freq: freqBuf, wave: anBuf, level: lv, left, right, bass };
       }
-      return { live, real: false, freq: null, wave: null, level: lv };
+      return { live, real: false, freq: null, wave: null, level: lv, left: null, right: null, bass: null };
     },
     countries: () => cty,
     flagFor: cc => cc ? flagUrl(cc, M) : '',
