@@ -329,6 +329,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   wrap.addEventListener('pointerdown', e => {
     if (e.button !== 0 || e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag') || !rows.length) return;
+    if (e.target.closest('.plad') && !(mobChart() && e.pointerType !== 'mouse')) return;
     if (mobChart() && e.pointerType !== 'mouse') { mobDown(e); return; }
     const b = wrap.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
     const ax = e.target.closest('.ax-y, .ax-x');
@@ -441,7 +442,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     zoomAt(Math.exp(dy * (e.ctrlKey ? 0.01 : 0.0016)), clamp((e.clientX - b.left) / b.width, 0, 1));
   }, { passive: false });
   wrap.addEventListener('dblclick', e => {
-    if (e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag')) return;
+    if (e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag, .plad')) return;
     if (e.target.closest('.ax-y')) { yScale = 1; panY = 0; } else if (e.target.closest('.ax-x')) zoomN = null; else if (!tool) { zoomN = null; yScale = 1; panX = 0; panY = 0; } else return;
     sched();
   });
@@ -897,13 +898,14 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   function paintLadder(levels) {
     ladLv = levels || [];
     const yh = ylab.clientHeight || 1, tagH = ptag.offsetHeight || 18, lvY = (parseFloat(ptag.style.top) || 50) / 100 * yh;
+    const hd = plad.querySelector('.plad-hd.usd'), hideTop = Math.max(7, ((hd ? hd.offsetTop + hd.offsetHeight : 8) + 4) / yh * 100);
     for (const s of ylab.querySelectorAll('span')) {
       const top = parseFloat(s.style.top) || 0;
-      s.style.visibility = top < 7 || Math.abs(top / 100 * yh - lvY) < tagH / 2 + 6 ? 'hidden' : '';
+      s.style.visibility = top < hideTop || Math.abs(top / 100 * yh - lvY) < tagH / 2 + 6 ? 'hidden' : '';
     }
     const satsLabs = [];
     for (const lv of ladLv) {
-      if (lv.y / H * 100 < 7 || Math.abs(lv.y / H * yh - lvY) < tagH / 2 + 6) continue;
+      if (lv.y / H * 100 < hideTop || Math.abs(lv.y / H * yh - lvY) < tagH / 2 + 6) continue;
       const s = h('span', null, fmtSats(satsAt(lv.v), fs)); s.style.top = (lv.y / H * 100) + '%'; satsLabs.push(s);
     }
     slab.replaceChildren(...satsLabs);
@@ -989,6 +991,21 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   ptag.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); setUnit(unit === 'usd' ? 'sats' : 'usd'); });
   ptag.addEventListener('pointerdown', e => e.stopPropagation());
+  // 0.7.61: tap / click the left ladder half for USD, the right half for SATS. A swipe still scrolls the page.
+  let ladTap = null;
+  const ladMoved = (a, e) => Math.hypot(e.clientX - a.x, e.clientY - a.y) > 8;
+  plad.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('.ptag')) { ladTap = null; return; }
+    ladTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  plad.addEventListener('pointerup', e => {
+    if (!ladTap || ladTap.id !== e.pointerId) return;
+    const moved = ladMoved(ladTap, e); ladTap = null;
+    if (moved || e.target.closest('.ptag')) return;
+    const r = plad.getBoundingClientRect();
+    setUnit((e.clientX - r.left) < r.width / 2 ? 'usd' : 'sats');
+  });
+  plad.addEventListener('pointercancel', () => { ladTap = null; });
   panel.addEventListener('omakar-proof', e => {
     const d = e.detail || {};
     if (d.unit) setUnit(d.unit);
