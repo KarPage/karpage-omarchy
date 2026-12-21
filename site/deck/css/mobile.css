@@ -953,9 +953,7 @@ html[data-layout=mobile][data-edit] :is(.w-world .body > .wtile, .w-markets .bod
     touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   html[data-layout=mobile] .w-chart .plad{grid-template-columns:2.22rem minmax(1.2rem,1fr) 2.38rem;column-gap:1px}
   html[data-layout=mobile] .w-chart .plad .ylab,html[data-layout=mobile] .w-chart .plad .slab{font-size:calc(.4rem + 1px);letter-spacing:0}
-  html[data-layout=mobile] .w-chart .plad-hd{font-size:max(.58rem,9px);letter-spacing:.02em}
-  html[data-layout=mobile] .w-chart .plad-mom{top:1.12rem}
-  html[data-layout=mobile] .w-chart .plad-cap.up{top:1.42rem}
+  html[data-layout=mobile] .w-chart .plad-hd{font-size:max(.48rem,7.5px);letter-spacing:0}
   html[data-layout=mobile] .w-chart .plad-cap i{width:.62rem}
   html[data-layout=mobile] .w-chart .plad{touch-action:pan-y}
   html[data-layout=mobile] .w-chart .plad-mom i{width:.28rem;height:.14rem}

@@ -46,7 +46,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   // 0.7.17 chart reset: square button beside the full-screen button; shown only once the chart has been zoomed, panned or stretched
   const icReset = ['M3 4.5H9.5L11.5 6.5V11.5H3V4.5', 'M5.6 2L3 4.5L5.6 7'];
   const rsBtn = h('button', { class: 'ch-fs ch-reset', type: 'button', 'aria-label': 'Reset chart view', title: 'Reset chart view (Home)', hidden: true, onclick: () => { resetView(); if (document.documentElement.dataset.layout !== 'mobile') fsBtn.focus(); } }, ic(...icReset));
-  function resetView() { zoomN = null; yScale = 1; panX = 0; panY = 0; win(); draw(); }
+  function resetView() { zoomN = null; yScale = 1; panX = 0; panY = 0; win(); draw(); catchRoll(); }
   function syncReset() {
     const moved = (zoomN != null && Math.abs(visNf() - clampN(baseN())) > 1e-6) || Math.abs(yScale - 1) > 1e-6 || Math.abs(panX) > 1e-6 || Math.abs(panY) > 1e-6;
     const show = moved && rows.length > 0;
@@ -201,7 +201,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     age(mhi, ih, 'r'); age(mlo, il, 'l');
     clampMarks();
     }
-    live(); paintLadder(ladLv); hov();
+    live(); paintLadder(ladLv); if (waveOn) paintCandleWave(performance.now()); hov();
     drawSketch(); syncReset(); syncVol(); drawCyc();
     sizeFx(true); if (xfOn || surgeKind) paintFrame(performance.now());
     const k = tickers.get(pairOf());
@@ -290,7 +290,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     else if (k.toLowerCase() === 'c') clearSketch();
     else if (k.toLowerCase() === 'v') setVol(!volOff); else if (k.toLowerCase() === 'g') setGrid(!gridOff); else if (k.toLowerCase() === 'b') setCyc(!cycOn);
     else hit = false;
-    if (hit) { e.preventDefault(); e.stopPropagation(); win(); draw(); }
+    if (hit) { e.preventDefault(); e.stopPropagation(); win(); draw(); catchRoll(); }
   }
   // 0.7.60: keep HIGH / LOW callouts inside the mobile plot, above the time labels and clear of the stats strip and ladder.
   const mobChart = () => document.documentElement.dataset.layout === 'mobile';
@@ -360,7 +360,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (mobChart() && e && e.pointerType !== 'mouse') return;
     if (!drag) return;
     if (cur && (cur.k !== 'p' || cur.pts.length > 1) && (cur.k !== 'r' || cur.t1 !== cur.t2 || cur.p1 !== cur.p2)) sketches.push(cur);
-    cur = null; drag = null; wrap.classList.remove('panning', 'stretching'); drawSketch();
+    cur = null; drag = null; wrap.classList.remove('panning', 'stretching'); drawSketch(); catchRoll();
   };
   wrap.addEventListener('pointerup', endDrag); wrap.addEventListener('pointercancel', endDrag);
   // 0.7.60 mobile chart gestures: vertical page scroll stays native; a horizontal drag pans; two fingers pinch-zoom.
@@ -444,7 +444,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   wrap.addEventListener('dblclick', e => {
     if (e.target.closest('.sk-bar, .ch-fs, .fl-rail, .ptag, .plad')) return;
     if (e.target.closest('.ax-y')) { yScale = 1; panY = 0; } else if (e.target.closest('.ax-x')) zoomN = null; else if (!tool) { zoomN = null; yScale = 1; panX = 0; panY = 0; } else return;
-    sched();
+    sched(); catchRoll();
   });
   // ----- 0.7.18 preview: layers (grid / BTC cycles) -----
   function setVol(off) { volOff = off; cfg.chartVolume = !off; save(); draw(); }
@@ -623,9 +623,14 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       const r = await ohlc(pair, iv); if (my !== seq) return;
       if (cycOn) { if (cycSave) cycSave.all = r; return; }
       const prevT = all.at(-1)?.t;
-      all = r; loadedPair = pair; if (!keep) { panX = 0; panY = 0; capT = 0; rolledT = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
+      if (keep && all.length && r.length) {
+        const lastS = r.at(-1).t, extra = all.filter(c => c.t > lastS);
+        all = extra.length ? r.concat(extra) : r;
+      } else all = r;
+      loadedPair = pair; if (!keep) { panX = 0; panY = 0; capT = 0; rolledT = 0; } win(); msg.textContent = rows.length ? '' : 'No data for this range';
       setChip(st, 'live', 'Kraken OHLC · ' + cfg.chartRange); draw();
       noteCandle(all.at(-1)?.t, !!(keep && prevT && all.at(-1)?.t > prevT));
+      armRoll();
     } catch (e) {
       if (my !== seq) return;
       setChip(st, navigator.onLine ? 'error' : 'offline', 'OHLC · ' + (navigator.onLine ? 'unavailable' : 'offline'));
@@ -643,6 +648,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     const b = lastB; if (lastPx != null && t.last !== lastPx) { b.dataset.dir = t.last > lastPx ? 'up' : 'dn'; b.classList.remove('blip'); void b.offsetWidth; b.classList.add('blip'); }
     lastPx = t.last; paintLast(t.last);
     if (loadedPair !== pair) return;
+    const opened = syncLiveCandle(Date.now());
     const arr = cycOn ? (cycSave?.all || []) : all; if (arr.length) {
       const r = arr.at(-1); let brk = '';
       if (!cycOn && !panX && rows.length && rows.at(-1) === r) {
@@ -650,19 +656,22 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
         for (const row of rows) { if (row.h > hi) hi = row.h; if (row.l < lo) lo = row.l; }
         if (t.last > hi) brk = 'hi'; else if (t.last < lo) brk = 'lo';
       }
-      r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last); tickDirty = true; live();
+      r.c = t.last; r.h = Math.max(r.h, t.last); r.l = Math.min(r.l, t.last);
+      if (opened) commitRoll(opened);
+      else { tickDirty = true; live(); }
       if (brk) fireSurge(brk);
     }
   });
-  const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } else if (ladLv.length && heatLive()) paintProfile(); maybeRoll(); }, 1000);
+  const iv = setInterval(() => { const opened = syncLiveCandle(Date.now()); if (opened) commitRoll(opened); else if (tickDirty) { tickDirty = false; draw(); } else if (ladLv.length && heatLive()) paintProfile(); }, 1000);
   const re = setInterval(() => !document.hidden && load(true), 5 * 60000);
   const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
   const stackN = { up: 0, dn: 0 }; let decayT = 0, pulseT = 0, cascT = 0, ripT = 0, surgeClear = 0;
-  let capT = 0, rolledT = 0, xfOn = false, xfHold = false, xfRaf = 0, xfT0 = 0, xfUp = 0, xfDn = 0;
+  let capT = 0, rolledT = 0, xfOn = false, xfHold = false, xfRaf = 0, xfT0 = 0, xfUp = 0, xfDn = 0, rollT = 0;
   let surgeKind = '', surgeHold = false, surgeT0 = 0, pulseHold = '', ripHold = '';
   const surgeAt = { hi: 0, lo: 0 };
   const momHist = [];
   let heatI = -1, heatBuy = 0, heatSell = 0, heatAt = 0, heatN = 0;
+  let waveDir = '', waveHold = false, waveT0 = 0, waveRaf = 0, waveOn = false, waveClearT = 0;
   function heatLive() { return heatAt && performance.now() - heatAt < 4600; }
   function bumpHeat(p, dir) {
     const n = heatN || Math.max(1, ticksL.childElementCount - 1);
@@ -741,9 +750,54 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     el.classList.remove('go', 'hold'); tr.classList.remove('go', 'hold'); void el.offsetWidth;
     if (!reduceMo.matches) { el.classList.add('go'); tr.classList.add('go'); cascade(dir, hold); }
     else cascade(dir, true);
+    fireCandleWave(dir, hold);
     if (hold) { el.classList.add('hold'); tr.classList.add('hold'); }
     else { stackN[dir] = Math.min(8, stackN[dir] + 1); paintStack(); decayStack(); paintMom(dir); }
     if (!hold) { clearTimeout(pulseT); pulseT = setTimeout(() => { el.classList.remove('go'); tr.classList.remove('go'); }, 720); }
+  }
+  function clearCandleWave() {
+    for (const g of cand.children) { g.classList.remove('cw-up', 'cw-dn'); g.style.removeProperty('--cw'); }
+    waveOn = false; waveDir = '';
+  }
+  function paintCandleWave(now) {
+    if (!waveDir || !cand.childElementCount) return;
+    const gs = cand.children, n = gs.length, span = Math.min(16, Math.max(12, Math.min(n, 16)));
+    const p = waveHold ? 0.42 : clamp((now - waveT0) / 900, 0, 1);
+    const peak = p * span, fade = waveHold ? 1 : Math.exp(-1.25 * p);
+    for (let i = 0; i < n; i++) {
+      const fromRight = n - 1 - i, d = fromRight - peak;
+      let amp = 0;
+      if (fromRight <= span + 2) {
+        const head = Math.exp(-(d * d) / 5.4);
+        const tail = d < 0 ? Math.exp(d / 3.1) * 0.5 : 0;
+        amp = clamp((head + tail) * fade * (1 - fromRight / (span + 6)), 0, 1);
+      }
+      const g = gs[i];
+      g.style.setProperty('--cw', amp.toFixed(3));
+      g.classList.toggle('cw-up', amp > 0.04 && waveDir === 'up');
+      g.classList.toggle('cw-dn', amp > 0.04 && waveDir === 'dn');
+    }
+    waveOn = true;
+    if (!waveHold && p >= 1) clearCandleWave();
+  }
+  function kickWave() {
+    if (waveRaf) return;
+    const step = now => { waveRaf = 0; paintCandleWave(now); if (waveOn && !waveHold) waveRaf = requestAnimationFrame(step); };
+    waveRaf = requestAnimationFrame(step);
+  }
+  function fireCandleWave(dir, hold) {
+    clearTimeout(waveClearT);
+    if (reduceMo.matches && !hold) {
+      const g = cand.lastElementChild;
+      if (g) { g.classList.add(dir === 'up' ? 'cw-up' : 'cw-dn'); g.style.setProperty('--cw', '0.5'); }
+      waveDir = dir; waveOn = true;
+      waveClearT = setTimeout(clearCandleWave, 420);
+      return;
+    }
+    waveDir = dir; waveHold = !!hold; waveT0 = performance.now();
+    paintCandleWave(waveT0);
+    if (hold) { cancelAnimationFrame(waveRaf); waveRaf = 0; }
+    else kickWave();
   }
   function ripple(kind, hold) {
     const hi = kind === 'hi';
@@ -859,15 +913,42 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     xfRaf = 0; paintFrame(now);
     if ((xfOn && !xfHold) || (surgeKind && !surgeHold)) xfRaf = requestAnimationFrame(stepFx);
   }
+  function candleMs() { return (RANGES[cfg.chartRange]?.[0] || 15) * 60000; }
   function noteCandle(t, fire) {
     if (!t) return;
     if (fire && capT && t > capT && rolledT !== capT) { rolledT = capT; fireTransfer(false); }
     capT = t;
   }
-  function maybeRoll() {
-    if (cycOn || !capT || panX) return;
-    const ivMs = (RANGES[cfg.chartRange]?.[0] || 15) * 60000;
-    if (Date.now() >= capT + ivMs && rolledT !== capT) { rolledT = capT; fireTransfer(false); }
+  // 0.7.63: open the next candle on its own open timestamp, then discharge on that same frame.
+  function syncLiveCandle(now) {
+    if (cycOn || panX || !all.length || loadedPair !== pairOf()) return 0;
+    const ms = candleMs();
+    if (!(now >= all.at(-1).t + ms)) return 0;
+    while (all.at(-1).t + ms <= now) {
+      const last = all.at(-1), px = last.c;
+      all.push({ t: last.t + ms, o: px, h: px, l: px, c: px, v: 0 });
+    }
+    win();
+    return all.at(-1).t;
+  }
+  function commitRoll(newT) {
+    if (!newT) return;
+    draw();
+    if (capT && newT > capT && rolledT !== capT) { rolledT = capT; fireTransfer(false); }
+    capT = newT;
+    tickDirty = false;
+    armRoll();
+  }
+  function armRoll() {
+    clearTimeout(rollT);
+    if (cycOn || panX || !all.length) return;
+    const next = all.at(-1).t + candleMs();
+    rollT = setTimeout(() => { const opened = syncLiveCandle(Date.now()); if (opened) commitRoll(opened); else armRoll(); }, Math.max(16, next - Date.now() + 2));
+  }
+  function catchRoll() {
+    const opened = syncLiveCandle(Date.now());
+    if (opened) commitRoll(opened);
+    else armRoll();
   }
   function fireTransfer(hold) {
     if (!stackN.up && !stackN.dn) {
@@ -922,6 +1003,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     paintNear();
     if (pulseHold === 'both' || pulseHold === 'up') cascade('up', true);
     if (pulseHold === 'both' || pulseHold === 'dn') cascade('dn', true);
+    if (waveHold && waveDir) paintCandleWave(performance.now());
     if (ripHold) ripple(ripHold, true);
     plad.dataset.unit = unit; ptag.dataset.unit = unit;
     plad.querySelector('.plad-hd.sats').textContent = (cycOn || pairOf() === 'BTC/USD' || pairOf() === 'XBT/USD') ? 'SATS/$1' : 'SATS';
@@ -1016,7 +1098,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (d.surge === 'hi' || d.surge === 'lo') fireSurge(d.surge, true);
   });
   load();
-  return { unmount() { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointermove', onMobPtrMove); window.removeEventListener('pointerup', onMobPtrUp); window.removeEventListener('pointercancel', onMobPtrUp); window.removeEventListener('touchmove', onMobTouchMove); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); cancelAnimationFrame(xfRaf); } };
+  return { unmount() { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointermove', onMobPtrMove); window.removeEventListener('pointerup', onMobPtrUp); window.removeEventListener('pointercancel', onMobPtrUp); window.removeEventListener('touchmove', onMobTouchMove); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); clearTimeout(rollT); clearTimeout(waveClearT); cancelAnimationFrame(xfRaf); cancelAnimationFrame(waveRaf); } };
 }
 // ----- 0.7.18 preview: Bitcoin cycle model (pure, from the chart's own Kraken weekly candles) -----
 const CYC_PAIR = 'BTC/USD', WK = 6048e5, MONU = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
