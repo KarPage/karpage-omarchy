@@ -151,6 +151,8 @@
       apps.forEach(function (a, i) { a.classList.toggle("on", i === n); });
       readout(n);
       paintLit(sec.querySelector(".hs-pcb"));
+      window.__kpHs = n;
+      document.dispatchEvent(new CustomEvent("kp:hs", { detail: { i: n, id: (HOME_APPS[n] || HOME_APPS[0]).id } }));
     };
     var draw = function () { traces(sec, grid); setLit(); };
     draw();
