@@ -222,7 +222,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       // 0.7.9 (Nik): a real move (same pair, price changed) blinks the corner arrow + half the frame and tints only the digits that changed
       const prev = ptag.dataset.v || '', pair = pairOf(), dir = ptP != null && ptPair === pair && prev && p !== ptP ? (p > ptP ? 'up' : 'dn') : '';
       ptag.dataset.v = t;
-      const face = unit === 'sats' ? '' : ' dseg';
+      const face = ' dseg';
       const lv = h('span', { class: 'pt-l' + face }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /[\d.]/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
       ptag.replaceChildren(h('i', { class: 'pt-w l', 'aria-hidden': 'true' }), h('i', { class: 'pt-w r', 'aria-hidden': 'true' }), h('i', { class: 'pt-n usd', 'aria-hidden': 'true' }), h('i', { class: 'pt-n sats', 'aria-hidden': 'true' }), h('span', { class: 'pt-d' + face }, lv));
       if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); firePulse(dir); }

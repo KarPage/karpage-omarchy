@@ -957,9 +957,10 @@ html[data-layout=mobile][data-edit] :is(.w-world .body > .wtile, .w-markets .bod
   html[data-layout=mobile] .w-chart .plad-cap i{width:.62rem}
   html[data-layout=mobile] .w-chart .plad-mom i{width:.28rem;height:.14rem}
   html[data-layout=mobile] .w-chart .ptag{height:1.32rem}
-  html[data-layout=mobile] .w-chart .pt-d{font-size:calc(.5rem + 1.5px);padding:0 .42rem}
-  html[data-layout=mobile] .w-chart .ptag .pt-w.l{left:.42rem}
-  html[data-layout=mobile] .w-chart .ptag .pt-w.r{right:.42rem}
+  html[data-layout=mobile] .w-chart .pt-d{font-size:calc(.5rem + 1.5px);padding:0 .52rem}
+  html[data-layout=mobile] .w-chart .ptag .pt-w{width:8%}
+  html[data-layout=mobile] .w-chart .ptag .pt-w.l{left:.34rem}
+  html[data-layout=mobile] .w-chart .ptag .pt-w.r{right:.34rem}
   html[data-layout=mobile] .w-chart .ch-reset{
     display:inline-flex;right:.28rem;top:.28rem;width:1.7rem;height:1.55rem;z-index:8;
     color:var(--amber);border-color:color-mix(in srgb,var(--amber) 55%,var(--line2));

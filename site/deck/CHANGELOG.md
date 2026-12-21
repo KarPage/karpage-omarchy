@@ -9,7 +9,8 @@ Phone `03 CHART` and the financial ticker get a slimmer ladder, a taller plot, c
 - HIGH and LOW callouts stay inside the plot, above the time labels and clear of the stats strip and the ladder.
 - A vertical swipe over the chart scrolls the page. A horizontal drag pans the chart, two fingers pinch-zoom, and a reset key appears after the view moves. Desktop mouse pan, zoom, and RACK-only radio stay unchanged.
 - The phone finance ticker and the market tape use the XPS recessed LED housing, scanline glass, and glowing ticker-tape type.
-- Cache `?v=0763`.
+- The sliding price box uses the same segmented DSEG face for SATS as for USD, on desktop, phone, and full screen. On narrow phones the side dashes keep a small gap from the first and last digit.
+- Cache `?v=0764`.
 
 ## 0.7.59
 
