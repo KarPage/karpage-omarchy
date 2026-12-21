@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.65
+
+Panel `03 CHART` ladder price levels are lit full-width frames, and each live tick sends a calm candle light-wave across the chart.
+
+- Every USD and SATS/$1 level sits in a sharp smoked-glass cell that hugs its half of the ladder, with bright `#eefaf5` numerals. Frame border, inner tint, and a slim micro-bar follow volume at that price; peak volume takes a quiet amber-gold accent. The sliding current-price box stays the full-width hero on top.
+- A live uptick sends a soft Osaka-jade sheen leftward from the live candle; a downtick sends a warm rose-amber sheen. The wave eases across the recent candles over about 860ms, and the nearest ladder frames brighten with the center-spine ripple.
+- Cache `?v=0769`.
+
 ## 0.7.64
 
 Panel `03 CHART` ladder keeps the slim overlay, with quieter volume bars and a calmer tick ripple.

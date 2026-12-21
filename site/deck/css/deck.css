@@ -292,7 +292,11 @@ body.editing .grid>.p{outline:1px dashed var(--amber);outline-offset:3px}
 .ccand .wick{stroke-width:1;vector-effect:non-scaling-stroke}
 .ccand .up .wick,.ccand .up .body{stroke:var(--acc)}.ccand .up .body{fill:color-mix(in srgb,var(--acc) 70%,#000)}
 .ccand .dn .wick,.ccand .dn .body{stroke:var(--rose)}.ccand .dn .body{fill:color-mix(in srgb,var(--rose) 55%,#000)}
-.ccand .body{stroke-width:1;vector-effect:non-scaling-stroke}/* markets add tile */
+.ccand .body{stroke-width:1;vector-effect:non-scaling-stroke}
+.ccand g.cw-up .body{fill:color-mix(in srgb,var(--acc) calc(62% - 24% * var(--cw,0)),#d4f7ea);filter:brightness(calc(1 + .34 * var(--cw,0)))}
+.ccand g.cw-up .wick{stroke:color-mix(in srgb,var(--acc) calc(88% - 36% * var(--cw,0)),#f3fffa)}
+.ccand g.cw-dn .body{fill:color-mix(in srgb,var(--rose) calc(50% - 18% * var(--cw,0)),#f2c4a6);filter:brightness(calc(1 + .3 * var(--cw,0)))}
+.ccand g.cw-dn .wick{stroke:color-mix(in srgb,var(--rose) calc(86% - 32% * var(--cw,0)),#f8d8c6)}/* markets add tile */
 
 .addtile{align-items:center;justify-content:center;border-style:dashed;color:var(--mut);gap:.2rem}
 .addplus{font-size:1.8rem;line-height:1;color:var(--acc)}
@@ -1329,9 +1333,9 @@ html .w-chart.fs .sk-sep{width:1px;height:1rem;margin:0 .15rem}
 .w-chart.fs .ylab span,.w-chart.fs .slab span{color:var(--mut)}
 .w-chart.fs .ylab span{padding-right:.12rem;text-align:right}
 .w-chart.fs .slab span{padding-left:.12rem}
-.w-chart.fs .plad .ylab span,.w-chart.fs .plad .slab span{color:#d8ece4}
-.w-chart.fs .plad .ylab span{padding-right:0;text-align:left}
-.w-chart.fs .plad .slab span{padding-left:0;text-align:right}
+.w-chart.fs .plad .ylab span,.w-chart.fs .plad .slab span{color:#eefaf5}
+.w-chart.fs .plad .ylab span{padding-right:.22rem;text-align:left}
+.w-chart.fs .plad .slab span{padding-left:.22rem;text-align:right}
 .w-chart.fs .xlab span::before{content:"";position:absolute;left:50%;top:-.25rem;width:1px;height:.25rem;background:var(--mut2)}
 .w-chart.fs .xlab span.mj{color:var(--amber)}
 .w-chart:not(.fs) .sk-sep{display:none}
@@ -1427,12 +1431,23 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 .plad-mom i{display:block;width:.42rem;height:.18rem;background:#13241c}
 .plad-mom i.up{background:#35e68a}
 .plad-mom i.dn{background:#ff4d3d}
-.plad .ylab,.plad .slab{position:absolute;top:0;bottom:0;width:3.15rem;min-width:0;overflow:hidden;z-index:4;pointer-events:none}
-.plad .ylab{left:0;right:auto;background:linear-gradient(90deg,rgba(4,8,7,.82),rgba(4,8,7,.5) 68%,rgba(4,8,7,0))}
-.plad .slab{right:0;left:auto;background:linear-gradient(270deg,rgba(4,8,7,.82),rgba(4,8,7,.5) 68%,rgba(4,8,7,0))}
-.plad .ylab,.plad .slab{font-size:calc(.5rem + 1.5px);color:#d8ece4}
-.plad .ylab span,.chart-wrap .plad .ylab span{left:.12rem;right:auto;text-align:left;color:#d8ece4;text-shadow:0 0 2px #040807,0 1px 1px #040807}
-.plad .slab span,.chart-wrap .plad .slab span{right:.12rem;left:auto;text-align:right;color:#d8ece4;text-shadow:0 0 2px #040807,0 1px 1px #040807}
+.plad .ylab,.plad .slab{position:absolute;top:0;bottom:0;width:50%;min-width:0;overflow:hidden;z-index:4;pointer-events:none}
+.plad .ylab{left:0;right:auto;background:none}
+.plad .slab{right:0;left:auto;background:none}
+.plad .ylab,.plad .slab{font-size:calc(.5rem + 1.5px);color:#eefaf5}
+.plad .ylab span,.chart-wrap .plad .ylab span,.plad .slab span,.chart-wrap .plad .slab span{width:auto;height:1.22em;display:flex;align-items:center;padding:0 .22rem;border:1px solid color-mix(in srgb,#6fbfa4 calc(42% + 38% * var(--vt,0)),#243830);background:linear-gradient(180deg,rgba(14,24,21,calc(.78 + .1 * var(--vt,0))),rgba(7,14,12,calc(.7 + .1 * var(--vt,0))));box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),inset 0 0 calc(8px * var(--vt,0)) rgba(126,206,176,calc(.1 + .2 * var(--vt,0)));color:#eefaf5;font-weight:600;letter-spacing:.02em;text-shadow:0 0 .35em rgba(238,250,245,.18);border-radius:1px;box-sizing:border-box}
+.plad .ylab span,.chart-wrap .plad .ylab span{left:0;right:1px;justify-content:flex-start;text-align:left}
+.plad .slab span,.chart-wrap .plad .slab span{left:1px;right:0;justify-content:flex-end;text-align:right}
+.plad .ylab span::after,.plad .slab span::after{content:"";position:absolute;top:2px;bottom:2px;width:calc(2px + 10px * var(--vt,0));background:color-mix(in srgb,#7dceb0 calc(42% + 38% * var(--vt,0)),transparent);pointer-events:none}
+.plad .ylab span::after{right:0}
+.plad .slab span::after{left:0}
+.plad .ylab span.poc,.plad .slab span.poc{border-color:color-mix(in srgb,#e0b15a 70%,#6fbfa4);box-shadow:inset 0 0 0 1px rgba(224,177,90,.18),inset 0 0 8px rgba(224,177,90,.14)}
+.plad .ylab span.poc::after,.plad .slab span.poc::after{background:color-mix(in srgb,#e0b15a 64%,#7dceb0)}
+.plad .ylab span.near,.plad .slab span.near{border-color:color-mix(in srgb,#b7e6d4 58%,#e0b15a);background:linear-gradient(180deg,rgba(18,30,26,.9),rgba(9,18,15,.84))}
+.plad .ylab span.tick,.plad .slab span.tick{border-color:color-mix(in srgb,#c8f3e2 64%,#e0b15a);box-shadow:inset 0 0 0 1px rgba(183,230,212,.22),inset 0 0 9px rgba(143,212,188,.18)}
+.plad .ylab span.tick[data-tick=dn],.plad .slab span.tick[data-tick=dn]{border-color:color-mix(in srgb,#e8c4b4 60%,#e0b15a);box-shadow:inset 0 0 0 1px rgba(232,196,180,.2),inset 0 0 9px rgba(196,132,124,.16)}
+.plad[data-unit=usd] .ylab span{color:#f4f1e6}
+.plad[data-unit=sats] .slab span{color:#f4f1e6}
 .plad-rail{position:absolute;inset:0;min-height:0;z-index:1}
 .plad-dat{position:absolute;left:50%;top:0;bottom:0;width:0;border-left:1px dashed color-mix(in srgb,var(--acc) 55%,#1a2a24);transform:translateX(-50%)}
 .plad-scan{position:absolute;left:0;right:0;top:var(--py,50%);height:16%;transform:translateY(-50%);pointer-events:none;background:linear-gradient(180deg,transparent,rgba(63,216,164,.08),transparent);animation:plad-breathe 2.8s ease-in-out infinite}
@@ -1484,7 +1499,7 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 .plad-el.dn.hold{top:calc(var(--py,50%) + (100% - var(--py,50%)) * .62)}
 .plad-tr.up.hold{top:0;height:var(--py,50%);opacity:.9}
 .plad-tr.dn.hold{top:var(--py,50%);height:calc(100% - var(--py,50%));opacity:.9}
-.w-chart.fs .plad .ylab,.w-chart.fs .plad .slab{width:3.45rem;font-size:calc(.56rem + 1.5px)}
+.w-chart.fs .plad .ylab,.w-chart.fs .plad .slab{width:50%;font-size:calc(.56rem + 1.5px)}
 .w-chart.fs .plad-hd{font-size:max(.92rem,10.5px)}
 .w-chart.fs .plad-cap i{width:1.45rem;height:3px}
 .ptag .pt-w{position:absolute;top:50%;height:1px;width:10%;background:var(--bo);pointer-events:none;z-index:2}
@@ -1501,10 +1516,10 @@ html .w-chart.fs .sk-hint{font-size:.42rem;letter-spacing:.14em;color:var(--mut)
 .mark.hi.surge{color:#3dff9a}
 .mark.lo.surge{color:#ff5a48}
 @keyframes mk-surge{0%,40%{filter:brightness(1.45)}100%{filter:none}}
-html[data-layout=mobile] .w-chart .plad .ylab,html[data-layout=mobile] .w-chart .plad .slab{width:2.7rem;font-size:calc(.42rem + 1px)}
+html[data-layout=mobile] .w-chart .plad .ylab,html[data-layout=mobile] .w-chart .plad .slab{width:50%;font-size:calc(.42rem + 1px)}
 html[data-layout=mobile] .w-chart .plad-hd{font-size:max(.62rem,9.5px);letter-spacing:.03em}
 html[data-layout=mobile] .w-chart .plad-cap i{width:.85rem}
 html[data-layout=mobile] .w-chart .stat .st-sub{font-size:.32rem}
-html[data-layout=center] .w-chart .plad .ylab,html[data-layout=center] .w-chart .plad .slab{width:3.35rem}
+html[data-layout=center] .w-chart .plad .ylab,html[data-layout=center] .w-chart .plad .slab{width:50%}
 @media (max-width:820px){html:not([data-layout=mobile]) .w-chart .plad-hd{font-size:max(.78rem,8px);letter-spacing:.01em}}
-@media (prefers-reduced-motion:reduce){.plad-el,.plad-tr,.plad-scan,.plad-tk i.live::after,.mark.surge .mk-ln,.mark.surge .mk-tx{animation:none!important}.plad-el,.plad-tr{opacity:0}}
+@media (prefers-reduced-motion:reduce){.plad-el,.plad-tr,.plad-scan,.plad-tk i.live::after,.mark.surge .mk-ln,.mark.surge .mk-tx,.ccand g.cw-up .body,.ccand g.cw-dn .body{animation:none!important;filter:none}.plad-el,.plad-tr{opacity:0}}

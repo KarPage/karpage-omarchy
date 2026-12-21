@@ -149,7 +149,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (!fs) {
     // grid + labels: 4 nice price levels
     const step = nice((hi - lo) / 8); const lines = [], labs = [];
-    let lastY = -1e9; const yh = ylab.clientHeight || 1; const minGap = Math.max(12, parseFloat(getComputedStyle(ylab).fontSize) * 1.4) * (H / yh);
+    let lastY = -1e9; const yh = ylab.clientHeight || 1; const minGap = Math.max(16, parseFloat(getComputedStyle(ylab).fontSize) * 1.9) * (H / yh);
     for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
       const ypx = sy(v); if (Math.abs(ypx - lastY) < minGap) continue; lastY = ypx;
       lines.push(h('svg:line', { x1: 0, x2: W, y1: sy(v).toFixed(1), y2: sy(v).toFixed(1) }));
@@ -201,7 +201,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     age(mhi, ih, 'r'); age(mlo, il, 'l');
     clampMarks();
     }
-    live(); paintLadder(ladLv); hov();
+    live(); paintLadder(ladLv); if (waveOn) paintCandleWave(performance.now()); hov();
     drawSketch(); syncReset(); syncVol(); drawCyc();
     sizeFx(true); if (xfOn || surgeKind) paintFrame(performance.now());
     const k = tickers.get(pairOf());
@@ -662,7 +662,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       if (brk) fireSurge(brk);
     }
   });
-  const iv = setInterval(() => { const opened = syncLiveCandle(Date.now()); if (opened) commitRoll(opened); else if (tickDirty) { tickDirty = false; draw(); } else if (ladLv.length && heatLive()) paintProfile(); }, 1000);
+  const iv = setInterval(() => { const opened = syncLiveCandle(Date.now()); if (opened) commitRoll(opened); else if (tickDirty) { tickDirty = false; draw(); } else if (ladLv.length && heatLive()) { paintProfile(); paintCells(); } }, 1000);
   const re = setInterval(() => !document.hidden && load(true), 5 * 60000);
   const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
   const stackN = { up: 0, dn: 0 }; let decayT = 0, pulseT = 0, cascT = 0, cascRaf = 0, ripT = 0, surgeClear = 0;
@@ -672,6 +672,8 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const surgeAt = { hi: 0, lo: 0 };
   const momHist = [];
   let heatI = -1, heatBuy = 0, heatSell = 0, heatAt = 0, heatN = 0;
+  let vpTot = null, vpMax = 1, vpPoc = 0;
+  let waveDir = '', waveHold = false, waveT0 = 0, waveRaf = 0, waveOn = false, waveClearT = 0;
   function heatLive() { return heatAt && performance.now() - heatAt < 4600; }
   function bumpHeat(p, dir) {
     const n = heatN || Math.max(1, ticksL.childElementCount - 1);
@@ -767,9 +769,76 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     el.classList.remove('go', 'hold'); tr.classList.remove('go', 'hold'); void el.offsetWidth;
     if (!reduceMo.matches) { el.classList.add('go'); tr.classList.add('go'); cascade(dir, hold); }
     else cascade(dir, true);
+    fireCandleWave(dir, hold);
     if (hold) { el.classList.add('hold'); tr.classList.add('hold'); }
     else { stackN[dir] = Math.min(8, stackN[dir] + 1); paintStack(); decayStack(); paintMom(dir); }
     if (!hold) { clearTimeout(pulseT); pulseT = setTimeout(() => { el.classList.remove('go'); tr.classList.remove('go'); }, 860); }
+  }
+  function clearCandleWave() {
+    for (const g of cand.children) { g.classList.remove('cw-up', 'cw-dn'); g.style.removeProperty('--cw'); }
+    waveOn = false; waveDir = '';
+    paintCells();
+  }
+  function paintCandleWave(now) {
+    if (!waveDir || !cand.childElementCount) return;
+    const gs = cand.children, n = gs.length, span = Math.min(16, Math.max(12, Math.min(n, 16)));
+    const p = waveHold ? 0.42 : clamp((now - waveT0) / 900, 0, 1);
+    const peak = p * span, fade = waveHold ? 1 : Math.exp(-1.25 * p);
+    for (let i = 0; i < n; i++) {
+      const fromRight = n - 1 - i, d = fromRight - peak;
+      let amp = 0;
+      if (fromRight <= span + 2) {
+        const head = Math.exp(-(d * d) / 5.4);
+        const tail = d < 0 ? Math.exp(d / 3.1) * 0.5 : 0;
+        amp = clamp((head + tail) * fade * (1 - fromRight / (span + 6)), 0, 1);
+      }
+      const g = gs[i];
+      g.style.setProperty('--cw', amp.toFixed(3));
+      g.classList.toggle('cw-up', amp > 0.04 && waveDir === 'up');
+      g.classList.toggle('cw-dn', amp > 0.04 && waveDir === 'dn');
+    }
+    waveOn = true;
+    paintCells();
+    if (!waveHold && p >= 1) clearCandleWave();
+  }
+  function kickWave() {
+    if (waveRaf) return;
+    const step = now => { waveRaf = 0; paintCandleWave(now); if (waveOn && !waveHold) waveRaf = requestAnimationFrame(step); };
+    waveRaf = requestAnimationFrame(step);
+  }
+  function fireCandleWave(dir, hold) {
+    clearTimeout(waveClearT);
+    if (reduceMo.matches && !hold) {
+      const g = cand.lastElementChild;
+      if (g) { g.classList.add(dir === 'up' ? 'cw-up' : 'cw-dn'); g.style.setProperty('--cw', '0.5'); }
+      waveDir = dir; waveOn = true; paintCells();
+      waveClearT = setTimeout(clearCandleWave, 420);
+      return;
+    }
+    waveDir = dir; waveHold = !!hold; waveT0 = performance.now();
+    paintCandleWave(waveT0);
+    if (hold) { cancelAnimationFrame(waveRaf); waveRaf = 0; }
+    else kickWave();
+  }
+  function levelVol(yPct) {
+    const n = (vpTot?.length || 1) - 1;
+    if (n < 1 || !vpTot) return { t: 0, poc: false };
+    const i = clamp(Math.round(yPct / 100 * n), 0, n);
+    let tot = 0, c = 0;
+    for (let k = Math.max(0, i - 1); k <= Math.min(n, i + 1); k++) { tot += vpTot[k]; c++; }
+    return { t: Math.sqrt((tot / Math.max(1, c)) / vpMax), poc: Math.abs(i - vpPoc) <= 1 && vpMax > 0 };
+  }
+  function paintCells() {
+    const py = clamp(parseFloat(ptag.style.top) || 50, 0, 100);
+    for (const s of [...ylab.querySelectorAll('span'), ...slab.querySelectorAll('span')]) {
+      const top = parseFloat(s.style.top) || 0, { t, poc } = levelVol(top);
+      s.style.setProperty('--vt', t.toFixed(3));
+      s.classList.toggle('poc', poc);
+      s.classList.toggle('near', Math.abs(top - py) < 11);
+      const tick = waveOn && Math.abs(top - py) < 14;
+      s.classList.toggle('tick', tick);
+      if (tick) s.dataset.tick = waveDir; else s.removeAttribute('data-tick');
+    }
   }
   function ripple(kind, hold) {
     const hi = kind === 'hi';
@@ -950,14 +1019,15 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   function paintLadder(levels) {
     ladLv = levels || [];
     const yh = ylab.clientHeight || 1, tagH = ptag.offsetHeight || 18, lvY = (parseFloat(ptag.style.top) || 50) / 100 * yh;
-    const hd = plad.querySelector('.plad-hd.usd'), hideTop = Math.max(7, ((hd ? hd.offsetTop + hd.offsetHeight : 8) + 4) / yh * 100);
+    const cellPad = Math.max(8, ((ylab.querySelector('span')?.offsetHeight || 12) / 2) + 3);
+    const hd = plad.querySelector('.plad-hd.usd'), hideTop = Math.max(8, ((hd ? hd.offsetTop + hd.offsetHeight : 8) + cellPad) / yh * 100);
     for (const s of ylab.querySelectorAll('span')) {
       const top = parseFloat(s.style.top) || 0;
-      s.style.visibility = top < hideTop || Math.abs(top / 100 * yh - lvY) < tagH / 2 + 6 ? 'hidden' : '';
+      s.style.visibility = top < hideTop || Math.abs(top / 100 * yh - lvY) < tagH / 2 + cellPad ? 'hidden' : '';
     }
     const satsLabs = [];
     for (const lv of ladLv) {
-      if (lv.y / H * 100 < hideTop || Math.abs(lv.y / H * yh - lvY) < tagH / 2 + 6) continue;
+      if (lv.y / H * 100 < hideTop || Math.abs(lv.y / H * yh - lvY) < tagH / 2 + cellPad) continue;
       const s = h('span', null, fmtSats(satsAt(lv.v), fs)); s.style.top = (lv.y / H * 100) + '%'; satsLabs.push(s);
     }
     slab.replaceChildren(...satsLabs);
@@ -972,8 +1042,10 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     }
     paintProfile();
     paintNear();
+    paintCells();
     if (pulseHold === 'both' || pulseHold === 'up') cascade('up', true);
     if (pulseHold === 'both' || pulseHold === 'dn') cascade('dn', true);
+    if (waveHold && waveDir) paintCandleWave(performance.now());
     if (ripHold) ripple(ripHold, true);
     plad.dataset.unit = unit; ptag.dataset.unit = unit;
     plad.querySelector('.plad-hd.sats').textContent = (cycOn || pairOf() === 'BTC/USD' || pairOf() === 'XBT/USD') ? 'SATS/$1' : 'SATS';
@@ -1026,6 +1098,10 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       paint(ticksL.children[i], i, 'buy', buy[i], maxBuy);
       paint(ticksR.children[i], i, 'sell', sell[i], maxSell);
     }
+    vpTot = new Float64Array(n + 1);
+    let mx = 0;
+    for (let i = 0; i <= n; i++) { vpTot[i] = buy[i] + sell[i]; if (vpTot[i] > mx) mx = vpTot[i]; }
+    vpMax = Math.max(mx, 1e-9); vpPoc = poc;
     plad.dataset.vp = '1';
     plad.dataset.poc = String(poc);
   }
@@ -1062,7 +1138,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (d.surge === 'hi' || d.surge === 'lo') fireSurge(d.surge, true);
   });
   load();
-  return { unmount() { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointermove', onMobPtrMove); window.removeEventListener('pointerup', onMobPtrUp); window.removeEventListener('pointercancel', onMobPtrUp); window.removeEventListener('touchmove', onMobTouchMove); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); clearTimeout(rollT); cancelAnimationFrame(xfRaf); cancelAnimationFrame(cascRaf); } };
+  return { unmount() { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointermove', onMobPtrMove); window.removeEventListener('pointerup', onMobPtrUp); window.removeEventListener('pointercancel', onMobPtrUp); window.removeEventListener('touchmove', onMobTouchMove); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); clearTimeout(rollT); clearTimeout(waveClearT); cancelAnimationFrame(xfRaf); cancelAnimationFrame(cascRaf); cancelAnimationFrame(waveRaf); } };
 }
 // ----- 0.7.18 preview: Bitcoin cycle model (pure, from the chart's own Kraken weekly candles) -----
 const CYC_PAIR = 'BTC/USD', WK = 6048e5, MONU = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
