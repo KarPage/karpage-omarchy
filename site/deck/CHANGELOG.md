@@ -1,5 +1,15 @@
 # OmaKarDeck
 
+## 0.7.66
+
+Panel `03 CHART` returns to the clean `main` 3-column luminous ladder, and keeps the flush top indicator, candle-sync discharge, and candle light-wave.
+
+- USD numerals, the glowing green/amber dual volume comb, and SATS/$1 numerals sit in the original spacious columns around the dashed center spine. The sliding amber price box is the only price frame.
+- The center 5-LED strip and top capacitor stack stay flush at the top edge between the enlarged `USD` and `SATS/$1` headers.
+- A new candle opens on its own timestamp and the capacitor discharge starts on that same frame, including `1H`.
+- A live uptick sends a soft Osaka-jade sheen leftward across the recent candles; a downtick sends a warm rose-amber sheen. The ladder itself stays the clean `main` readout.
+- Cache `?v=0770`.
+
 ## 0.7.65
 
 Panel `03 CHART` ladder price levels are lit full-width frames, and each live tick sends a calm candle light-wave across the chart.
