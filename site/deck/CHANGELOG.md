@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.63
+
+Panel `03 CHART` ladder is a narrower overlaid-volume HUD, with a stronger tick wave and candle-synced capacitor discharge.
+
+- USD and SATS numerals sit on top of the VPVR volume bars, with a dark text halo so the numbers stay crisp. The ladder is slimmer on desktop and fullscreen, so the candles get more width, and the sliding price box is tighter around the DSEG7 digits.
+- Each price tick fires a brighter jade or crimson cascade that lights the volume bars as it travels, then charges the top or bottom capacitor.
+- When a new candle timestamp opens, the capacitor discharge starts on that same frame, including `1H`.
+- Cache `?v=0767`.
+
 ## 0.7.62
 
 Panel `03 CHART` dual ladder top indicator sits flush at the top edge again.
