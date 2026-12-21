@@ -132,6 +132,7 @@ background:repeating-linear-gradient(to bottom,var(--via) 0 .38rem,transparent .
 .cg line{stroke:color-mix(in srgb,var(--acc) 14%,#0a1210);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
 .cvol rect{fill:var(--acc-d);opacity:.55}
 .cross{stroke:var(--amber);stroke-width:1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke;opacity:.8}
+.chart-wrap.cyc-on .cross{stroke:rgba(210,245,235,.55);stroke-dasharray:1.5 3.5;opacity:1}
 .ylab,.xlab,.slab{position:absolute;font-family:var(--mono);font-size:.5rem;letter-spacing:.06em;color:var(--mut2);white-space:nowrap}
 .ylab{left:calc(100% + .3rem);top:0;bottom:0}.ylab span,.slab span{position:absolute;transform:translateY(-50%)}
 .ylab span{left:0}.slab span{right:0}
@@ -1257,6 +1258,7 @@ html[data-layout=mobile] .w-chart .sk-lab{font-size:.34rem}
 /* 0.7.5: live price pointer + thin connector to the orange price box (replaces the solid square on the last candle) */
 .cdot.ptr{width:0;height:0;background:none;box-shadow:none;border-style:solid;border-width:calc(var(--yf,.5rem) * .5) calc(var(--yf,.5rem) * .75) calc(var(--yf,.5rem) * .38) 0;border-color:transparent #f7931a transparent transparent;transform:translate(0,-50%);filter:drop-shadow(0 0 .2rem rgba(247,147,26,.55))}
 .plink{position:absolute;height:1px;transform:translateY(-50%);background:linear-gradient(90deg,rgba(247,147,26,.9),rgba(247,147,26,.6));pointer-events:none;z-index:1}
+.chart-wrap.cyc-on .plink{background:linear-gradient(90deg,rgba(210,245,235,.55),rgba(210,245,235,.32))}
 
 /* 0.7.5: phone chart, compact (Nik): thin price strip, big plot, thin header rows, small stats. Phone layout only. */
 html[data-layout=mobile] .w-chart>.ph>*{padding:.12rem 0}
