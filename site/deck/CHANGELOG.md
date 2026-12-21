@@ -7,7 +7,8 @@ KarPage World Radio adds UNIT-09, Navel's 1943 Willys.
 - `/radio` and mobile `/deck` can switch to the UNIT-09 photoreal Willys chassis. Desktop `/deck` panel `06 KP RADIO` stays on RACK with no skin switcher.
 - UNIT-09 loads in standby on `/radio`: headlights, blinkers, grille, and pin-lamps stay dark, and the amber glass shows a clock with rotating English and Hindi greetings for Navel, including May 10 birthday messages.
 - The power key runs a short ignition: power glow, twin blinker double-flash, headlight warmup, badge wake, `IGNITION · GPW 270915`, then the live country, time, and station display. PLAY, DIG shuffle, CUT mute, presets 1–6, and the stationary grille visualizer follow the Willys controls.
-- SKIN cycles UNIT-07, UNIT-08, and UNIT-09. Cache `?v=0771` on `/deck` and `?v=0757` on `/radio`.
+- SKIN cycles UNIT-07, UNIT-08, and UNIT-09. Cache `?v=0772` on `/deck` and `?v=0758` on `/radio`.
+- UNIT-09 polish: one live knob pointer, unlit pin-lamps and blinkers keep their bezels, standby headlights stay smooth dark glass, unlit PLAY matches PREV/NEXT, the amber clock clears the display top, and the grille equalizer uses segmented bars.
 
 ## 0.7.66
 

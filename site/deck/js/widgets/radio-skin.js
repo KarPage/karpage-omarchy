@@ -17,7 +17,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0756';
+const SKIN_V = '0758';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -469,12 +469,23 @@ function drawGrilleViz(canvas, mode, state, meter, phase) {
       if (live) raw = meter?.real && meter.freq ? bandLevel(meter.freq, i, SLOT_N) : fallbackBand(i, SLOT_N, t, level);
       const bh = Math.max(h * 0.08, raw * h * 0.78);
       const x = gap + i * (bw + gap);
-      const y = h - bh - h * 0.08;
-      const grd = ctx.createLinearGradient(0, y, 0, y + bh);
-      grd.addColorStop(0, amber(0.92));
-      grd.addColorStop(1, amber(0.28));
-      ctx.fillStyle = grd;
-      ctx.fillRect(x, y, bw, bh);
+      const bottom = h - h * 0.08;
+      const top = bottom - bh;
+      const seg = Math.max(2.2 * dpr, h * 0.026);
+      const gapY = Math.max(1 * dpr, h * 0.011);
+      const pitch = seg + gapY;
+      let y = bottom - seg;
+      let step = 0;
+      const steps = Math.max(1, Math.ceil(bh / pitch));
+      while (y + seg > top + 0.4) {
+        const yy = Math.max(y, top);
+        const hh = Math.min(seg, bottom - yy);
+        const lift = steps <= 1 ? 1 : step / (steps - 1);
+        ctx.fillStyle = amber(0.58 + lift * 0.34);
+        ctx.fillRect(x, yy, bw, hh);
+        y -= pitch;
+        step += 1;
+      }
     }
     return;
   }
