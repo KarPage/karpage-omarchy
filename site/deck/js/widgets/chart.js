@@ -221,11 +221,12 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       const prev = ptag.dataset.v || '', pair = pairOf(), dir = ptP != null && ptPair === pair && prev && p !== ptP ? (p > ptP ? 'up' : 'dn') : '';
       ptag.dataset.v = t;
       const face = unit === 'sats' ? '' : ' dseg';
-      const sc = h('span', { class: 'pt-sc', 'aria-hidden': 'true' }, (unit === 'sats' ? slab : ylab).querySelector('span')?.textContent || t), gh = h('span', { class: 'pt-g' + face }, t);
       const lv = h('span', { class: 'pt-l' + face }, ...[...t].map((c, i) => { const j = i - (t.length - prev.length); return h('span', { class: dir && /[\d.]/.test(c) && prev[j] !== c ? 'pt-c ' + dir : 'pt-c' }, c); }));
-      ptag.replaceChildren(h('i', { class: 'pt-w l', 'aria-hidden': 'true' }), h('i', { class: 'pt-w r', 'aria-hidden': 'true' }), h('i', { class: 'pt-n usd', 'aria-hidden': 'true' }), h('i', { class: 'pt-n sats', 'aria-hidden': 'true' }), sc, h('span', { class: 'pt-d' + face }, gh, lv));
+      ptag.replaceChildren(h('i', { class: 'pt-w l', 'aria-hidden': 'true' }), h('i', { class: 'pt-w r', 'aria-hidden': 'true' }), h('i', { class: 'pt-n usd', 'aria-hidden': 'true' }), h('i', { class: 'pt-n sats', 'aria-hidden': 'true' }), h('span', { class: 'pt-d' + face }, lv));
       if (dir) { ptag.removeAttribute('data-tick'); void ptag.offsetWidth; ptag.dataset.tick = dir; clearTimeout(ptTimer); ptTimer = setTimeout(() => ptag.removeAttribute('data-tick'), 1100); firePulse(dir); }
     }
+    if (ptP != null && ptPair === pairOf() && p !== ptP) bumpHeat(p, p > ptP ? 'up' : 'dn');
+    else if (heatI < 0) bumpHeat(p, '');
     ptP = p; ptPair = pairOf();
     ptag.dataset.dir = off;
     ptag.style.top = (clamp(y, 0, H) / H * 100) + '%'; ptag.dataset.off = off;
@@ -544,7 +545,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       if (brk) fireSurge(brk);
     }
   });
-  const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } maybeRoll(); }, 1000);
+  const iv = setInterval(() => { if (tickDirty) { tickDirty = false; draw(); } else if (ladLv.length && heatLive()) paintProfile(); maybeRoll(); }, 1000);
   const re = setInterval(() => !document.hidden && load(true), 5 * 60000);
   const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
   const stackN = { up: 0, dn: 0 }; let decayT = 0, pulseT = 0, cascT = 0, ripT = 0, surgeClear = 0;
@@ -552,6 +553,17 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   let surgeKind = '', surgeHold = false, surgeT0 = 0, pulseHold = '', ripHold = '';
   const surgeAt = { hi: 0, lo: 0 };
   const momHist = [];
+  let heatI = -1, heatBuy = 0, heatSell = 0, heatAt = 0, heatN = 0;
+  function heatLive() { return heatAt && performance.now() - heatAt < 4600; }
+  function bumpHeat(p, dir) {
+    const n = heatN || Math.max(1, ticksL.childElementCount - 1);
+    const i = clamp(Math.round(sy(p) / H * n), 0, n);
+    const now = performance.now(), decay = heatAt ? Math.exp(-(now - heatAt) / 2400) : 0;
+    heatBuy *= decay; heatSell *= decay;
+    if (heatI >= 0 && i !== heatI) { heatBuy *= 0.28; heatSell *= 0.28; }
+    heatI = i; heatN = n; heatAt = now;
+    if (dir === 'dn') heatSell += 1; else heatBuy += 1;
+  }
   function paintMom(dir) {
     if (dir === 'up' || dir === 'dn') { momHist.push(dir); if (momHist.length > 5) momHist.shift(); }
     [...mom.children].forEach((el, i) => { el.className = momHist[i - (5 - momHist.length)] || ''; });
@@ -788,17 +800,78 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     }
     slab.replaceChildren(...satsLabs);
     const n = fs ? clamp(Math.floor(yh / 5), 48, 110) : clamp(Math.floor(yh / 4.2), 28, 64);
-    const mk = () => Array.from({ length: n + 1 }, (_, i) => {
-      const maj = i % (fs ? 5 : 6) === 0, mid = !maj && i % 2 === 0;
-      const t = h('i', { class: maj ? 'mj' : mid ? 'md' : 'mn' }); t.style.top = (i / n * 100) + '%'; return t;
-    });
-    ticksL.replaceChildren(...mk()); ticksR.replaceChildren(...mk());
+    heatN = n;
+    if (ticksL.childElementCount !== n + 1 || ticksR.childElementCount !== n + 1) {
+      const mk = () => Array.from({ length: n + 1 }, (_, i) => {
+        const maj = i % (fs ? 5 : 6) === 0, mid = !maj && i % 2 === 0;
+        const t = h('i', { class: maj ? 'mj' : mid ? 'md' : 'mn' }); t.style.top = (i / n * 100) + '%'; return t;
+      });
+      ticksL.replaceChildren(...mk()); ticksR.replaceChildren(...mk());
+    }
+    paintProfile();
     paintNear();
     if (pulseHold === 'both' || pulseHold === 'up') cascade('up', true);
     if (pulseHold === 'both' || pulseHold === 'dn') cascade('dn', true);
     if (ripHold) ripple(ripHold, true);
     plad.dataset.unit = unit; ptag.dataset.unit = unit;
     plad.querySelector('.plad-hd.sats').textContent = (cycOn || pairOf() === 'BTC/USD' || pairOf() === 'XBT/USD') ? 'SATS/$1' : 'SATS';
+  }
+  function heatTone(side, t, poc) {
+    const u = clamp(t, 0, 1);
+    if (side === 'buy') {
+      if (poc) return '#ffe08a';
+      if (u < 0.34) return '#1f7a5c';
+      if (u < 0.68) return '#2fe39a';
+      return '#7dffc0';
+    }
+    if (u < 0.34) return '#6e3430';
+    if (u < 0.68) return '#e24a3c';
+    return '#ffb15a';
+  }
+  function paintProfile() {
+    const n = ticksL.childElementCount - 1;
+    if (n < 1 || !rows.length) return;
+    const buy = new Float64Array(n + 1), sell = new Float64Array(n + 1);
+    for (const r of rows) {
+      const ya = sy(r.h), yb = sy(r.l);
+      let i0 = clamp(Math.floor(Math.min(ya, yb) / H * n), 0, n);
+      let i1 = clamp(Math.ceil(Math.max(ya, yb) / H * n), 0, n);
+      const share = (Number(r.v) || 0) / (i1 - i0 + 1);
+      const bucket = r.c >= r.o ? buy : sell;
+      for (let i = i0; i <= i1; i++) bucket[i] += share;
+    }
+    let maxBuy = 0, maxSell = 0, poc = 0, pocV = -1;
+    for (let i = 0; i <= n; i++) {
+      if (buy[i] > maxBuy) maxBuy = buy[i];
+      if (sell[i] > maxSell) maxSell = sell[i];
+      const tot = buy[i] + sell[i];
+      if (tot > pocV) { pocV = tot; poc = i; }
+    }
+    const now = performance.now(), decay = heatAt ? Math.exp(-(now - heatAt) / 2400) : 0;
+    const hb = heatBuy * decay, hs = heatSell * decay, live = heatI >= 0 && heatI <= n && heatAt && now - heatAt < 4200 && (hb > 0.04 || hs > 0.04);
+    if (live) {
+      buy[heatI] += maxBuy * 0.2 * Math.min(1, hb / 2.4);
+      sell[heatI] += maxSell * 0.2 * Math.min(1, hs / 2.4);
+      if (buy[heatI] > maxBuy) maxBuy = buy[heatI];
+      if (sell[heatI] > maxSell) maxSell = sell[heatI];
+    }
+    const paint = (el, i, side, vol, max) => {
+      const t = max > 0 ? Math.sqrt(vol / max) : 0;
+      const isPoc = side === 'buy' && i === poc && pocV > 0;
+      el.style.setProperty('--rw', (22 + 70 * t) + '%');
+      el.style.setProperty('--ho', String(0.4 + 0.6 * Math.max(t, el.classList.contains('mj') ? 0.28 : 0)));
+      el.style.setProperty('--rc', heatTone(side, t, isPoc));
+      el.style.setProperty('--rg', isPoc || t > 0.78 ? (side === 'buy' ? '0 0 4px rgba(255,214,120,.75)' : '0 0 4px rgba(255,120,70,.7)') : 'none');
+      el.classList.toggle('poc', isPoc);
+      el.classList.toggle('live', live && i === heatI);
+      el.classList.toggle('hot', t > 0.72);
+    };
+    for (let i = 0; i <= n; i++) {
+      paint(ticksL.children[i], i, 'buy', buy[i], maxBuy);
+      paint(ticksR.children[i], i, 'sell', sell[i], maxSell);
+    }
+    plad.dataset.vp = '1';
+    plad.dataset.poc = String(poc);
   }
   function setUnit(next) {
     unit = next === 'sats' ? 'sats' : 'usd';

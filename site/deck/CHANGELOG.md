@@ -9,7 +9,9 @@ Panel `03 CHART` ladder is a wall-to-wall twin ruler, with candle charge transfe
 - A live break above the visible range high, or below the visible range low, fires a horizontal voltage surge along that new HIGH or LOW line, pulses the tag, and ripples the matching half of the twin ruler. `ALL` uses the same rule, so a true ATH break is included.
 - On the fullscreen BTC CYCLES layer, halving lines stay amber. The live price line and the live-candle datum are a pale-jade hairline, so they no longer match the halving lines.
 - The sliding price box keeps one inward notch on the active USD or SATS side. Scale numbers are brighter and denser, idle rungs are quieter, and the box fill is translucent so the ruler stays visible behind the live price.
-- Cache `?v=0761`.
+- The twin ruler draws a visible-range volume profile from the candles on screen. Each candle's volume is spread across the price buckets between its low and high, bullish volume on the left comb and bearish volume on the right. Every rung keeps a thin baseline tick, and the live price bucket heats and breathes as ticks arrive.
+- The live price digits in the sliding box are larger and drawn once, with no ghost digits behind them.
+- Cache `?v=0762`.
 
 ## 0.7.58
 
