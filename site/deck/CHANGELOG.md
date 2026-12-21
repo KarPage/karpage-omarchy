@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.62
+
+Panel `03 CHART` dual ladder top indicator sits flush at the top edge again.
+
+- The center 5-LED strip and green capacitor stack sit just inside the top border, centered between `USD` and `SATS/$1`, on desktop compact, fullscreen, and mobile.
+- The enlarged `USD` and `SATS/$1` labels, active amber styling, and left/right half click-to-switch stay in place. On narrow phones and compact tablets the labels use slightly tighter type so they stay clear of the center indicator.
+- Cache `?v=0766`.
+
 ## 0.7.61
 
 Panel `03 CHART` dual ladder labels are larger, and each half switches the sliding price box.
