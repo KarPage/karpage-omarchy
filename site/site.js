@@ -1110,7 +1110,7 @@
 
   /* Home quirks, all keyboard-discoverable (focus hints on the cursor) and clickable:
      the clock opens a big clock and month calendar, the title glitches, the prompt re-runs ls,
-     and the corner ? cap opens the key map. ASCII only and monospace, so nothing changes size (zero layout shift). */
+     and the U7 help chip opens the key map. ASCII only and monospace, so nothing changes size (zero layout shift). */
   if (home) (function () {
     var two = function (v) { return (v < 10 ? "0" : "") + v; };
     var mark = function (el, hint, at, labelled) {
@@ -1860,14 +1860,59 @@
       });
     }
 
-    /* 4. Corner ? cap: Enter on it (or a click) opens the key map, like pressing ?. */
-    var kr = document.querySelector(".mast .keys.qk");
+    /* 4. U7 help chip: Enter on it (or a click) opens the key map, like pressing ?. */
+    var kr = document.querySelector(".mast .u7");
     if (kr) {
-      mark(kr, "\u21b5 keys", "b");
+      mark(kr, "\u21b5 keys", "b", 1);
       kr.addEventListener("click", function () {
+        kr.classList.add("hit");
+        window.setTimeout(function () { kr.classList.remove("hit"); }, 160);
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true }));
         window.setTimeout(function () { window.dispatchEvent(new KeyboardEvent("keyup", { key: "?", bubbles: true })); }, 120);
       });
+      /* Wide layouts already draw U7 on the board. Park the button on that chip so ? sits in the die. */
+      var wrap = document.querySelector(".home-w"), placeWait = 0;
+      var placeHelp = function () {
+        var svg = document.getElementById("mb"), silk, chip, wr, i, t;
+        if (!wrap || !svg || matchMedia("(max-width: 760px)").matches) {
+          kr.classList.remove("u7-board");
+          kr.style.left = kr.style.top = kr.style.width = kr.style.height = "";
+          return;
+        }
+        silk = svg.querySelectorAll("text.mb-silk");
+        for (i = 0; i < silk.length; i++) {
+          t = silk[i];
+          if (t.textContent === "U7") { chip = t; break; }
+        }
+        if (!chip) {
+          kr.classList.remove("u7-board");
+          kr.style.left = kr.style.top = kr.style.width = kr.style.height = "";
+          return;
+        }
+        kr.classList.add("u7-board");
+        wr = (kr.offsetParent || wrap).getBoundingClientRect();
+        kr.style.left = Math.round(+chip.getAttribute("x") - 8 - (wr.left + scrollX)) + "px";
+        kr.style.top = Math.round(+chip.getAttribute("y") - 10 - (wr.top + scrollY)) + "px";
+        kr.style.width = "36px";
+        kr.style.height = "36px";
+      };
+      var queueHelp = function () {
+        if (placeWait) return;
+        placeWait = requestAnimationFrame(function () { placeWait = 0; placeHelp(); });
+      };
+      placeHelp();
+      addEventListener("resize", queueHelp);
+      addEventListener("load", queueHelp);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueHelp);
+      if (window.MutationObserver) {
+        var watchBoard = function () {
+          var svg = document.getElementById("mb");
+          if (svg) new MutationObserver(queueHelp).observe(svg, { childList: true, subtree: true });
+          queueHelp();
+        };
+        if (document.getElementById("mb")) watchBoard();
+        else document.addEventListener("DOMContentLoaded", watchBoard);
+      }
     }
   })();
 
@@ -2027,10 +2072,10 @@
     ? ".pads .pad, #grid > li, .hs-app"
     : ".hero-shot, .reel-frame, .shots > figure, .gallery > figure, .acts > .act, section .feat, .code, .others > li, .live-phone, .live-open, .btn-open";
   var STOPS = (home
-    ? [".mast .prompt", ".mast h1", ".mast .kact", ".mast .kpbox", ".mast .clock", ".mast .keys", ".mast .ktip", ".pads .pad", "#probe .reset", ".hs-app"]
+    ? [".mast .prompt", ".mast h1", ".mast .kact", ".mast .kpbox", ".mast .clock", ".mast .u7", ".mast .ktip", ".pads .pad", "#probe .reset", ".hs-app"]
     : [".bar .brand", ".bar nav a", ".hero .tag", ".hero .title-row", ".hero .tagline", ".hero .live-sub", ".hero .live-desc", ".hero .lede", ".hero .keys", ".act-note", "main section > h2", ".chips > li", "main .note", ".fine > p"]
   ).concat([HOV, ".foot-brand", ".foot-main > p:not(.foot-brand)", ".foot-note", ".foot-meta a", ".foot-legal > span", ".foot-legal a"]);
-  var TIGHT = ".prompt, .mast h1, .keys:not(.qk), .panel-h, .tag, .title-row, .tagline, .live-sub, .live-desc, .hero .lede, .act-note, section > h2, .note, .fine > p, .foot-brand, .foot-main > p, .foot-legal > span";
+  var TIGHT = ".prompt, .mast h1, .keys, .panel-h, .tag, .title-row, .tagline, .live-sub, .live-desc, .hero .lede, .act-note, section > h2, .note, .fine > p, .foot-brand, .foot-main > p, .foot-legal > span";
   var ROVE = { stat: ".pads .pad", tile: "#grid > li", icon: ".hs-grid .hs-app" };
   var groups = { stat: [], tile: [], icon: [] }, all = [], cur = null, lastStat = null, stickyX = null;
   Array.prototype.forEach.call(document.querySelectorAll(STOPS.join(",")), function (box) {
