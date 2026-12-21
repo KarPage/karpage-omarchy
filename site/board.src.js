@@ -604,7 +604,7 @@
 
   /* ---------- v2: the whole page is the board. Seeded per width, so a resize redraws the same board.
      Title = chip U1, filter pads = connectors, cards = chips with fanouts, the rest = trace field + parts. ---------- */
-  var T, T2, TZ, ug, k0, ob, U, rnd, fanRecs, FD, near = null;
+  var T, T2, TZ, ug, k0, ob, U, rnd, fanRecs, FD, near = null, SBJ, F10;
   function seed(s) {
     return function () {
       s = (s + 0x6d2b79f5) | 0;
@@ -687,7 +687,11 @@
     if (side === 0) z = { x: lim(0), y: c - span / 2 - 6, w: r.x - lim(0), h: span + 12 };
     else if (side === 1) z = { x: r.x + r.w, y: c - span / 2 - 6, w: lim(1) - r.x - r.w, h: span + 12 };
     else z = { x: c - span / 2 - 6, y: r.y - 30, w: span + 12, h: 30 };
-    if (side === 1 && sd[3] >= 0 && r.x + r.w < tR - 40) z.w = Math.min(z.w, 84);
+    if (side === 1 && sd[3] >= 0 && r.x + r.w < tR - 40) {
+      /* Last-row tile 10 feeds SB2: let the fanout run to the sub-board instead of stopping at 84 px. */
+      if (sd[3] === rects.length - 1 && tR - (r.x + r.w + 96) >= 140) z.w = Math.min(z.w, 94);
+      else z.w = Math.min(z.w, 84);
+    }
     if (z.w < 16 || z.h < 16) return;
     blocks.push(z);
     TZ.push({ r: r, side: side, n: n, c: c, z: z, id: sd[3] });
@@ -806,7 +810,7 @@
   function under() {
     U = {};
     PG = { t: [], c: "" };
-    FP = [[], []]; SB = []; FN = [];
+    FP = [[], []]; SB = []; FN = []; F10 = [];
     obstacles();
     var defs = E("defs", 0, 0, ug), i, t;
     if (T) chip(T, defs);
@@ -826,6 +830,7 @@
       t = order[i];
       if (U[t]) E("path", { d: U[t] }, "mb-" + t, ug);
     }
+    sbJoin();
   }
   function grad(defs, id, r) {
     var g = E("radialGradient", { id: "mbg" + id, gradientUnits: "userSpaceOnUse", cx: (r.x + r.w / 2) | 0, cy: (r.y + r.h / 2) | 0, r: (Math.max(r.w, r.h) * 0.85) | 0 }, 0, defs);
@@ -891,6 +896,7 @@
     }
     var list = [], all = "", i, o, t, dg, P = 9, q = 4, pts, k, m = 8, d, col = f.id >= 0 && hz && !phone && (side === 0 || r.x + r.w >= tR - 40), fp = [];
     if (col) turn = 0;
+    if (f.id === rects.length - 1 && side === 1 && tR - (r.x + r.w + 96) >= 140) turn = 0;
     for (i = 0; i < n; i++) {
       o = (i - (n - 1) / 2) * P; t = (i - (n - 1) / 2) * q; dg = Math.abs(o - t);
       pts = [];
@@ -909,6 +915,7 @@
       all += d;
       if (col) fp.push(pts);
       var end = pts[pts.length - 1];
+      if (f.id === rects.length - 1 && side === 1) F10.push([end[0] | 0, end[1] | 0]);
       if (i % 2 === 0) rc("fldp", end[0] - 1, end[1] - 1, 3, 3);
       pts.reverse();
       d = "";
@@ -944,6 +951,157 @@
     var x = r.x + r.w + 96, w = tR - x, y = r.y + 8, h = last.h - 16;
     if (w < 140 || h < 120 || !free(x, y, w, h)) return;
     sub(x, y, w, h, "SB2 \u00b7 STORAGE");
+    sbKeep(x, y, w, h, r);
+  }
+  /* Footer horizontal bus above .foot, same geometry as the last scene() band. */
+  function footBus() {
+    var bottom = 0, i, y0, y1, lines, ch, wire;
+    for (i = 0; i < rects.length; i++) bottom = Math.max(bottom, rects[i].y + rects[i].h);
+    if (footY - bottom <= 30) return 0;
+    y0 = bottom + 16; y1 = footY - 8;
+    lines = y1 - y0 >= 48 ? 6 : 4;
+    ch = y1 - y0 >= 42 ? 8 : 0;
+    wire = (lines - 1) * 3 + ch + 4;
+    return { y: (y1 - wire) | 0, n: lines, ch: ch };
+  }
+  function busY(fb, x, lane) {
+    var mid = busL + ((busR - busL) >> 1), y = fb.y + (lane % fb.n) * 3;
+    if (fb.ch && x > mid) y += fb.ch;
+    return y | 0;
+  }
+  function topRail(sb) {
+    var prev = rows.length > 1 ? rows[rows.length - 2] : 0;
+    var y = prev && prev.wire ? prev.wire : ((sb.y - 18) | 0);
+    if (y > sb.y - 8) y = (sb.y - 12) | 0;
+    return y | 0;
+  }
+  function sbKeep(x, y, w, h, tile) {
+    var rail = topRail({ y: y }), fb = footBus(), x1 = x + w, y1 = y + h;
+    ob.push({ x: tile.x + tile.w + 2, y: y + 16, w: Math.max(8, x - tile.x - tile.w - 2), h: Math.max(8, h - 32) });
+    ob.push({ x: x + 20, y: rail - 4, w: Math.max(8, w - 40), h: Math.max(8, y - rail + 6) });
+    ob.push({ x: x1, y: y + 20, w: Math.max(8, busR + 18 - x1), h: Math.max(8, h - 40) });
+    if (fb) ob.push({ x: x + 24, y: y1, w: Math.max(8, w - 48), h: Math.max(8, fb.y + fb.ch + 16 - y1) });
+  }
+  function jogH(x0, y0, x1, y1) {
+    var sg = x1 >= x0 ? 1 : -1, ch = Math.abs(y1 - y0), span = Math.abs(x1 - x0), join;
+    x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
+    if (ch < 1) return "M" + x0 + " " + y0 + "H" + x1;
+    if (span < ch + 10) return "M" + x0 + " " + y0 + "L" + x1 + " " + y1;
+    join = x1 - sg * (ch + 6);
+    if (sg > 0 ? join < x0 + 4 : join > x0 - 4) join = x0 + sg * 4;
+    return "M" + x0 + " " + y0 + "H" + join + "L" + (join + sg * ch) + " " + y1 + "H" + x1;
+  }
+  function sbTrace(d, dim, side) {
+    E("path", { d: d, "data-side": side }, dim ? "sb-tr dim" : "sb-tr", SBJ);
+  }
+  function sbPad(x, y, side) {
+    E("rect", { x: ((x | 0) - 2.5), y: ((y | 0) - 2.5), width: 5, height: 5, "data-side": side }, "sb-pad", SBJ);
+  }
+  function sbVia(x, y, side, rnd) {
+    if (rnd) E("circle", { cx: x | 0, cy: y | 0, r: 2.4, "data-side": side }, "sb-via rnd", SBJ);
+    else E("rect", { x: ((x | 0) - 2.5), y: ((y | 0) - 2.5), width: 5, height: 5, "data-side": side }, "sb-via", SBJ);
+  }
+  function sbPulse(d, i, cu, side) {
+    E("path", { d: d, "data-i": i & 3, "data-side": side }, "sb-pulse" + (cu ? " cu" : ""), live);
+  }
+  /* Bond SB2 into the motherboard on all four sides, using live tile/bus anchors. */
+  function sbJoin() {
+    var sb = window.__kpSb2, last, id, tile, fb, rail, i, n, g, lanes, x, y, y0, y1, x0, x1, d, mid, gap, run, ch, xx;
+    if (phone || !sb || !rows.length || !ug) return;
+    last = rows[rows.length - 1];
+    id = last.ids[last.ids.length - 1];
+    tile = rects[id];
+    if (!tile) return;
+    SBJ = E("g", { "data-sb2-join": "4" }, "mb-sb2j", ug);
+    fb = footBus();
+    rail = topRail(sb);
+
+    /* Left: continue tile 10's chamfered fanout into SB2 bond pads. */
+    x1 = sb.x | 0;
+    if (F10 && F10.length) {
+      for (i = 0; i < F10.length; i++) {
+        x0 = F10[i][0]; y0 = F10[i][1];
+        y1 = Math.max((sb.y + 22) | 0, Math.min((sb.y + sb.h - 22) | 0, y0));
+        d = jogH(x0 - 1, y0, x1 + 1, y1);
+        sbTrace(d, i & 1, "l");
+        sbVia(x0, y0, "l");
+        sbPad(x1, y1, "l");
+        if (i % 3 === 0) sbPulse(d, i, i & 1, "l");
+      }
+    } else {
+      n = 8;
+      x0 = (tile.x + tile.w + 4) | 0;
+      mid = tile.y + tile.h / 2;
+      if (x1 - x0 >= 8) {
+        for (i = 0; i < n; i++) {
+          y0 = (mid + (i - (n - 1) / 2) * 9) | 0;
+          y1 = Math.max((sb.y + 22) | 0, Math.min((sb.y + sb.h - 22) | 0, y0));
+          d = jogH(x0, y0, x1, y1);
+          sbTrace(d, i & 1, "l");
+          sbPad(x1, y1, "l");
+          if (i % 3 === 0) sbPulse(d, i, i & 1, "l");
+        }
+      }
+    }
+
+    /* Top: grouped parallel lanes from the rail above SB2 into the top border. */
+    lanes = 3;
+    gap = Math.max(42, ((sb.w - 120) / 3) | 0);
+    if (sb.y - rail >= 8) {
+      for (g = 0; g < 3; g++) {
+        x = (sb.x + 52 + g * gap) | 0;
+        if (x + 8 > sb.x + sb.w - 28) x = (sb.x + sb.w - 40) | 0;
+        sbTrace("M" + x + " " + rail + "H" + (x + 6), 0, "t");
+        for (i = 0; i < lanes; i++) {
+          xx = x + i * 3;
+          d = "M" + xx + " " + rail + "V" + (sb.y | 0);
+          sbTrace(d, 0, "t");
+          sbVia(xx, rail, "t");
+          sbPad(xx, sb.y, "t");
+          if (i === 1) sbPulse(d, g, 0, "t");
+        }
+      }
+    }
+
+    /* Right: J9-aligned lanes out to the right vertical bus trunk. */
+    n = 8;
+    x0 = (sb.x + sb.w) | 0;
+    x1 = (busR + (nBus - 1) * 3) | 0;
+    run = Math.max(14, ((busR - x0) * 0.38) | 0);
+    ch = 8;
+    if (busR - x0 >= 16) {
+      for (i = 0; i < n; i++) {
+        y0 = (sb.hy + (((sb.n - 1) * i / (n - 1)) | 0) * 10) | 0;
+        y0 = Math.max((sb.y + 28) | 0, Math.min((sb.y + sb.h - 28) | 0, y0));
+        y1 = y0 + (i & 1 ? ch : -ch);
+        xx = (busR + (i % nBus) * 3) | 0;
+        d = "M" + x0 + " " + y0 + "H" + (x0 + run) + "L" + (x0 + run + ch) + " " + y1 + "H" + xx + "V" + (y1 + (i & 1 ? 10 : -10));
+        sbTrace(d, i & 1, "r");
+        sbPad(x0, y0, "r");
+        sbVia(xx, y1, "r");
+        if (i % 3 === 1) sbPulse(d, i, i & 1, "r");
+      }
+    }
+
+    /* Bottom: grouped vertical lanes into the footer trunk. */
+    if (fb && fb.y - (sb.y + sb.h) >= 10) {
+      lanes = 3;
+      gap = Math.max(42, ((sb.w - 140) / 3) | 0);
+      y0 = (sb.y + sb.h) | 0;
+      for (g = 0; g < 3; g++) {
+        x = (sb.x + 64 + g * gap) | 0;
+        if (x + 8 > sb.x + sb.w - 36) x = (sb.x + sb.w - 48) | 0;
+        for (i = 0; i < lanes; i++) {
+          xx = x + i * 3;
+          y1 = busY(fb, xx, g * lanes + i);
+          d = "M" + xx + " " + y0 + "V" + y1;
+          sbTrace(d, i !== 1, "b");
+          sbPad(xx, y0, "b");
+          sbVia(xx, y1, "b");
+          if (i === 1) sbPulse(d, g, 1, "b");
+        }
+      }
+    }
   }
   function sub(x, y, w, h, label) {
     x |= 0; y |= 0; w |= 0; h |= 0;
