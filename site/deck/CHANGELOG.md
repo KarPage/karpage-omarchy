@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.57
+
+Desktop `/deck` KP Radio stays on the RACK tuner.
+
+- Wide and desktop `/deck` hide the `RACK | UNIT-07 | UNIT-08` switcher on panel `06 KP RADIO` and always render the RACK faceplate. A saved mobile `unit-07` or `unit-08` skin is left in storage and is ignored on desktop.
+- Mobile `/deck` keeps the `RACK | UNIT-07 | UNIT-08` switcher. Resizing between the mobile deck breakpoint and desktop restores RACK or the saved mobile skin without leaving the page stuck in hardware layout.
+- Standalone `/radio` is unchanged: UNIT-07 / UNIT-08 only, no RACK.
+- Cache `?v=0757`.
+
 ## 0.7.56
 
 Phone market tape under the session strip scrolls on its own.
