@@ -251,7 +251,7 @@ async function checkDeckMobile(page) {
     ["rack", "RACK", "DECK MODULE"],
     ["unit-07", "UNIT-07", "OLIVE FIELD"],
     ["unit-08", "UNIT-08", "TITANIUM HI-FI"],
-    ["unit-09", "UNIT-09", "NAVEL'S 1943 WILLYS"],
+    ["unit-09", "UNIT-09", "NAVAL'S 1943 WILLYS"],
   ];
   if (!s.switcherVisible) { record(false, name, "switcher missing"); return; }
   let menu = await skinMenuState(page);

@@ -1,6 +1,7 @@
 // Data-driven KP Radio hardware skins. A skin is a folder: chassis + sliced knobs/switches + skin.json.
 // The renderer never branches on skin id; a new unit is a new folder plus a registry row.
 import { h, clamp } from '../util.js';
+import { wxGet, wxNeed, wxSub } from '../wx.js';
 import { mountBoot } from './radio-boot.js';
 import { kpMark } from './kp-mark.js';
 
@@ -13,7 +14,7 @@ const SKIN_SUB = {
   rack: 'DECK MODULE',
   'unit-07': 'OLIVE FIELD',
   'unit-08': 'TITANIUM HI-FI',
-  'unit-09': "NAVEL'S 1943 WILLYS"
+  'unit-09': "NAVAL'S 1943 WILLYS"
 };
 export function skinSubtitle(skin) {
   if (!skin) return '';
@@ -28,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0768';
+const SKIN_V = '0770';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -543,43 +544,101 @@ function greetingList(now = new Date()) {
   const birthday = now.getMonth() === 4 && now.getDate() === 10;
   if (birthday) {
     return [
-      ['Happy Birthday, Navel! 1957', 'en'],
+      ['Happy Birthday, Naval! 1957', 'en'],
       ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi'],
       ['वाढदिवसाच्या हार्दिक शुभेच्छा, नवल!', 'mr'],
       ...UPLIFT
     ];
   }
   const day = hour < 12
-    ? [['Good morning, Navel', 'en'], ['सुप्रभात, नवल', 'hi'], ['शुभ प्रभात, नवल', 'mr']]
+    ? [['Good morning, Naval', 'en'], ['सुप्रभात, नवल', 'hi'], ['शुभ प्रभात, नवल', 'mr']]
     : hour < 17
-      ? [['Take it easy today, Navel', 'en'], ['आज आराम से दिन बिताइए, नवल', 'hi'], ['आज शांत राहा, नवल', 'mr']]
+      ? [['Take it easy today, Naval', 'en'], ['आज आराम से दिन बिताइए, नवल', 'hi'], ['आज शांत राहा, नवल', 'mr']]
       : hour < 21
-        ? [['Good evening, Navel', 'en'], ['शुभ संध्या, नवल', 'hi'], ['शुभ संध्याकाळ, नवल', 'mr']]
-        : [['Rest well, Navel', 'en'], ['आराम कीजिए, नवल', 'hi'], ['आराम करा, नवल', 'mr']];
+        ? [['Good evening, Naval', 'en'], ['शुभ संध्या, नवल', 'hi'], ['शुभ संध्याकाळ, नवल', 'mr']]
+        : [['Rest well, Naval', 'en'], ['आराम कीजिए, नवल', 'hi'], ['आराम करा, नवल', 'mr']];
   return [
     ...day,
     ...UPLIFT,
-    ['Take it easy today, Navel', 'en'],
+    ['Take it easy today, Naval', 'en'],
     ['आज आराम से दिन बिताइए, नवल', 'hi']
   ];
 }
 
+const geoMem = new Map();
+const geoPend = new Set();
+const geoTried = new Set();
+const geoKey = (name, cc) => (cc || '') + '|' + String(name || '').trim().toLowerCase();
+function geoGet(name, cc) {
+  const k = geoKey(name, cc);
+  if (geoMem.has(k)) return geoMem.get(k);
+  try {
+    const v = JSON.parse(sessionStorage.getItem('okd.u09.geo.' + k));
+    if (v) { geoMem.set(k, v); return v; }
+  } catch {}
+  return null;
+}
+function geoNeed(name, cc, done) {
+  const place = String(name || '').trim();
+  if (!place) return;
+  const k = geoKey(place, cc);
+  if (geoGet(place, cc) || geoPend.has(k) || geoTried.has(k)) return;
+  geoPend.add(k);
+  geoTried.add(k);
+  const q = 'https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=' + encodeURIComponent(place) + (cc ? '&countryCode=' + encodeURIComponent(cc) : '');
+  fetch(q, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(g => {
+    const rows = g.results || [];
+    const p = rows.find(x => !cc || x.country_code === cc) || rows[0];
+    if (!p || p.latitude == null || p.longitude == null) return;
+    const v = { name: p.name || place, lat: p.latitude, lon: p.longitude, tz: p.timezone || '' };
+    geoMem.set(k, v);
+    try { sessionStorage.setItem('okd.u09.geo.' + k, JSON.stringify(v)); } catch {}
+    wxNeed(v.lat, v.lon);
+    done?.();
+  }).catch(() => {}).finally(() => geoPend.delete(k));
+}
+function placeClock(tz) {
+  if (!tz) return '';
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date()).toUpperCase();
+  } catch { return ''; }
+}
+function stationMeta(s) {
+  const stationPlace = String(s.place || '').trim();
+  const capital = String(s.capital || '').trim();
+  const query = stationPlace || capital;
+  const geo = query ? geoGet(query, s.cc) : null;
+  if (geo) wxNeed(geo.lat, geo.lon);
+  const wx = geo ? wxGet(geo.lat, geo.lon) : null;
+  const bits = [];
+  const shown = (geo?.name || stationPlace || '').trim();
+  if (shown) bits.push(shown);
+  else if (capital) bits.push(capital);
+  if (wx) bits.push(Math.round(wx.temp) + '°C');
+  else if (!stationPlace && s.temp != null) bits.push(s.temp + '°C');
+  const local = placeClock(geo?.tz) || (!geo && s.localTime ? s.localTime : '');
+  if (local) bits.push(local);
+  if (s.genre) bits.push(s.genre);
+  if (s.kbps) bits.push(s.kbps + 'K');
+  return bits.join(' · ').toUpperCase();
+}
+
 function tributeMessages(now = new Date()) {
   const lines = [
-    ['Good morning, Navel', 'en'],
+    ['Good morning, Naval', 'en'],
     ['सुप्रभात, नवल', 'hi'],
     ['शुभ प्रभात, नवल', 'mr'],
-    ['Take it easy today, Navel', 'en'],
+    ['Take it easy today, Naval', 'en'],
     ['आज आराम से दिन बिताइए, नवल', 'hi'],
-    ['Good evening, Navel', 'en'],
+    ['Good evening, Naval', 'en'],
     ['शुभ संध्या, नवल', 'hi'],
-    ['Rest well, Navel', 'en'],
+    ['Rest well, Naval', 'en'],
     ['आराम कीजिए, नवल', 'hi'],
     ...UPLIFT
   ];
   if (now.getMonth() === 4 && now.getDate() === 10) {
     lines.unshift(
-      ['Happy Birthday, Navel! 1957', 'en'],
+      ['Happy Birthday, Naval! 1957', 'en'],
       ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi'],
       ['वाढदिवसाच्या हार्दिक शुभेच्छा, नवल!', 'mr']
     );
@@ -965,19 +1024,24 @@ export function mountSkin(host, man, radio) {
   const tickB = h('span', { class: 'hw-tick-run', 'aria-hidden': 'true' });
   const ticker = h('div', { class: 'hw-tick', 'aria-hidden': 'true' }, h('div', { class: 'hw-tick-track' }, tickA, tickB));
   const face = h('div', { class: 'hw-face' });
+  const metaRun = h('span', { class: 'hw-meta-run' }, '');
+  const metaEl = h('div', { class: 'hw-meta' }, metaRun);
   if (willysLayout) {
     mq.append(stnBtn);
     clkMod.append(muteBadge);
     const timeLab = h('span', { class: 'hw-lab hw-lab-time', 'aria-hidden': 'true' }, 'TIME');
     const ctyLab = h('span', { class: 'hw-lab hw-lab-cty', 'aria-hidden': 'true' }, 'COUNTRY');
     const stnLab = h('span', { class: 'hw-lab hw-lab-stn', 'aria-hidden': 'true' }, 'STATION');
-    const ctyRow = h('div', { class: 'hw-ctyrow' }, ctyLab, idMod);
-    const stnWrap = h('div', { class: 'hw-stnwrap' }, stnLab, mq, hud);
-    const panel = h('div', { class: 'hw-panel' },
+    const ctyBox = h('div', { class: 'hw-box hw-box-cty' },
       h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }),
-      ctyRow, stnWrap);
-    clkMod.prepend(timeLab);
-    face.append(clkMod, panel);
+      ctyLab, idMod);
+    const timeBox = h('div', { class: 'hw-box hw-box-time' },
+      h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }),
+      timeLab, clkMod);
+    const stnBox = h('div', { class: 'hw-box hw-box-stn' },
+      h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }),
+      stnLab, mq, metaEl, hud);
+    face.append(ctyBox, timeBox, stnBox);
     lcd.append(frameEl, ticker, face);
   }
   const pwrSlide = man.controls?.power?.slide === 'y' ? 'y' : 'x';
@@ -1906,9 +1970,17 @@ export function mountSkin(host, man, radio) {
       const mutedOn = !!s.powered && !!s.muted && !igniting;
       root.dataset.muted = mutedOn ? '1' : '0';
       muteBadge.hidden = !mutedOn;
+      const query = String(s.place || s.capital || '').trim();
+      if (s.powered && query) geoNeed(query, s.cc, () => sync());
+      const meta = s.powered ? stationMeta(s) : '';
+      if (metaRun.textContent !== meta) metaRun.textContent = meta;
+      metaEl.hidden = !meta;
       const shift = Math.max(0, stnBtn.scrollWidth - mq.clientWidth);
       mq.classList.toggle('is-long', shift > 6 && hud.hidden);
       mq.style.setProperty('--mq-shift', shift + 'px');
+      const metaShift = Math.max(0, metaRun.scrollWidth - metaEl.clientWidth);
+      metaEl.classList.toggle('is-long', metaShift > 1 && hud.hidden);
+      metaEl.style.setProperty('--mq-shift', metaShift + 'px');
     }
     dateEl.textContent = [s.localDay, s.localDate].filter(Boolean).join(' ') || '—';
     tempEl.textContent = s.temp == null ? '—°C' : (s.temp + '°C · ' + s.tempF + '°F');
@@ -2025,6 +2097,7 @@ export function mountSkin(host, man, radio) {
   if (willys) {
     paintGreeting();
     greetTimer = setInterval(() => { greetIdx += 1; paintGreeting(); }, 5600);
+    wxSub(() => sync());
   }
 
   return {

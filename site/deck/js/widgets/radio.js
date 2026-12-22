@@ -151,7 +151,7 @@ export function mount(body, { panel }) {
     { id: 'rack', name: 'RACK', kind: 'builtin', sub: 'DECK MODULE' },
     { id: 'unit-07', name: 'UNIT-07', kind: 'hardware', sub: 'OLIVE FIELD' },
     { id: 'unit-08', name: 'UNIT-08', kind: 'hardware', sub: 'TITANIUM HI-FI' },
-    { id: 'unit-09', name: 'UNIT-09', kind: 'hardware', sub: "NAVEL'S 1943 WILLYS" }
+    { id: 'unit-09', name: 'UNIT-09', kind: 'hardware', sub: "NAVAL'S 1943 WILLYS" }
   ] };
   let powered = document.documentElement.dataset.app !== 'radio', knobMode = 'TUNE', memSel = 0, skinUi = null, skinSync = () => {};
   const qs0 = new URLSearchParams(location.search);
@@ -1217,6 +1217,8 @@ export function mount(body, { panel }) {
       cc: st.cc, country: cname(st.cc),
       flag: st.cc ? flagUrl(st.cc, M) : '',
       city: srcMode === 'raptor' ? '' : (station?.city || M[st.cc]?.[0] || ''),
+      place: srcMode === 'raptor' ? '' : (station?.city || ''),
+      capital: M[st.cc]?.[0] || '',
       temp: wx ? Math.round(wx.temp) : null,
       tempF: wx ? Math.round(wx.temp * 9 / 5 + 32) : null,
       localDay: local.day, localDate: local.date, localTime: local.time,
