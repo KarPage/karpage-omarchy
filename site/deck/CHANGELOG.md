@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.74
+
+UNIT-07 SKIN opens the skin list.
+
+- Tapping the front-panel SKIN key on UNIT-07 opens the same skin list as the unit plate and the LCD SKIN softkey. It works with the radio OFF or ON, on `/radio` and mobile `/deck`.
+- Choosing a unit from that list switches skins. A second tap on SKIN closes the list. PLAY still toggles play and pause.
+- The UNIT-07 chassis art and SKIN cap are unchanged. UNIT-08 and UNIT-09 are unchanged. Cache `?v=0789` on `/deck` and `?v=0773` on `/radio`.
+
 ## 0.7.73
 
 UNIT-07 Olive replaces the STOP key with a front-panel SKIN key.

@@ -244,6 +244,37 @@ async function skinMenuState(page) {
   });
 }
 
+async function unit07SkinMenuState(page) {
+  return page.evaluate(() => {
+    const pick = document.querySelector(".hw-pick");
+    const style = pick ? getComputedStyle(pick) : null;
+    const box = pick?.getBoundingClientRect();
+    const open = !!(pick && !pick.hidden && style.display !== "none" && style.visibility !== "hidden" && box && box.height >= 1);
+    return {
+      skin: document.documentElement.dataset.radioSkin || "",
+      off: document.querySelector(".hw")?.dataset.off || "",
+      open,
+      title: document.querySelector(".hw-pick-title")?.textContent.trim() || "",
+      rows: open ? [...pick.querySelectorAll("li[data-skin]")].map((li) => li.dataset.skin || "") : [],
+      label: document.querySelector('.hw-btn[data-ctrl="skin"]')?.getAttribute("aria-label") || "",
+      stop: document.querySelectorAll('.hw-btn[data-ctrl="stop"]').length,
+      chassis: document.querySelector(".hw-chassis")?.getAttribute("src") || "",
+      y: scrollY,
+      top: document.querySelector(".w-radio")?.getBoundingClientRect().top ?? 0,
+    };
+  });
+}
+
+async function tapUnit07Skin(page) {
+  await page.locator('.hw-btn[data-ctrl="skin"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+}
+
+async function pickUnit07Skin(page, id) {
+  await page.locator(`.hw-pick li[data-skin="${id}"]`).evaluate((el) => el.click());
+  await page.waitForTimeout(500);
+}
+
 async function checkDeckMobile(page) {
   const s = await deckSkinState(page);
   const name = "deck mobile switcher /deck/ 390";
@@ -313,19 +344,35 @@ async function checkDeckMobile(page) {
   await page.waitForTimeout(500);
   const unit = await deckSkinState(page);
   if (unit.skin !== "unit-07" || !unit.hardware) { record(false, name, "UNIT-07 did not mount for the SKIN key check"); return; }
-  const beforeSkin = await skinMenuState(page);
-  const stopCount = await page.locator('.hw-btn[data-ctrl="stop"]').count();
-  const skinKey = page.locator('.hw-btn[data-ctrl="skin"]');
-  if (stopCount) { record(false, name, "UNIT-07 still has a STOP control"); return; }
-  if (!(await skinKey.count())) { record(false, name, "UNIT-07 SKIN key is missing"); return; }
-  const skinLabel = await skinKey.getAttribute("aria-label");
-  if (skinLabel !== "Next skin") { record(false, name, `UNIT-07 SKIN aria-label is ${JSON.stringify(skinLabel)}`); return; }
-  await skinKey.evaluate((el) => el.click());
+  const beforeSkin = await unit07SkinMenuState(page);
+  if (beforeSkin.stop) { record(false, name, "UNIT-07 still has a STOP control"); return; }
+  if (!beforeSkin.label) { record(false, name, "UNIT-07 SKIN key is missing"); return; }
+  if (beforeSkin.label !== "Choose a skin") { record(false, name, `UNIT-07 SKIN aria-label is ${JSON.stringify(beforeSkin.label)}`); return; }
+  if (beforeSkin.off !== "0") { record(false, name, `expected UNIT-07 ON on mobile /deck, data-off=${beforeSkin.off}`); return; }
+  await tapUnit07Skin(page);
+  let skinList = await unit07SkinMenuState(page);
+  if (!skinList.open || skinList.title !== "Skin" || skinList.skin !== "unit-07") { record(false, name, `UNIT-07 SKIN did not open the skin list while ON (${JSON.stringify(skinList)})`); return; }
+  if (!["rack", "unit-07", "unit-08", "unit-09"].every((id) => skinList.rows.includes(id))) { record(false, name, `ON skin list is ${skinList.rows.join(",")}`); return; }
+  if (Math.abs(skinList.top - beforeSkin.top) > 2) { record(false, name, `UNIT-07 SKIN moved the panel ${Math.round(skinList.top - beforeSkin.top)}px`); return; }
+  await pickUnit07Skin(page, "unit-08");
+  skinList = await unit07SkinMenuState(page);
+  const pickedOn = await deckSkinState(page);
+  if (pickedOn.skin !== "unit-08" || !pickedOn.hardware || skinList.open) { record(false, name, `picking UNIT-08 from the ON list failed (skin ${pickedOn.skin}, open ${skinList.open})`); return; }
+  await page.locator(".w-radio .rd-skin-btn").evaluate((el) => el.click());
+  await page.locator('.w-radio .rd-skin-menu [data-skin="unit-07"]').evaluate((el) => el.click());
   await page.waitForTimeout(500);
-  const afterSkin = await skinMenuState(page);
-  const cycled = await deckSkinState(page);
-  if (cycled.skin !== "unit-08" || !cycled.hardware) { record(false, name, `UNIT-07 SKIN did not cycle to UNIT-08 (skin ${cycled.skin})`); return; }
-  if (Math.abs(afterSkin.top - beforeSkin.top) > 2) { record(false, name, `UNIT-07 SKIN moved the panel ${Math.round(afterSkin.top - beforeSkin.top)}px`); return; }
+  await page.locator('.hw-sw[data-ctrl="power"]').evaluate((el) => el.click());
+  await page.waitForTimeout(400);
+  const beforeOff = await unit07SkinMenuState(page);
+  if (beforeOff.skin !== "unit-07" || beforeOff.off !== "1") { record(false, name, `UNIT-07 did not power OFF for the SKIN check (${JSON.stringify(beforeOff)})`); return; }
+  await tapUnit07Skin(page);
+  skinList = await unit07SkinMenuState(page);
+  if (!skinList.open || skinList.title !== "Skin" || skinList.skin !== "unit-07" || skinList.off !== "1") { record(false, name, `UNIT-07 SKIN did not open the skin list while OFF (${JSON.stringify(skinList)})`); return; }
+  await pickUnit07Skin(page, "unit-09");
+  skinList = await unit07SkinMenuState(page);
+  const pickedOff = await deckSkinState(page);
+  if (pickedOff.skin !== "unit-09" || !pickedOff.hardware || skinList.open) { record(false, name, `picking UNIT-09 from the OFF list failed (skin ${pickedOff.skin}, open ${skinList.open})`); return; }
+  if (Math.abs(skinList.top - beforeOff.top) > 2) { record(false, name, `OFF skin pick moved the panel ${Math.round(skinList.top - beforeOff.top)}px`); return; }
   record(true, name);
 }
 
@@ -341,26 +388,53 @@ async function checkRadio(page, width) {
   else record(true, name);
 }
 
-async function checkRadioSkinCycle(page) {
-  const name = "radio UNIT-07 SKIN cycle /radio/ 390";
-  const stopCount = await page.locator('.hw-btn[data-ctrl="stop"]').count();
-  const skinKey = page.locator('.hw-btn[data-ctrl="skin"]');
-  if (stopCount) { record(false, name, "UNIT-07 still has a STOP control"); return; }
-  if (!(await skinKey.count())) { record(false, name, "UNIT-07 SKIN key is missing"); return; }
-  const skinLabel = await skinKey.getAttribute("aria-label");
-  if (skinLabel !== "Next skin") { record(false, name, `UNIT-07 SKIN aria-label is ${JSON.stringify(skinLabel)}`); return; }
-  const off = await page.evaluate(() => document.querySelector(".hw")?.dataset.off || "");
-  if (off !== "1") { record(false, name, `expected UNIT-07 OFF before the SKIN tap, data-off=${off}`); return; }
-  const y0 = await page.evaluate(() => scrollY);
-  await skinKey.evaluate((el) => el.click());
-  await page.waitForTimeout(500);
-  const after = await deckSkinState(page);
-  const y1 = await page.evaluate(() => scrollY);
-  if (after.skin !== "unit-08" || !after.hardware || !/unit-08/.test(after.chassis)) {
-    record(false, name, `SKIN did not cycle OFF UNIT-07 to UNIT-08 (skin ${after.skin})`);
+async function checkRadioSkinPick(page) {
+  const name = "radio UNIT-07 SKIN list /radio/ 390";
+  let menu = await unit07SkinMenuState(page);
+  if (menu.stop) { record(false, name, "UNIT-07 still has a STOP control"); return; }
+  if (!menu.label) { record(false, name, "UNIT-07 SKIN key is missing"); return; }
+  if (menu.label !== "Choose a skin") { record(false, name, `UNIT-07 SKIN aria-label is ${JSON.stringify(menu.label)}`); return; }
+  if (menu.off !== "1" || menu.skin !== "unit-07") { record(false, name, `expected UNIT-07 OFF before the SKIN tap (${JSON.stringify(menu)})`); return; }
+  const y0 = menu.y;
+  await tapUnit07Skin(page);
+  menu = await unit07SkinMenuState(page);
+  if (!menu.open || menu.title !== "Skin" || menu.skin !== "unit-07" || menu.off !== "1") {
+    record(false, name, `SKIN did not open the skin list while OFF (${JSON.stringify(menu)})`);
     return;
   }
-  if (Math.abs(y1 - y0) > 2) { record(false, name, `SKIN cycle jumped scroll ${Math.round(y1 - y0)}px`); return; }
+  if (menu.rows.join(",") !== "unit-07,unit-08,unit-09") { record(false, name, `OFF skin list is ${menu.rows.join(",")}`); return; }
+  if (Math.abs(menu.y - y0) > 2) { record(false, name, `SKIN tap jumped scroll ${Math.round(menu.y - y0)}px`); return; }
+  await tapUnit07Skin(page);
+  menu = await unit07SkinMenuState(page);
+  if (menu.open || menu.skin !== "unit-07") { record(false, name, "second SKIN tap did not close the OFF skin list"); return; }
+  await tapUnit07Skin(page);
+  await pickUnit07Skin(page, "unit-08");
+  menu = await unit07SkinMenuState(page);
+  if (menu.skin !== "unit-08" || !/unit-08/.test(menu.chassis) || menu.open || menu.off !== "1") {
+    record(false, name, `picking UNIT-08 from the OFF list failed (${JSON.stringify(menu)})`);
+    return;
+  }
+  await page.evaluate((key) => localStorage.setItem(key, "unit-07"), SKIN_KEY);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".w-radio .hw-chassis", { timeout: 15000 });
+  await page.waitForTimeout(800);
+  await page.locator('.hw-sw[data-ctrl="power"]').evaluate((el) => el.click());
+  await page.waitForTimeout(2800);
+  menu = await unit07SkinMenuState(page);
+  if (menu.skin !== "unit-07" || menu.off !== "0") { record(false, name, `UNIT-07 did not power ON (${JSON.stringify(menu)})`); return; }
+  await tapUnit07Skin(page);
+  menu = await unit07SkinMenuState(page);
+  if (!menu.open || menu.title !== "Skin" || menu.skin !== "unit-07" || menu.off !== "0") {
+    record(false, name, `SKIN did not open the skin list while ON (${JSON.stringify(menu)})`);
+    return;
+  }
+  if (menu.rows.join(",") !== "unit-07,unit-08,unit-09") { record(false, name, `ON skin list is ${menu.rows.join(",")}`); return; }
+  await pickUnit07Skin(page, "unit-09");
+  menu = await unit07SkinMenuState(page);
+  if (menu.skin !== "unit-09" || !/unit-09/.test(menu.chassis) || menu.open || menu.off !== "0") {
+    record(false, name, `picking UNIT-09 from the ON list failed (${JSON.stringify(menu)})`);
+    return;
+  }
   record(true, name);
 }
 
@@ -388,7 +462,7 @@ try {
         if (path === "/deck/" && width === 390) await checkDeckMobile(page);
         if (path === "/radio/" && width === 390) {
           await checkRadio(page, width);
-          await checkRadioSkinCycle(page);
+          await checkRadioSkinPick(page);
         }
       } catch (e) {
         record(false, `load ${path} ${width}`, e.message.split("\n")[0]);
