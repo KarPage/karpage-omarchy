@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.69
+
+UNIT-09 PLAY cap shows a single play mark when stopped and swaps to pause while the radio is playing.
+
+- The Willys chassis PLAY button no longer carries a combined play/pause mark. Powered off, paused, and stopped, the matte cap reads `PLAY` with one centered triangle. While playing, the lit cap reads `PAUSE` with centered bars, then returns to `PLAY` on the next tap.
+- UNIT-07 and UNIT-08 already used separate play and pause caps, so their artwork is unchanged.
+- Cache `?v=0781` on `/deck` and `?v=0765` on `/radio`.
+
 ## 0.7.68
 
 Mobile `/deck` panel `06 KP RADIO` picks a skin from one compact dropdown instead of a horizontal pill row.

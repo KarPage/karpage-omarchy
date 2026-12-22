@@ -551,6 +551,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-btn.down::after,.hw-btn:active::after,.hw-sw.down::after,.hw-sw:active::after{background:transparent;box-shadow:inset 1px 1px 0 rgba(0,0,0,.55), inset 2px 2px 2px rgba(0,0,0,.28)}
 .hw:has(.hw-btn[data-action=play].down) .hw-bit[data-bit=playPause],
 .hw:has(.hw-btn[data-action=play]:active) .hw-bit[data-bit=playPause],
+.hw:has(.hw-btn[data-action=play].down) .hw-bit[data-bit=playOn],
+.hw:has(.hw-btn[data-action=play]:active) .hw-bit[data-bit=playOn],
 .hw:has(.hw-btn[data-action=station].down) .hw-bit[data-bit=stationBtn],
 .hw:has(.hw-btn[data-action=station]:active) .hw-bit[data-bit=stationBtn]{transform:translateY(1px)}
 .hw-pin{position:absolute;top:12%;right:11%;width:max(3px,1.15cqw);height:max(3px,1.15cqw);border-radius:50%;background:#1a1c18;box-shadow:none;pointer-events:none;z-index:3}
