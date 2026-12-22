@@ -365,21 +365,21 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"] .hw-lcd{
   display:flex;
   flex-direction:column;
-  padding:3% 3.6% 3.2%;
+  padding:2% 3.4% 2.2%;
   gap:.1em
 }
 .hw[data-lcd="willys"] .hw-face{
   flex:1;
   min-height:0;
   display:grid;
-  grid-template-columns:max-content minmax(0,1fr);
-  grid-template-rows:auto auto;
-  grid-template-areas:"id clk" "stn stn";
-  align-content:center;
-  align-items:center;
-  gap:.34em .22em;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"clk" "panel";
+  align-content:stretch;
+  align-items:stretch;
+  gap:.1em;
   overflow:hidden;
-  padding-top:.12em
+  padding-top:.08em
 }
 .hw[data-lcd="willys"] .hw-tick{display:none}
 .hw[data-lcd="willys"].hw-live-glass .hw-tick{
@@ -391,7 +391,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   padding-bottom:.08em;
   mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent)
 }
-.hw[data-lcd="willys"] .hw-tick-track{display:flex;width:max-content;animation:hw-tick 36s linear infinite}
+.hw[data-lcd="willys"] .hw-tick-track{display:flex;width:max-content;animation:hw-tick 58s linear infinite}
 .hw[data-lcd="willys"] .hw-tick-run{
   display:inline-flex;
   align-items:center;
@@ -403,34 +403,74 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   white-space:nowrap;
   text-transform:none
 }
-.hw[data-lcd="willys"] .hw-tick-run [data-lang=hi]{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif;letter-spacing:0}
+.hw[data-lcd="willys"] .hw-tick-run [data-lang=hi],
+.hw[data-lcd="willys"] .hw-tick-run [data-lang=mr]{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif;letter-spacing:0}
 .hw[data-lcd="willys"] .hw-tick-sep{opacity:.7}
 @keyframes hw-tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .hw[data-lcd="willys"].hw-live-glass .hw-lcd{border:1px solid rgba(240,194,122,.88);border-radius:7px}
-.hw[data-lcd="willys"] .hw-id{grid-area:id;align-items:center;gap:.28em;min-width:0}
-.hw[data-lcd="willys"] .hw-idtxt{justify-content:flex-start;gap:.12em}
-.hw[data-lcd="willys"] .hw-lcd-sub{order:-1}
-.hw[data-lcd="willys"] .hw-clk{grid-area:clk;flex-direction:row;justify-content:flex-end;align-items:center;align-self:center;gap:.14em;width:auto;min-width:0;max-width:100%;overflow:hidden}
+.hw[data-lcd="willys"] .hw-panel{
+  grid-area:panel;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:.04em;
+  min-width:0;
+  min-height:0;
+  padding:.1em .28em .12em;
+  border:1px solid rgba(240,194,122,.42);
+  box-sizing:border-box;
+  overflow:hidden
+}
+.hw[data-lcd="willys"] .hw-ctyrow,
+.hw[data-lcd="willys"] .hw-stnwrap{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+  gap:.28em;
+  width:100%;
+  min-width:0;
+  flex:none
+}
+.hw[data-lcd="willys"] .hw-panel i{position:absolute;width:5px;height:5px;border:0 solid #f0c27a;pointer-events:none}
+.hw[data-lcd="willys"] .hw-panel i:nth-child(1){top:-1px;left:-1px;border-top-width:1px;border-left-width:1px}
+.hw[data-lcd="willys"] .hw-panel i:nth-child(2){top:-1px;right:-1px;border-top-width:1px;border-right-width:1px}
+.hw[data-lcd="willys"] .hw-panel i:nth-child(3){bottom:-1px;left:-1px;border-bottom-width:1px;border-left-width:1px}
+.hw[data-lcd="willys"] .hw-panel i:nth-child(4){bottom:-1px;right:-1px;border-bottom-width:1px;border-right-width:1px}
+.hw[data-lcd="willys"] .hw-lab{
+  display:block;
+  font:700 max(5px,7.2cqh)/1 "IBM Plex Mono",sans-serif;
+  letter-spacing:.16em;
+  color:rgba(255,214,164,.62);
+  text-transform:uppercase
+}
+.hw[data-lcd="willys"] .hw-id{grid-area:auto;align-items:center;justify-content:center;gap:.22em;min-width:0;max-width:100%;min-height:auto;height:auto;overflow:visible;flex:none}
+.hw[data-lcd="willys"] .hw-idtxt{justify-content:center;align-items:center;gap:.12em}
+.hw[data-lcd="willys"] .hw-lcd-sub{order:-1;text-align:center}
+.hw[data-lcd="willys"] .hw-clk{grid-area:clk;flex-direction:row;justify-content:flex-end;align-items:flex-end;align-self:stretch;gap:.22em;width:auto;min-width:0;max-width:100%;overflow:hidden;padding:.02em .04em 0}
+.hw[data-lcd="willys"] .hw-lab-time{margin-right:.08em;align-self:center}
 .hw[data-lcd="willys"] .hw-clk-main,.hw[data-lcd="willys"] .hw-mute{flex:none}
-.hw[data-lcd="willys"] .hw-clk-sub{min-width:0;overflow:hidden}
-.hw[data-lcd="willys"] .hw-date{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw[data-lcd="willys"] .hw-clk-sub,.hw[data-lcd="willys"] .hw-date{display:none}
 .hw[data-lcd="willys"][data-muted="1"] .hw-clk{gap:.12em}
 .hw[data-lcd="willys"][data-muted="1"] .hw-clk-hm{font-size:max(9px,5.2cqw)}
 .hw[data-lcd="willys"][data-muted="1"] .hw-clk-ap{font-size:max(6px,8cqh)}
-.hw[data-lcd="willys"][data-muted="1"] .hw-date{font-size:max(6.5px,2.55cqw);letter-spacing:0}
 .hw[data-lcd="willys"][data-muted="1"] .hw-mute{padding:0 .16em;letter-spacing:.04em}
 .hw[data-lcd="willys"] .hw-clk-hm{display:inline-block;font-family:DSEG7,var(--mono);font-weight:300;font-size:max(11px,6.2cqw);line-height:1;letter-spacing:.03em}
 .hw[data-lcd="willys"] .hw-tel,.hw[data-lcd="willys"] .hw-bay,.hw[data-lcd="willys"] .hw-soft,.hw[data-lcd="willys"] .hw-clk-top,.hw[data-lcd="willys"] .hw-temp{display:none}
-.hw[data-lcd="willys"] .hw-mq{grid-area:stn;min-width:0;overflow:hidden;display:flex;align-items:center;gap:.4em}
+.hw[data-lcd="willys"] .hw-stnwrap{position:relative}
+.hw[data-lcd="willys"] .hw-mq{grid-area:auto;flex:1 1 auto;min-width:0;width:auto;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:.4em}
+.hw[data-lcd="willys"] .hw-mq.is-long{justify-content:flex-start}
 .hw[data-lcd="willys"] .hw-stn{
   grid-area:auto;
-  flex:1 1 auto;
-  width:auto;
-  min-width:0;
-  max-width:100%;
-  font:700 max(11px,18cqh)/1.05 "IBM Plex Mono",sans-serif;
+  flex:0 0 auto;
+  width:max-content;
+  min-width:max-content;
+  max-width:none;
+  font:700 max(10px,16cqh)/1.05 "IBM Plex Mono",sans-serif;
   letter-spacing:.02em;
-  text-align:left;
+  text-align:center;
   white-space:nowrap;
   overflow:visible;
   text-overflow:clip
@@ -448,9 +488,10 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"] .hw-rule{display:none}
 .hw[data-lcd="willys"].hw-live-glass .hw-rule{display:none}
 .hw[data-lcd="willys"] .hw-id,.hw[data-lcd="willys"] .hw-clk{position:relative;z-index:3}
-.hw[data-lcd="willys"] .hw-hud{grid-area:stn;z-index:1;align-self:center;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:.4em;min-width:0;width:100%;padding:0;overflow:visible}
+.hw[data-lcd="willys"] .hw-hud{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:.4em;min-width:0;width:100%;padding:0;overflow:visible}
 .hw[data-lcd="willys"] .hw-hud[hidden]{display:none}
-.hw[data-lcd="willys"][data-hud="1"] .hw-mq{visibility:hidden}
+.hw[data-lcd="willys"][data-hud="1"] .hw-mq,
+.hw[data-lcd="willys"][data-hud="1"] .hw-lab-stn{visibility:hidden}
 .hw[data-lcd="willys"] .hw-hud-t{flex:0 1 auto;min-width:0;font:700 max(10px,14cqh)/1.15 "IBM Plex Mono",sans-serif;letter-spacing:.03em;white-space:nowrap;overflow:visible}
 .hw[data-lcd="willys"] .hw-hud-sub{font:600 max(8px,11cqh)/1.05 "IBM Plex Mono",sans-serif;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(255,214,164,.86)}
 .hw[data-lcd="willys"] .hw-hud-sub[hidden]{display:none}
@@ -491,14 +532,12 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-rotate="1"] .hw-knob.turning .hw-knob-tick::before{
   background:linear-gradient(90deg,#3a2410 0%,#a86a30 22%,#f0c27a 46%,#ffe2ae 56%,#c4843a 80%,#2a1a0c 100%)
 }
-.hw[data-lcd="willys"] .hw-lcd-sub{font-size:max(8px,3.15cqw);letter-spacing:.05em;text-overflow:clip}
+.hw[data-lcd="willys"] .hw-lcd-sub{font-size:max(7.5px,12cqh);letter-spacing:.05em;text-overflow:clip;width:auto}
 .hw[data-lcd="willys"] .hw-flag{width:max(16px,7.2cqw);height:max(11px,5cqw);image-rendering:auto}
 .hw[data-lcd="willys"] .hw-flagbtn{border:0;background:transparent;padding:0}
 .hw[data-lcd="willys"] .hw-clk-main,.hw[data-lcd="willys"] .hw-clk-sub{width:auto}
-.hw[data-lcd="willys"] .hw-clk-hm{font-size:max(8.6px,12cqh);letter-spacing:0}
-.hw[data-lcd="willys"] .hw-clk-ap{font:700 max(6px,8.6cqh)/1 "IBM Plex Mono",sans-serif;letter-spacing:.04em;align-self:flex-end;margin:0 0 .04em}
-.hw[data-lcd="willys"] .hw-date{font-size:max(5.5px,8.4cqh);letter-spacing:0}
-.hw[data-lcd="willys"] .hw-clk-sub{justify-content:flex-end}
+.hw[data-lcd="willys"] .hw-clk-hm{font-size:max(10px,14cqh);letter-spacing:0}
+.hw[data-lcd="willys"] .hw-clk-ap{font:700 max(6.5px,9.4cqh)/1 "IBM Plex Mono",sans-serif;letter-spacing:.04em;align-self:flex-end;margin:0 0 .06em}
 .hw[data-lcd="willys"][data-off="1"] .hw-screen{background:#080705;color:#d4a056;box-shadow:inset 0 0 .7rem rgba(0,0,0,.8)}
 .hw[data-lcd="willys"] .hw-standby{padding:8% 6%;align-items:center;justify-content:center;gap:.28em}
 .hw[data-lcd="willys"] .hw-standby-top,.hw[data-lcd="willys"] .hw-standby-mark,.hw[data-lcd="willys"] .hw-standby-pwr,.hw[data-lcd="willys"] .hw-standby-frame{display:none}
@@ -515,7 +554,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   text-align:center;
   letter-spacing:.01em
 }
-.hw[data-lcd="willys"] .hw-standby-greet[data-lang=hi]{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif;letter-spacing:0}
+.hw[data-lcd="willys"] .hw-standby-greet[data-lang=hi],
+.hw[data-lcd="willys"] .hw-standby-greet[data-lang=mr]{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif;letter-spacing:0}
 .hw-ignite{display:none}
 .hw[data-lcd="willys"] .hw-ignite{
   position:absolute;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.18em;

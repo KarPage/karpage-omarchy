@@ -28,7 +28,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0767';
+const SKIN_V = '0768';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -522,6 +522,22 @@ function simStereo(t, vol, playing) {
   return { l, r, bass };
 }
 
+const UPLIFT = [
+  ['Your 1943 Willys is ready', 'en'],
+  ['आपकी 1943 विलीज़ तैयार है', 'hi'],
+  ['आज का दिन आपका है, नवल', 'hi'],
+  ['दिल खुश, संगीत चालू — मज़ा आ गया, नवल', 'hi'],
+  ['नागपुर की शान, 1943 विलीज़ तैयार है', 'hi'],
+  ['मुस्कुराते रहिए, नवल — सफर शानदार है', 'hi'],
+  ['अच्छे दिन, बढ़िया धुनें — आनंद लीजिए, नवल', 'hi'],
+  ['ज़िंदगी खूबसूरत है, नवल — धुन का मज़ा लें', 'hi'],
+  ['नागपूरचा अभिमान — मस्त रहा, नवल!', 'mr'],
+  ['आनंदी रहा, नवल — गाणी ऐका आणि मज्जा करा', 'mr'],
+  ['आजचा दिवस मस्त जावो, नवल!', 'mr'],
+  ['हसत रहा, नवल — १९४३ विलीज सज्ज आहे', 'mr'],
+  ['सुंदर संगीत, शांत मन — शुभेच्छा, नवल', 'mr']
+];
+
 function greetingList(now = new Date()) {
   const hour = now.getHours();
   const birthday = now.getMonth() === 4 && now.getDate() === 10;
@@ -529,21 +545,20 @@ function greetingList(now = new Date()) {
     return [
       ['Happy Birthday, Navel! 1957', 'en'],
       ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi'],
-      ['Your 1943 Willys is ready', 'en'],
-      ['आपकी 1943 विलीज़ तैयार है', 'hi']
+      ['वाढदिवसाच्या हार्दिक शुभेच्छा, नवल!', 'mr'],
+      ...UPLIFT
     ];
   }
   const day = hour < 12
-    ? [['Good morning, Navel', 'en'], ['सुप्रभात, नवल', 'hi']]
+    ? [['Good morning, Navel', 'en'], ['सुप्रभात, नवल', 'hi'], ['शुभ प्रभात, नवल', 'mr']]
     : hour < 17
-      ? [['Take it easy today, Navel', 'en'], ['आज आराम से दिन बिताइए, नवल', 'hi']]
+      ? [['Take it easy today, Navel', 'en'], ['आज आराम से दिन बिताइए, नवल', 'hi'], ['आज शांत राहा, नवल', 'mr']]
       : hour < 21
-        ? [['Good evening, Navel', 'en'], ['शुभ संध्या, नवल', 'hi']]
-        : [['Rest well, Navel', 'en'], ['आराम कीजिए, नवल', 'hi']];
+        ? [['Good evening, Navel', 'en'], ['शुभ संध्या, नवल', 'hi'], ['शुभ संध्याकाळ, नवल', 'mr']]
+        : [['Rest well, Navel', 'en'], ['आराम कीजिए, नवल', 'hi'], ['आराम करा, नवल', 'mr']];
   return [
     ...day,
-    ['Your 1943 Willys is ready', 'en'],
-    ['आपकी 1943 विलीज़ तैयार है', 'hi'],
+    ...UPLIFT,
     ['Take it easy today, Navel', 'en'],
     ['आज आराम से दिन बिताइए, नवल', 'hi']
   ];
@@ -553,19 +568,20 @@ function tributeMessages(now = new Date()) {
   const lines = [
     ['Good morning, Navel', 'en'],
     ['सुप्रभात, नवल', 'hi'],
+    ['शुभ प्रभात, नवल', 'mr'],
     ['Take it easy today, Navel', 'en'],
     ['आज आराम से दिन बिताइए, नवल', 'hi'],
     ['Good evening, Navel', 'en'],
     ['शुभ संध्या, नवल', 'hi'],
     ['Rest well, Navel', 'en'],
     ['आराम कीजिए, नवल', 'hi'],
-    ['Your 1943 Willys is ready', 'en'],
-    ['आपकी 1943 विलीज़ तैयार है', 'hi']
+    ...UPLIFT
   ];
   if (now.getMonth() === 4 && now.getDate() === 10) {
     lines.unshift(
       ['Happy Birthday, Navel! 1957', 'en'],
-      ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi']
+      ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi'],
+      ['वाढदिवसाच्या हार्दिक शुभेच्छा, नवल!', 'mr']
     );
   }
   return lines;
@@ -952,7 +968,16 @@ export function mountSkin(host, man, radio) {
   if (willysLayout) {
     mq.append(stnBtn);
     clkMod.append(muteBadge);
-    face.append(idMod, clkMod, mq, hud);
+    const timeLab = h('span', { class: 'hw-lab hw-lab-time', 'aria-hidden': 'true' }, 'TIME');
+    const ctyLab = h('span', { class: 'hw-lab hw-lab-cty', 'aria-hidden': 'true' }, 'COUNTRY');
+    const stnLab = h('span', { class: 'hw-lab hw-lab-stn', 'aria-hidden': 'true' }, 'STATION');
+    const ctyRow = h('div', { class: 'hw-ctyrow' }, ctyLab, idMod);
+    const stnWrap = h('div', { class: 'hw-stnwrap' }, stnLab, mq, hud);
+    const panel = h('div', { class: 'hw-panel' },
+      h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }),
+      ctyRow, stnWrap);
+    clkMod.prepend(timeLab);
+    face.append(clkMod, panel);
     lcd.append(frameEl, ticker, face);
   }
   const pwrSlide = man.controls?.power?.slide === 'y' ? 'y' : 'x';

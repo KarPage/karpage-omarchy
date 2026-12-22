@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.71
+
+UNIT-09 ON glass is a centered instrument panel, and Navel's greetings now include Hindi and Marathi.
+
+- ON display drops the date. The 7-segment AM/PM clock sits in the top-right under the ticker. Country and station sit centered in a hairline frame with COUNTRY / STATION labels. Long station names still marquee.
+- OFF standby clock, idle K.I.T.T. scanner, and recessed optical EQ grille are unchanged.
+- The ON ticker and OFF standby line rotate more uplifting Hindi and Marathi messages for Navel from Nagpur, alongside the existing English and Hindi lines.
+- UNIT-07, UNIT-08, and RACK are unchanged. Cache `?v=0784` on `/deck` and `?v=0768` on `/radio`.
+
 ## 0.7.70
 
 UNIT-09 Willys clock uses crisp 7-segment digits with AM/PM, and the idle grille sweeps a warm-amber K.I.T.T. scanner.
