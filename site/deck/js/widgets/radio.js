@@ -1104,7 +1104,8 @@ export function mount(body, { panel }) {
   const skinNameEl = h('span', { class: 'rd-skin-name' }, 'RACK');
   const skinBtn = h('button', {
     type: 'button', class: 'rd-skin-btn', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': 'rd-skin-list', 'aria-label': 'KP Radio skin'
-  }, skinNameEl, h('span', { class: 'rd-skin-caret', 'aria-hidden': 'true' }, '\u25BE'));
+  }, skinNameEl, h('svg:svg', { class: 'rd-skin-caret', viewBox: '0 0 12 8', width: '12', height: '8', 'aria-hidden': 'true', focusable: 'false' },
+    h('svg:polygon', { points: '0,0 12,0 6,8' })));
   const skinMenu = h('ul', { id: 'rd-skin-list', class: 'rd-skin-menu', role: 'listbox', hidden: true, 'aria-label': 'KP Radio skin' });
   if (!radioApp) skinSw.append(skinBtn, skinMenu);
   const listedSkins = () => radioApp ? skinReg.skins.filter(s => s.kind === 'hardware') : skinReg.skins;

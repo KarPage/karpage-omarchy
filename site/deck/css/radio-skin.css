@@ -28,7 +28,9 @@ html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn{
   box-shadow:inset 0 1px 3px #000,inset 0 0 0 1px rgba(226,232,200,.08);
   color:#9ff5d8;font:600 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .rd-skin-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rd-skin-caret{flex:none;color:#ffd08a;font-size:11px;line-height:1}
+.rd-skin-caret{flex:none;display:block;width:12px;height:8px;color:#ffd08a;fill:currentColor;transform-origin:50% 50%;transition:transform .12s ease}
+.rd-skin-btn[aria-expanded=true] .rd-skin-caret{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.rd-skin-caret{transition:none}}
 html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn:active{transform:translateY(1px);background:#0a0e09;color:#9ff5d8}
 html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn[aria-expanded=true]{background:#0a0e09;color:#9ff5d8;box-shadow:inset 0 1px 3px #000,inset 0 0 0 1px rgba(255,208,138,.55)}
 html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn:focus,
