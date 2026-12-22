@@ -5,10 +5,12 @@
 UNIT-09 ON glass is a two-row instrument grid with station metadata.
 
 - Top row: a `COUNTRY` box with flag and country name beside a `TIME` box with the 7-segment AM/PM clock. Both boxes share the same height.
-- Bottom row: a full-width `STATION` box with the station name and a smaller metadata line. The line shows only real fields that resolve: station state/city or capital, Open-Meteo temperature, local time, genre, and bitrate. Weather stays async and silent if offline.
+- Bottom row: a full-width `STATION` box with the station name and a smaller metadata line. The header reads `STATION: GENRE` when a genre tag resolves, otherwise `STATION`. The line shows only real fields that resolve: station state/city or capital, Open-Meteo temperature, and bitrate. Weather stays async and silent if offline.
 - OFF standby clock, idle K.I.T.T. scanner, optical EQ grille, and Hindi/Marathi greetings are unchanged.
 - The UNIT-09 nameplate, skin labels, and English greetings now spell Naval. Hindi and Marathi `नवल` stay as written.
-- UNIT-07, UNIT-08, and RACK are unchanged. Cache `?v=0786` on `/deck` and `?v=0770` on `/radio`.
+- The ON greeting ticker stays inside the top corner brackets, with a soft fade at both ends.
+- The STATION metadata line drops the duplicate local time and genre, and uses a slightly larger font. It keeps city, temperature, and bitrate when those fields resolve.
+- UNIT-07, UNIT-08, and RACK are unchanged. Cache `?v=0787` on `/deck` and `?v=0771` on `/radio`.
 
 ## 0.7.71
 

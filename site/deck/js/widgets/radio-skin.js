@@ -29,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0770';
+const SKIN_V = '0771';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -597,12 +597,6 @@ function geoNeed(name, cc, done) {
     done?.();
   }).catch(() => {}).finally(() => geoPend.delete(k));
 }
-function placeClock(tz) {
-  if (!tz) return '';
-  try {
-    return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date()).toUpperCase();
-  } catch { return ''; }
-}
 function stationMeta(s) {
   const stationPlace = String(s.place || '').trim();
   const capital = String(s.capital || '').trim();
@@ -616,11 +610,17 @@ function stationMeta(s) {
   else if (capital) bits.push(capital);
   if (wx) bits.push(Math.round(wx.temp) + '°C');
   else if (!stationPlace && s.temp != null) bits.push(s.temp + '°C');
-  const local = placeClock(geo?.tz) || (!geo && s.localTime ? s.localTime : '');
-  if (local) bits.push(local);
-  if (s.genre) bits.push(s.genre);
   if (s.kbps) bits.push(s.kbps + 'K');
   return bits.join(' · ').toUpperCase();
+}
+function stationGenre(s) {
+  const g = String(s.genre || '').trim();
+  if (!g || /^(youtube|stream)$/i.test(g)) return '';
+  return g.toUpperCase();
+}
+function stationLabel(s) {
+  const g = s.powered ? stationGenre(s) : '';
+  return g ? 'STATION: ' + g : 'STATION';
 }
 
 function tributeMessages(now = new Date()) {
@@ -1026,12 +1026,13 @@ export function mountSkin(host, man, radio) {
   const face = h('div', { class: 'hw-face' });
   const metaRun = h('span', { class: 'hw-meta-run' }, '');
   const metaEl = h('div', { class: 'hw-meta' }, metaRun);
+  let stnLab = null;
   if (willysLayout) {
     mq.append(stnBtn);
     clkMod.append(muteBadge);
     const timeLab = h('span', { class: 'hw-lab hw-lab-time', 'aria-hidden': 'true' }, 'TIME');
     const ctyLab = h('span', { class: 'hw-lab hw-lab-cty', 'aria-hidden': 'true' }, 'COUNTRY');
-    const stnLab = h('span', { class: 'hw-lab hw-lab-stn', 'aria-hidden': 'true' }, 'STATION');
+    stnLab = h('span', { class: 'hw-lab hw-lab-stn', 'aria-hidden': 'true' }, 'STATION');
     const ctyBox = h('div', { class: 'hw-box hw-box-cty' },
       h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }),
       ctyLab, idMod);
@@ -1975,6 +1976,10 @@ export function mountSkin(host, man, radio) {
       const meta = s.powered ? stationMeta(s) : '';
       if (metaRun.textContent !== meta) metaRun.textContent = meta;
       metaEl.hidden = !meta;
+      if (stnLab) {
+        const lab = stationLabel(s);
+        if (stnLab.textContent !== lab) stnLab.textContent = lab;
+      }
       const shift = Math.max(0, stnBtn.scrollWidth - mq.clientWidth);
       mq.classList.toggle('is-long', shift > 6 && hud.hidden);
       mq.style.setProperty('--mq-shift', shift + 'px');
