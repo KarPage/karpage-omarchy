@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.73
+
+UNIT-07 Olive replaces the STOP key with a front-panel SKIN key.
+
+- The olive keypad cap that read `STOP` now reads `SKIN`, baked into the chassis art in the same engraved lettering as SCAN, MODE, and COUNTRY. The cap still recesses on press, with no color change and no glow.
+- Tapping SKIN cycles UNIT-07 → UNIT-08 → UNIT-09 → UNIT-07. It works with the radio OFF or ON, and playback keeps running across the switch. PLAY still toggles play and pause. The UNIT-07 plate and the LCD SKIN softkey still open the skin list.
+- UNIT-08 and UNIT-09 are unchanged. Cache `?v=0788` on `/deck` and `?v=0772` on `/radio`.
+
 ## 0.7.72
 
 UNIT-09 ON glass is a two-row instrument grid with station metadata.

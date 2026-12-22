@@ -29,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0771';
+const SKIN_V = '0772';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -1127,10 +1127,11 @@ export function mountSkin(host, man, radio) {
   };
   const mkBtn = (id, spec) => {
     const sw = spec.type === 'switch';
-    const el = h('button', { class: sw ? 'hw-sw' : 'hw-btn', type: 'button', 'data-ctrl': id, 'data-action': spec.action, 'data-lit': spec.lit || '', 'data-glow': sw ? '' : (spec.glow || (spec.action === 'play' ? 'cap' : 'seam')), 'aria-label': spec.mem != null ? 'Memory ' + (spec.mem + 1) : (LABEL[spec.action] || id) });
+    const el = h('button', { class: sw ? 'hw-sw' : 'hw-btn', type: 'button', 'data-ctrl': id, 'data-action': spec.action, 'data-lit': spec.lit || '', 'data-glow': sw ? '' : (spec.glow || (spec.action === 'play' ? 'cap' : 'seam')), 'aria-label': spec.mem != null ? 'Memory ' + (spec.mem + 1) : (spec.tap === 'cycle' ? 'Next skin' : (LABEL[spec.action] || id)) });
     if (spec.mem != null) el.dataset.mem = String(spec.mem);
     if (spec.slide) el.dataset.slide = spec.slide;
     if (spec.side) el.dataset.side = spec.side;
+    if (spec.tap) el.dataset.tap = spec.tap;
     if (spec.action === 'beam') el.setAttribute('aria-label', 'Headlamps');
     if (spec.action === 'signal') el.setAttribute('aria-label', spec.side === 'R' ? 'Right turn signal' : 'Left turn signal');
     place(el, spec);
@@ -1539,7 +1540,7 @@ export function mountSkin(host, man, radio) {
     else if (action === 'station') bindBtn(el, () => { if (radio.state().powered) openStations(); });
     else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.toggleSrc(); });
     else if (action === 'country') bindBtn(el, openCountry);
-    else if (action === 'skin') bindBtn(el, () => togglePick('skin'));
+    else if (action === 'skin') bindBtn(el, () => { if (el._spec.tap === 'cycle') radio.cycleSkin?.(); else togglePick('skin'); });
     else if (action === 'shuffle') bindBtn(el, () => { if (!radio.state().powered) return; flashDig(); radio.shuffle?.(); });
     else if (action === 'mute') bindBtn(el, () => { if (radio.state().powered) radio.toggleMute?.(); });
     else if (action === 'viz') bindBtn(el, () => { if (radio.state().powered) cycleViz(); });
