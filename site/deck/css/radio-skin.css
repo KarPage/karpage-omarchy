@@ -233,7 +233,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="hifi"] .hw-lcd,.hw[data-lcd="hifi"] .hw-stn,.hw[data-lcd="hifi"] .hw-lcd-sub,.hw[data-lcd="hifi"] .hw-rate,.hw[data-lcd="hifi"] .hw-temp,.hw[data-lcd="hifi"] .hw-date,.hw[data-lcd="hifi"] .hw-vol,.hw[data-lcd="hifi"] .hw-lvl{text-shadow:0 0 .38em color-mix(in srgb, var(--lcd-ink,#9aeeff) 32%, transparent)}
 .hw[data-lcd="hifi"][data-off="1"] .hw-screen{color:#4d9bb6}
 
-.hw-pick{position:absolute;inset:0;display:flex;flex-direction:column;background:color-mix(in srgb,var(--lcd-bg,#c47a1c) 94%,#000);color:var(--lcd-ink,#2a1404);padding:3.2cqh 3.2cqw 2.4cqh;z-index:2}
+.hw-pick{position:absolute;inset:0;display:flex;flex-direction:column;background:color-mix(in srgb,var(--lcd-bg,#c47a1c) 94%,#000);color:var(--lcd-ink,#2a1404);padding:3.2cqh 3.2cqw 2.4cqh;z-index:6}
 .hw-pick[hidden]{display:none}
 .hw-pick-h{display:flex;align-items:center;gap:.35em;font-size:max(8px,4.6cqw);letter-spacing:.12em;text-transform:uppercase;min-height:36px}
 .hw-pick-h .sp{flex:1}
@@ -257,6 +257,14 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-pick-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:.08em}
 .hw-pick-main b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hw-pick-main small{font-size:.78em;letter-spacing:.04em;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw-pick-skin{flex-direction:row;align-items:baseline;justify-content:space-between;gap:.4em}
+.hw-pick-skin b{flex:none;letter-spacing:.02em}
+.hw-pick-skin small{flex:1 1 auto;min-width:0;margin-left:auto;text-align:right;font-size:.66em;letter-spacing:.04em;font-weight:600;opacity:.68}
+.hw[data-lcd="hifi"] .hw-pick:has(.hw-skin-row){padding-top:1cqh;padding-bottom:.4cqh}
+.hw[data-lcd="hifi"] .hw-pick:has(.hw-skin-row) .hw-pick-h{min-height:20px}
+.hw[data-lcd="hifi"] .hw-pick:has(.hw-skin-row) .hw-pick-back,
+.hw[data-lcd="hifi"] .hw-pick:has(.hw-skin-row) .hw-pick-x{min-height:20px;height:20px}
+.hw[data-lcd="hifi"] .hw-pick li.hw-skin-row{min-height:22px;padding:.04em .12em}
 .hw-pick-badge{flex:none;border:1px solid currentColor;padding:.08em .28em;font-size:.72em;letter-spacing:.08em}
 .hw-pick li[aria-selected=true],.hw-pick li.cur{background:var(--lcd-ink,#1a0c02);color:var(--lcd-bg,#e0861c)}
 .hw-pick li.cur .hw-pick-badge{border-color:currentColor}
@@ -678,6 +686,20 @@ html[data-app=radio] .hw{height:100%;padding:0}
   font-size:9px;
   border-bottom:0;
 }
+.hw[data-lcd="willys"] .hw-screen.hw-expand{
+  background:#080705;
+  box-shadow:inset 0 0 .7rem rgba(0,0,0,.75), 0 0 0 1px rgba(224,162,74,.42);
+  border-radius:8px;
+  padding:3px;
+}
+.hw[data-lcd="willys"] .hw-screen.hw-expand .hw-pick{
+  background:#0b0907;
+  color:#e0a24a;
+  box-shadow:inset 0 0 0 1px rgba(224,162,74,.4);
+}
+.hw[data-lcd="willys"] .hw-screen.hw-expand .hw-pick-h,
+.hw[data-lcd="willys"] .hw-screen.hw-expand .hw-pick ul{border-color:rgba(224,162,74,.34)}
+.hw[data-lcd="willys"] .hw-screen.hw-expand .hw-pick li{border-bottom-color:rgba(224,162,74,.16)}
 html[data-radio-skin="unit-07"] .hw-screen.hw-expand{
   background:
     linear-gradient(180deg, #4a4c44 0%, #2c2e28 16%, #1c1e1a 78%, #141612 100%);
@@ -705,7 +727,16 @@ html[data-radio-skin="unit-08"] .hw-pick li.cur{background:#9aeeff;color:#041018
 .hw.hw-picking .hw-btn,
 .hw.hw-picking .hw-sw{pointer-events:none}
 .hw.hw-picking .hw-btn[data-action=station],
-.hw.hw-picking .hw-btn[data-action=country]{pointer-events:auto}
+.hw.hw-picking .hw-btn[data-action=country],
+.hw.hw-picking .hw-btn[data-action=skin]{pointer-events:auto}
+.hw[data-off="1"] .hw-btn[data-action=skin]{pointer-events:auto}
+.hw:has(.hw-pick:not([hidden])) .hw-standby{visibility:hidden}
+.hw-btn[data-ctrl=badge],
+.hw-btn[data-ctrl=badge]:active,
+.hw-btn[data-ctrl=badge].down,
+.hw-btn[data-ctrl=badge]:focus,
+.hw-btn[data-ctrl=badge]:focus-visible{transform:none;background:transparent;box-shadow:none;outline:none}
+.hw-btn[data-ctrl=badge]::after{content:none;background:none;box-shadow:none}
 @container lcd (max-height: 420px){
   .hw-screen.hw-expand{padding:max(3px,.9cqw)}
   .hw-screen.hw-expand .hw-pick{padding:4px 6px 5px}

@@ -9,15 +9,20 @@ const SOFT = {
   stations: ['Stations', 'STN'], favs: ['Favs', 'FAV'], country: ['Country', 'CTY'], skin: ['Skin', 'SKN'],
   link: ['Link', 'URL'], pins: ['Pins', 'PIN']
 };
+const SKIN_SUB = {
+  'unit-07': 'OLIVE FIELD',
+  'unit-08': 'TITANIUM HI-FI',
+  'unit-09': "NAVEL'S 1943 WILLYS"
+};
 const MODES = ['TUNE', 'VOL', 'BAND', 'MEM'];
 const LABEL = {
   volume: 'Volume', tune: 'Tune', power: 'Power', play: 'Play', stop: 'Stop',
   prev: 'Previous station', next: 'Next station', station: 'Station', mode: 'Mode', country: 'Country',
-  skin: 'Skin', shuffle: 'Shuffle station', mute: 'Mute', viz: 'Cycle grille visualizer'
+  skin: 'Choose a skin', shuffle: 'Shuffle station', mute: 'Mute', viz: 'Cycle grille visualizer'
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0763';
+const SKIN_V = '0764';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -948,7 +953,7 @@ export function mountSkin(host, man, radio) {
   let hits = [];
   let act = 0;
   let expandT = 0;
-  const canExpand = kind => kind === 'country' || kind === 'stations';
+  const canExpand = kind => kind === 'country' || kind === 'stations' || (kind === 'skin' && !!expandSpec.skin);
   const expandSpec = man.pickExpand || {};
   const applyScreen = expanded => {
     if (!expanded) {
@@ -959,10 +964,11 @@ export function mountSkin(host, man, radio) {
       return;
     }
     const s = man.screen;
+    const skinBox = pickKind === 'skin' ? expandSpec.skin : null;
     const pad = expandSpec.pad ?? 0.012;
-    const bottom = expandSpec.bottom ?? Math.min(0.96, s.y + s.h + 0.52);
-    const left = Math.max(0.018, s.x - pad);
-    const width = Math.min(0.964, s.w + pad * 2);
+    const bottom = skinBox?.bottom ?? expandSpec.bottom ?? Math.min(0.96, s.y + s.h + 0.52);
+    const left = skinBox?.x ?? Math.max(0.018, s.x - pad);
+    const width = skinBox?.w ?? Math.min(0.964, s.w + pad * 2);
     screen.style.left = pct(left);
     screen.style.top = pct(s.y);
     screen.style.width = pct(width);
@@ -1048,9 +1054,11 @@ export function mountSkin(host, man, radio) {
       pickCount.textContent = String(hits.length);
     } else if (pickKind === 'skin') {
       hits = radio.skins().filter(s => !t || s.name.toLowerCase().includes(t));
-      listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: s.id === state.skin ? 'cur' : '' },
+      listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: (s.id === state.skin ? 'cur ' : '') + 'hw-skin-row' },
         h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, s.id === state.skin ? '▶' : ''),
-        h('span', { class: 'hw-pick-main' }, h('b', null, s.name)))));
+        h('span', { class: 'hw-pick-main hw-pick-skin' },
+          h('b', null, s.name),
+          SKIN_SUB[s.id] ? h('small', null, SKIN_SUB[s.id]) : null))));
       pickCount.textContent = String(hits.length);
     } else {
       hits = radio.stations().map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t) || (x.s.tag || '').toLowerCase().includes(t));
@@ -1066,6 +1074,10 @@ export function mountSkin(host, man, radio) {
     if (!radio.state().powered && kind !== 'skin') return;
     if (expandT) { clearTimeout(expandT); expandT = 0; }
     pickKind = kind; pick.hidden = false; q.value = ''; act = 0;
+    if (kind === 'skin') {
+      const cur = radio.skins().findIndex(s => s.id === radio.state().skin);
+      if (cur >= 0) act = cur;
+    }
     pickTitle.textContent = kind === 'country' ? 'Country' : kind === 'favs' ? 'Favs' : kind === 'skin' ? 'Skin' : 'Stations';
     q.placeholder = 'SEARCH ' + pickTitle.textContent.toUpperCase();
     q.hidden = kind === 'favs' || kind === 'skin';
@@ -1284,7 +1296,7 @@ export function mountSkin(host, man, radio) {
     else if (action === 'station') bindBtn(el, () => { if (radio.state().powered) openStations(); });
     else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.toggleSrc(); });
     else if (action === 'country') bindBtn(el, openCountry);
-    else if (action === 'skin') bindBtn(el, () => radio.cycleSkin?.());
+    else if (action === 'skin') bindBtn(el, () => togglePick('skin'));
     else if (action === 'shuffle') bindBtn(el, () => { if (!radio.state().powered) return; flashDig(); radio.shuffle?.(); });
     else if (action === 'mute') bindBtn(el, () => { if (radio.state().powered) radio.toggleMute?.(); });
     else if (action === 'viz') bindBtn(el, () => { if (radio.state().powered) cycleViz(); });
