@@ -1,6 +1,7 @@
 // Data-driven KP Radio hardware skins. A skin is a folder: chassis + sliced knobs/switches + skin.json.
 // The renderer never branches on skin id; a new unit is a new folder plus a registry row.
 import { h, clamp } from '../util.js';
+import { wxGet, wxNeed, wxSub } from '../wx.js';
 import { mountBoot } from './radio-boot.js';
 import { kpMark } from './kp-mark.js';
 
@@ -13,7 +14,7 @@ const SKIN_SUB = {
   rack: 'DECK MODULE',
   'unit-07': 'OLIVE FIELD',
   'unit-08': 'TITANIUM HI-FI',
-  'unit-09': "NAVEL'S 1943 WILLYS"
+  'unit-09': "NAVAL'S 1943 WILLYS"
 };
 export function skinSubtitle(skin) {
   if (!skin) return '';
@@ -28,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0766';
+const SKIN_V = '0771';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -113,11 +114,36 @@ function splitClock(raw) {
   return { hm: (m?.[1] || raw || '--:--').replace(/\s+/g, ''), ap: (m?.[2] || '').toUpperCase() };
 }
 
-function paintColon(el, text) {
-  const raw = String(text || '--:--');
+// UNIT-09 uses the same DSEG7 + ghost + square-colon craft as 01 LOCAL CLOCK.
+function segHm(str) {
+  const raw = String(str || '--:--');
   const i = raw.indexOf(':');
-  if (i < 0) { el.textContent = raw; return; }
-  el.replaceChildren(document.createTextNode(raw.slice(0, i)), h('span', { class: 'hw-colon' }, ':'), document.createTextNode(raw.slice(i + 1)));
+  if (i < 0) return [document.createTextNode(raw)];
+  return [document.createTextNode(raw.slice(0, i)), h('span', { class: 'colon' }, ':'), document.createTextNode(raw.slice(i + 1))];
+}
+
+function paintSeg7(host, hm) {
+  const time = String(hm || '--:--').replace(/\s+/g, '');
+  host.classList.add('dseg', 'seg7');
+  let ghost = host.querySelector(':scope > .ghost');
+  let live = host.querySelector(':scope > .live');
+  if (!ghost || !live) {
+    host.replaceChildren(
+      h('span', { class: 'ghost', 'aria-hidden': 'true' }),
+      h('span', { class: 'live' })
+    );
+    ghost = host.querySelector(':scope > .ghost');
+    live = host.querySelector(':scope > .live');
+  }
+  const g = time.replace(/\d/g, '8');
+  if (ghost.dataset.g !== g) {
+    ghost.dataset.g = g;
+    ghost.replaceChildren(...segHm(g));
+  }
+  if (live.dataset.t !== time) {
+    live.dataset.t = time;
+    live.replaceChildren(...segHm(time));
+  }
 }
 
 function signalBars(state, meter) {
@@ -497,53 +523,252 @@ function simStereo(t, vol, playing) {
   return { l, r, bass };
 }
 
+const UPLIFT = [
+  ['Your 1943 Willys is ready', 'en'],
+  ['आपकी 1943 विलीज़ तैयार है', 'hi'],
+  ['आज का दिन आपका है, नवल', 'hi'],
+  ['दिल खुश, संगीत चालू — मज़ा आ गया, नवल', 'hi'],
+  ['नागपुर की शान, 1943 विलीज़ तैयार है', 'hi'],
+  ['मुस्कुराते रहिए, नवल — सफर शानदार है', 'hi'],
+  ['अच्छे दिन, बढ़िया धुनें — आनंद लीजिए, नवल', 'hi'],
+  ['ज़िंदगी खूबसूरत है, नवल — धुन का मज़ा लें', 'hi'],
+  ['नागपूरचा अभिमान — मस्त रहा, नवल!', 'mr'],
+  ['आनंदी रहा, नवल — गाणी ऐका आणि मज्जा करा', 'mr'],
+  ['आजचा दिवस मस्त जावो, नवल!', 'mr'],
+  ['हसत रहा, नवल — १९४३ विलीज सज्ज आहे', 'mr'],
+  ['सुंदर संगीत, शांत मन — शुभेच्छा, नवल', 'mr']
+];
+
 function greetingList(now = new Date()) {
   const hour = now.getHours();
   const birthday = now.getMonth() === 4 && now.getDate() === 10;
   if (birthday) {
     return [
-      ['Happy Birthday, Navel! 1957', 'en'],
+      ['Happy Birthday, Naval! 1957', 'en'],
       ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi'],
-      ['Your 1943 Willys is ready', 'en'],
-      ['आपकी 1943 विलीज़ तैयार है', 'hi']
+      ['वाढदिवसाच्या हार्दिक शुभेच्छा, नवल!', 'mr'],
+      ...UPLIFT
     ];
   }
   const day = hour < 12
-    ? [['Good morning, Navel', 'en'], ['सुप्रभात, नवल', 'hi']]
+    ? [['Good morning, Naval', 'en'], ['सुप्रभात, नवल', 'hi'], ['शुभ प्रभात, नवल', 'mr']]
     : hour < 17
-      ? [['Take it easy today, Navel', 'en'], ['आज आराम से दिन बिताइए, नवल', 'hi']]
+      ? [['Take it easy today, Naval', 'en'], ['आज आराम से दिन बिताइए, नवल', 'hi'], ['आज शांत राहा, नवल', 'mr']]
       : hour < 21
-        ? [['Good evening, Navel', 'en'], ['शुभ संध्या, नवल', 'hi']]
-        : [['Rest well, Navel', 'en'], ['आराम कीजिए, नवल', 'hi']];
+        ? [['Good evening, Naval', 'en'], ['शुभ संध्या, नवल', 'hi'], ['शुभ संध्याकाळ, नवल', 'mr']]
+        : [['Rest well, Naval', 'en'], ['आराम कीजिए, नवल', 'hi'], ['आराम करा, नवल', 'mr']];
   return [
     ...day,
-    ['Your 1943 Willys is ready', 'en'],
-    ['आपकी 1943 विलीज़ तैयार है', 'hi'],
-    ['Take it easy today, Navel', 'en'],
+    ...UPLIFT,
+    ['Take it easy today, Naval', 'en'],
     ['आज आराम से दिन बिताइए, नवल', 'hi']
   ];
 }
 
+const geoMem = new Map();
+const geoPend = new Set();
+const geoTried = new Set();
+const geoKey = (name, cc) => (cc || '') + '|' + String(name || '').trim().toLowerCase();
+function geoGet(name, cc) {
+  const k = geoKey(name, cc);
+  if (geoMem.has(k)) return geoMem.get(k);
+  try {
+    const v = JSON.parse(sessionStorage.getItem('okd.u09.geo.' + k));
+    if (v) { geoMem.set(k, v); return v; }
+  } catch {}
+  return null;
+}
+function geoNeed(name, cc, done) {
+  const place = String(name || '').trim();
+  if (!place) return;
+  const k = geoKey(place, cc);
+  if (geoGet(place, cc) || geoPend.has(k) || geoTried.has(k)) return;
+  geoPend.add(k);
+  geoTried.add(k);
+  const q = 'https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=' + encodeURIComponent(place) + (cc ? '&countryCode=' + encodeURIComponent(cc) : '');
+  fetch(q, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(g => {
+    const rows = g.results || [];
+    const p = rows.find(x => !cc || x.country_code === cc) || rows[0];
+    if (!p || p.latitude == null || p.longitude == null) return;
+    const v = { name: p.name || place, lat: p.latitude, lon: p.longitude, tz: p.timezone || '' };
+    geoMem.set(k, v);
+    try { sessionStorage.setItem('okd.u09.geo.' + k, JSON.stringify(v)); } catch {}
+    wxNeed(v.lat, v.lon);
+    done?.();
+  }).catch(() => {}).finally(() => geoPend.delete(k));
+}
+function stationMeta(s) {
+  const stationPlace = String(s.place || '').trim();
+  const capital = String(s.capital || '').trim();
+  const query = stationPlace || capital;
+  const geo = query ? geoGet(query, s.cc) : null;
+  if (geo) wxNeed(geo.lat, geo.lon);
+  const wx = geo ? wxGet(geo.lat, geo.lon) : null;
+  const bits = [];
+  const shown = (geo?.name || stationPlace || '').trim();
+  if (shown) bits.push(shown);
+  else if (capital) bits.push(capital);
+  if (wx) bits.push(Math.round(wx.temp) + '°C');
+  else if (!stationPlace && s.temp != null) bits.push(s.temp + '°C');
+  if (s.kbps) bits.push(s.kbps + 'K');
+  return bits.join(' · ').toUpperCase();
+}
+function stationGenre(s) {
+  const g = String(s.genre || '').trim();
+  if (!g || /^(youtube|stream)$/i.test(g)) return '';
+  return g.toUpperCase();
+}
+function stationLabel(s) {
+  const g = s.powered ? stationGenre(s) : '';
+  return g ? 'STATION: ' + g : 'STATION';
+}
+
 function tributeMessages(now = new Date()) {
   const lines = [
-    ['Good morning, Navel', 'en'],
+    ['Good morning, Naval', 'en'],
     ['सुप्रभात, नवल', 'hi'],
-    ['Take it easy today, Navel', 'en'],
+    ['शुभ प्रभात, नवल', 'mr'],
+    ['Take it easy today, Naval', 'en'],
     ['आज आराम से दिन बिताइए, नवल', 'hi'],
-    ['Good evening, Navel', 'en'],
+    ['Good evening, Naval', 'en'],
     ['शुभ संध्या, नवल', 'hi'],
-    ['Rest well, Navel', 'en'],
+    ['Rest well, Naval', 'en'],
     ['आराम कीजिए, नवल', 'hi'],
-    ['Your 1943 Willys is ready', 'en'],
-    ['आपकी 1943 विलीज़ तैयार है', 'hi']
+    ...UPLIFT
   ];
   if (now.getMonth() === 4 && now.getDate() === 10) {
     lines.unshift(
-      ['Happy Birthday, Navel! 1957', 'en'],
-      ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi']
+      ['Happy Birthday, Naval! 1957', 'en'],
+      ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi'],
+      ['वाढदिवसाच्या हार्दिक शुभेच्छा, नवल!', 'mr']
     );
   }
   return lines;
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.max(0.4, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function ledGeom(s, dpr) {
+  const insetX = Math.max(1.1 * dpr, s.w * 0.18);
+  const insetY = Math.max(1.6 * dpr, s.h * 0.038);
+  const seg = Math.max(2.1 * dpr, s.h * 0.04);
+  const gapY = Math.max(1.15 * dpr, s.h * 0.013);
+  const pitch = seg + gapY;
+  const steps = Math.max(8, Math.floor((s.h - insetY * 2) / pitch));
+  return { insetX, insetY, seg, gapY, pitch, steps };
+}
+
+function amberLens(lift) {
+  const t = clamp(lift, 0, 1);
+  if (t < 0.5) {
+    const u = t / 0.5;
+    return [198 + u * 34, 104 + u * 42, 26 + u * 16];
+  }
+  const u = (t - 0.5) / 0.5;
+  return [232 + u * 23, 146 + u * 68, 42 + u * 86];
+}
+
+function drawSlotCavity(ctx, s) {
+  ctx.fillStyle = 'rgba(5, 4, 3, 0.78)';
+  ctx.fillRect(s.x, s.y, s.w, s.h);
+  const side = ctx.createLinearGradient(s.x, s.y, s.x + s.w, s.y);
+  side.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
+  side.addColorStop(0.16, 'rgba(0, 0, 0, 0.08)');
+  side.addColorStop(0.84, 'rgba(0, 0, 0, 0.08)');
+  side.addColorStop(1, 'rgba(0, 0, 0, 0.62)');
+  ctx.fillStyle = side;
+  ctx.fillRect(s.x, s.y, s.w, s.h);
+  const well = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.h);
+  well.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
+  well.addColorStop(0.1, 'rgba(0, 0, 0, 0.06)');
+  well.addColorStop(0.9, 'rgba(0, 0, 0, 0.08)');
+  well.addColorStop(1, 'rgba(0, 0, 0, 0.5)');
+  ctx.fillStyle = well;
+  ctx.fillRect(s.x, s.y, s.w, s.h);
+}
+
+function drawLedCell(ctx, x, y, w, h, dpr, lit, lift, peak) {
+  const r = Math.min(h * 0.42, w * 0.28, 2.6 * dpr);
+  if (lit <= 0.045 && !peak) {
+    roundRectPath(ctx, x, y, w, h, r);
+    const glass = ctx.createLinearGradient(x, y, x, y + h);
+    glass.addColorStop(0, 'rgba(48, 36, 24, 0.34)');
+    glass.addColorStop(0.42, 'rgba(20, 15, 11, 0.5)');
+    glass.addColorStop(1, 'rgba(10, 8, 6, 0.58)');
+    ctx.fillStyle = glass;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(4, 3, 2, 0.55)';
+    ctx.lineWidth = Math.max(0.6, 0.45 * dpr);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 214, 160, 0.045)';
+    ctx.fillRect(x + w * 0.18, y + h * 0.16, w * 0.64, Math.max(0.6, h * 0.16));
+    return;
+  }
+  const rgb = peak ? [255, 232, 176] : amberLens(lift);
+  const a = peak ? 1 : clamp(lit, 0, 1);
+  const cx = x + w / 2, cy = y + h / 2;
+  const bloom = Math.max(w, h) * (1.15 + a * 0.55);
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, bloom);
+  glow.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${0.22 + a * 0.28})`);
+  glow.addColorStop(0.42, `rgba(${rgb[0]}, ${Math.round(rgb[1] * 0.82)}, ${Math.round(rgb[2] * 0.55)}, ${0.1 + a * 0.16})`);
+  glow.addColorStop(1, 'rgba(255, 150, 40, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - bloom, y - bloom, w + bloom * 2, h + bloom * 2);
+  roundRectPath(ctx, x, y, w, h, r);
+  const lens = ctx.createRadialGradient(cx, cy - h * 0.06, 0, cx, cy, Math.max(w, h) * 0.78);
+  lens.addColorStop(0, `rgba(255, 248, 226, ${0.62 + a * 0.38})`);
+  lens.addColorStop(0.26, `rgba(${Math.min(255, rgb[0] + 12)}, ${Math.min(255, rgb[1] + 28)}, ${Math.min(255, rgb[2] + 18)}, ${0.78 + a * 0.22})`);
+  lens.addColorStop(0.7, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${0.72 + a * 0.26})`);
+  lens.addColorStop(1, `rgba(${Math.round(rgb[0] * 0.62)}, ${Math.round(rgb[1] * 0.48)}, ${Math.round(rgb[2] * 0.32)}, ${0.62 + a * 0.28})`);
+  ctx.fillStyle = lens;
+  ctx.fill();
+  roundRectPath(ctx, x + w * 0.14, y + h * 0.12, w * 0.72, Math.max(0.8, h * 0.28), r * 0.55);
+  ctx.fillStyle = `rgba(255, 250, 236, ${0.16 + a * 0.34})`;
+  ctx.fill();
+}
+
+function drawLedStack(ctx, s, dpr, litAt, peak) {
+  drawSlotCavity(ctx, s);
+  const g = ledGeom(s, dpr);
+  const x = s.x + g.insetX;
+  const w = Math.max(1, s.w - g.insetX * 2);
+  for (let n = 0; n < g.steps; n++) {
+    const y = s.y + s.h - g.insetY - (n + 1) * g.pitch + g.gapY * 0.35;
+    const lift = g.steps <= 1 ? 1 : n / (g.steps - 1);
+    const lit = litAt(n, g.steps, lift);
+    drawLedCell(ctx, x, y, w, g.seg, dpr, lit, lift, peak === n);
+  }
+}
+
+function drawKittScan(ctx, slots, dpr, t) {
+  const n = slots.length;
+  const cycle = 2.5;
+  const phase = ((t % cycle) + cycle) % cycle / cycle;
+  const pos = (0.5 - 0.5 * Math.cos(phase * Math.PI * 2)) * Math.max(1, n - 1);
+  const dir = Math.sin(phase * Math.PI * 2);
+  slots.forEach((s, i) => {
+    const dist = Math.abs(i - pos);
+    const behind = dir >= 0 ? pos - i : i - pos;
+    const head = Math.exp(-(dist * dist) / 0.28);
+    const trail = behind > 0.05 ? Math.exp(-behind / 1.22) * 0.86 : 0;
+    const glow = Math.max(head, trail);
+    const steps = ledGeom(s, dpr).steps;
+    const mid = (steps - 1) / 2;
+    drawLedStack(ctx, s, dpr, (k) => {
+      const fromMid = Math.abs(k - mid);
+      if (fromMid > 1.2) return 0;
+      return glow * (fromMid < 0.55 ? 1 : 0.74);
+    }, null);
+  });
 }
 
 function drawGrilleViz(canvas, mode, state, meter, phase) {
@@ -569,6 +794,7 @@ function drawGrilleViz(canvas, mode, state, meter, phase) {
     const breath = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * 1.35));
     const mid = (slots.length - 1) / 2 || 1;
     slots.forEach((s, i) => {
+      drawSlotCavity(ctx, s);
       const falloff = 1 - Math.abs(i - mid) / mid * 0.62;
       const local = breath * falloff;
       const cx = s.x + s.w / 2;
@@ -587,30 +813,23 @@ function drawGrilleViz(canvas, mode, state, meter, phase) {
     ctx.restore();
     return;
   }
+  if (state.powered && !live) {
+    drawKittScan(ctx, slots, dpr, t);
+    ctx.restore();
+    return;
+  }
   if (mode === 'bars') {
     if (!canvas._peaks || canvas._peaks.length !== SLOT_N) canvas._peaks = new Float32Array(SLOT_N);
     slots.forEach((s, i) => {
-      const seg = Math.max(2.4 * dpr, s.h * 0.045);
-      const gapY = Math.max(1.1 * dpr, s.h * 0.012);
-      const pitch = seg + gapY;
-      const steps = Math.max(6, Math.floor((s.h * 0.9) / pitch));
-      const lit = Math.round(bands[i] * steps);
+      const steps = ledGeom(s, dpr).steps;
+      const lit = bands[i] * steps;
       canvas._peaks[i] = Math.max(lit, canvas._peaks[i] - 0.08);
       const peak = Math.min(steps - 1, Math.round(canvas._peaks[i]));
-      const grd = ctx.createLinearGradient(s.x, s.y + s.h, s.x, s.y);
-      grd.addColorStop(0, 'rgba(255, 186, 74, 0)');
-      grd.addColorStop(0.45, 'rgba(255, 176, 64, 0.16)');
-      grd.addColorStop(1, 'rgba(255, 214, 140, 0.05)');
-      ctx.fillStyle = grd;
-      ctx.fillRect(s.x, s.y, s.w, s.h * (0.25 + bands[i] * 0.75));
-      for (let n = 0; n < steps; n++) {
-        const y = s.y + s.h - (n + 1) * pitch;
-        const hot = n < lit;
-        const hold = n === peak && peak > 0;
-        const lift = steps <= 1 ? 1 : n / (steps - 1);
-        ctx.fillStyle = hold ? 'rgba(255, 236, 196, 0.95)' : hot ? `rgba(255, ${Math.round(168 + lift * 50)}, ${Math.round(64 + lift * 40)}, ${0.72 + lift * 0.28})` : 'rgba(120, 72, 28, 0.28)';
-        ctx.fillRect(s.x + s.w * 0.12, y, s.w * 0.76, seg);
-      }
+      drawLedStack(ctx, s, dpr, (n) => {
+        if (n + 1 <= lit) return 1;
+        if (n < lit) return lit - n;
+        return 0;
+      }, peak > 0 ? peak : null);
     });
   } else if (mode === 'wave') {
     ctx.strokeStyle = 'rgba(255, 196, 110, 0.16)';
@@ -805,14 +1024,30 @@ export function mountSkin(host, man, radio) {
   const tickB = h('span', { class: 'hw-tick-run', 'aria-hidden': 'true' });
   const ticker = h('div', { class: 'hw-tick', 'aria-hidden': 'true' }, h('div', { class: 'hw-tick-track' }, tickA, tickB));
   const face = h('div', { class: 'hw-face' });
+  const metaRun = h('span', { class: 'hw-meta-run' }, '');
+  const metaEl = h('div', { class: 'hw-meta' }, metaRun);
+  let stnLab = null;
   if (willysLayout) {
     mq.append(stnBtn);
     clkMod.append(muteBadge);
-    face.append(idMod, clkMod, mq, hud);
+    const timeLab = h('span', { class: 'hw-lab hw-lab-time', 'aria-hidden': 'true' }, 'TIME');
+    const ctyLab = h('span', { class: 'hw-lab hw-lab-cty', 'aria-hidden': 'true' }, 'COUNTRY');
+    stnLab = h('span', { class: 'hw-lab hw-lab-stn', 'aria-hidden': 'true' }, 'STATION');
+    const ctyBox = h('div', { class: 'hw-box hw-box-cty' },
+      h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }),
+      ctyLab, idMod);
+    const timeBox = h('div', { class: 'hw-box hw-box-time' },
+      h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }),
+      timeLab, clkMod);
+    const stnBox = h('div', { class: 'hw-box hw-box-stn' },
+      h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }), h('i', { 'aria-hidden': 'true' }),
+      stnLab, mq, metaEl, hud);
+    face.append(ctyBox, timeBox, stnBox);
     lcd.append(frameEl, ticker, face);
   }
   const pwrSlide = man.controls?.power?.slide === 'y' ? 'y' : 'x';
-  const standbyClock = h('div', { class: 'hw-standby-clock' }, '--:--:--');
+  const standbyClock = h('div', { class: 'hw-standby-clock' }, willysLayout ? '' : '--:--:--');
+  const standbyAp = willysLayout ? h('span', { class: 'hw-standby-ap' }, '') : null;
   const standbyGreet = h('div', { class: 'hw-standby-greet' }, '');
   const igniteEl = h('div', { class: 'hw-ignite', hidden: true, 'aria-hidden': 'true' },
     h('b', null, 'IGNITION'),
@@ -828,7 +1063,9 @@ export function mountSkin(host, man, radio) {
     h('div', { class: 'hw-standby-top' },
       h('span', { class: 'hw-standby-tag' }, 'STANDBY'),
       h('span', { class: 'hw-standby-off' }, 'OFF')),
-    h('div', { class: 'hw-standby-mid' }, standbyClock, standbyGreet),
+    h('div', { class: 'hw-standby-mid' },
+      willysLayout ? h('div', { class: 'hw-standby-time' }, standbyClock, standbyAp) : standbyClock,
+      standbyGreet),
     kpMark('hw-standby-mark'),
     standbyPwr);
   const pwrBox = man.controls?.power;
@@ -1706,8 +1943,11 @@ export function mountSkin(host, man, radio) {
     standby.hidden = !!s.powered;
     if (!s.powered) {
       const standbyNow = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date()).toUpperCase();
-      if (willys) paintColon(standbyClock, standbyNow);
-      else standbyClock.textContent = s.clock || '--:--:--';
+      if (willys) {
+        const stby = splitClock(standbyNow);
+        paintSeg7(standbyClock, stby.hm || '--:--');
+        if (standbyAp) standbyAp.textContent = stby.ap;
+      } else standbyClock.textContent = s.clock || '--:--:--';
       paintGreeting();
     } else if (willys) paintTicker();
     igniteEl.hidden = !igniting;
@@ -1724,16 +1964,28 @@ export function mountSkin(host, man, radio) {
       ? (s.country || s.cc || '—').toUpperCase()
       : (raptor ? 'LINK / YT  ·  OMARAPTOR' : [s.country || s.cc || '—', s.city, s.genre].filter(Boolean).join('  ·  ').toUpperCase());
     const clk = splitClock(s.localTime);
-    if (willys) paintColon(clockHm, clk.hm || '--:--');
+    if (willys) paintSeg7(clockHm, clk.hm || '--:--');
     else clockHm.textContent = clk.hm || '--:--';
-    clockAp.textContent = willys ? '' : clk.ap;
+    clockAp.textContent = clk.ap;
     if (willys) {
       const mutedOn = !!s.powered && !!s.muted && !igniting;
       root.dataset.muted = mutedOn ? '1' : '0';
       muteBadge.hidden = !mutedOn;
+      const query = String(s.place || s.capital || '').trim();
+      if (s.powered && query) geoNeed(query, s.cc, () => sync());
+      const meta = s.powered ? stationMeta(s) : '';
+      if (metaRun.textContent !== meta) metaRun.textContent = meta;
+      metaEl.hidden = !meta;
+      if (stnLab) {
+        const lab = stationLabel(s);
+        if (stnLab.textContent !== lab) stnLab.textContent = lab;
+      }
       const shift = Math.max(0, stnBtn.scrollWidth - mq.clientWidth);
       mq.classList.toggle('is-long', shift > 6 && hud.hidden);
       mq.style.setProperty('--mq-shift', shift + 'px');
+      const metaShift = Math.max(0, metaRun.scrollWidth - metaEl.clientWidth);
+      metaEl.classList.toggle('is-long', metaShift > 1 && hud.hidden);
+      metaEl.style.setProperty('--mq-shift', metaShift + 'px');
     }
     dateEl.textContent = [s.localDay, s.localDate].filter(Boolean).join(' ') || '—';
     tempEl.textContent = s.temp == null ? '—°C' : (s.temp + '°C · ' + s.tempF + '°F');
@@ -1850,6 +2102,7 @@ export function mountSkin(host, man, radio) {
   if (willys) {
     paintGreeting();
     greetTimer = setInterval(() => { greetIdx += 1; paintGreeting(); }, 5600);
+    wxSub(() => sync());
   }
 
   return {

@@ -1,5 +1,36 @@
 # OmaKarDeck
 
+## 0.7.72
+
+UNIT-09 ON glass is a two-row instrument grid with station metadata.
+
+- Top row: a `COUNTRY` box with flag and country name beside a `TIME` box with the 7-segment AM/PM clock. Both boxes share the same height.
+- Bottom row: a full-width `STATION` box with the station name and a smaller metadata line. The header reads `STATION: GENRE` when a genre tag resolves, otherwise `STATION`. The line shows only real fields that resolve: station state/city or capital, Open-Meteo temperature, and bitrate. Weather stays async and silent if offline.
+- OFF standby clock, idle K.I.T.T. scanner, optical EQ grille, and Hindi/Marathi greetings are unchanged.
+- The UNIT-09 nameplate, skin labels, and English greetings now spell Naval. Hindi and Marathi `नवल` stay as written.
+- The ON greeting ticker stays inside the top corner brackets, with a soft fade at both ends.
+- The STATION metadata line drops the duplicate local time and genre, and uses a slightly larger font. It keeps city, temperature, and bitrate when those fields resolve.
+- UNIT-07, UNIT-08, and RACK are unchanged. Cache `?v=0787` on `/deck` and `?v=0771` on `/radio`.
+
+## 0.7.71
+
+UNIT-09 ON glass is a centered instrument panel, and Naval's greetings now include Hindi and Marathi.
+
+- ON display drops the date. The 7-segment AM/PM clock sits in the top-right under the ticker. Country and station sit centered in a hairline frame with COUNTRY / STATION labels. Long station names still marquee.
+- OFF standby clock, idle K.I.T.T. scanner, and recessed optical EQ grille are unchanged.
+- The ON ticker and OFF standby line rotate more uplifting Hindi and Marathi messages for Naval from Nagpur, alongside the existing English and Hindi lines.
+- UNIT-07, UNIT-08, and RACK are unchanged. Cache `?v=0784` on `/deck` and `?v=0768` on `/radio`.
+
+## 0.7.70
+
+UNIT-09 Willys clock uses crisp 7-segment digits with AM/PM, and the idle grille sweeps a warm-amber K.I.T.T. scanner.
+
+- OFF standby shows the local time as DSEG7 digits with a blinking square colon, dim unlit ghost segments, and AM/PM in the existing warm amber. The Hindi and English greeting under the clock keeps its readable font.
+- ON display keeps `TUE DEC 22`, country, station, volume, and the Naval ticker in their existing fonts. Only the clock inside the amber glass switches to the same 7-segment craft, now with 12-hour AM/PM.
+- Powered ON and not playing, the eight grille slots sweep a calm warm-amber scanner with a short afterglow, including the outer slots. Playing returns to the live 8-band EQ. Powered OFF, the grille stays dark.
+- The eight grille slots now read as recessed optical LED/VFD cells behind the steel ribs: smoked unlit capsules, a warm amber-to-gold playing ladder with peak-hold, and the same cells for the idle scanner.
+- UNIT-07, UNIT-08, and RACK clocks are unchanged. Cache `?v=0783` on `/deck` and `?v=0767` on `/radio`.
+
 ## 0.7.69
 
 UNIT-09 PLAY cap shows a single play mark when stopped and swaps to pause while the radio is playing.
@@ -13,23 +44,23 @@ UNIT-09 PLAY cap shows a single play mark when stopped and swaps to pause while 
 
 Mobile `/deck` panel `06 KP RADIO` picks a skin from one compact dropdown instead of a horizontal pill row.
 
-- The header control shows the active skin and a caret (`RACK ▾`). It opens a hardware list with the code in bold and the unit line on the right: RACK / DECK MODULE, UNIT-07 / OLIVE FIELD, UNIT-08 / TITANIUM HI-FI, UNIT-09 / NAVEL'S 1943 WILLYS. Later units come from the skin registry.
+- The header control shows the active skin and a caret (`RACK ▾`). It opens a hardware list with the code in bold and the unit line on the right: RACK / DECK MODULE, UNIT-07 / OLIVE FIELD, UNIT-08 / TITANIUM HI-FI, UNIT-09 / NAVAL'S 1943 WILLYS. Later units come from the skin registry.
 - The caret is a 12×8 amber triangle, centered on the skin name, and it turns 180° while the list is open.
 - Desktop `/deck` stays on RACK with no switcher. `/radio` keeps the SKIN key and unit plate. Cache `?v=0780`.
 
 ## 0.7.67
 
-KarPage World Radio adds UNIT-09, Navel's 1943 Willys.
+KarPage World Radio adds UNIT-09, Naval's 1943 Willys.
 
 - `/radio` and mobile `/deck` can switch to the UNIT-09 photoreal Willys chassis. Desktop `/deck` panel `06 KP RADIO` stays on RACK with no skin switcher.
-- UNIT-09 loads in standby on `/radio`: headlights, blinkers, grille, and pin-lamps stay dark, and the amber glass shows a clock with rotating English and Hindi greetings for Navel, including May 10 birthday messages.
+- UNIT-09 loads in standby on `/radio`: headlights, blinkers, grille, and pin-lamps stay dark, and the amber glass shows a clock with rotating English and Hindi greetings for Naval, including May 10 birthday messages.
 - The power key runs a short ignition: power glow, twin blinker double-flash, headlight warmup, badge wake, `IGNITION · GPW 270915`, then the live country, time, and station display. PLAY, DIG shuffle, CUT mute, presets 1–6, and the stationary grille visualizer follow the Willys controls.
 - SKIN cycles UNIT-07, UNIT-08, and UNIT-09. Cache `?v=0772` on `/deck` and `?v=0758` on `/radio`.
 - UNIT-09 polish: one live knob pointer, unlit pin-lamps and blinkers keep their bezels, standby headlights stay smooth dark glass, unlit PLAY matches PREV/NEXT, the amber clock clears the display top, and the grille equalizer uses segmented bars.
 - UNIT-09 review: the power stencil stays crisp, unlit lamps are the real fluted glass, the standby clock fills the dark glass, and power-on is a framed amber instrument with a full station name. Headlamps cycle low, high, audio sync, and blackout. Turn signals and hazards stay on the Jeep. The grille dances in four modes, and CUT lights a red pin with a pulsing MUTED badge and a crimson grille flatline. Cache `?v=0773` on `/deck` and `?v=0759` on `/radio`.
 - UNIT-09 display: a thin scrolling welcome strip sits above the country and station rows, the amber glass follows the rounded bezel, headlights power on in audio sync, and DIG shuffles once per tap.
 - UNIT-09 knobs show one milled enamel pointer. The VOL readout and its segmented bar share one line in the bottom display row. Holding a preset key for about a second stores the station, confirms it on the glass, and lights that numeral amber while it is the station on air. A second tap releases it. DIG and CUT use the whole clasp, and mute flashes both amber blinkers. Cache `?v=0777` on `/deck` and `?v=0763` on `/radio`.
-- The skin list names each unit with a short line: Olive Field, Titanium Hi-Fi, and Navel's 1943 Willys. SKIN and the chassis unit plate open that list on UNIT-07, UNIT-08, and UNIT-09. Cache `?v=0778` on `/deck` and `?v=0764` on `/radio`.
+- The skin list names each unit with a short line: Olive Field, Titanium Hi-Fi, and Naval's 1943 Willys. SKIN and the chassis unit plate open that list on UNIT-07, UNIT-08, and UNIT-09. Cache `?v=0778` on `/deck` and `?v=0764` on `/radio`.
 
 ## 0.7.66
 
