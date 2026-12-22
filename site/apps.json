@@ -1312,14 +1312,14 @@
    },
    "links": [],
    "fine": [
-    "Screenshots are real Playwright captures of the live /radio/ PWA: UNIT-07 Olive on Classic Vinyl HD and standby, UNIT-08 Titanium on Jazz24 and the Stations drawer.",
+    "Screenshots are real Playwright captures of the live /radio/ PWA: UNIT-07 Olive on Classic Vinyl HD and standby, UNIT-08 Titanium on Classic Vinyl HD and the Stations drawer.",
     "Station names, bitrates and country labels come from the public radio-browser.info directory. Music stations only in these shots.",
     "The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License. Android and Chrome are trademarks of Google LLC. iPhone and Safari are trademarks of Apple Inc. Unofficial, not affiliated."
    ],
    "shots": [
     {
      "id": "kpr-u07-live",
-     "alt": "UNIT-07 Olive live: warm amber LCD, Classic Vinyl HD, active spectrum analyzer, and the green caged pilot lamp lit.",
+     "alt": "UNIT-07 Olive live: warm amber LCD, Classic Vinyl HD, active spectrum analyzer, the green caged pilot lamp lit, and the front-panel SKIN key.",
      "w": 645,
      "h": 1191,
      "x2": true,
@@ -1335,7 +1335,7 @@
      "shots": [
       {
        "id": "kpr-u07-live",
-       "alt": "UNIT-07 Olive live: warm amber LCD, Classic Vinyl HD, active spectrum analyzer, and the green caged pilot lamp lit.",
+       "alt": "UNIT-07 Olive live: warm amber LCD, Classic Vinyl HD, active spectrum analyzer, the green caged pilot lamp lit, and the front-panel SKIN key.",
        "w": 645,
        "h": 1191,
        "x2": true,
@@ -1344,7 +1344,7 @@
       },
       {
        "id": "kpr-u07-standby",
-       "alt": "UNIT-07 Olive standby: powered-off framed dim-amber clock, KarPage emblem, OFF to ON / PWR prompt, and all three caged lamps dark.",
+       "alt": "UNIT-07 Olive standby: powered-off framed dim-amber clock, KarPage emblem, OFF to ON / PWR prompt, all three caged lamps dark, and the front-panel SKIN key.",
        "w": 645,
        "h": 1191,
        "x2": true,
@@ -1353,7 +1353,7 @@
       },
       {
        "id": "kpr-u08-live",
-       "alt": "UNIT-08 Titanium live: luminous retro-blue VFD, Jazz24, active waveform, and the pause key lit.",
+       "alt": "UNIT-08 Titanium live: luminous retro-blue VFD, Classic Vinyl HD, active waveform, and the pause key lit.",
        "w": 645,
        "h": 1149,
        "x2": true,
