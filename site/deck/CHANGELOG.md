@@ -1,5 +1,15 @@
 # OmaKarDeck
 
+## 0.7.70
+
+UNIT-09 Willys clock uses crisp 7-segment digits with AM/PM, and the idle grille sweeps a warm-amber K.I.T.T. scanner.
+
+- OFF standby shows the local time as DSEG7 digits with a blinking square colon, dim unlit ghost segments, and AM/PM in the existing warm amber. The Hindi and English greeting under the clock keeps its readable font.
+- ON display keeps `TUE DEC 22`, country, station, volume, and the Navel ticker in their existing fonts. Only the clock inside the amber glass switches to the same 7-segment craft, now with 12-hour AM/PM.
+- Powered ON and not playing, the eight grille slots sweep a calm warm-amber scanner with a short afterglow, including the outer slots. Playing returns to the live 8-band EQ. Powered OFF, the grille stays dark.
+- The eight grille slots now read as recessed optical LED/VFD cells behind the steel ribs: smoked unlit capsules, a warm amber-to-gold playing ladder with peak-hold, and the same cells for the idle scanner.
+- UNIT-07, UNIT-08, and RACK clocks are unchanged. Cache `?v=0783` on `/deck` and `?v=0767` on `/radio`.
+
 ## 0.7.69
 
 UNIT-09 PLAY cap shows a single play mark when stopped and swaps to pause while the radio is playing.

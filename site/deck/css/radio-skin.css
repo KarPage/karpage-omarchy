@@ -365,7 +365,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"] .hw-lcd{
   display:flex;
   flex-direction:column;
-  padding:3% 6% 3.2%;
+  padding:3% 3.6% 3.2%;
   gap:.1em
 }
 .hw[data-lcd="willys"] .hw-face{
@@ -377,7 +377,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   grid-template-areas:"id clk" "stn stn";
   align-content:center;
   align-items:center;
-  gap:.34em .32em;
+  gap:.34em .22em;
   overflow:hidden;
   padding-top:.12em
 }
@@ -410,15 +410,16 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"] .hw-id{grid-area:id;align-items:center;gap:.28em;min-width:0}
 .hw[data-lcd="willys"] .hw-idtxt{justify-content:flex-start;gap:.12em}
 .hw[data-lcd="willys"] .hw-lcd-sub{order:-1}
-.hw[data-lcd="willys"] .hw-clk{grid-area:clk;flex-direction:row;justify-content:flex-end;align-items:center;align-self:center;gap:.22em;width:auto;min-width:0;max-width:100%;overflow:hidden}
+.hw[data-lcd="willys"] .hw-clk{grid-area:clk;flex-direction:row;justify-content:flex-end;align-items:center;align-self:center;gap:.14em;width:auto;min-width:0;max-width:100%;overflow:hidden}
 .hw[data-lcd="willys"] .hw-clk-main,.hw[data-lcd="willys"] .hw-mute{flex:none}
 .hw[data-lcd="willys"] .hw-clk-sub{min-width:0;overflow:hidden}
 .hw[data-lcd="willys"] .hw-date{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hw[data-lcd="willys"][data-muted="1"] .hw-clk{gap:.12em}
-.hw[data-lcd="willys"][data-muted="1"] .hw-clk-hm{font-size:max(10px,5.5cqw)}
+.hw[data-lcd="willys"][data-muted="1"] .hw-clk-hm{font-size:max(9px,5.2cqw)}
+.hw[data-lcd="willys"][data-muted="1"] .hw-clk-ap{font-size:max(6px,8cqh)}
 .hw[data-lcd="willys"][data-muted="1"] .hw-date{font-size:max(6.5px,2.55cqw);letter-spacing:0}
 .hw[data-lcd="willys"][data-muted="1"] .hw-mute{padding:0 .16em;letter-spacing:.04em}
-.hw[data-lcd="willys"] .hw-clk-hm{font:700 max(11px,6.2cqw)/1.05 "IBM Plex Mono",sans-serif;line-height:1.05}
+.hw[data-lcd="willys"] .hw-clk-hm{display:inline-block;font-family:DSEG7,var(--mono);font-weight:300;font-size:max(11px,6.2cqw);line-height:1;letter-spacing:.03em}
 .hw[data-lcd="willys"] .hw-tel,.hw[data-lcd="willys"] .hw-bay,.hw[data-lcd="willys"] .hw-soft,.hw[data-lcd="willys"] .hw-clk-top,.hw[data-lcd="willys"] .hw-temp{display:none}
 .hw[data-lcd="willys"] .hw-mq{grid-area:stn;min-width:0;overflow:hidden;display:flex;align-items:center;gap:.4em}
 .hw[data-lcd="willys"] .hw-stn{
@@ -474,6 +475,13 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   font:700 max(7px, 11cqh)/1 "IBM Plex Mono",sans-serif;letter-spacing:.08em;background:rgba(120,16,12,.45)
 }
 .hw[data-lcd="willys"] .hw-colon{display:inline-block}
+.hw[data-lcd="willys"] .hw-clk-main{align-items:flex-end;gap:.1em}
+.hw[data-lcd="willys"] .dseg .colon{--cdot:currentColor}
+.hw[data-lcd="willys"] .seg7 .ghost{color:rgba(196,146,74,.2);text-shadow:none}
+.hw[data-lcd="willys"] .seg7 .ghost .colon{--cdot:rgba(196,146,74,.2);--cglow:transparent}
+.hw[data-lcd="willys"] .seg7 .live .colon{--cdot:currentColor;--cglow:rgba(231,181,106,.28)}
+.hw[data-lcd="willys"] .seg7 .live .colon::before,
+.hw[data-lcd="willys"] .seg7 .live .colon::after{animation:hw-colon 1s steps(1,end) infinite}
 .hw[data-rotate="1"] .hw-knob-tick{position:absolute;inset:0;z-index:4;pointer-events:none;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
 .hw[data-rotate="1"] .hw-knob-tick::before{
   content:"";position:absolute;left:50%;top:10%;width:4px;height:15%;margin-left:-2px;border-radius:.5px;
@@ -487,15 +495,17 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"] .hw-flag{width:max(16px,7.2cqw);height:max(11px,5cqw);image-rendering:auto}
 .hw[data-lcd="willys"] .hw-flagbtn{border:0;background:transparent;padding:0}
 .hw[data-lcd="willys"] .hw-clk-main,.hw[data-lcd="willys"] .hw-clk-sub{width:auto}
-.hw[data-lcd="willys"] .hw-clk-hm{font-size:max(10px,14cqh);letter-spacing:.03em}
-.hw[data-lcd="willys"] .hw-clk-ap{font-size:max(7px,10cqh)}
-.hw[data-lcd="willys"] .hw-date{font-size:max(6px,9cqh);letter-spacing:.03em}
+.hw[data-lcd="willys"] .hw-clk-hm{font-size:max(8.6px,12cqh);letter-spacing:0}
+.hw[data-lcd="willys"] .hw-clk-ap{font:700 max(6px,8.6cqh)/1 "IBM Plex Mono",sans-serif;letter-spacing:.04em;align-self:flex-end;margin:0 0 .04em}
+.hw[data-lcd="willys"] .hw-date{font-size:max(5.5px,8.4cqh);letter-spacing:0}
 .hw[data-lcd="willys"] .hw-clk-sub{justify-content:flex-end}
 .hw[data-lcd="willys"][data-off="1"] .hw-screen{background:#080705;color:#d4a056;box-shadow:inset 0 0 .7rem rgba(0,0,0,.8)}
 .hw[data-lcd="willys"] .hw-standby{padding:8% 6%;align-items:center;justify-content:center;gap:.28em}
 .hw[data-lcd="willys"] .hw-standby-top,.hw[data-lcd="willys"] .hw-standby-mark,.hw[data-lcd="willys"] .hw-standby-pwr,.hw[data-lcd="willys"] .hw-standby-frame{display:none}
 .hw[data-lcd="willys"] .hw-standby-mid{position:static;transform:none;gap:.28em;width:100%}
-.hw[data-lcd="willys"] .hw-standby-clock{font-size:max(22px,40cqh);letter-spacing:.06em;color:#e7b56a}
+.hw[data-lcd="willys"] .hw-standby-time{display:flex;align-items:flex-end;justify-content:center;gap:.28em;max-width:100%}
+.hw[data-lcd="willys"] .hw-standby-clock{font-family:DSEG7,var(--mono);font-weight:300;font-size:max(20px,36cqh);letter-spacing:.04em;line-height:1;color:#e7b56a;text-shadow:0 0 .28em rgba(231,181,106,.28)}
+.hw[data-lcd="willys"] .hw-standby-ap{font:700 max(9px,15cqh)/1 "IBM Plex Mono",sans-serif;letter-spacing:.08em;color:#e7b56a;margin:0 0 .18em}
 .hw-standby-greet{display:none}
 .hw[data-lcd="willys"] .hw-standby-greet{
   display:block;
@@ -827,8 +837,8 @@ html[data-radio-skin="unit-08"] .hw-pick li.cur{background:#9aeeff;color:#041018
 .hw[data-lcd="willys"][data-muted="1"] .hw-bit[data-bit=ledCut]{animation:hw-cut 2.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){
   .hw-knob-fx,.hw-btn,.hw-sw,.hw-bit[data-bit=pwrThumb]{transition:none}
-  .hw[data-lcd="willys"] .hw-colon,.hw[data-lcd="willys"] .hw-mute,.hw[data-lcd="willys"] .hw-bit[data-bit=ledCut],.hw[data-lcd="willys"] .hw-mq.is-long .hw-stn,.hw[data-lcd="willys"] .hw-tick-track,.hw[data-lcd="willys"] .hw-btn[data-action=mem].mem-ack .hw-memnum{animation:none}
-  .hw[data-lcd="willys"] .hw-colon,.hw[data-lcd="willys"] .hw-mute,.hw[data-lcd="willys"] .hw-bit[data-bit=ledCut]{opacity:1}
+  .hw[data-lcd="willys"] .hw-colon,.hw[data-lcd="willys"] .seg7 .live .colon::before,.hw[data-lcd="willys"] .seg7 .live .colon::after,.hw[data-lcd="willys"] .hw-mute,.hw[data-lcd="willys"] .hw-bit[data-bit=ledCut],.hw[data-lcd="willys"] .hw-mq.is-long .hw-stn,.hw[data-lcd="willys"] .hw-tick-track,.hw[data-lcd="willys"] .hw-btn[data-action=mem].mem-ack .hw-memnum{animation:none}
+  .hw[data-lcd="willys"] .hw-colon,.hw[data-lcd="willys"] .seg7 .live .colon::before,.hw[data-lcd="willys"] .seg7 .live .colon::after,.hw[data-lcd="willys"] .hw-mute,.hw[data-lcd="willys"] .hw-bit[data-bit=ledCut]{opacity:1}
   .hw-screen,.hw-screen::after{transition:none}
   .hw-pilot[data-mode="pulse"] .hw-pilot-on,.hw-pilot[data-mode="fault"] .hw-pilot-on,.hw-pilot[data-mode="live"] .hw-pilot-on,.hw-pilot[data-mode="dim"] .hw-pilot-on,.hw-pilot[data-mode="carrier"] .hw-pilot-on{animation:none}
   .hw-pilot[data-mode="pulse"] .hw-pilot-on,.hw-pilot[data-mode="fault"] .hw-pilot-on,.hw-pilot[data-mode="live"] .hw-pilot-on{opacity:1}
