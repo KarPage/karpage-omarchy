@@ -1,5 +1,5 @@
 # Live state
-Web `/deck`: OmaKarDeck 0.7.67. Desktop stays on RACK; mobile keeps RACK | UNIT-07 | UNIT-08 | UNIT-09.
+Web `/deck`: OmaKarDeck 0.7.68. Desktop stays on RACK. Mobile `06 KP RADIO` uses one skin dropdown.
 `/radio`: KP Radio PWA, UNIT-07 default, no RACK, OLED `#000000`. UNIT-09 Willys starts in standby. The unit plate and SKIN open the skin list.
 Home: Osaka Jade PCB; SB2 STORAGE telemetry bonded on four sides.
 Chart `03`: clean 3-column luminous ladder; flush top LED + capacitor; candle light-wave; candle-sync discharge.

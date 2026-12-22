@@ -10,10 +10,16 @@ const SOFT = {
   link: ['Link', 'URL'], pins: ['Pins', 'PIN']
 };
 const SKIN_SUB = {
+  rack: 'DECK MODULE',
   'unit-07': 'OLIVE FIELD',
   'unit-08': 'TITANIUM HI-FI',
   'unit-09': "NAVEL'S 1943 WILLYS"
 };
+export function skinSubtitle(skin) {
+  if (!skin) return '';
+  const raw = skin.sub || skin.subtitle || SKIN_SUB[skin.id] || '';
+  return String(raw).toUpperCase();
+}
 const MODES = ['TUNE', 'VOL', 'BAND', 'MEM'];
 const LABEL = {
   volume: 'Volume', tune: 'Tune', power: 'Power', play: 'Play', stop: 'Stop',
@@ -1058,7 +1064,7 @@ export function mountSkin(host, man, radio) {
         h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, s.id === state.skin ? '▶' : ''),
         h('span', { class: 'hw-pick-main hw-pick-skin' },
           h('b', null, s.name),
-          SKIN_SUB[s.id] ? h('small', null, SKIN_SUB[s.id]) : null))));
+          skinSubtitle(s) ? h('small', null, skinSubtitle(s)) : null))));
       pickCount.textContent = String(hits.length);
     } else {
       hits = radio.stations().map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t) || (x.s.tag || '').toLowerCase().includes(t));

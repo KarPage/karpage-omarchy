@@ -4,24 +4,28 @@
     {
       "id": "rack",
       "name": "RACK",
-      "kind": "builtin"
+      "kind": "builtin",
+      "sub": "DECK MODULE"
     },
     {
       "id": "unit-07",
       "name": "UNIT-07",
       "kind": "hardware",
+      "sub": "OLIVE FIELD",
       "manifest": "unit-07/skin.json"
     },
     {
       "id": "unit-08",
       "name": "UNIT-08",
       "kind": "hardware",
+      "sub": "TITANIUM HI-FI",
       "manifest": "unit-08/skin.json"
     },
     {
       "id": "unit-09",
       "name": "UNIT-09",
       "kind": "hardware",
+      "sub": "NAVEL'S 1943 WILLYS",
       "manifest": "unit-09/skin.json"
     }
   ]

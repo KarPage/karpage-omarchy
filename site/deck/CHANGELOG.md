@@ -1,5 +1,12 @@
 # OmaKarDeck
 
+## 0.7.68
+
+Mobile `/deck` panel `06 KP RADIO` picks a skin from one compact dropdown instead of a horizontal pill row.
+
+- The header control shows the active skin and a caret (`RACK ▾`). It opens a hardware list with the code in bold and the unit line on the right: RACK / DECK MODULE, UNIT-07 / OLIVE FIELD, UNIT-08 / TITANIUM HI-FI, UNIT-09 / NAVEL'S 1943 WILLYS. Later units come from the skin registry.
+- Desktop `/deck` stays on RACK with no switcher. `/radio` keeps the SKIN key and unit plate. Cache `?v=0779`.
+
 ## 0.7.67
 
 KarPage World Radio adds UNIT-09, Navel's 1943 Willys.

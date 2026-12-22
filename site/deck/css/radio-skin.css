@@ -7,7 +7,7 @@
 .rd-skin button[aria-pressed=true]{background:#1a1d1f;color:var(--ink)}
 .rd-skin button:focus-visible{outline:1px solid var(--amber);outline-offset:1px}
 .rd-skin[hidden]{display:none!important}
-/* Desktop /deck stays on RACK. Mobile /deck keeps the skin switcher. /radio is unchanged. */
+/* Desktop /deck stays on RACK with the switcher hidden. Mobile /deck uses one dropdown. /radio keeps the pill row, inside a hidden header. */
 html:not([data-app=radio]) .w-radio .ph .rd-skin{display:none}
 html[data-layout=mobile]:not([data-app=radio]) .w-radio .ph .rd-skin{display:inline-flex}
 @media (max-width:760px){
@@ -16,6 +16,41 @@ html[data-layout=mobile]:not([data-app=radio]) .w-radio .ph .rd-skin{display:inl
 html[data-layout=mobile] .w-radio .ph .ser{display:none}
 html[data-layout=mobile] .rd-skin{height:1.35rem}
 html[data-layout=mobile] .rd-skin button{padding:0 .42rem;font-size:10px}
+/* Mobile /deck skin dropdown. Same inset readout as the COUNTRY / STATION value boxes: dark well, hairline, 2px radius, mono. */
+html:not([data-app=radio]) .w-radio .ph .rd-skin.rd-skin-dd{
+  height:auto;align-self:center;align-items:center;max-width:min(42vw,148px);min-width:0;
+  border:0;background:transparent;overflow:visible}
+html[data-layout=mobile]:not([data-app=radio]) .w-radio .ph .rd-skin.rd-skin-dd{height:24px;margin-right:.15rem}
+html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.28rem;
+  width:auto;max-width:100%;min-width:0;height:100%;margin:0;padding:0 .46rem;
+  border:1px solid #000;border-right:1px solid #000;border-radius:2px;background:#0a0e09;
+  box-shadow:inset 0 1px 3px #000,inset 0 0 0 1px rgba(226,232,200,.08);
+  color:#9ff5d8;font:600 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.rd-skin-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rd-skin-caret{flex:none;color:#ffd08a;font-size:11px;line-height:1}
+html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn:active{transform:translateY(1px);background:#0a0e09;color:#9ff5d8}
+html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn[aria-expanded=true]{background:#0a0e09;color:#9ff5d8;box-shadow:inset 0 1px 3px #000,inset 0 0 0 1px rgba(255,208,138,.55)}
+html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn:focus,
+html:not([data-app=radio]) .w-radio .ph .rd-skin-dd .rd-skin-btn:focus-visible{outline:1px solid #ffd08a;outline-offset:1px;box-shadow:inset 0 1px 3px #000}
+.rd-skin-menu{
+  position:fixed;z-index:40;box-sizing:border-box;margin:0;padding:.18rem;list-style:none;
+  border:1px solid #243028;border-radius:2px;background:#0a0e09;
+  box-shadow:inset 0 1px 3px #000,0 .55rem 1.1rem rgba(0,0,0,.55);
+  color:#d7e4dc;font:600 12px/1.2 var(--mono);letter-spacing:.04em;text-transform:uppercase;
+  overflow:auto;overscroll-behavior:contain;touch-action:manipulation}
+.rd-skin-menu[hidden]{display:none!important}
+.rd-skin-menu li{
+  display:flex;align-items:baseline;gap:.45rem;min-height:34px;margin:0;padding:6px 8px 6px 6px;
+  border-radius:2px;cursor:pointer;touch-action:manipulation}
+.rd-skin-mark{flex:none;width:.85em;color:#ffd08a;font-size:.8em;line-height:1}
+.rd-skin-menu b{flex:none;font-weight:700;letter-spacing:.06em;color:#e7f2ec}
+.rd-skin-menu small{
+  flex:1 1 auto;min-width:0;margin-left:auto;text-align:right;font-size:.68em;font-weight:600;
+  letter-spacing:.04em;color:#8da39a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-skin-menu li.on{background:#101612;box-shadow:inset 2px 0 0 #f5b544}
+.rd-skin-menu li:focus,.rd-skin-menu li:focus-visible{outline:1px solid #ffd08a;outline-offset:-1px;background:#121814;box-shadow:inset 2px 0 0 #f5b544}
+.rd-skin-dd,.rd-skin-btn,.rd-skin-menu{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 html[data-app=radio][data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph .ix,
 html[data-app=radio][data-layout=mobile][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .ph .chip-st{display:none}
 html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]){background:#000000}
