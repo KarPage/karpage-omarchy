@@ -1,16 +1,16 @@
-const CACHE = 'kp-radio-v34';
+const CACHE = 'kp-radio-v35';
 const SHELL = [
   '/radio/',
   '/radio/index.html',
-  '/radio/app.js?v=0772',
-  '/radio/app.css?v=0772',
+  '/radio/app.js?v=0773',
+  '/radio/app.css?v=0773',
   '/radio/manifest.webmanifest',
-  '/radio/icons/icon-192.png?v=0772',
-  '/radio/icons/icon-512.png?v=0772',
-  '/deck/css/deck.css?v=0772',
-  '/deck/css/radio.css?v=0772',
-  '/deck/css/radio-skin.css?v=0772',
-  '/deck/css/mobile.css?v=0772',
+  '/radio/icons/icon-192.png?v=0773',
+  '/radio/icons/icon-512.png?v=0773',
+  '/deck/css/deck.css?v=0773',
+  '/deck/css/radio.css?v=0773',
+  '/deck/css/radio-skin.css?v=0773',
+  '/deck/css/mobile.css?v=0773',
   '/deck/js/util.js',
   '/deck/js/wx.js',
   '/deck/js/widgets/radio.js',
@@ -18,10 +18,10 @@ const SHELL = [
   '/deck/js/widgets/radio-boot.js',
   '/deck/js/widgets/kp-mark.js',
   '/deck/js/widgets/radio-link.js',
-  '/deck/radio-skins/skins.json?v=0772',
-  '/deck/radio-skins/unit-07/skin.json?v=0772',
-  '/deck/radio-skins/unit-08/skin.json?v=0772',
-  '/deck/radio-skins/unit-09/skin.json?v=0772'
+  '/deck/radio-skins/skins.json?v=0773',
+  '/deck/radio-skins/unit-07/skin.json?v=0773',
+  '/deck/radio-skins/unit-08/skin.json?v=0773',
+  '/deck/radio-skins/unit-09/skin.json?v=0773'
 ];
 
 const isImage = (req, url) => req.destination === 'image' || /\.(?:webp|jpe?g|png|gif|svg|ico|avif)$/i.test(url.pathname);

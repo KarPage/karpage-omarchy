@@ -106,7 +106,6 @@
     "skin": {
       "type": "button",
       "action": "skin",
-      "tap": "cycle",
       "x": 0.136111,
       "y": 0.769579,
       "w": 0.158333,

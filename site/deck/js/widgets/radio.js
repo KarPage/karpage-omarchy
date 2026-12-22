@@ -1277,12 +1277,6 @@ export function mount(body, { panel }) {
       : presets.map((p, i) => p ? { ...p, i, cur: p.id === list[idx]?.id && !memOff.has(i) } : { i, cur: false, name: '' }),
     skins: () => listedSkins(),
     setSkin: id => setSkin(id),
-    cycleSkin: () => {
-      const hw = skinReg.skins.filter(s => s.kind === 'hardware');
-      if (!hw.length) return;
-      const i = Math.max(0, hw.findIndex(s => s.id === skinId));
-      setSkin(hw[(i + 1) % hw.length].id);
-    },
     toggleMute: () => { if (powered) setMute(!muted); },
     shuffle: () => {
       if (!powered || srcMode === 'raptor' || list.length < 2) return;
