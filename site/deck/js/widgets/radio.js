@@ -9,7 +9,7 @@
 // that blocks processing keeps playing on the plain element and the EQ reads BYPASS. No stream relay.
 import { h, bus, clamp, setChip } from '../util.js';
 import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, wxTone, WX_TEXT } from '../wx.js';
-import { loadRegistry, loadSkin, mountSkin, MODES } from './radio-skin.js';
+import { loadRegistry, loadSkin, mountSkin, MODES, skinSubtitle } from './radio-skin.js';
 import { parseLink, createLinkPlayer } from './radio-link.js';
 
 export const meta = { title: 'KP Radio', full: 'KarPage World Radio', serial: 'RAD-0006', chip: true };
@@ -138,7 +138,7 @@ export function mount(body, { panel }) {
   const SKIN_RE = /^[a-z0-9-]{1,32}$/;
   const readSavedSkin = () => { try { const v = localStorage.getItem(SKIN_KEY); return v && SKIN_RE.test(v) ? v : ''; } catch { return ''; } };
   const savedSkin = readSavedSkin();
-  // 0.7.67: desktop /deck stays on RACK. Mobile /deck keeps RACK / UNIT-07 / UNIT-08 / UNIT-09. /radio is unchanged.
+  // 0.7.68: desktop /deck stays on RACK. Mobile /deck uses one skin dropdown fed by the registry. /radio is unchanged.
   const deckMobile = () => {
     if (radioApp) return false;
     const rootEl = document.documentElement;
@@ -146,7 +146,13 @@ export function mount(body, { panel }) {
   };
   const deckRackOnly = () => !radioApp && !deckMobile();
   let skinId = radioApp ? (savedSkin && savedSkin !== 'rack' ? savedSkin : RADIO_SKIN) : (deckRackOnly() ? DECK_SKIN : (savedSkin || DECK_SKIN));
-  let skinReg = { skins: [{ id: 'rack', name: 'RACK', kind: 'builtin' }, { id: 'unit-07', name: 'UNIT-07', kind: 'hardware' }, { id: 'unit-08', name: 'UNIT-08', kind: 'hardware' }, { id: 'unit-09', name: 'UNIT-09', kind: 'hardware' }] };
+  let skinMenuOpen = false;
+  let skinReg = { skins: [
+    { id: 'rack', name: 'RACK', kind: 'builtin', sub: 'DECK MODULE' },
+    { id: 'unit-07', name: 'UNIT-07', kind: 'hardware', sub: 'OLIVE FIELD' },
+    { id: 'unit-08', name: 'UNIT-08', kind: 'hardware', sub: 'TITANIUM HI-FI' },
+    { id: 'unit-09', name: 'UNIT-09', kind: 'hardware', sub: "NAVEL'S 1943 WILLYS" }
+  ] };
   let powered = document.documentElement.dataset.app !== 'radio', knobMode = 'TUNE', memSel = 0, skinUi = null, skinSync = () => {};
   const qs0 = new URLSearchParams(location.search);
   let srcMode = qs0.get('mode') === 'raptor' ? 'raptor' : 'radio';
@@ -1017,7 +1023,7 @@ export function mount(body, { panel }) {
 
   // ---------- keyboard: C country · 1-6 memory (Shift stores) · B band · A scan · U mute · Z sleep · E equalizer ----------
   const onKey = e => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !body.isConnected || !body.offsetParent) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !body.isConnected || !body.offsetParent || skinMenuOpen) return;
     if (e.target.matches?.('input,textarea,select') || document.querySelector('dialog[open]') || !spk.hidden) return;
     const k = e.key.toLowerCase(), dg = /^Digit([1-6])$/.exec(e.code || '');
     if (dg) { e.preventDefault(); const i = +dg[1] - 1; if (e.shiftKey) storePreset(i); else recallPreset(i); flash(pKeys[i]); return; }
@@ -1089,16 +1095,103 @@ export function mount(body, { panel }) {
   setCountry(st.cc, st.id);
   const ro = new ResizeObserver(() => { if (srcMode === 'raptor') paintRaptor(); else if (list[idx]) marquee(list[idx].name.toUpperCase()); }); ro.observe(mq);
 
-  // ---- 0.7.46 hardware skins: RACK is the built-in faceplate; UNIT-07 / UNIT-08 mount from skin.json ----
-  const skinSw = h('span', { class: 'rd-skin', role: 'group', 'aria-label': 'KP Radio skin' });
-  panel.querySelector('.ph .sp')?.after(skinSw);
+  // ---- hardware skins: RACK is the built-in faceplate. Mobile /deck picks a skin from one dropdown. /radio keeps its pill row in the hidden header. ----
+  const skinSw = h('span', radioApp
+    ? { class: 'rd-skin', role: 'group', 'aria-label': 'KP Radio skin' }
+    : { class: 'rd-skin rd-skin-dd' });
+  if (radioApp) panel.querySelector('.ph .sp')?.after(skinSw);
+  else panel.querySelector('.ph')?.append(skinSw);
+  const skinNameEl = h('span', { class: 'rd-skin-name' }, 'RACK');
+  const skinBtn = h('button', {
+    type: 'button', class: 'rd-skin-btn', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': 'rd-skin-list', 'aria-label': 'KP Radio skin'
+  }, skinNameEl, h('svg:svg', { class: 'rd-skin-caret', viewBox: '0 0 12 8', width: '12', height: '8', 'aria-hidden': 'true', focusable: 'false' },
+    h('svg:polygon', { points: '0,0 12,0 6,8' })));
+  const skinMenu = h('ul', { id: 'rd-skin-list', class: 'rd-skin-menu', role: 'listbox', hidden: true, 'aria-label': 'KP Radio skin' });
+  if (!radioApp) skinSw.append(skinBtn, skinMenu);
   const listedSkins = () => radioApp ? skinReg.skins.filter(s => s.kind === 'hardware') : skinReg.skins;
   const fallbackSkin = () => radioApp ? RADIO_SKIN : DECK_SKIN;
+  const closeSkinMenu = focusBtn => {
+    skinMenuOpen = false;
+    if (radioApp) return;
+    skinMenu.hidden = true;
+    skinBtn.setAttribute('aria-expanded', 'false');
+    skinMenu.removeAttribute('aria-activedescendant');
+    if (focusBtn) skinBtn.focus({ preventScroll: true });
+  };
+  const placeSkinMenu = () => {
+    if (radioApp || skinMenu.hidden) return;
+    const r = skinBtn.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth || innerWidth;
+    const vh = innerHeight || document.documentElement.clientHeight;
+    const margin = 8, gap = 4;
+    const width = Math.min(Math.max(252, Math.ceil(r.width)), Math.max(160, vw - margin * 2));
+    let left = r.right - width;
+    if (left < margin) left = margin;
+    if (left + width > vw - margin) left = Math.max(margin, vw - margin - width);
+    skinMenu.style.width = width + 'px';
+    skinMenu.style.left = left + 'px';
+    let top = Math.round(r.bottom + gap);
+    const spaceBelow = vh - top - margin;
+    const spaceAbove = r.top - margin - gap;
+    if (spaceBelow < 128 && spaceAbove > spaceBelow) {
+      skinMenu.style.maxHeight = Math.max(96, Math.min(320, spaceAbove)) + 'px';
+      top = Math.max(margin, Math.round(r.top - gap - skinMenu.offsetHeight));
+    } else skinMenu.style.maxHeight = Math.max(96, Math.min(320, spaceBelow)) + 'px';
+    skinMenu.style.top = top + 'px';
+  };
   const paintSkinSw = () => {
-    skinSw.replaceChildren(...listedSkins().map(s => h('button', { type: 'button', 'data-skin': s.id, 'aria-pressed': String(s.id === skinId) }, s.name)));
+    const skins = listedSkins();
+    if (radioApp) {
+      skinSw.replaceChildren(...skins.map(s => h('button', { type: 'button', 'data-skin': s.id, 'aria-pressed': String(s.id === skinId) }, s.name)));
+    } else {
+      const cur = skins.find(s => s.id === skinId) || skins[0];
+      const name = cur?.name || 'RACK';
+      skinNameEl.textContent = name;
+      skinBtn.setAttribute('aria-label', 'KP Radio skin, ' + name);
+      skinBtn.dataset.current = cur?.id || 'rack';
+      const focusId = skinMenuOpen ? (document.activeElement?.closest?.('[data-skin]')?.dataset.skin || '') : '';
+      skinMenu.replaceChildren(...skins.map(s => {
+        const on = s.id === skinId;
+        return h('li', {
+          id: 'rd-skin-opt-' + s.id, role: 'option', 'data-skin': s.id, 'aria-selected': on ? 'true' : 'false',
+          tabindex: (focusId ? s.id === focusId : on) ? '0' : '-1', class: on ? 'on' : ''
+        },
+          h('span', { class: 'rd-skin-mark', 'aria-hidden': 'true' }, on ? '\u25B6' : ''),
+          h('b', null, s.name),
+          h('small', null, skinSubtitle(s)));
+      }));
+      const active = skinMenu.querySelector('[tabindex="0"]');
+      if (active) skinMenu.setAttribute('aria-activedescendant', active.id);
+      if (skinMenuOpen) placeSkinMenu();
+    }
     const hide = deckRackOnly();
+    if (hide) closeSkinMenu(false);
     skinSw.hidden = hide;
     if (hide) skinSw.setAttribute('aria-hidden', 'true'); else skinSw.removeAttribute('aria-hidden');
+  };
+  const openSkinMenu = (focusList = false) => {
+    if (radioApp || deckRackOnly()) return;
+    skinMenuOpen = true;
+    skinMenu.hidden = false;
+    skinBtn.setAttribute('aria-expanded', 'true');
+    paintSkinSw();
+    placeSkinMenu();
+    if (!focusList) return;
+    const cur = skinMenu.querySelector('[aria-selected="true"]') || skinMenu.querySelector('[role="option"]');
+    if (!cur) return;
+    skinMenu.querySelectorAll('[role="option"]').forEach(el => { el.tabIndex = el === cur ? 0 : -1; });
+    skinMenu.setAttribute('aria-activedescendant', cur.id);
+    cur.focus({ preventScroll: true });
+  };
+  const moveSkinOpt = dir => {
+    const items = [...skinMenu.querySelectorAll('[role="option"]')];
+    if (!items.length) return;
+    let i = items.findIndex(el => el === document.activeElement);
+    if (i < 0) i = Math.max(0, items.findIndex(el => el.tabIndex === 0));
+    const n = items[(i + dir + items.length) % items.length];
+    items.forEach(el => { el.tabIndex = el === n ? 0 : -1; });
+    skinMenu.setAttribute('aria-activedescendant', n.id);
+    n.focus({ preventScroll: true });
   };
   paintSkinSw();
   const clockTxt = () => { try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()); } catch { return ''; } };
@@ -1334,11 +1427,59 @@ export function mount(body, { panel }) {
   addEventListener('resize', onDeckSkin);
   addEventListener('orientationchange', onDeckSkin);
   const offDeckSkin = bus.on('layoutmode', onDeckSkin);
-  skinSw.addEventListener('pointerdown', e => {
-    const b = e.target.closest('button[data-skin]');
-    if (b) b.focus({ preventScroll: true });
-  });
-  skinSw.addEventListener('click', e => { const b = e.target.closest('button[data-skin]'); if (b) setSkin(b.dataset.skin); });
+  const onSkinPlace = () => { if (skinMenuOpen) placeSkinMenu(); };
+  const onSkinOut = e => {
+    if (!skinMenuOpen || skinSw.contains(e.target)) return;
+    closeSkinMenu(false);
+  };
+  const onSkinKey = e => {
+    if (radioApp || !skinSw.isConnected || skinSw.hidden) return;
+    const inMenu = e.target === skinBtn || skinMenu.contains(e.target);
+    if (e.key === 'Escape') {
+      if (!skinMenuOpen) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeSkinMenu(true);
+      return;
+    }
+    if (!inMenu) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!skinMenuOpen) openSkinMenu(true);
+      else moveSkinOpt(e.key === 'ArrowDown' ? 1 : -1);
+    } else if ((e.key === 'Enter' || e.key === ' ') && e.target === skinBtn && !skinMenuOpen) {
+      e.preventDefault();
+      openSkinMenu();
+    } else if ((e.key === 'Enter' || e.key === ' ') && skinMenuOpen) {
+      const li = e.target.closest?.('[data-skin]') || skinMenu.querySelector('[tabindex="0"]');
+      if (!li) return;
+      e.preventDefault();
+      const id = li.dataset.skin;
+      closeSkinMenu(false);
+      setSkin(id);
+    }
+  };
+  if (radioApp) {
+    skinSw.addEventListener('pointerdown', e => {
+      const b = e.target.closest('button[data-skin]');
+      if (b) b.focus({ preventScroll: true });
+    });
+    skinSw.addEventListener('click', e => { const b = e.target.closest('button[data-skin]'); if (b) setSkin(b.dataset.skin); });
+  } else {
+    skinBtn.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') skinBtn.focus({ preventScroll: true }); });
+    skinBtn.addEventListener('click', () => { if (skinMenuOpen) closeSkinMenu(false); else openSkinMenu(); });
+    skinMenu.addEventListener('click', e => {
+      const li = e.target.closest('[data-skin]');
+      if (!li) return;
+      const id = li.dataset.skin;
+      closeSkinMenu(false);
+      setSkin(id);
+    });
+    document.addEventListener('pointerdown', onSkinOut, true);
+    addEventListener('keydown', onSkinKey);
+    addEventListener('scroll', onSkinPlace, true);
+    addEventListener('resize', onSkinPlace);
+  }
   loadRegistry().then(reg => {
     if (reg?.skins?.length) skinReg = reg;
     if (radioApp) {
@@ -1353,5 +1494,5 @@ export function mount(body, { panel }) {
   }).catch(() => {});
   if (skinId !== 'rack') showHw(skinId); else { paintSkinSw(); markSkin(); }
 
-  return { unmount() { tok++; playing = false; stopScan(); clearInterval(sleepT); removeEventListener('keydown', onKey); removeEventListener('paste', onPaste); stopAudio(); linkPlayer?.destroy(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); removeEventListener('resize', onDeckSkin); removeEventListener('orientationchange', onDeckSkin); offDeckSkin(); cancelAnimationFrame(deckSkinRz); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); eqStill(); document.removeEventListener('visibilitychange', eqSync); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); skinUi?.unmount(); skinSw.remove(); try { ctx?.close(); } catch {} } };
+  return { unmount() { tok++; playing = false; stopScan(); clearInterval(sleepT); removeEventListener('keydown', onKey); removeEventListener('paste', onPaste); stopAudio(); linkPlayer?.destroy(); offPlay(); ro.disconnect(); document.removeEventListener('pointerdown', outside); removeEventListener('resize', onResize); removeEventListener('resize', onDeckSkin); removeEventListener('orientationchange', onDeckSkin); offDeckSkin(); cancelAnimationFrame(deckSkinRz); clearTimeout(deb); clearInterval(tc); clearInterval(tEl); cancelAnimationFrame(raf); eqStill(); document.removeEventListener('visibilitychange', eqSync); pk.remove(); shade.remove(); offS(); document.removeEventListener('pointerdown', sOutside); removeEventListener('resize', sResize); spk.remove(); sShade.remove(); skinUi?.unmount(); document.removeEventListener('pointerdown', onSkinOut, true); removeEventListener('keydown', onSkinKey); removeEventListener('scroll', onSkinPlace, true); removeEventListener('resize', onSkinPlace); skinSw.remove(); try { ctx?.close(); } catch {} } };
 }

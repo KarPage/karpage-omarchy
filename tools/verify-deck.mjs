@@ -200,29 +200,114 @@ async function checkDeckDesktop(page, width, tag) {
   else record(true, name);
 }
 
+async function skinMenuState(page) {
+  return page.evaluate(() => {
+    const shown = (el) => {
+      if (!el) return false;
+      const s = getComputedStyle(el);
+      if (s.display === "none" || s.visibility === "hidden" || el.hidden) return false;
+      const r = el.getBoundingClientRect();
+      return r.width >= 1 && r.height >= 1;
+    };
+    const btn = document.querySelector(".w-radio .rd-skin-btn");
+    const menu = document.querySelector(".w-radio .rd-skin-menu");
+    const ph = document.querySelector(".w-radio .ph");
+    const opts = menu ? [...menu.querySelectorAll('[role="option"]')].map((li) => ({
+      id: li.dataset.skin || "",
+      name: li.querySelector("b")?.textContent.trim() || "",
+      sub: li.querySelector("small")?.textContent.trim() || "",
+      selected: li.getAttribute("aria-selected") === "true",
+    })) : [];
+    const br = btn ? btn.getBoundingClientRect() : null;
+    const pr = ph ? ph.getBoundingClientRect() : null;
+    const mr = menu && !menu.hidden ? menu.getBoundingClientRect() : null;
+    const vw = document.documentElement.clientWidth;
+    const pillCount = document.querySelectorAll(".w-radio .rd-skin button[data-skin]").length;
+    const overflow = br && pr ? (br.left < pr.left - 0.5 || br.right > pr.right + 0.5 || br.top < pr.top - 0.5 || br.bottom > pr.bottom + 0.5) : true;
+    const menuOverflow = mr ? (mr.left < -0.5 || mr.right > vw + 0.5) : false;
+    return {
+      trigger: document.querySelector(".w-radio .rd-skin-name")?.textContent.trim() || "",
+      current: btn?.dataset.current || "",
+      expanded: btn?.getAttribute("aria-expanded") === "true",
+      haspopup: btn?.getAttribute("aria-haspopup") || "",
+      listbox: menu?.getAttribute("role") || "",
+      menuOpen: shown(menu),
+      opts,
+      pillCount,
+      overflow,
+      menuOverflow,
+      scrollable: getComputedStyle(document.documentElement).overflowY !== "hidden" && getComputedStyle(document.body).overflowY !== "hidden",
+      skin: document.documentElement.dataset.radioSkin || "",
+      top: document.querySelector(".w-radio")?.getBoundingClientRect().top ?? 0,
+      y: scrollY,
+    };
+  });
+}
+
 async function checkDeckMobile(page) {
   const s = await deckSkinState(page);
   const name = "deck mobile switcher /deck/ 390";
-  const want = ["RACK", "UNIT-07", "UNIT-08", "UNIT-09"];
+  const want = [
+    ["rack", "RACK", "DECK MODULE"],
+    ["unit-07", "UNIT-07", "OLIVE FIELD"],
+    ["unit-08", "UNIT-08", "TITANIUM HI-FI"],
+    ["unit-09", "UNIT-09", "NAVEL'S 1943 WILLYS"],
+  ];
   if (!s.switcherVisible) { record(false, name, "switcher missing"); return; }
-  if (want.some((x, i) => s.labels[i] !== x) || s.labels.length !== 4) { record(false, name, `labels ${s.labels.join(" | ")}`); return; }
-  await page.locator(".w-radio").scrollIntoViewIfNeeded();
-  await page.locator('.rd-skin button[data-skin="unit-07"]').click();
-  await page.waitForTimeout(400);
-  const after = await deckSkinState(page);
-  if (after.skin !== "unit-07" || !after.hardware) { record(false, name, "UNIT-07 click did not mount hardware"); return; }
-  await page.locator('.rd-skin button[data-skin="unit-08"]').click();
-  await page.waitForTimeout(400);
-  const u8 = await deckSkinState(page);
-  if (u8.skin !== "unit-08" || !u8.hardware) { record(false, name, "UNIT-08 click did not mount hardware"); return; }
-  await page.locator('.rd-skin button[data-skin="unit-09"]').click();
-  await page.waitForTimeout(400);
-  const u9 = await deckSkinState(page);
-  if (u9.skin !== "unit-09" || !u9.hardware) { record(false, name, "UNIT-09 click did not mount hardware"); return; }
-  await page.locator('.rd-skin button[data-skin="rack"]').click();
-  await page.waitForTimeout(400);
+  let menu = await skinMenuState(page);
+  if (menu.pillCount) { record(false, name, "pill row is still in the header"); return; }
+  if (!menu.trigger || menu.overflow) { record(false, name, `closed trigger ${JSON.stringify(menu.trigger)} overflow=${menu.overflow}`); return; }
+  if (menu.haspopup !== "listbox" || menu.listbox !== "listbox") { record(false, name, "listbox ARIA missing"); return; }
+  if (!menu.scrollable) { record(false, name, "page scroll is locked"); return; }
+  await page.locator(".w-radio .rd-skin-btn").scrollIntoViewIfNeeded();
+  const anchor = await skinMenuState(page);
+  await page.locator(".w-radio .rd-skin-btn").evaluate((el) => el.click());
+  await page.waitForTimeout(80);
+  menu = await skinMenuState(page);
+  if (!menu.expanded || !menu.menuOpen) { record(false, name, "dropdown did not open"); return; }
+  if (menu.menuOverflow) { record(false, name, "open menu overflows the viewport"); return; }
+  if (menu.opts.length !== want.length || want.some(([id, label, sub], i) => menu.opts[i]?.id !== id || menu.opts[i]?.name !== label || menu.opts[i]?.sub !== sub)) {
+    record(false, name, `options ${menu.opts.map((o) => o.name + ":" + o.sub).join(" | ")}`);
+    return;
+  }
+  if (!menu.opts.some((o) => o.selected && o.id === "rack")) { record(false, name, "RACK is not marked active"); return; }
+  if (Math.abs(menu.top - anchor.top) > 2 || Math.abs(menu.y - anchor.y) > 2) { record(false, name, `opening the menu jumped the page (${Math.round(menu.top - anchor.top)}px)`); return; }
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(40);
+  menu = await skinMenuState(page);
+  if (menu.expanded || menu.menuOpen) { record(false, name, "Escape did not close the menu"); return; }
+  await page.locator(".w-radio .rd-skin-btn").click();
+  await page.waitForTimeout(40);
+  await page.evaluate(() => {
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }));
+  });
+  await page.waitForTimeout(40);
+  menu = await skinMenuState(page);
+  if (menu.expanded || menu.menuOpen) { record(false, name, "tap outside did not close the menu"); return; }
+  const pick = async (id) => {
+    await page.locator(".w-radio .rd-skin-btn").scrollIntoViewIfNeeded();
+    const before = await skinMenuState(page);
+    await page.locator(".w-radio .rd-skin-btn").evaluate((el) => el.click());
+    await page.locator(`.w-radio .rd-skin-menu [data-skin="${id}"]`).evaluate((el) => el.click());
+    await page.waitForTimeout(500);
+    const after = await skinMenuState(page);
+    return { before, after };
+  };
+  for (const id of ["unit-07", "unit-08", "unit-09", "rack"]) {
+    const { before, after } = await pick(id);
+    const state = await deckSkinState(page);
+    const mounted = id === "rack" ? state.rack && state.skin === "rack" && !state.hardware : state.hardware && state.skin === id;
+    const label = id === "rack" ? "RACK" : id.toUpperCase();
+    if (!mounted || after.current !== id || after.trigger !== label) {
+      record(false, name, `${id} did not stick (trigger ${after.trigger}, current ${after.current}, skin ${state.skin}, rack ${state.rack}, hw ${state.hardware})`);
+      return;
+    }
+    if (Math.abs(after.top - before.top) > 2) { record(false, name, `${id} moved the panel ${Math.round(after.top - before.top)}px`); return; }
+    if (after.expanded) { record(false, name, `${id} left the menu open`); return; }
+    if (after.overflow) { record(false, name, `${id} trigger overflows the header`); return; }
+  }
   const rack = await deckSkinState(page);
-  if (rack.skin !== "rack" || !rack.rack) { record(false, name, "RACK click did not restore the tuner"); return; }
+  if (rack.skin !== "rack" || !rack.rack) { record(false, name, "RACK did not restore the tuner"); return; }
   record(true, name);
 }
 
