@@ -1184,14 +1184,9 @@ export function mount(body, { panel }) {
     },
     toggleMute: () => { if (powered) setMute(!muted); },
     shuffle: () => {
-      if (!powered || srcMode === 'raptor' || list.length < 1) return;
-      shuffle = !shuffle;
-      if (shuffle && list.length > 1) {
-        let n = idx;
-        while (n === idx) n = Math.floor(Math.random() * list.length);
-        stopScan(); fail.dir = 1; idx = n; paint(); save();
-        if (playing) { clearTimeout(deb); start(); }
-      }
+      if (!powered || srcMode === 'raptor' || list.length < 2) return;
+      shuffle = false;
+      radioApi.shuffleHop();
       skinSync();
     },
     setCountry: cc => { if (cc && cc !== st.cc) { stopScan(); setCountry(cc); } },

@@ -309,23 +309,58 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   color:var(--lcd-ink,#e0a24a);
   background:#080705;
   box-shadow:inset 0 0 .55rem rgba(0,0,0,.72);
+  border-radius:7px;
   font-family:"IBM Plex Mono","Noto Sans Devanagari","Noto Sans",sans-serif
 }
 .hw[data-lcd="willys"].hw-live-glass .hw-screen{
   color:#ffe0b0;
   background:radial-gradient(120% 150% at 50% 38%, #7a4a1c 0%, #3a220e 48%, #120a06 100%);
-  box-shadow:inset 0 0 14px rgba(255, 176, 72, .42)
+  box-shadow:inset 0 0 12px rgba(255, 176, 72, .38)
 }
 .hw[data-lcd="willys"] .hw-lcd{
+  display:flex;
+  flex-direction:column;
+  padding:4.5% 6% 5.5%;
+  gap:.16em
+}
+.hw[data-lcd="willys"] .hw-face{
+  flex:1;
+  min-height:0;
   display:grid;
   grid-template-columns:minmax(0,1fr) max-content;
   grid-template-rows:auto minmax(0,1fr);
   grid-template-areas:"id clk" "stn stn";
-  padding:8% 7% 6%;
-  gap:.2em .4em;
-  align-items:center
+  align-content:stretch;
+  gap:.22em .32em;
+  overflow:hidden;
+  padding-top:.06em
 }
-.hw[data-lcd="willys"].hw-live-glass .hw-lcd{border:1px solid rgba(240,194,122,.92)}
+.hw[data-lcd="willys"] .hw-tick{display:none}
+.hw[data-lcd="willys"].hw-live-glass .hw-tick{
+  display:block;
+  flex:none;
+  overflow:hidden;
+  min-width:0;
+  border-bottom:1px solid rgba(240,194,122,.62);
+  padding-bottom:.14em;
+  mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent)
+}
+.hw[data-lcd="willys"] .hw-tick-track{display:flex;width:max-content;animation:hw-tick 36s linear infinite}
+.hw[data-lcd="willys"] .hw-tick-run{
+  display:inline-flex;
+  align-items:center;
+  gap:.55em;
+  padding-right:.55em;
+  color:rgba(255, 214, 164, .78);
+  font:600 max(7px, 11cqh)/1 "IBM Plex Mono","Noto Sans Devanagari","Noto Sans",sans-serif;
+  letter-spacing:.04em;
+  white-space:nowrap;
+  text-transform:none
+}
+.hw[data-lcd="willys"] .hw-tick-run [data-lang=hi]{font-family:"Noto Sans Devanagari","Noto Sans",sans-serif;letter-spacing:0}
+.hw[data-lcd="willys"] .hw-tick-sep{opacity:.7}
+@keyframes hw-tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.hw[data-lcd="willys"].hw-live-glass .hw-lcd{border:1px solid rgba(240,194,122,.88);border-radius:7px}
 .hw[data-lcd="willys"] .hw-id{grid-area:id;align-items:center;gap:.28em;min-width:0}
 .hw[data-lcd="willys"] .hw-idtxt{justify-content:flex-start;gap:.12em}
 .hw[data-lcd="willys"] .hw-lcd-sub{order:-1}
@@ -356,24 +391,45 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"] .hw-frame i:nth-child(3){bottom:0;left:0;border-bottom-width:1px;border-left-width:1px}
 .hw[data-lcd="willys"] .hw-frame i:nth-child(4){bottom:0;right:0;border-bottom-width:1px;border-right-width:1px}
 .hw[data-lcd="willys"] .hw-rule{display:none}
-.hw[data-lcd="willys"].hw-live-glass .hw-rule{display:block;position:absolute;left:8%;right:8%;top:51%;height:1px;background:rgba(240,194,122,.88);z-index:5;pointer-events:none}
-.hw[data-lcd="willys"] .hw-hud{grid-area:stn;z-index:6;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.hw[data-lcd="willys"].hw-live-glass .hw-rule{display:none}
+.hw[data-lcd="willys"] .hw-id,.hw[data-lcd="willys"] .hw-clk{position:relative;z-index:3}
+.hw[data-lcd="willys"] .hw-hud{grid-area:stn;z-index:1;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;min-width:0;min-height:0;max-height:100%;padding:2px 0 0;overflow:hidden}
 .hw[data-lcd="willys"] .hw-hud[hidden]{display:none}
 .hw[data-lcd="willys"][data-hud="1"] .hw-mq{visibility:hidden}
-.hw[data-lcd="willys"] .hw-hud-t{font:700 max(11px,22cqh)/1.05 "IBM Plex Mono",sans-serif;letter-spacing:.04em;white-space:nowrap;overflow:hidden}
-.hw[data-lcd="willys"] .hw-hud-bar{display:flex;gap:2px;height:max(3px,8cqh)}
+.hw[data-lcd="willys"] .hw-hud-t{font:700 max(8px,11cqh)/1 "IBM Plex Mono",sans-serif;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw[data-lcd="willys"] .hw-hud-sub{font:600 max(8px,11cqh)/1.05 "IBM Plex Mono",sans-serif;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(255,214,164,.86)}
+.hw[data-lcd="willys"] .hw-hud-sub[hidden]{display:none}
+.hw[data-lcd="willys"] .hw-hud-bar{display:flex;gap:2px;height:2px;flex:none}
 .hw[data-lcd="willys"] .hw-hud-bar[hidden]{display:none}
 .hw[data-lcd="willys"] .hw-hud-bar span{flex:1;background:rgba(240,194,122,.28)}
 .hw[data-lcd="willys"] .hw-hud-bar span.on{background:#ffe0b0}
+.hw[data-lcd="willys"] .hw-memnum{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;opacity:0;z-index:2}
+.hw[data-lcd="willys"] .hw-btn[data-action=mem].on .hw-memnum{opacity:1}
+.hw[data-lcd="willys"] .hw-btn[data-action=mem].on,
+.hw[data-lcd="willys"] .hw-btn[data-action=mem].mem-ack{transform:none}
+.hw[data-lcd="willys"] .hw-btn[data-action=mem].on::after,
+.hw[data-lcd="willys"] .hw-btn[data-action=mem].mem-ack::after{
+  inset:16% 14% 18%;border-radius:3px;
+  background:linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 36%);
+  box-shadow:inset 0 2px 1px rgba(0,0,0,.7), inset 0 -1px 0 rgba(232,168,74,.28)
+}
+.hw[data-lcd="willys"] .hw-btn[data-action=mem].mem-ack .hw-memnum{animation:hw-memack .46s ease-out}
+@keyframes hw-memack{0%{opacity:.25;filter:brightness(1.7)}40%{opacity:1;filter:brightness(1.4)}100%{opacity:1;filter:brightness(1)}}
 .hw[data-lcd="willys"] .hw-mute{display:none}
 .hw[data-lcd="willys"][data-muted="1"].hw-live-glass .hw-mute{
-  display:inline-flex;flex:none;align-items:center;padding:.08em .32em;border:1px solid #ff5a48;color:#ffd0c8;
-  font:700 max(10px,18cqh)/1 "IBM Plex Mono",sans-serif;letter-spacing:.12em;background:rgba(120,16,12,.45)
+  display:inline-flex;flex:none;align-items:center;margin-left:.22em;padding:.04em .28em;border:1px solid #ff5a48;color:#ffd0c8;
+  font:700 max(7px, 11cqh)/1 "IBM Plex Mono",sans-serif;letter-spacing:.08em;background:rgba(120,16,12,.45)
 }
 .hw[data-lcd="willys"] .hw-colon{display:inline-block}
-.hw[data-rotate="1"] .hw-knob-tick{position:absolute;inset:0;z-index:4;pointer-events:none;transform:rotate(var(--hw-a,0deg))}
-.hw[data-rotate="1"] .hw-knob-tick::before{content:"";position:absolute;left:50%;top:11%;width:2px;height:14%;margin-left:-1px;background:transparent}
-.hw[data-rotate="1"] .hw-knob.turning .hw-knob-tick::before{background:#f0c27a}
+.hw[data-rotate="1"] .hw-knob-tick{position:absolute;inset:0;z-index:4;pointer-events:none;transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
+.hw[data-rotate="1"] .hw-knob-tick::before{
+  content:"";position:absolute;left:50%;top:10%;width:4px;height:15%;margin-left:-2px;border-radius:.5px;
+  background:linear-gradient(90deg,#120e0a 0%,#3a2e1a 16%,#d9c398 40%,#f3e6c4 50%,#b8965e 74%,#241c12 90%,#0e0b08 100%);
+  box-shadow:inset 1px 0 0 rgba(0,0,0,.65), inset -1px 0 1px rgba(0,0,0,.45)
+}
+.hw[data-rotate="1"] .hw-knob.turning .hw-knob-tick::before{
+  background:linear-gradient(90deg,#3a2410 0%,#a86a30 22%,#f0c27a 46%,#ffe2ae 56%,#c4843a 80%,#2a1a0c 100%)
+}
 .hw[data-lcd="willys"] .hw-lcd-sub{font-size:max(8px,3.15cqw);letter-spacing:.05em;text-overflow:clip}
 .hw[data-lcd="willys"] .hw-flag{width:max(16px,7.2cqw);height:max(11px,5cqw);image-rendering:auto}
 .hw[data-lcd="willys"] .hw-flagbtn{border:0;background:transparent;padding:0}
@@ -690,7 +746,7 @@ html[data-radio-skin="unit-08"] .hw-pick li.cur{background:#9aeeff;color:#041018
 .hw[data-lcd="willys"][data-muted="1"] .hw-bit[data-bit=ledCut]{animation:hw-cut 2.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){
   .hw-knob-fx,.hw-btn,.hw-sw,.hw-bit[data-bit=pwrThumb]{transition:none}
-  .hw[data-lcd="willys"] .hw-colon,.hw[data-lcd="willys"] .hw-mute,.hw[data-lcd="willys"] .hw-bit[data-bit=ledCut],.hw[data-lcd="willys"] .hw-mq.is-long .hw-stn{animation:none}
+  .hw[data-lcd="willys"] .hw-colon,.hw[data-lcd="willys"] .hw-mute,.hw[data-lcd="willys"] .hw-bit[data-bit=ledCut],.hw[data-lcd="willys"] .hw-mq.is-long .hw-stn,.hw[data-lcd="willys"] .hw-tick-track,.hw[data-lcd="willys"] .hw-btn[data-action=mem].mem-ack .hw-memnum{animation:none}
   .hw[data-lcd="willys"] .hw-colon,.hw[data-lcd="willys"] .hw-mute,.hw[data-lcd="willys"] .hw-bit[data-bit=ledCut]{opacity:1}
   .hw-screen,.hw-screen::after{transition:none}
   .hw-pilot[data-mode="pulse"] .hw-pilot-on,.hw-pilot[data-mode="fault"] .hw-pilot-on,.hw-pilot[data-mode="live"] .hw-pilot-on,.hw-pilot[data-mode="dim"] .hw-pilot-on,.hw-pilot[data-mode="carrier"] .hw-pilot-on{animation:none}

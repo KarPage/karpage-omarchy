@@ -17,7 +17,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0759';
+const SKIN_V = '0761';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -513,6 +513,28 @@ function greetingList(now = new Date()) {
   ];
 }
 
+function tributeMessages(now = new Date()) {
+  const lines = [
+    ['Good morning, Navel', 'en'],
+    ['सुप्रभात, नवल', 'hi'],
+    ['Take it easy today, Navel', 'en'],
+    ['आज आराम से दिन बिताइए, नवल', 'hi'],
+    ['Good evening, Navel', 'en'],
+    ['शुभ संध्या, नवल', 'hi'],
+    ['Rest well, Navel', 'en'],
+    ['आराम कीजिए, नवल', 'hi'],
+    ['Your 1943 Willys is ready', 'en'],
+    ['आपकी 1943 विलीज़ तैयार है', 'hi']
+  ];
+  if (now.getMonth() === 4 && now.getDate() === 10) {
+    lines.unshift(
+      ['Happy Birthday, Navel! 1957', 'en'],
+      ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi']
+    );
+  }
+  return lines;
+}
+
 function drawGrilleViz(canvas, mode, state, meter, phase) {
   const { w, h, dpr } = fitCanvas(canvas);
   const ctx = canvas.getContext('2d');
@@ -765,11 +787,18 @@ export function mountSkin(host, man, radio) {
   const hudBar = h('i', { class: 'hw-hud-bar', hidden: true });
   for (let i = 0; i < 16; i++) hudBar.append(h('span'));
   const hudT = h('b', { class: 'hw-hud-t' }, '');
-  const hud = h('div', { class: 'hw-hud', hidden: true }, hudT, hudBar);
+  const hudSub = h('i', { class: 'hw-hud-sub', hidden: true });
+  const hud = h('div', { class: 'hw-hud', hidden: true }, hudT, hudSub, hudBar);
   const muteBadge = h('span', { class: 'hw-mute', hidden: true }, 'MUTED');
+  const tickA = h('span', { class: 'hw-tick-run' });
+  const tickB = h('span', { class: 'hw-tick-run', 'aria-hidden': 'true' });
+  const ticker = h('div', { class: 'hw-tick', 'aria-hidden': 'true' }, h('div', { class: 'hw-tick-track' }, tickA, tickB));
+  const face = h('div', { class: 'hw-face' });
   if (willysLayout) {
-    mq.append(muteBadge, stnBtn);
-    lcd.append(frameEl, ruleEl, mq, hud);
+    mq.append(stnBtn);
+    clkMod.append(muteBadge);
+    face.append(idMod, clkMod, mq, hud);
+    lcd.append(frameEl, ticker, face);
   }
   const pwrSlide = man.controls?.power?.slide === 'y' ? 'y' : 'x';
   const standbyClock = h('div', { class: 'hw-standby-clock' }, '--:--:--');
@@ -862,7 +891,9 @@ export function mountSkin(host, man, radio) {
       el.append(img);
       el._img = img;
     }
-    if (!willys && (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem')) {
+    if (willys && spec.action === 'mem') {
+      el.append(h('img', { class: 'hw-memnum', src: asset(man, 'mem-' + (spec.mem + 1) + '.webp'), alt: '', draggable: 'false', decoding: 'async' }));
+    } else if (!willys && (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem')) {
       el.append(h('i', { class: 'hw-pin', 'aria-hidden': 'true' }));
     }
     el._spec = spec;
@@ -1254,14 +1285,31 @@ export function mountSkin(host, man, radio) {
     else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.toggleSrc(); });
     else if (action === 'country') bindBtn(el, openCountry);
     else if (action === 'skin') bindBtn(el, () => radio.cycleSkin?.());
-    else if (action === 'shuffle') bindBtn(el, () => { if (radio.state().powered) radio.shuffle?.(); });
+    else if (action === 'shuffle') bindBtn(el, () => { if (!radio.state().powered) return; flashDig(); radio.shuffle?.(); });
     else if (action === 'mute') bindBtn(el, () => { if (radio.state().powered) radio.toggleMute?.(); });
     else if (action === 'viz') bindBtn(el, () => { if (radio.state().powered) cycleViz(); });
     else if (action === 'beam') bindBtn(el, () => cycleBeam());
     else if (action === 'signal') bindBtn(el, () => tapSignal(el.dataset.side || 'L'));
     else if (action === 'mem') {
       let hold = 0, held = false;
-      el.addEventListener('pointerdown', () => { held = false; clearTimeout(hold); hold = setTimeout(() => { held = true; radio.storePreset(+el.dataset.mem); }, 650); });
+      el.addEventListener('pointerdown', () => {
+        if (!radio.state().powered) return;
+        held = false;
+        clearTimeout(hold);
+        hold = setTimeout(() => {
+          held = true;
+          const n = +el.dataset.mem;
+          radio.storePreset(n);
+          const slot = radio.state().presets?.[n];
+          if (!slot || !slot.name) return;
+          showHud('MEM ' + (n + 1) + ' SAVED · ' + slot.name, 1800);
+          el.classList.remove('mem-ack');
+          void el.offsetWidth;
+          el.classList.add('mem-ack');
+          clearTimeout(el._ack);
+          el._ack = setTimeout(() => el.classList.remove('mem-ack'), 480);
+        }, 900);
+      });
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => clearTimeout(hold));
       bindBtn(el, () => { if (held) { held = false; return; } if (radio.state().powered) radio.preset(+el.dataset.mem); });
     }
@@ -1291,6 +1339,7 @@ export function mountSkin(host, man, radio) {
     if (lit === 'country') return pickKind === 'country' && !pick.hidden;
     if (lit === 'mem') {
       const slot = state.presets?.[+el.dataset.mem];
+      if (willys) return !!(state.powered && slot && slot.cur);
       return !!(slot && (slot.cur || slot.name));
     }
     if (lit === 'shuffle') return !!state.shuffle;
@@ -1308,18 +1357,23 @@ export function mountSkin(host, man, radio) {
   let blinkOn = false;
   let pulsePrev = false;
   let pulseNext = false;
-  const BEAMS = ['low', 'high', 'sync', 'blackout'];
+  let digOn = false;
+  let digTimer = 0;
+  let tickKey = '';
+  const BEAMS = ['sync', 'blackout', 'low', 'high'];
   const BEAM_HUD = { low: 'HEADLAMPS · LOW BEAM', high: 'HEADLAMPS · HIGH BEAM', sync: 'LIGHTS · AUDIO SYNC', blackout: 'HEADLAMPS · BLACKOUT' };
-  let beam = 'low';
+  let beam = 'sync';
   let sig = 'off';
   let fil = { l: 1, r: 1, b: 0, hiL: 0, hiR: 0, flash: 0, at: 0 };
   let hudTimer = 0;
   let clickCtx = null;
   const LAMP_IDS = new Set(['headlightL', 'headlightR', 'headlightLHi', 'headlightRHi', 'blinkerL', 'blinkerR']);
-  function showHud(text, ms, bar) {
+  function showHud(text, ms, bar, sub) {
     if (!willys) return;
     hud.hidden = false;
     hudT.textContent = text;
+    if (sub) { hudSub.hidden = false; hudSub.textContent = sub; }
+    else hudSub.hidden = true;
     root.dataset.hud = '1';
     if (bar == null) hudBar.hidden = true;
     else {
@@ -1389,8 +1443,8 @@ export function mountSkin(host, man, radio) {
       return;
     }
     if (driven) return;
-    const lo = beam === 'blackout' ? 0 : 1;
-    const hi = beam === 'high' ? 0.92 : 0;
+    const lo = beam === 'high' ? 1 : beam === 'low' ? 0.5 : 0;
+    const hi = beam === 'high' ? 1 : 0;
     setOp(lowL, lo); setOp(lowR, lo); setOp(hiL, hi); setOp(hiR, hi);
     if (bL) { bL.hidden = true; bR.hidden = true; }
   }
@@ -1408,14 +1462,16 @@ export function mountSkin(host, man, radio) {
         : simStereo(now, s.vol, playing);
       fil.l = slew(fil.l, 0.14 + 0.86 * e.l, dt);
       fil.r = slew(fil.r, 0.14 + 0.86 * e.r, dt);
-      fil.hiL = slew(fil.hiL, e.l * 0.72, dt);
-      fil.hiR = slew(fil.hiR, e.r * 0.72, dt);
+      fil.hiL = slew(fil.hiL, e.l * 0.55, dt);
+      fil.hiR = slew(fil.hiR, e.r * 0.55, dt);
       fil.b = slew(fil.b, sig === 'off' ? e.bass : 0, dt);
     }
-    setOp(bits.headlightL?.el, beam === 'sync' ? fil.l : (beam === 'blackout' ? 0 : 1));
-    setOp(bits.headlightR?.el, beam === 'sync' ? fil.r : (beam === 'blackout' ? 0 : 1));
-    setOp(bits.headlightLHi?.el, beam === 'sync' ? fil.hiL : (beam === 'high' ? 0.92 : 0));
-    setOp(bits.headlightRHi?.el, beam === 'sync' ? fil.hiR : (beam === 'high' ? 0.92 : 0));
+    const steadyLo = beam === 'high' ? 1 : beam === 'low' ? 0.5 : 0;
+    const steadyHi = beam === 'high' ? 1 : 0;
+    setOp(bits.headlightL?.el, beam === 'sync' ? fil.l : steadyLo);
+    setOp(bits.headlightR?.el, beam === 'sync' ? fil.r : steadyLo);
+    setOp(bits.headlightLHi?.el, beam === 'sync' ? fil.hiL : steadyHi);
+    setOp(bits.headlightRHi?.el, beam === 'sync' ? fil.hiR : steadyHi);
     if (sig !== 'off') {
       const ph = (now % (1 / 1.2)) * 1.2;
       const flash = Math.pow(Math.max(0, Math.sin(ph * Math.PI)), 1.35);
@@ -1459,7 +1515,47 @@ export function mountSkin(host, man, radio) {
     root.dataset.ignite = '0';
     root.style.setProperty('--hl', '1');
     root.style.setProperty('--badge', '1');
-    fil.l = 1; fil.r = 1;
+    fil.l = fil.r = 0.55;
+    fil.hiL = fil.hiR = 0.12;
+  };
+  function flashDig() {
+    if (!willys) return;
+    digOn = true;
+    const el = bits.ledDig?.el;
+    if (el) {
+      el.hidden = false;
+      el.style.transition = 'none';
+      el.style.opacity = '1';
+      void el.offsetWidth;
+      el.style.transition = 'opacity .52s cubic-bezier(.22,.7,.2,1)';
+      el.style.opacity = '0';
+    }
+    showHud('DIG · SHUFFLE', 900);
+    clearTimeout(digTimer);
+    digTimer = setTimeout(() => {
+      digOn = false;
+      if (el) { el.hidden = true; el.style.opacity = '0'; }
+    }, 540);
+  }
+  const fillTick = (el, lines) => {
+    el.replaceChildren();
+    lines.forEach(([text, lang], i) => {
+      if (i) el.append(h('span', { class: 'hw-tick-sep', 'aria-hidden': 'true' }, '★'));
+      const span = h('span', null, text);
+      span.lang = lang;
+      span.dataset.lang = lang;
+      el.append(span);
+    });
+  };
+  const paintTicker = () => {
+    if (!willys) return;
+    const now = new Date();
+    const key = now.getMonth() === 4 && now.getDate() === 10 ? 'bday' : 'all';
+    if (tickKey === key && tickA.childNodes.length) return;
+    tickKey = key;
+    const lines = tributeMessages(now);
+    fillTick(tickA, lines);
+    fillTick(tickB, lines);
   };
   const later = (ms, fn) => { igniteTimers.push(setTimeout(fn, ms)); };
   const startIgnition = () => {
@@ -1568,7 +1664,7 @@ export function mountSkin(host, man, radio) {
   const sync = () => {
     const s = radio.state();
     if (!s.powered && wasPowered) {
-      beam = 'low';
+      beam = 'sync';
       sig = 'off';
       fil = { l: 1, r: 1, b: 0, hiL: 0, hiR: 0, flash: 0, at: 0 };
     }
@@ -1589,7 +1685,7 @@ export function mountSkin(host, man, radio) {
       if (willys) paintColon(standbyClock, standbyNow);
       else standbyClock.textContent = s.clock || '--:--:--';
       paintGreeting();
-    }
+    } else if (willys) paintTicker();
     igniteEl.hidden = !igniting;
     const raptor = s.src === 'raptor';
     root.dataset.src = raptor ? 'raptor' : 'radio';
@@ -1684,7 +1780,7 @@ export function mountSkin(host, man, radio) {
       else if (when === 'off') show = !s.powered;
       else if (when === 'powered') show = !!s.powered;
       else if (when === 'blink') show = blinkOn;
-      else if (when === 'shuffle') show = !!s.powered && !!s.shuffle;
+      else if (when === 'shuffle') show = digOn;
       else if (when === 'muted') show = !!s.powered && !!s.muted;
       else if (when === 'pulse-prev') show = pulsePrev;
       else if (when === 'pulse-next') show = pulseNext;
