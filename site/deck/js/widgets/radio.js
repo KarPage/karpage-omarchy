@@ -138,7 +138,7 @@ export function mount(body, { panel }) {
   const SKIN_RE = /^[a-z0-9-]{1,32}$/;
   const readSavedSkin = () => { try { const v = localStorage.getItem(SKIN_KEY); return v && SKIN_RE.test(v) ? v : ''; } catch { return ''; } };
   const savedSkin = readSavedSkin();
-  // 0.7.57: desktop /deck stays on RACK. Mobile /deck keeps RACK / UNIT-07 / UNIT-08. /radio is unchanged.
+  // 0.7.67: desktop /deck stays on RACK. Mobile /deck keeps RACK / UNIT-07 / UNIT-08 / UNIT-09. /radio is unchanged.
   const deckMobile = () => {
     if (radioApp) return false;
     const rootEl = document.documentElement;
@@ -146,7 +146,7 @@ export function mount(body, { panel }) {
   };
   const deckRackOnly = () => !radioApp && !deckMobile();
   let skinId = radioApp ? (savedSkin && savedSkin !== 'rack' ? savedSkin : RADIO_SKIN) : (deckRackOnly() ? DECK_SKIN : (savedSkin || DECK_SKIN));
-  let skinReg = { skins: [{ id: 'rack', name: 'RACK', kind: 'builtin' }, { id: 'unit-07', name: 'UNIT-07', kind: 'hardware' }, { id: 'unit-08', name: 'UNIT-08', kind: 'hardware' }] };
+  let skinReg = { skins: [{ id: 'rack', name: 'RACK', kind: 'builtin' }, { id: 'unit-07', name: 'UNIT-07', kind: 'hardware' }, { id: 'unit-08', name: 'UNIT-08', kind: 'hardware' }, { id: 'unit-09', name: 'UNIT-09', kind: 'hardware' }] };
   let powered = document.documentElement.dataset.app !== 'radio', knobMode = 'TUNE', memSel = 0, skinUi = null, skinSync = () => {};
   const qs0 = new URLSearchParams(location.search);
   let srcMode = qs0.get('mode') === 'raptor' ? 'raptor' : 'radio';
@@ -156,7 +156,7 @@ export function mount(body, { panel }) {
   const chipEl = panel.querySelector('.chip-st');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const aPlain = h('audio', { preload: 'none' }), aCors = h('audio', { preload: 'none' }); aCors.crossOrigin = 'anonymous';
-  let au = aPlain, ctx = null, an = null, anBuf = null, freqBuf = null, useAn = false;
+  let au = aPlain, ctx = null, an = null, anBuf = null, freqBuf = null, anL = null, anR = null, bufL = null, bufR = null, useAn = false;
   let eqLive = false;   // EQ painters are ready (set at boot)
   let list = [], idx = 0, cty = [], M = {}, playing = false, everPlayed = false, mode = 'standby', skips = 0, tmo = 0, deb = 0, tok = 0, failed = new Set();
   const corsMap = (() => { try { return JSON.parse(sessionStorage.getItem('okd.radio.cors')) || {}; } catch { return {}; } })();
@@ -507,7 +507,26 @@ export function mount(body, { panel }) {
   const stopAudio = () => { clearTimeout(tmo); for (const a of [aPlain, aCors]) { a.pause(); a.removeAttribute('src'); a.load(); } useAn = false; };
   const ensureCtx = () => {
     if (ctx || !(window.AudioContext || window.webkitAudioContext)) return;
-    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); const src = ctx.createMediaElementSource(aCors); an = ctx.createAnalyser(); an.fftSize = 1024; anBuf = new Uint8Array(an.fftSize); an.connect(ctx.destination); eqBuild(src); } catch { ctx = an = null; }
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaElementSource(aCors);
+      an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      an.smoothingTimeConstant = 0.75;
+      anBuf = new Uint8Array(an.fftSize);
+      an.connect(ctx.destination);
+      try {
+        const split = ctx.createChannelSplitter(2);
+        src.connect(split);
+        anL = ctx.createAnalyser();
+        anR = ctx.createAnalyser();
+        anL.fftSize = anR.fftSize = 1024;
+        anL.smoothingTimeConstant = anR.smoothingTimeConstant = 0.72;
+        split.connect(anL, 0);
+        split.connect(anR, 1);
+      } catch { anL = anR = null; }
+      eqBuild(src);
+    } catch { ctx = an = anL = anR = null; }
   };
   function start() {
     const s = list[idx]; if (!s) return;
@@ -783,9 +802,12 @@ export function mount(body, { panel }) {
   // ---------- 0.7.3 MEMORY 1-6: click recalls (and plays), Shift+click or a long press stores. Per device, by station uuid + country ----------
   const PKEY = 'omakardeck.radio.presets.v1';
   const presets = (() => { try { const v = JSON.parse(localStorage.getItem(PKEY)); return Array.from({ length: 6 }, (_, i) => { const p = v?.[i]; return p && typeof p.id === 'string' && /^[A-Z]{2}$/.test(p.cc) ? { id: p.id.slice(0, 64), cc: p.cc, name: String(p.name || '').slice(0, 60) } : null; }); } catch { return Array(6).fill(null); } })();
+  const memOff = new Set();
+  const presetLive = i => { const p = presets[i]; return !!p && p.id === list[idx]?.id; };
   function paintPresets() {
+    for (const n of [...memOff]) if (!presetLive(n)) memOff.delete(n);
     let mem = false;
-    pKeys.forEach((k, i) => { const p = presets[i], cur = !!p && p.id === list[idx]?.id; mem ||= cur; k.classList.toggle('set', !!p); k.classList.toggle('cur', cur); k.setAttribute('aria-label', 'Memory ' + (i + 1) + (p ? ': ' + p.name + ' (' + p.cc + ')' : ': empty') + '. Press to recall, Shift or long press to store'); });
+    pKeys.forEach((k, i) => { const p = presets[i], cur = presetLive(i) && !memOff.has(i); mem ||= cur; k.classList.toggle('set', !!p); k.classList.toggle('cur', cur); k.setAttribute('aria-label', 'Memory ' + (i + 1) + (p ? ': ' + p.name + ' (' + p.cc + ')' : ': empty') + '. Press to recall, tap again to release, Shift or long press to store'); });
     indMe.classList.toggle('on', mem);
     skinSync();
   }
@@ -805,10 +827,13 @@ export function mount(body, { panel }) {
   };
   const storePreset = i => {
     if (srcMode === 'raptor') { storePin(i); return; }
-    const s = list[idx]; if (!s) return; presets[i] = { id: s.id, cc: st.cc, name: s.name }; try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch {} paintPresets(); pKeys[i].classList.remove('stored'); void pKeys[i].offsetWidth; pKeys[i].classList.add('stored'); };
+    const s = list[idx]; if (!s) return; presets[i] = { id: s.id, cc: st.cc, name: s.name }; memOff.delete(i); try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch {} paintPresets(); pKeys[i].classList.remove('stored'); void pKeys[i].offsetWidth; pKeys[i].classList.add('stored'); };
   const recallPreset = i => {
     if (srcMode === 'raptor') { recallPin(i); return; }
-    const p = presets[i]; if (!p) return; stopScan(); flash(pKeys[i]);
+    const p = presets[i]; if (!p) return;
+    if (presetLive(i) && !memOff.has(i)) { memOff.add(i); paintPresets(); return; }
+    memOff.delete(i);
+    stopScan(); flash(pKeys[i]);
     if (p.cc !== st.cc || !pool.loaded) { setCountry(p.cc, p.id, true); return; }
     let j = list.findIndex(s => s.id === p.id);
     if (j < 0 && pool.some(s => s.id === p.id)) { st.band = 0; paintBands(); rebuild(p.id); j = idx; }
@@ -850,7 +875,7 @@ export function mount(body, { panel }) {
   scanK.addEventListener('click', () => scanT ? stopScan() : startScan());
 
   // ---------- MUTE: silences the output, the stream keeps running ----------
-  let muted = false;
+  let muted = false, shuffle = false;
   const setMute = m => { muted = m; aPlain.muted = aCors.muted = m; linkPlayer?.setMute(m); muteK.setAttribute('aria-pressed', String(m)); root.dataset.mute = m ? '1' : ''; skinSync(); };
   muteK.addEventListener('click', () => setMute(!muted));
 
@@ -1104,7 +1129,7 @@ export function mount(body, { panel }) {
       localDay: local.day, localDate: local.date, localTime: local.time,
       station: srcMode === 'raptor' ? (curLink?.title || '') : (station?.name || ''),
       idx: srcMode === 'raptor' ? pinSel : idx, n: srcMode === 'raptor' ? 4 : list.length,
-      status: mode, scan: !!scanT, muted, clock: clockTxt(), skin: skinId, src: srcMode,
+      status: mode, scan: !!scanT, muted, shuffle, clock: clockTxt(), skin: skinId, src: srcMode,
       genre: srcMode === 'raptor' ? (curLink?.kind === 'yt' ? 'youtube' : curLink ? 'stream' : '') : (station?.tag || ''),
       codec: srcMode === 'raptor' ? (curLink?.kind === 'yt' ? 'YT' : '') : (station?.codec || ''),
       kbps: srcMode === 'raptor' ? 0 : (station?.kbps || 0),
@@ -1112,32 +1137,76 @@ export function mount(body, { panel }) {
       memLabel: srcMode === 'raptor' ? (pins[memSel]?.title || '') : (presets[memSel]?.name || ''),
       presets: srcMode === 'raptor'
         ? pins.map((p, i) => p ? { name: p.title || p.url, cur: !!curLink && p.url === curLink.url, i } : { cur: false, i })
-        : presets.map((p, i) => p ? { ...p, cur: p.id === list[idx]?.id } : { cur: false, i })
+        : presets.map((p, i) => p ? { ...p, cur: p.id === list[idx]?.id && !memOff.has(i) } : { cur: false, i })
       };
     },
     meter: () => {
       const live = mode === 'live' || mode === 'buffering';
+      const pull = (node, which) => {
+        if (!node) return null;
+        const n = node.frequencyBinCount;
+        if (which === 'l') { if (!bufL || bufL.length !== n) bufL = new Uint8Array(n); node.getByteFrequencyData(bufL); return bufL; }
+        if (!bufR || bufR.length !== n) bufR = new Uint8Array(n);
+        node.getByteFrequencyData(bufR);
+        return bufR;
+      };
+      const energy = (buf, a, b) => {
+        if (!buf) return 0;
+        let sum = 0, n = 0;
+        const hi = Math.min(buf.length, b);
+        for (let i = a; i < hi; i++) { sum += buf[i]; n++; }
+        return n ? Math.pow((sum / n) / 255, 0.72) : 0;
+      };
       if (useAn && an && anBuf) {
         if (!freqBuf || freqBuf.length !== an.frequencyBinCount) freqBuf = new Uint8Array(an.frequencyBinCount);
         an.getByteFrequencyData(freqBuf);
         an.getByteTimeDomainData(anBuf);
-        return { live, real: true, freq: freqBuf, wave: anBuf, level: lv };
+        const leftBuf = pull(anL, 'l');
+        const rightBuf = pull(anR, 'r');
+        let left = leftBuf ? energy(leftBuf, 2, 90) : null;
+        let right = rightBuf ? energy(rightBuf, 2, 90) : null;
+        const bass = Math.max(energy(freqBuf, 1, 10), energy(leftBuf, 1, 8), energy(rightBuf, 1, 8));
+        if (left != null && right != null) {
+          if (left < 0.05 && right > 0.08) left = left * 0.28 + right * 0.72;
+          if (right < 0.05 && left > 0.08) right = right * 0.28 + left * 0.72;
+        }
+        return { live, real: true, freq: freqBuf, wave: anBuf, level: lv, left, right, bass };
       }
-      return { live, real: false, freq: null, wave: null, level: lv };
+      return { live, real: false, freq: null, wave: null, level: lv, left: null, right: null, bass: null };
     },
     countries: () => cty,
     flagFor: cc => cc ? flagUrl(cc, M) : '',
     stations: () => list,
     presets: () => srcMode === 'raptor'
       ? pins.map((p, i) => p ? { name: p.title || p.url, i, cur: !!curLink && p.url === curLink.url } : { i, cur: false, name: '' })
-      : presets.slice(0, 4).map((p, i) => p ? { ...p, i, cur: p.id === list[idx]?.id } : { i, cur: false, name: '' }),
+      : presets.map((p, i) => p ? { ...p, i, cur: p.id === list[idx]?.id && !memOff.has(i) } : { i, cur: false, name: '' }),
     skins: () => listedSkins(),
     setSkin: id => setSkin(id),
+    cycleSkin: () => {
+      const hw = skinReg.skins.filter(s => s.kind === 'hardware');
+      if (!hw.length) return;
+      const i = Math.max(0, hw.findIndex(s => s.id === skinId));
+      setSkin(hw[(i + 1) % hw.length].id);
+    },
+    toggleMute: () => { if (powered) setMute(!muted); },
+    shuffle: () => {
+      if (!powered || srcMode === 'raptor' || list.length < 2) return;
+      shuffle = false;
+      radioApi.shuffleHop();
+      skinSync();
+    },
     setCountry: cc => { if (cc && cc !== st.cc) { stopScan(); setCountry(cc); } },
     tuneTo: i => { if (i == null || i < 0 || i >= list.length) return; stopScan(); if (i !== idx) { fail.dir = 1; idx = i; paint(); save(); } if (playing) { clearTimeout(deb); start(); } },
     step: d => { if (powered) uStep(d); },
-    prev: () => { if (powered) uStep(-1); },
-    next: () => { if (powered) uStep(1); },
+    prev: () => { if (!powered) return; if (shuffle && list.length > 1) radioApi.shuffleHop(); else uStep(-1); },
+    next: () => { if (!powered) return; if (shuffle && list.length > 1) radioApi.shuffleHop(); else uStep(1); },
+    shuffleHop: () => {
+      if (!powered || list.length < 2) return;
+      let n = idx;
+      while (n === idx) n = Math.floor(Math.random() * list.length);
+      stopScan(); fail.dir = 1; idx = n; paint(); save();
+      if (playing) { clearTimeout(deb); start(); }
+    },
     setVol: v => { if (powered) setVol(v); },
     cycleBand: d => { if (powered) setBand(st.band + d); },
     toggleSrc: want => { if (powered) toggleSrc(want); },
@@ -1153,6 +1222,7 @@ export function mount(body, { panel }) {
     cycleMode: () => { knobMode = MODES[(MODES.indexOf(knobMode) + 1) % MODES.length]; skinSync(); },
     setPower: on => {
       powered = !!on;
+      if (!powered) memOff.clear();
       if (!powered) {
         if (srcMode === 'raptor') { linkPlayer.halt(); setState('standby'); }
         else setPlaying(false);

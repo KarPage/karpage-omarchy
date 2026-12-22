@@ -9,14 +9,20 @@ const SOFT = {
   stations: ['Stations', 'STN'], favs: ['Favs', 'FAV'], country: ['Country', 'CTY'], skin: ['Skin', 'SKN'],
   link: ['Link', 'URL'], pins: ['Pins', 'PIN']
 };
+const SKIN_SUB = {
+  'unit-07': 'OLIVE FIELD',
+  'unit-08': 'TITANIUM HI-FI',
+  'unit-09': "NAVEL'S 1943 WILLYS"
+};
 const MODES = ['TUNE', 'VOL', 'BAND', 'MEM'];
 const LABEL = {
   volume: 'Volume', tune: 'Tune', power: 'Power', play: 'Play', stop: 'Stop',
-  prev: 'Previous station', next: 'Next station', station: 'Station', mode: 'Mode', country: 'Country'
+  prev: 'Previous station', next: 'Next station', station: 'Station', mode: 'Mode', country: 'Country',
+  skin: 'Choose a skin', shuffle: 'Shuffle station', mute: 'Mute', viz: 'Cycle grille visualizer'
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0755';
+const SKIN_V = '0764';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -101,6 +107,13 @@ function splitClock(raw) {
   return { hm: (m?.[1] || raw || '--:--').replace(/\s+/g, ''), ap: (m?.[2] || '').toUpperCase() };
 }
 
+function paintColon(el, text) {
+  const raw = String(text || '--:--');
+  const i = raw.indexOf(':');
+  if (i < 0) { el.textContent = raw; return; }
+  el.replaceChildren(document.createTextNode(raw.slice(0, i)), h('span', { class: 'hw-colon' }, ':'), document.createTextNode(raw.slice(i + 1)));
+}
+
 function signalBars(state, meter) {
   if (!state.powered) return 0;
   if (state.status === 'error') return 1;
@@ -122,7 +135,34 @@ function quantizeFlag(data, face) {
   }
 }
 
+function paintGlassFlag(canvas, src) {
+  if (!canvas || !src) return;
+  const img = paintGlassFlag._img || (paintGlassFlag._img = new Image());
+  const draw = () => {
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height || !img.naturalWidth) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(box.width * dpr));
+    const hgt = Math.max(1, Math.round(box.height * dpr));
+    if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.clearRect(0, 0, w, hgt);
+    ctx.drawImage(img, 0, 0, w, hgt);
+  };
+  if (img.dataset.src !== src) {
+    img.dataset.src = src;
+    img.onload = draw;
+    img.onerror = () => { canvas.closest('.hw-flagbtn')?.setAttribute('hidden', ''); };
+    img.src = src;
+    return;
+  }
+  if (img.complete) draw();
+}
+
 function paintLcdFlag(canvas, src, face) {
+  if (face === 'glass') { paintGlassFlag(canvas, src); return; }
   if (!canvas || !src) return;
   const img = paintLcdFlag._img || (paintLcdFlag._img = new Image());
   const draw = () => {
@@ -393,6 +433,284 @@ function drawWave(canvas, state, meter, hold) {
   ctx.lineWidth = 1;
 }
 
+const VIZ_MODES = ['bars', 'wave', 'pulse', 'embers'];
+const VIZ_HUD = ['GRILLE · VFD SPECTRUM', 'GRILLE · PHOSPHOR SCOPE', 'GRILLE · RADIATOR CORE', 'GRILLE · WARM EMBERS'];
+const SLOT_N = 8;
+
+function roundSlot(ctx, x, y, w, h) {
+  const r = Math.min(w, h) / 2;
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function clipSlots(ctx, slots, w, h) {
+  ctx.beginPath();
+  if (slots?.length) {
+    for (const s of slots) roundSlot(ctx, s.x * w, s.y * h, Math.max(1, s.w * w), Math.max(1, s.h * h));
+  } else {
+    const gap = w * 0.045;
+    const bw = (w - gap * (SLOT_N + 1)) / SLOT_N;
+    for (let i = 0; i < SLOT_N; i++) roundSlot(ctx, gap + i * (bw + gap), h * 0.04, bw, h * 0.92);
+  }
+  ctx.clip();
+}
+
+function slotBoxes(slots, w, h) {
+  if (slots?.length) return slots.map(s => ({ x: s.x * w, y: s.y * h, w: Math.max(1, s.w * w), h: Math.max(1, s.h * h) }));
+  const gap = w * 0.045;
+  const bw = (w - gap * (SLOT_N + 1)) / SLOT_N;
+  return Array.from({ length: SLOT_N }, (_, i) => ({ x: gap + i * (bw + gap), y: h * 0.04, w: bw, h: h * 0.92 }));
+}
+
+function simBands(n, t, vol, playing) {
+  const g = playing ? (0.42 + 0.58 * Math.pow((vol || 70) / 100, 0.45)) : 0.06;
+  const kick = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2.05)), 5);
+  const snare = Math.pow(Math.max(0, Math.sin(t * Math.PI * 1.025 + 1.2)), 10);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const x = i / Math.max(1, n - 1);
+    const bass = Math.exp(-((x - 0.06) ** 2) / 0.045);
+    const mid = Math.exp(-((x - 0.4) ** 2) / 0.05);
+    const air = Math.exp(-((x - 0.78) ** 2) / 0.04);
+    const wob = 0.4 + 0.6 * Math.abs(Math.sin(t * (1.6 + i * 0.27) + i * 1.17));
+    out.push(clamp(g * (0.16 + bass * (0.35 + kick * 1.05) + mid * wob * 0.9 + air * (0.25 + snare * 0.7)), 0, 1));
+  }
+  return out;
+}
+
+function simStereo(t, vol, playing) {
+  const g = playing ? (0.34 + 0.66 * Math.pow((vol || 70) / 100, 0.45)) : 0;
+  const kick = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2.05)), 6);
+  const l = clamp(g * (0.22 + 0.46 * Math.abs(Math.sin(t * 3.15)) + 0.24 * Math.abs(Math.sin(t * 7.4 + 0.5)) + 0.34 * kick), 0, 1);
+  const r = clamp(g * (0.22 + 0.46 * Math.abs(Math.sin(t * 2.65 + 1.7)) + 0.24 * Math.abs(Math.sin(t * 6.3 + 2.2)) + 0.2 * kick), 0, 1);
+  const bass = clamp(g * (0.08 + 0.92 * kick) * (0.62 + 0.38 * Math.abs(Math.sin(t * 0.47))), 0, 1);
+  return { l, r, bass };
+}
+
+function greetingList(now = new Date()) {
+  const hour = now.getHours();
+  const birthday = now.getMonth() === 4 && now.getDate() === 10;
+  if (birthday) {
+    return [
+      ['Happy Birthday, Navel! 1957', 'en'],
+      ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi'],
+      ['Your 1943 Willys is ready', 'en'],
+      ['आपकी 1943 विलीज़ तैयार है', 'hi']
+    ];
+  }
+  const day = hour < 12
+    ? [['Good morning, Navel', 'en'], ['सुप्रभात, नवल', 'hi']]
+    : hour < 17
+      ? [['Take it easy today, Navel', 'en'], ['आज आराम से दिन बिताइए, नवल', 'hi']]
+      : hour < 21
+        ? [['Good evening, Navel', 'en'], ['शुभ संध्या, नवल', 'hi']]
+        : [['Rest well, Navel', 'en'], ['आराम कीजिए, नवल', 'hi']];
+  return [
+    ...day,
+    ['Your 1943 Willys is ready', 'en'],
+    ['आपकी 1943 विलीज़ तैयार है', 'hi'],
+    ['Take it easy today, Navel', 'en'],
+    ['आज आराम से दिन बिताइए, नवल', 'hi']
+  ];
+}
+
+function tributeMessages(now = new Date()) {
+  const lines = [
+    ['Good morning, Navel', 'en'],
+    ['सुप्रभात, नवल', 'hi'],
+    ['Take it easy today, Navel', 'en'],
+    ['आज आराम से दिन बिताइए, नवल', 'hi'],
+    ['Good evening, Navel', 'en'],
+    ['शुभ संध्या, नवल', 'hi'],
+    ['Rest well, Navel', 'en'],
+    ['आराम कीजिए, नवल', 'hi'],
+    ['Your 1943 Willys is ready', 'en'],
+    ['आपकी 1943 विलीज़ तैयार है', 'hi']
+  ];
+  if (now.getMonth() === 4 && now.getDate() === 10) {
+    lines.unshift(
+      ['Happy Birthday, Navel! 1957', 'en'],
+      ['जन्मदिन की हार्दिक शुभकामनाएँ, नवल!', 'hi']
+    );
+  }
+  return lines;
+}
+
+function drawGrilleViz(canvas, mode, state, meter, phase) {
+  const { w, h, dpr } = fitCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.clearRect(0, 0, w, h);
+  const live = liveOn(state);
+  const playing = !!state.powered && state.status !== 'paused' && state.status !== 'standby';
+  const t = phase;
+  const sim = simBands(SLOT_N, t, state.vol, playing && !state.muted);
+  const realBands = live && meter?.real && meter.freq
+    ? Array.from({ length: SLOT_N }, (_, i) => bandLevel(meter.freq, i, SLOT_N))
+    : null;
+  const bands = realBands
+    ? realBands.map((v, i) => Math.max(v, playing && !state.muted ? sim[i] * 0.82 : 0))
+    : sim;
+  const bass = bands[0] * 0.65 + bands[1] * 0.35;
+  const slots = slotBoxes(canvas._slots, w, h);
+  ctx.save();
+  clipSlots(ctx, canvas._slots, w, h);
+  if (state.powered && state.muted) {
+    const breath = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * 1.35));
+    const mid = (slots.length - 1) / 2 || 1;
+    slots.forEach((s, i) => {
+      const falloff = 1 - Math.abs(i - mid) / mid * 0.62;
+      const local = breath * falloff;
+      const cx = s.x + s.w / 2;
+      const cy = s.y + s.h * 0.5;
+      const rad = Math.max(s.w, 4) * (1.1 + local * 2.4);
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      glow.addColorStop(0, `rgba(255, 92, 70, ${0.45 + local * 0.5})`);
+      glow.addColorStop(0.4, `rgba(190, 36, 30, ${0.22 + local * 0.4})`);
+      glow.addColorStop(1, 'rgba(90, 12, 12, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = `rgba(255, 168, 120, ${0.28 + local * 0.55})`;
+      const thick = Math.max(1.4 * dpr, 1.6);
+      ctx.fillRect(s.x + s.w * 0.16, cy - thick / 2, s.w * 0.68, thick);
+    });
+    ctx.restore();
+    return;
+  }
+  if (mode === 'bars') {
+    if (!canvas._peaks || canvas._peaks.length !== SLOT_N) canvas._peaks = new Float32Array(SLOT_N);
+    slots.forEach((s, i) => {
+      const seg = Math.max(2.4 * dpr, s.h * 0.045);
+      const gapY = Math.max(1.1 * dpr, s.h * 0.012);
+      const pitch = seg + gapY;
+      const steps = Math.max(6, Math.floor((s.h * 0.9) / pitch));
+      const lit = Math.round(bands[i] * steps);
+      canvas._peaks[i] = Math.max(lit, canvas._peaks[i] - 0.08);
+      const peak = Math.min(steps - 1, Math.round(canvas._peaks[i]));
+      const grd = ctx.createLinearGradient(s.x, s.y + s.h, s.x, s.y);
+      grd.addColorStop(0, 'rgba(255, 186, 74, 0)');
+      grd.addColorStop(0.45, 'rgba(255, 176, 64, 0.16)');
+      grd.addColorStop(1, 'rgba(255, 214, 140, 0.05)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(s.x, s.y, s.w, s.h * (0.25 + bands[i] * 0.75));
+      for (let n = 0; n < steps; n++) {
+        const y = s.y + s.h - (n + 1) * pitch;
+        const hot = n < lit;
+        const hold = n === peak && peak > 0;
+        const lift = steps <= 1 ? 1 : n / (steps - 1);
+        ctx.fillStyle = hold ? 'rgba(255, 236, 196, 0.95)' : hot ? `rgba(255, ${Math.round(168 + lift * 50)}, ${Math.round(64 + lift * 40)}, ${0.72 + lift * 0.28})` : 'rgba(120, 72, 28, 0.28)';
+        ctx.fillRect(s.x + s.w * 0.12, y, s.w * 0.76, seg);
+      }
+    });
+  } else if (mode === 'wave') {
+    ctx.strokeStyle = 'rgba(255, 196, 110, 0.16)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, h * i / 4);
+      ctx.lineTo(w, h * i / 4);
+      ctx.stroke();
+    }
+    const traces = canvas._traces || (canvas._traces = []);
+    const samples = new Float32Array(Math.max(48, Math.round(w / 3)));
+    const wave = meter?.real && meter.wave ? meter.wave : null;
+    for (let i = 0; i < samples.length; i++) {
+      if (wave) {
+        const k = Math.floor(i / (samples.length - 1) * (wave.length - 1));
+        samples[i] = (wave[k] - 128) / 128;
+      } else {
+        const p = i / (samples.length - 1);
+        samples[i] = Math.sin(p * Math.PI * 6 + t * 5.2) * (0.25 + bass) + Math.sin(p * Math.PI * 13 - t * 8.4) * (0.08 + bands[4] * 0.35);
+      }
+    }
+    traces.unshift(samples);
+    if (traces.length > 5) traces.pop();
+    traces.forEach((tr, age) => {
+      ctx.beginPath();
+      tr.forEach((v, i) => {
+        const x = i / (tr.length - 1) * w;
+        const y = h * 0.5 - v * h * 0.34;
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      });
+      ctx.strokeStyle = age === 0 ? 'rgba(255, 214, 140, 0.95)' : `rgba(255, 170, 70, ${0.28 - age * 0.04})`;
+      ctx.lineWidth = age === 0 ? Math.max(2.4, 2.2 * dpr) : Math.max(1.2, dpr);
+      ctx.stroke();
+    });
+    ctx.beginPath();
+    samples.forEach((v, i) => {
+      const x = i / (samples.length - 1) * w;
+      const y = h * 0.5 - (v * 0.55 + Math.sin(i * 0.35 + t * 9) * 0.08) * h * 0.34;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    });
+    ctx.strokeStyle = 'rgba(255, 236, 190, 0.55)';
+    ctx.lineWidth = Math.max(1.2, dpr);
+    ctx.stroke();
+  } else if (mode === 'pulse') {
+    const cx = w / 2;
+    const cy = h * 0.5;
+    const reach = Math.min(w, h) * (0.22 + bass * 0.85);
+    for (let ring = 3; ring >= 0; ring--) {
+      const rad = reach * (0.35 + ring * 0.28);
+      const grd = ctx.createRadialGradient(cx, cy, rad * 0.2, cx, cy, rad);
+      grd.addColorStop(0, `rgba(255, 210, 130, ${0.2 - ring * 0.03})`);
+      grd.addColorStop(0.7, `rgba(255, 150, 40, ${0.16 - ring * 0.03})`);
+      grd.addColorStop(1, 'rgba(255, 140, 30, 0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    slots.forEach(s => {
+      const rows = 7;
+      for (let n = 0; n < rows; n++) {
+        const y = s.y + s.h * (0.12 + n / rows);
+        const a = 0.18 + bass * 0.55 + bands[Math.min(SLOT_N - 1, n)] * 0.25;
+        ctx.fillStyle = `rgba(255, 186, 84, ${a})`;
+        ctx.fillRect(s.x + s.w * 0.08, y, s.w * 0.84, Math.max(1.5, s.h * 0.035));
+      }
+    });
+    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach * 0.45);
+    core.addColorStop(0, 'rgba(255, 244, 214, 0.95)');
+    core.addColorStop(0.4, 'rgba(255, 176, 64, 0.55)');
+    core.addColorStop(1, 'rgba(255, 140, 30, 0)');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(cx, cy, reach * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const sparks = canvas._embers || (canvas._embers = Array.from({ length: 40 }, () => ({
+      x: Math.random(), y: Math.random(), s: 0.45 + Math.random() * 1.8, v: 0.04 + Math.random() * 0.16, p: Math.random() * 8
+    })));
+    const surge = 0.65 + bass * 1.4;
+    for (const sp of sparks) {
+      sp.y -= sp.v * surge * 0.012;
+      if (sp.y < -0.05) { sp.y = 1.05; sp.x = Math.random(); }
+      const x = sp.x * w;
+      const y = sp.y * h;
+      const rad = (1.6 + sp.s * (1.4 + bass)) * dpr;
+      const grd = ctx.createRadialGradient(x, y, 0, x, y, rad * 3.2);
+      grd.addColorStop(0, 'rgba(255, 244, 210, 0.95)');
+      grd.addColorStop(0.35, `rgba(255, 176, 64, ${0.55 + bass * 0.3})`);
+      grd.addColorStop(1, 'rgba(255, 120, 20, 0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(x, y, rad * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 196, 110, ${0.25 + bass * 0.3})`;
+      ctx.lineWidth = Math.max(1, dpr);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, Math.min(h, y + rad * (2.2 + sp.v * 8)));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 export function mountSkin(host, man, radio) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const stage = h('div', { class: 'hw-stage' });
@@ -467,8 +785,32 @@ export function mountSkin(host, man, radio) {
   const pick = h('div', { class: 'hw-pick', hidden: true, role: 'dialog' },
     h('div', { class: 'hw-pick-h' }, pickBack, pickTitle, h('span', { class: 'sp' }), pickCount, pickX), qWrap, listEl);
   screen.append(lcd, pick);
+  const willysLayout = man.lcd?.layout === 'willys';
+  const frameEl = h('div', { class: 'hw-frame', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'));
+  const ruleEl = h('div', { class: 'hw-rule', 'aria-hidden': 'true' });
+  const mq = h('div', { class: 'hw-mq' });
+  const hudBar = h('i', { class: 'hw-hud-bar', hidden: true });
+  for (let i = 0; i < 16; i++) hudBar.append(h('span'));
+  const hudT = h('b', { class: 'hw-hud-t' }, '');
+  const hudSub = h('i', { class: 'hw-hud-sub', hidden: true });
+  const hud = h('div', { class: 'hw-hud', hidden: true }, hudT, hudSub, hudBar);
+  const muteBadge = h('span', { class: 'hw-mute', hidden: true }, 'MUTED');
+  const tickA = h('span', { class: 'hw-tick-run' });
+  const tickB = h('span', { class: 'hw-tick-run', 'aria-hidden': 'true' });
+  const ticker = h('div', { class: 'hw-tick', 'aria-hidden': 'true' }, h('div', { class: 'hw-tick-track' }, tickA, tickB));
+  const face = h('div', { class: 'hw-face' });
+  if (willysLayout) {
+    mq.append(stnBtn);
+    clkMod.append(muteBadge);
+    face.append(idMod, clkMod, mq, hud);
+    lcd.append(frameEl, ticker, face);
+  }
   const pwrSlide = man.controls?.power?.slide === 'y' ? 'y' : 'x';
   const standbyClock = h('div', { class: 'hw-standby-clock' }, '--:--:--');
+  const standbyGreet = h('div', { class: 'hw-standby-greet' }, '');
+  const igniteEl = h('div', { class: 'hw-ignite', hidden: true, 'aria-hidden': 'true' },
+    h('b', null, 'IGNITION'),
+    h('span', null, 'GPW 270915'));
   const standbyPwr = h('div', { class: 'hw-standby-pwr' },
     pwrSlide === 'x'
       ? h('span', { class: 'hw-standby-slide' }, h('i', { 'aria-hidden': 'true' }), h('b', null, '→'), h('em', null, 'OFF → ON'))
@@ -480,7 +822,7 @@ export function mountSkin(host, man, radio) {
     h('div', { class: 'hw-standby-top' },
       h('span', { class: 'hw-standby-tag' }, 'STANDBY'),
       h('span', { class: 'hw-standby-off' }, 'OFF')),
-    h('div', { class: 'hw-standby-mid' }, standbyClock),
+    h('div', { class: 'hw-standby-mid' }, standbyClock, standbyGreet),
     kpMark('hw-standby-mark'),
     standbyPwr);
   const pwrBox = man.controls?.power;
@@ -488,8 +830,15 @@ export function mountSkin(host, man, radio) {
     const cx = ((pwrBox.x + pwrBox.w / 2) - man.screen.x) / man.screen.w;
     standby.style.setProperty('--pwr-x', (clamp(cx, 0.045, 0.92) * 100).toFixed(2) + '%');
   }
-  screen.append(standby);
+  screen.append(standby, igniteEl);
   const boot = mountBoot(screen, { unit: man.name || man.id, reduce });
+  const willys = man.lcd?.layout === 'willys';
+  let grilleCanvas = null;
+  if (man.grilleViz && man.grille) {
+    grilleCanvas = h('canvas', { class: 'hw-grille', 'aria-hidden': 'true' });
+    grilleCanvas._slots = man.grilleSlots || null;
+    place(grilleCanvas, man.grille);
+  }
 
   const nodes = {};
   const mkKnob = (id, spec) => {
@@ -507,6 +856,7 @@ export function mountSkin(host, man, radio) {
       el._arcR = r;
       el.append(img, svg, fx);
     } else el.append(img, fx);
+    if (man.rotateKnobs) el.append(h('i', { class: 'hw-knob-tick', 'aria-hidden': 'true' }));
     if (pal.tickRing) {
       const n = spec.ticks || (spec.action === 'volume' ? 25 : 17);
       const cx = spec.cx ?? (spec.x + spec.w / 2) * imgW;
@@ -537,13 +887,18 @@ export function mountSkin(host, man, radio) {
     const el = h('button', { class: sw ? 'hw-sw' : 'hw-btn', type: 'button', 'data-ctrl': id, 'data-action': spec.action, 'data-lit': spec.lit || '', 'data-glow': sw ? '' : (spec.glow || (spec.action === 'play' ? 'cap' : 'seam')), 'aria-label': spec.mem != null ? 'Memory ' + (spec.mem + 1) : (LABEL[spec.action] || id) });
     if (spec.mem != null) el.dataset.mem = String(spec.mem);
     if (spec.slide) el.dataset.slide = spec.slide;
+    if (spec.side) el.dataset.side = spec.side;
+    if (spec.action === 'beam') el.setAttribute('aria-label', 'Headlamps');
+    if (spec.action === 'signal') el.setAttribute('aria-label', spec.side === 'R' ? 'Right turn signal' : 'Left turn signal');
     place(el, spec);
     if (spec.sprite) {
       const img = h('img', { src: asset(man, spec.sprite), alt: '', draggable: 'false', decoding: 'async' });
       el.append(img);
       el._img = img;
     }
-    if (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem') {
+    if (willys && spec.action === 'mem') {
+      el.append(h('img', { class: 'hw-memnum', src: asset(man, 'mem-' + (spec.mem + 1) + '.webp'), alt: '', draggable: 'false', decoding: 'async' }));
+    } else if (!willys && (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem')) {
       el.append(h('i', { class: 'hw-pin', 'aria-hidden': 'true' }));
     }
     el._spec = spec;
@@ -552,7 +907,8 @@ export function mountSkin(host, man, radio) {
     return el;
   };
 
-  stage.append(chassis, overlay, screen);
+  if (grilleCanvas) stage.append(chassis, grilleCanvas, overlay, screen);
+  else stage.append(chassis, overlay, screen);
   let lamp = null;
   if (man.lamp) {
     lamp = h('i', { class: 'hw-lamp', 'aria-hidden': 'true' });
@@ -579,13 +935,13 @@ export function mountSkin(host, man, radio) {
     const img = h('img', { class: 'hw-bit', src: asset(man, bit.sprite), alt: '', draggable: 'false', decoding: 'async', 'data-bit': bit.id });
     place(img, bit);
     if (bit.travel) img.style.setProperty('--pwr-travel', ((bit.travel / bit.w) * 100).toFixed(3) + '%');
-    img.hidden = bit.when === 'playing' || bit.when === 'off';
+    img.hidden = bit.when === 'playing' || bit.when === 'off' || bit.when === 'powered' || bit.when === 'blink' || bit.when === 'shuffle' || bit.when === 'muted' || bit.when === 'pulse-prev' || bit.when === 'pulse-next';
     stage.append(img);
     bits[bit.id] = { el: img, spec: bit };
   }
   if (bits.pwrTrack && nodes.power?._img) nodes.power._img.hidden = true;
   const lcdLayout = man.lcd?.layout || 'tactical';
-  const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0', 'data-lcd': lcdLayout, 'data-face': lcdFace }, stage);
+  const root = h('div', { class: 'hw', 'data-off': '0', 'data-ticks': pal.tickRing ? '1' : '0', 'data-lcd': lcdLayout, 'data-face': lcdFace, 'data-rotate': man.rotateKnobs ? '1' : '0' }, stage);
   root.style.setProperty('--hw-ar', man.aspect[0] + ' / ' + man.aspect[1]);
   if (man.tone) {
     root.style.setProperty('--hw-tone', man.tone);
@@ -597,7 +953,7 @@ export function mountSkin(host, man, radio) {
   let hits = [];
   let act = 0;
   let expandT = 0;
-  const canExpand = kind => kind === 'country' || kind === 'stations';
+  const canExpand = kind => kind === 'country' || kind === 'stations' || (kind === 'skin' && !!expandSpec.skin);
   const expandSpec = man.pickExpand || {};
   const applyScreen = expanded => {
     if (!expanded) {
@@ -608,10 +964,11 @@ export function mountSkin(host, man, radio) {
       return;
     }
     const s = man.screen;
+    const skinBox = pickKind === 'skin' ? expandSpec.skin : null;
     const pad = expandSpec.pad ?? 0.012;
-    const bottom = expandSpec.bottom ?? Math.min(0.96, s.y + s.h + 0.52);
-    const left = Math.max(0.018, s.x - pad);
-    const width = Math.min(0.964, s.w + pad * 2);
+    const bottom = skinBox?.bottom ?? expandSpec.bottom ?? Math.min(0.96, s.y + s.h + 0.52);
+    const left = skinBox?.x ?? Math.max(0.018, s.x - pad);
+    const width = skinBox?.w ?? Math.min(0.964, s.w + pad * 2);
     screen.style.left = pct(left);
     screen.style.top = pct(s.y);
     screen.style.width = pct(width);
@@ -697,9 +1054,11 @@ export function mountSkin(host, man, radio) {
       pickCount.textContent = String(hits.length);
     } else if (pickKind === 'skin') {
       hits = radio.skins().filter(s => !t || s.name.toLowerCase().includes(t));
-      listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: s.id === state.skin ? 'cur' : '' },
+      listEl.replaceChildren(...hits.map((s, i) => h('li', { role: 'option', 'data-skin': s.id, 'aria-selected': String(i === act), class: (s.id === state.skin ? 'cur ' : '') + 'hw-skin-row' },
         h('span', { class: 'hw-pick-mark', 'aria-hidden': 'true' }, s.id === state.skin ? '▶' : ''),
-        h('span', { class: 'hw-pick-main' }, h('b', null, s.name)))));
+        h('span', { class: 'hw-pick-main hw-pick-skin' },
+          h('b', null, s.name),
+          SKIN_SUB[s.id] ? h('small', null, SKIN_SUB[s.id]) : null))));
       pickCount.textContent = String(hits.length);
     } else {
       hits = radio.stations().map((s, i) => ({ s, i })).filter(x => !t || x.s.name.toLowerCase().includes(t) || (x.s.tag || '').toLowerCase().includes(t));
@@ -715,6 +1074,10 @@ export function mountSkin(host, man, radio) {
     if (!radio.state().powered && kind !== 'skin') return;
     if (expandT) { clearTimeout(expandT); expandT = 0; }
     pickKind = kind; pick.hidden = false; q.value = ''; act = 0;
+    if (kind === 'skin') {
+      const cur = radio.skins().findIndex(s => s.id === radio.state().skin);
+      if (cur >= 0) act = cur;
+    }
     pickTitle.textContent = kind === 'country' ? 'Country' : kind === 'favs' ? 'Favs' : kind === 'skin' ? 'Skin' : 'Stations';
     q.placeholder = 'SEARCH ' + pickTitle.textContent.toUpperCase();
     q.hidden = kind === 'favs' || kind === 'skin';
@@ -798,6 +1161,7 @@ export function mountSkin(host, man, radio) {
       if (!s.powered) return;
       if (action === 'volume') radio.setVol(s.vol + d * 4);
       else radio.step(d);
+      markTurning(el);
     };
     let drag = null;
     const polar = (e, box) => Math.atan2(e.clientY - (box.top + box.height / 2), e.clientX - (box.left + box.width / 2));
@@ -927,14 +1291,37 @@ export function mountSkin(host, man, radio) {
     if (action === 'power') bindPower(el);
     else if (action === 'play') bindBtn(el, () => { if (radio.state().powered) radio.play(); });
     else if (action === 'stop') bindBtn(el, () => { if (radio.state().powered) radio.stop(); });
-    else if (action === 'prev') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.prev(); });
-    else if (action === 'next') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); radio.next(); });
+    else if (action === 'prev') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); pulsePrev = true; sync(); radio.prev(); setTimeout(() => { pulsePrev = false; sync(); }, 220); });
+    else if (action === 'next') bindBtn(el, () => { if (!radio.state().powered) return; pulse(el); pulseNext = true; sync(); radio.next(); setTimeout(() => { pulseNext = false; sync(); }, 220); });
     else if (action === 'station') bindBtn(el, () => { if (radio.state().powered) openStations(); });
     else if (action === 'mode') bindBtn(el, () => { if (radio.state().powered) radio.toggleSrc(); });
     else if (action === 'country') bindBtn(el, openCountry);
+    else if (action === 'skin') bindBtn(el, () => togglePick('skin'));
+    else if (action === 'shuffle') bindBtn(el, () => { if (!radio.state().powered) return; flashDig(); radio.shuffle?.(); });
+    else if (action === 'mute') bindBtn(el, () => { if (radio.state().powered) radio.toggleMute?.(); });
+    else if (action === 'viz') bindBtn(el, () => { if (radio.state().powered) cycleViz(); });
+    else if (action === 'beam') bindBtn(el, () => cycleBeam());
+    else if (action === 'signal') bindBtn(el, () => tapSignal(el.dataset.side || 'L'));
     else if (action === 'mem') {
       let hold = 0, held = false;
-      el.addEventListener('pointerdown', () => { held = false; clearTimeout(hold); hold = setTimeout(() => { held = true; radio.storePreset(+el.dataset.mem); }, 650); });
+      el.addEventListener('pointerdown', () => {
+        if (!radio.state().powered) return;
+        held = false;
+        clearTimeout(hold);
+        hold = setTimeout(() => {
+          held = true;
+          const n = +el.dataset.mem;
+          radio.storePreset(n);
+          const slot = radio.state().presets?.[n];
+          if (!slot || !slot.name) return;
+          showHud('MEM ' + (n + 1) + ' SAVED · ' + slot.name, 1800);
+          el.classList.remove('mem-ack');
+          void el.offsetWidth;
+          el.classList.add('mem-ack');
+          clearTimeout(el._ack);
+          el._ack = setTimeout(() => el.classList.remove('mem-ack'), 480);
+        }, 900);
+      });
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => clearTimeout(hold));
       bindBtn(el, () => { if (held) { held = false; return; } if (radio.state().powered) radio.preset(+el.dataset.mem); });
     }
@@ -964,12 +1351,272 @@ export function mountSkin(host, man, radio) {
     if (lit === 'country') return pickKind === 'country' && !pick.hidden;
     if (lit === 'mem') {
       const slot = state.presets?.[+el.dataset.mem];
+      if (willys) return !!(state.powered && slot && slot.cur);
       return !!(slot && (slot.cur || slot.name));
     }
+    if (lit === 'shuffle') return !!state.shuffle;
+    if (lit === 'mute') return !!state.muted;
     return false;
   };
 
   let wasPowered = radio.state().powered;
+  let vizMode = 0;
+  let vizPhase = 0;
+  let greetIdx = 0;
+  let greetTimer = 0;
+  let igniting = false;
+  let igniteTimers = [];
+  let blinkOn = false;
+  let pulsePrev = false;
+  let pulseNext = false;
+  let digOn = false;
+  let digTimer = 0;
+  let tickKey = '';
+  const BEAMS = ['sync', 'blackout', 'low', 'high'];
+  const BEAM_HUD = { low: 'HEADLAMPS · LOW BEAM', high: 'HEADLAMPS · HIGH BEAM', sync: 'LIGHTS · AUDIO SYNC', blackout: 'HEADLAMPS · BLACKOUT' };
+  let beam = 'sync';
+  let sig = 'off';
+  let fil = { l: 1, r: 1, b: 0, hiL: 0, hiR: 0, flash: 0, at: 0 };
+  let hudTimer = 0;
+  let clickCtx = null;
+  const LAMP_IDS = new Set(['headlightL', 'headlightR', 'headlightLHi', 'headlightRHi', 'blinkerL', 'blinkerR']);
+  function showHud(text, ms, bar, sub) {
+    if (!willys) return;
+    hud.hidden = false;
+    hudT.textContent = text;
+    if (sub) { hudSub.hidden = false; hudSub.textContent = sub; }
+    else hudSub.hidden = true;
+    root.dataset.hud = '1';
+    if (bar == null) hudBar.hidden = true;
+    else {
+      hudBar.hidden = false;
+      const n = hudBar.children.length;
+      const litN = Math.round(clamp(bar, 0, 1) * n);
+      [...hudBar.children].forEach((el, i) => el.classList.toggle('on', i < litN));
+    }
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => { hud.hidden = true; root.dataset.hud = '0'; }, ms);
+  }
+  function markTurning(el) {
+    if (!willys) return;
+    el.classList.add('turning');
+    clearTimeout(el._turn);
+    el._turn = setTimeout(() => el.classList.remove('turning'), 700);
+    const s = radio.state();
+    if (el._spec.action === 'volume') showHud('VOL ' + s.vol + '%', 900, s.vol / 100);
+    else showHud('TUNE · ' + (s.station || '—'), 900);
+  }
+  function relay(kind) {
+    const s = radio.state();
+    if (s.muted || !s.vol) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      clickCtx = clickCtx || new AC();
+      const dur = kind === 'tick' ? 0.016 : 0.035;
+      const buf = clickCtx.createBuffer(1, Math.max(1, Math.floor(clickCtx.sampleRate * dur)), clickCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
+      const src = clickCtx.createBufferSource();
+      const filter = clickCtx.createBiquadFilter();
+      const gain = clickCtx.createGain();
+      filter.type = 'bandpass';
+      filter.frequency.value = kind === 'tick' ? 1500 : 380;
+      filter.Q.value = 0.6;
+      gain.gain.value = kind === 'tick' ? 0.025 : 0.07;
+      src.buffer = buf;
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(clickCtx.destination);
+      src.start();
+    } catch { /* the click is optional */ }
+  }
+  const slew = (cur, target, dt) => cur + (target - cur) * (1 - Math.exp(-dt / (target > cur ? 0.055 : 0.22)));
+  const setOp = (el, v) => { if (!el) return; el.hidden = false; el.style.opacity = String(clamp(v, 0, 1)); };
+  function applyLamps(s) {
+    if (!willys) return;
+    root.dataset.beam = beam;
+    root.dataset.sig = sig;
+    const driven = !!s.powered && !igniting && (beam === 'sync' || sig !== 'off' || !!s.muted);
+    root.dataset.lamp = driven ? 'driven' : 'steady';
+    const lowL = bits.headlightL?.el, lowR = bits.headlightR?.el;
+    const hiL = bits.headlightLHi?.el, hiR = bits.headlightRHi?.el;
+    const bL = bits.blinkerL?.el, bR = bits.blinkerR?.el;
+    if (!lowL) return;
+    if (!s.powered) {
+      for (const el of [lowL, lowR, hiL, hiR, bL, bR]) if (el) { el.hidden = true; el.style.opacity = '0'; }
+      return;
+    }
+    if (igniting) {
+      lowL.hidden = false; lowR.hidden = false;
+      lowL.style.opacity = lowR.style.opacity = 'var(--hl, 1)';
+      if (hiL) { hiL.hidden = true; hiR.hidden = true; }
+      if (bL) { bL.hidden = !blinkOn; bR.hidden = !blinkOn; bL.style.opacity = bR.style.opacity = '1'; }
+      return;
+    }
+    if (driven) return;
+    const lo = beam === 'high' ? 1 : beam === 'low' ? 0.5 : 0;
+    const hi = beam === 'high' ? 1 : 0;
+    setOp(lowL, lo); setOp(lowR, lo); setOp(hiL, hi); setOp(hiR, hi);
+    if (bL) { bL.hidden = true; bR.hidden = true; }
+  }
+  function paintLamps() {
+    const s = radio.state();
+    const hazard = !!s.muted;
+    if (!willys || !s.powered || igniting || (!hazard && beam !== 'sync' && sig === 'off')) return;
+    const now = performance.now() / 1000;
+    const dt = Math.min(0.05, fil.at ? now - fil.at : 0.016);
+    fil.at = now;
+    const meter = radio.meter ? radio.meter() : {};
+    const playing = (s.status === 'live' || s.status === 'buffering') && !s.muted;
+    if (beam === 'sync') {
+      const e = meter.real && meter.left != null
+        ? { l: meter.left, r: meter.right || 0, bass: meter.bass || 0 }
+        : simStereo(now, s.vol, playing);
+      fil.l = slew(fil.l, 0.14 + 0.86 * e.l, dt);
+      fil.r = slew(fil.r, 0.14 + 0.86 * e.r, dt);
+      fil.hiL = slew(fil.hiL, e.l * 0.55, dt);
+      fil.hiR = slew(fil.hiR, e.r * 0.55, dt);
+      fil.b = slew(fil.b, sig === 'off' && !hazard ? e.bass : 0, dt);
+    }
+    const steadyLo = beam === 'high' ? 1 : beam === 'low' ? 0.5 : 0;
+    const steadyHi = beam === 'high' ? 1 : 0;
+    setOp(bits.headlightL?.el, beam === 'sync' ? fil.l : steadyLo);
+    setOp(bits.headlightR?.el, beam === 'sync' ? fil.r : steadyLo);
+    setOp(bits.headlightLHi?.el, beam === 'sync' ? fil.hiL : steadyHi);
+    setOp(bits.headlightRHi?.el, beam === 'sync' ? fil.hiR : steadyHi);
+    if (hazard) {
+      const period = 0.78;
+      const on = ((now % period) / period) < 0.46 ? 1 : 0;
+      setOp(bits.blinkerL?.el, on);
+      setOp(bits.blinkerR?.el, on);
+    } else if (sig !== 'off') {
+      const ph = (now % (1 / 1.2)) * 1.2;
+      const flash = Math.pow(Math.max(0, Math.sin(ph * Math.PI)), 1.35);
+      if (flash > 0.25 && fil.flash <= 0.25) relay('tick');
+      fil.flash = flash;
+      setOp(bits.blinkerL?.el, sig === 'right' ? 0 : flash);
+      setOp(bits.blinkerR?.el, sig === 'left' ? 0 : flash);
+    } else setOp(bits.blinkerL?.el, fil.b), setOp(bits.blinkerR?.el, fil.b);
+  }
+  function cycleBeam() {
+    if (!radio.state().powered || igniting) return;
+    const at = BEAMS.indexOf(beam);
+    beam = BEAMS[(at < 0 ? 0 : at + 1) % BEAMS.length];
+    relay('click');
+    showHud(BEAM_HUD[beam], 1400);
+    sync();
+  }
+  function tapSignal(side) {
+    if (!radio.state().powered || igniting) return;
+    const was = sig;
+    if (sig === 'hazard') sig = 'off';
+    else if (sig === 'off') sig = side === 'R' ? 'right' : 'left';
+    else if ((sig === 'left' && side !== 'R') || (sig === 'right' && side === 'R')) sig = 'off';
+    else sig = 'hazard';
+    relay('click');
+    const text = sig === 'left' ? 'LEFT SIGNAL' : sig === 'right' ? 'RIGHT SIGNAL' : sig === 'hazard' ? 'HAZARDS · ON' : was === 'hazard' ? 'HAZARDS · OFF' : (side === 'R' ? 'RIGHT SIGNAL · OFF' : 'LEFT SIGNAL · OFF');
+    showHud(text, 1400);
+    sync();
+  }
+  const cycleViz = () => {
+    vizMode = (vizMode + 1) % VIZ_MODES.length;
+    if (willys) showHud(VIZ_HUD[vizMode], 1400);
+    paintGrille();
+  };
+  const clearIgnite = () => {
+    igniteTimers.forEach(id => clearTimeout(id));
+    igniteTimers = [];
+    igniting = false;
+    blinkOn = false;
+    igniteEl.hidden = true;
+    root.dataset.ignite = '0';
+    root.style.setProperty('--hl', '1');
+    root.style.setProperty('--badge', '1');
+    fil.l = fil.r = 0.55;
+    fil.hiL = fil.hiR = 0.12;
+  };
+  function flashDig() {
+    if (!willys) return;
+    digOn = true;
+    const el = bits.ledDig?.el;
+    if (el) {
+      el.hidden = false;
+      el.style.transition = 'none';
+      el.style.opacity = '1';
+      void el.offsetWidth;
+      el.style.transition = 'opacity .52s cubic-bezier(.22,.7,.2,1)';
+      el.style.opacity = '0';
+    }
+    showHud('DIG · SHUFFLE', 900);
+    clearTimeout(digTimer);
+    digTimer = setTimeout(() => {
+      digOn = false;
+      if (el) { el.hidden = true; el.style.opacity = '0'; }
+    }, 540);
+  }
+  const fillTick = (el, lines) => {
+    el.replaceChildren();
+    lines.forEach(([text, lang], i) => {
+      if (i) el.append(h('span', { class: 'hw-tick-sep', 'aria-hidden': 'true' }, '★'));
+      const span = h('span', null, text);
+      span.lang = lang;
+      span.dataset.lang = lang;
+      el.append(span);
+    });
+  };
+  const paintTicker = () => {
+    if (!willys) return;
+    const now = new Date();
+    const key = now.getMonth() === 4 && now.getDate() === 10 ? 'bday' : 'all';
+    if (tickKey === key && tickA.childNodes.length) return;
+    tickKey = key;
+    const lines = tributeMessages(now);
+    fillTick(tickA, lines);
+    fillTick(tickB, lines);
+  };
+  const later = (ms, fn) => { igniteTimers.push(setTimeout(fn, ms)); };
+  const startIgnition = () => {
+    clearIgnite();
+    if (!willys) { boot.start(); return; }
+    igniting = true;
+    root.dataset.ignite = '1';
+    igniteEl.hidden = false;
+    root.style.setProperty('--hl', reduce.matches ? '1' : '0');
+    root.style.setProperty('--badge', reduce.matches ? '1' : '0.78');
+    if (reduce.matches) {
+      later(280, () => { clearIgnite(); sync(); });
+      return;
+    }
+    later(180, () => { blinkOn = true; sync(); });
+    later(340, () => { blinkOn = false; sync(); });
+    later(500, () => { blinkOn = true; sync(); });
+    later(680, () => { blinkOn = false; sync(); });
+    later(420, () => { root.style.setProperty('--hl', '0.35'); });
+    later(900, () => { root.style.setProperty('--hl', '0.72'); root.style.setProperty('--badge', '0.9'); });
+    later(1500, () => { root.style.setProperty('--hl', '1'); root.style.setProperty('--badge', '1'); });
+    later(2700, () => { clearIgnite(); sync(); });
+  };
+  const paintGreeting = () => {
+    if (!willys) return;
+    const list = greetingList();
+    const [text, lang] = list[greetIdx % list.length];
+    standbyGreet.textContent = text;
+    standbyGreet.lang = lang;
+    standbyGreet.dataset.lang = lang;
+  };
+  const paintGrille = () => {
+    if (!grilleCanvas) return;
+    const state = radio.state();
+    if (!state.powered || igniting) {
+      const ctx = grilleCanvas.getContext('2d');
+      grilleCanvas.width = Math.max(1, grilleCanvas.width);
+      ctx.clearRect(0, 0, grilleCanvas.width, grilleCanvas.height);
+      return;
+    }
+    const meter = radio.meter ? radio.meter() : { live: false, real: false, level: state.level || 0 };
+    drawGrilleViz(grilleCanvas, VIZ_MODES[vizMode], state, meter, reduce.matches ? 0.4 : vizPhase);
+  };
   let cooling = false;
   let coolT = 0;
   let welcome = false;
@@ -1034,7 +1681,12 @@ export function mountSkin(host, man, radio) {
   };
   const sync = () => {
     const s = radio.state();
-    if (s.powered && !wasPowered) { cooling = false; clearTimeout(coolT); boot.start(); if (pilots.length) startWelcome(); }
+    if (!s.powered && wasPowered) {
+      beam = 'sync';
+      sig = 'off';
+      fil = { l: 1, r: 1, b: 0, hiL: 0, hiR: 0, flash: 0, at: 0 };
+    }
+    if (s.powered && !wasPowered) { cooling = false; clearTimeout(coolT); startIgnition(); if (pilots.length) startWelcome(); }
     if (!s.powered && wasPowered && pilots.length) {
       boot.stop();
       stopWelcome();
@@ -1042,11 +1694,17 @@ export function mountSkin(host, man, radio) {
       pilots.forEach(el => { el.dataset.mode = 'cool'; });
       clearTimeout(coolT);
       coolT = setTimeout(() => { cooling = false; paintPilot(); }, reduce.matches ? 80 : 250);
-    } else if (!s.powered) { boot.stop(); stopWelcome(); }
+    } else if (!s.powered) { boot.stop(); stopWelcome(); clearIgnite(); }
     wasPowered = s.powered;
     root.dataset.off = s.powered ? '0' : '1';
     standby.hidden = !!s.powered;
-    if (!s.powered) standbyClock.textContent = s.clock || '--:--:--';
+    if (!s.powered) {
+      const standbyNow = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date()).toUpperCase();
+      if (willys) paintColon(standbyClock, standbyNow);
+      else standbyClock.textContent = s.clock || '--:--:--';
+      paintGreeting();
+    } else if (willys) paintTicker();
+    igniteEl.hidden = !igniting;
     const raptor = s.src === 'raptor';
     root.dataset.src = raptor ? 'raptor' : 'radio';
     linkIn.hidden = !raptor || !s.powered;
@@ -1056,10 +1714,21 @@ export function mountSkin(host, man, radio) {
       if (flagEl.dataset.cc !== s.cc) flagEl.dataset.cc = s.cc;
       paintLcdFlag(flagEl, s.flag, lcdFace);
     } else { flagBtn.hidden = true; flagEl.dataset.cc = ''; }
-    subEl.textContent = raptor ? 'LINK / YT  ·  OMARAPTOR' : [s.country || s.cc || '—', s.city, s.genre].filter(Boolean).join('  ·  ').toUpperCase();
+    subEl.textContent = willys
+      ? (s.country || s.cc || '—').toUpperCase()
+      : (raptor ? 'LINK / YT  ·  OMARAPTOR' : [s.country || s.cc || '—', s.city, s.genre].filter(Boolean).join('  ·  ').toUpperCase());
     const clk = splitClock(s.localTime);
-    clockHm.textContent = clk.hm || '--:--';
-    clockAp.textContent = clk.ap;
+    if (willys) paintColon(clockHm, clk.hm || '--:--');
+    else clockHm.textContent = clk.hm || '--:--';
+    clockAp.textContent = willys ? '' : clk.ap;
+    if (willys) {
+      const mutedOn = !!s.powered && !!s.muted && !igniting;
+      root.dataset.muted = mutedOn ? '1' : '0';
+      muteBadge.hidden = !mutedOn;
+      const shift = Math.max(0, stnBtn.scrollWidth - mq.clientWidth);
+      mq.classList.toggle('is-long', shift > 6 && hud.hidden);
+      mq.style.setProperty('--mq-shift', shift + 'px');
+    }
     dateEl.textContent = [s.localDay, s.localDate].filter(Boolean).join(' ') || '—';
     tempEl.textContent = s.temp == null ? '—°C' : (s.temp + '°C · ' + s.tempF + '°F');
     if (softBtns.stations) {
@@ -1088,6 +1757,7 @@ export function mountSkin(host, man, radio) {
         const t = knobTurn(el._spec, s);
         el.style.setProperty('--hw-a', ang(t).toFixed(2) + 'deg');
         el.style.setProperty('--hw-t', t.toFixed(3));
+        if (man.rotateKnobs && el._img) el._img.style.transform = 'rotate(' + ang(t).toFixed(2) + 'deg)';
         if (el._arc) el._arc.setAttribute('d', s.powered ? volumeArcPath(t, el._arcR) : '');
         if (el._ticks) {
           const n = el._ticks.children.length;
@@ -1115,14 +1785,30 @@ export function mountSkin(host, man, radio) {
         if (el.dataset.action === 'play') {
           const playing = s.powered && (s.status === 'live' || s.status === 'buffering');
           el.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-        }
+        } else if (el.dataset.action === 'beam') el.setAttribute('aria-label', BEAM_HUD[beam]);
+        else if (el.dataset.action === 'mute') el.setAttribute('aria-label', s.muted ? 'Muted. Restore audio' : 'Mute');
       }
     }
     const playingNow = s.powered && (s.status === 'live' || s.status === 'buffering');
     for (const bit of Object.values(bits)) {
+      if (LAMP_IDS.has(bit.spec.id)) continue;
       const when = bit.spec.when || 'always';
-      bit.el.hidden = when === 'playing' ? !playingNow : when === 'off' ? !!s.powered : false;
+      let show = true;
+      if (when === 'playing') show = playingNow && !igniting;
+      else if (when === 'off') show = !s.powered;
+      else if (when === 'powered') show = !!s.powered;
+      else if (when === 'blink') show = blinkOn;
+      else if (when === 'shuffle') show = digOn;
+      else if (when === 'muted') show = !!s.powered && !!s.muted;
+      else if (when === 'pulse-prev') show = pulsePrev;
+      else if (when === 'pulse-next') show = pulseNext;
+      bit.el.hidden = !show;
+      if (bit.spec.id === 'badge') bit.el.style.opacity = s.powered ? 'var(--badge, 1)' : '0.82';
+      if (bit.spec.id === 'powerOn') bit.el.hidden = !s.powered;
     }
+    applyLamps(s);
+    root.classList.toggle('hw-live-glass', willys && s.powered && !igniting);
+    paintGrille();
     if (bits.pwrThumb && pwrDragT == null) bits.pwrThumb.el.style.setProperty('--pwr-t', s.powered ? '1' : '0');
     if (lamp) {
       lamp.hidden = !s.powered && !!bits.pwrOff;
@@ -1130,7 +1816,7 @@ export function mountSkin(host, man, radio) {
     }
     if (pilots.length) paintPilot();
     for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
-    paintScope();
+    if (man.scope !== 'none') paintScope();
     if (!s.powered && (!pick.hidden || pickKind || screen.classList.contains('hw-expand'))) closePick();
     else if (!pick.hidden && pickKind) renderPick();
   };
@@ -1144,7 +1830,21 @@ export function mountSkin(host, man, radio) {
   const ro = new ResizeObserver(() => sync());
   ro.observe(screen);
   sync();
-  runScope();
+  if (man.scope !== 'none') runScope();
+  else if (willys) {
+    const tickViz = () => {
+      vizPhase = performance.now() / 1000;
+      paintGrille();
+      paintLamps();
+      if (reduce.matches || document.hidden) { scopeRaf = 0; return; }
+      scopeRaf = requestAnimationFrame(tickViz);
+    };
+    tickViz();
+  }
+  if (willys) {
+    paintGreeting();
+    greetTimer = setInterval(() => { greetIdx += 1; paintGreeting(); }, 5600);
+  }
 
   return {
     el: root,
@@ -1156,6 +1856,9 @@ export function mountSkin(host, man, radio) {
       if (scopeRaf) cancelAnimationFrame(scopeRaf);
       if (expandT) clearTimeout(expandT);
       if (coolT) clearTimeout(coolT);
+      if (greetTimer) clearInterval(greetTimer);
+      if (hudTimer) clearTimeout(hudTimer);
+      clearIgnite();
       stopWelcome();
       ro.disconnect();
       removeEventListener('keydown', onKey);

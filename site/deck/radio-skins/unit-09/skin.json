@@ -1,0 +1,451 @@
+{
+  "id": "unit-09",
+  "name": "UNIT-09",
+  "title": "Navel's 1943 Willys",
+  "chassis": "chassis.webp",
+  "chassisFallback": "chassis.jpg",
+  "aspect": [
+    720,
+    1280
+  ],
+  "tone": "#1a1814",
+  "scope": "none",
+  "boot": "ignition",
+  "rotateKnobs": true,
+  "grilleViz": true,
+  "lcd": {
+    "layout": "willys",
+    "face": "glass"
+  },
+  "palette": {
+    "lcdInk": "#e0a24a",
+    "lcdDim": "#8a5a22",
+    "lcdBg": "#070605",
+    "lcdHi": "#120e0a",
+    "lcdLo": "#050403",
+    "lcdSpill": "rgba(224,162,74,.18)",
+    "lcdGlass": "#070605",
+    "lcdOff": "#c4924a",
+    "glow": "#e0a24a"
+  },
+  "screen": {
+    "x": 0.2388888888888889,
+    "y": 0.0984375,
+    "w": 0.5180555555555556,
+    "h": 0.08671875
+  },
+  "pickExpand": {
+    "bottom": 0.43,
+    "pad": 0.018,
+    "skin": { "x": 0.145, "w": 0.71, "bottom": 0.30 }
+  },
+  "grille": {
+    "x": 0.302778,
+    "y": 0.664062,
+    "w": 0.398611,
+    "h": 0.158594
+  },
+  "controls": {
+    "tune": {
+      "type": "knob",
+      "action": "tune",
+      "x": 0.083333,
+      "y": 0.122656,
+      "w": 0.102778,
+      "h": 0.057813,
+      "cx": 97.0,
+      "cy": 194.0,
+      "sprite": "knob-tune.webp"
+    },
+    "volume": {
+      "type": "knob",
+      "action": "volume",
+      "x": 0.813889,
+      "y": 0.122656,
+      "w": 0.097222,
+      "h": 0.054688,
+      "cx": 621.0,
+      "cy": 192.0,
+      "sprite": "knob-volume.webp"
+    },
+    "power": {
+      "type": "switch",
+      "action": "power",
+      "x": 0.098611,
+      "y": 0.357031,
+      "w": 0.127778,
+      "h": 0.071875
+    },
+    "m1": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.322222,
+      "y": 0.189063,
+      "w": 0.047222,
+      "h": 0.03125,
+      "mem": 0,
+      "lit": "mem"
+    },
+    "m2": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.384722,
+      "y": 0.189063,
+      "w": 0.045833,
+      "h": 0.03125,
+      "mem": 1,
+      "lit": "mem"
+    },
+    "m3": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.447222,
+      "y": 0.189063,
+      "w": 0.044444,
+      "h": 0.03125,
+      "mem": 2,
+      "lit": "mem"
+    },
+    "m4": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.508333,
+      "y": 0.189063,
+      "w": 0.043056,
+      "h": 0.03125,
+      "mem": 3,
+      "lit": "mem"
+    },
+    "m5": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.569444,
+      "y": 0.189063,
+      "w": 0.044444,
+      "h": 0.03125,
+      "mem": 4,
+      "lit": "mem"
+    },
+    "m6": {
+      "type": "button",
+      "action": "mem",
+      "x": 0.630556,
+      "y": 0.189063,
+      "w": 0.045833,
+      "h": 0.03125,
+      "mem": 5,
+      "lit": "mem"
+    },
+    "prev": {
+      "type": "button",
+      "action": "prev",
+      "x": 0.113889,
+      "y": 0.463281,
+      "w": 0.138889,
+      "h": 0.078125,
+      "lit": "pulse"
+    },
+    "play": {
+      "type": "button",
+      "action": "play",
+      "x": 0.280556,
+      "y": 0.460938,
+      "w": 0.144444,
+      "h": 0.08125,
+      "lit": "play"
+    },
+    "next": {
+      "type": "button",
+      "action": "next",
+      "x": 0.45,
+      "y": 0.463281,
+      "w": 0.138889,
+      "h": 0.078125,
+      "lit": "pulse"
+    },
+    "country": {
+      "type": "button",
+      "action": "country",
+      "x": 0.115278,
+      "y": 0.557813,
+      "w": 0.138889,
+      "h": 0.078125,
+      "lit": "country"
+    },
+    "station": {
+      "type": "button",
+      "action": "station",
+      "x": 0.280556,
+      "y": 0.557813,
+      "w": 0.144444,
+      "h": 0.078125,
+      "lit": "station"
+    },
+    "skin": {
+      "type": "button",
+      "action": "skin",
+      "x": 0.45,
+      "y": 0.557813,
+      "w": 0.138889,
+      "h": 0.078125,
+      "lit": "skin"
+    },
+    "dig": {
+      "type": "button",
+      "action": "shuffle",
+      "x": 0.641667,
+      "y": 0.3875,
+      "w": 0.15,
+      "h": 0.059375,
+      "lit": "shuffle"
+    },
+    "cut": {
+      "type": "button",
+      "action": "mute",
+      "x": 0.791667,
+      "y": 0.3875,
+      "w": 0.194444,
+      "h": 0.059375,
+      "lit": "mute"
+    },
+    "viz": {
+      "type": "button",
+      "action": "viz",
+      "x": 0.302778,
+      "y": 0.664062,
+      "w": 0.398611,
+      "h": 0.158594,
+      "lit": "viz"
+    },
+    "beamL": {
+      "type": "button",
+      "action": "beam",
+      "x": 0.169444,
+      "y": 0.664844,
+      "w": 0.127778,
+      "h": 0.082031
+    },
+    "beamR": {
+      "type": "button",
+      "action": "beam",
+      "x": 0.698611,
+      "y": 0.664844,
+      "w": 0.133333,
+      "h": 0.08125
+    },
+    "sigL": {
+      "type": "button",
+      "action": "signal",
+      "x": 0.131944,
+      "y": 0.780469,
+      "w": 0.077778,
+      "h": 0.042969,
+      "side": "L"
+    },
+    "badge": {
+      "type": "button",
+      "action": "skin",
+      "x": 0.736111,
+      "y": 0.064063,
+      "w": 0.229167,
+      "h": 0.053125
+    },
+    "sigR": {
+      "type": "button",
+      "action": "signal",
+      "x": 0.788889,
+      "y": 0.78125,
+      "w": 0.076389,
+      "h": 0.042969,
+      "side": "R"
+    }
+  },
+  "softkeys": [],
+  "bits": [
+    {
+      "id": "grilleMask",
+      "sprite": "grille-mask.webp",
+      "when": "always",
+      "x": 0.302778,
+      "y": 0.664062,
+      "w": 0.398611,
+      "h": 0.158594
+    },
+    {
+      "id": "badge",
+      "sprite": "badge.webp",
+      "when": "always",
+      "x": 0.108333,
+      "y": 0.264063,
+      "w": 0.555556,
+      "h": 0.085938
+    },
+    {
+      "id": "headlightL",
+      "sprite": "headlight-l.webp",
+      "when": "powered",
+      "x": 0.180556,
+      "y": 0.671094,
+      "w": 0.105556,
+      "h": 0.069531
+    },
+    {
+      "id": "headlightR",
+      "sprite": "headlight-r.webp",
+      "when": "powered",
+      "x": 0.709722,
+      "y": 0.671094,
+      "w": 0.111111,
+      "h": 0.06875
+    },
+    {
+      "id": "blinkerL",
+      "sprite": "blinker-l.webp",
+      "when": "blink",
+      "x": 0.143056,
+      "y": 0.786719,
+      "w": 0.055556,
+      "h": 0.030469
+    },
+    {
+      "id": "blinkerR",
+      "sprite": "blinker-r.webp",
+      "when": "blink",
+      "x": 0.8,
+      "y": 0.7875,
+      "w": 0.054167,
+      "h": 0.030469
+    },
+    {
+      "id": "playOn",
+      "sprite": "play-on.webp",
+      "when": "playing",
+      "x": 0.279167,
+      "y": 0.460156,
+      "w": 0.147222,
+      "h": 0.082813
+    },
+    {
+      "id": "powerOn",
+      "sprite": "power-on.webp",
+      "when": "powered",
+      "x": 0.136111,
+      "y": 0.378906,
+      "w": 0.070833,
+      "h": 0.039844
+    },
+    {
+      "id": "pinPrev",
+      "sprite": "pin-prev-on.webp",
+      "when": "pulse-prev",
+      "x": 0.151389,
+      "y": 0.432031,
+      "w": 0.040278,
+      "h": 0.022656
+    },
+    {
+      "id": "pinPlay",
+      "sprite": "pin-play-on.webp",
+      "when": "playing",
+      "x": 0.330556,
+      "y": 0.432813,
+      "w": 0.040278,
+      "h": 0.022656
+    },
+    {
+      "id": "pinNext",
+      "sprite": "pin-next-on.webp",
+      "when": "pulse-next",
+      "x": 0.511111,
+      "y": 0.432813,
+      "w": 0.038889,
+      "h": 0.022656
+    },
+    {
+      "id": "ledDig",
+      "sprite": "led-dig-on.webp",
+      "when": "shuffle",
+      "x": 0.741667,
+      "y": 0.402344,
+      "w": 0.026389,
+      "h": 0.014063
+    },
+    {
+      "id": "ledCut",
+      "sprite": "led-cut-on.webp",
+      "when": "muted",
+      "x": 0.926389,
+      "y": 0.398438,
+      "w": 0.040278,
+      "h": 0.021875
+    },
+    {
+      "id": "headlightLHi",
+      "sprite": "headlight-l-hi.webp",
+      "when": "powered",
+      "x": 0.14166666666666666,
+      "y": 0.64921875,
+      "w": 0.18333333333333332,
+      "h": 0.11328125
+    },
+    {
+      "id": "headlightRHi",
+      "sprite": "headlight-r-hi.webp",
+      "when": "powered",
+      "x": 0.6708333333333333,
+      "y": 0.64921875,
+      "w": 0.18888888888888888,
+      "h": 0.1125
+    }
+  ],
+  "grilleSlots": [
+    {
+      "x": 0.0279,
+      "y": 0.0246,
+      "w": 0.0732,
+      "h": 0.9606
+    },
+    {
+      "x": 0.1568,
+      "y": 0.0148,
+      "w": 0.0732,
+      "h": 0.9655
+    },
+    {
+      "x": 0.2822,
+      "y": 0.0099,
+      "w": 0.0732,
+      "h": 0.9754
+    },
+    {
+      "x": 0.4042,
+      "y": 0.0099,
+      "w": 0.0732,
+      "h": 0.9803
+    },
+    {
+      "x": 0.5366,
+      "y": 0.0099,
+      "w": 0.0557,
+      "h": 0.9803
+    },
+    {
+      "x": 0.6551,
+      "y": 0.0099,
+      "w": 0.0697,
+      "h": 0.9754
+    },
+    {
+      "x": 0.777,
+      "y": 0.0148,
+      "w": 0.0732,
+      "h": 0.9704
+    },
+    {
+      "x": 0.9024,
+      "y": 0.0246,
+      "w": 0.0697,
+      "h": 0.9507
+    }
+  ]
+}

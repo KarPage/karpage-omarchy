@@ -232,7 +232,7 @@ mq.addEventListener('change', () => mq.matches ? tkStart() : tkStop());
 if (mq.matches) { tkStart(); if (!tk) new MutationObserver((_, o) => { if (document.querySelector('.hd')) { o.disconnect(); tkStart(); } }).observe(document.body, { childList: true, subtree: true }); }
 
 // 0.7.48: phone theme switcher. Same five deck themes as desktop (jade, clear, amber/orange, red, purple).
-// Radio hardware skins (RACK / UNIT-07 / UNIT-08) stay on the KP Radio panel. Inert above 760px.
+// Radio hardware skins (RACK / UNIT-07 / UNIT-08 / UNIT-09) stay on the KP Radio panel. Inert above 760px.
 const THEME_LAB = { jade: 'JDE', clear: 'CLR', amber: 'AMB', red: 'RED', purple: 'PUR' };
 const THEME_NAME = { jade: 'Jade', clear: 'Clear', amber: 'Orange', red: 'Red', purple: 'Purple' };
 let themeBar = null;
