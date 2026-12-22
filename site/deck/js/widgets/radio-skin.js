@@ -17,7 +17,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0762';
+const SKIN_V = '0763';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -1425,7 +1425,7 @@ export function mountSkin(host, man, radio) {
     if (!willys) return;
     root.dataset.beam = beam;
     root.dataset.sig = sig;
-    const driven = !!s.powered && !igniting && (beam === 'sync' || sig !== 'off');
+    const driven = !!s.powered && !igniting && (beam === 'sync' || sig !== 'off' || !!s.muted);
     root.dataset.lamp = driven ? 'driven' : 'steady';
     const lowL = bits.headlightL?.el, lowR = bits.headlightR?.el;
     const hiL = bits.headlightLHi?.el, hiR = bits.headlightRHi?.el;
@@ -1450,7 +1450,8 @@ export function mountSkin(host, man, radio) {
   }
   function paintLamps() {
     const s = radio.state();
-    if (!willys || !s.powered || igniting || (beam !== 'sync' && sig === 'off')) return;
+    const hazard = !!s.muted;
+    if (!willys || !s.powered || igniting || (!hazard && beam !== 'sync' && sig === 'off')) return;
     const now = performance.now() / 1000;
     const dt = Math.min(0.05, fil.at ? now - fil.at : 0.016);
     fil.at = now;
@@ -1464,7 +1465,7 @@ export function mountSkin(host, man, radio) {
       fil.r = slew(fil.r, 0.14 + 0.86 * e.r, dt);
       fil.hiL = slew(fil.hiL, e.l * 0.55, dt);
       fil.hiR = slew(fil.hiR, e.r * 0.55, dt);
-      fil.b = slew(fil.b, sig === 'off' ? e.bass : 0, dt);
+      fil.b = slew(fil.b, sig === 'off' && !hazard ? e.bass : 0, dt);
     }
     const steadyLo = beam === 'high' ? 1 : beam === 'low' ? 0.5 : 0;
     const steadyHi = beam === 'high' ? 1 : 0;
@@ -1472,7 +1473,12 @@ export function mountSkin(host, man, radio) {
     setOp(bits.headlightR?.el, beam === 'sync' ? fil.r : steadyLo);
     setOp(bits.headlightLHi?.el, beam === 'sync' ? fil.hiL : steadyHi);
     setOp(bits.headlightRHi?.el, beam === 'sync' ? fil.hiR : steadyHi);
-    if (sig !== 'off') {
+    if (hazard) {
+      const period = 0.78;
+      const on = ((now % period) / period) < 0.46 ? 1 : 0;
+      setOp(bits.blinkerL?.el, on);
+      setOp(bits.blinkerR?.el, on);
+    } else if (sig !== 'off') {
       const ph = (now % (1 / 1.2)) * 1.2;
       const flash = Math.pow(Math.max(0, Math.sin(ph * Math.PI)), 1.35);
       if (flash > 0.25 && fil.flash <= 0.25) relay('tick');

@@ -320,21 +320,21 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"] .hw-lcd{
   display:flex;
   flex-direction:column;
-  padding:4.5% 6% 5.5%;
-  gap:.16em
+  padding:3% 6% 3.2%;
+  gap:.1em
 }
 .hw[data-lcd="willys"] .hw-face{
   flex:1;
   min-height:0;
   display:grid;
-  grid-template-columns:minmax(0,1fr) max-content;
-  grid-template-rows:auto minmax(1.35em,1fr);
+  grid-template-columns:max-content minmax(0,1fr);
+  grid-template-rows:auto auto;
   grid-template-areas:"id clk" "stn stn";
-  align-content:stretch;
+  align-content:center;
   align-items:center;
-  gap:.18em .32em;
+  gap:.34em .32em;
   overflow:hidden;
-  padding-top:.04em
+  padding-top:.12em
 }
 .hw[data-lcd="willys"] .hw-tick{display:none}
 .hw[data-lcd="willys"].hw-live-glass .hw-tick{
@@ -343,7 +343,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
   overflow:hidden;
   min-width:0;
   border-bottom:1px solid rgba(240,194,122,.62);
-  padding-bottom:.14em;
+  padding-bottom:.08em;
   mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent)
 }
 .hw[data-lcd="willys"] .hw-tick-track{display:flex;width:max-content;animation:hw-tick 36s linear infinite}
@@ -365,7 +365,15 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"] .hw-id{grid-area:id;align-items:center;gap:.28em;min-width:0}
 .hw[data-lcd="willys"] .hw-idtxt{justify-content:flex-start;gap:.12em}
 .hw[data-lcd="willys"] .hw-lcd-sub{order:-1}
-.hw[data-lcd="willys"] .hw-clk{grid-area:clk;flex-direction:row;justify-content:flex-end;align-items:baseline;align-self:center;gap:.28em;width:max-content;max-width:100%;overflow:hidden}
+.hw[data-lcd="willys"] .hw-clk{grid-area:clk;flex-direction:row;justify-content:flex-end;align-items:center;align-self:center;gap:.22em;width:auto;min-width:0;max-width:100%;overflow:hidden}
+.hw[data-lcd="willys"] .hw-clk-main,.hw[data-lcd="willys"] .hw-mute{flex:none}
+.hw[data-lcd="willys"] .hw-clk-sub{min-width:0;overflow:hidden}
+.hw[data-lcd="willys"] .hw-date{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw[data-lcd="willys"][data-muted="1"] .hw-clk{gap:.12em}
+.hw[data-lcd="willys"][data-muted="1"] .hw-clk-hm{font-size:max(10px,5.5cqw)}
+.hw[data-lcd="willys"][data-muted="1"] .hw-date{font-size:max(6.5px,2.55cqw);letter-spacing:0}
+.hw[data-lcd="willys"][data-muted="1"] .hw-mute{padding:0 .16em;letter-spacing:.04em}
+.hw[data-lcd="willys"] .hw-clk-hm{font:700 max(11px,6.2cqw)/1.05 "IBM Plex Mono",sans-serif;line-height:1.05}
 .hw[data-lcd="willys"] .hw-tel,.hw[data-lcd="willys"] .hw-bay,.hw[data-lcd="willys"] .hw-soft,.hw[data-lcd="willys"] .hw-clk-top,.hw[data-lcd="willys"] .hw-temp{display:none}
 .hw[data-lcd="willys"] .hw-mq{grid-area:stn;min-width:0;overflow:hidden;display:flex;align-items:center;gap:.4em}
 .hw[data-lcd="willys"] .hw-stn{
@@ -462,6 +470,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw[data-lcd="willys"][data-ignite="1"] .hw-lcd{visibility:hidden}
 .hw[data-lcd="willys"] .hw-ignite b{font-size:max(8px,4.4cqw);letter-spacing:.16em}
 .hw[data-lcd="willys"] .hw-ignite span{font-size:max(7px,3.2cqw);letter-spacing:.12em;opacity:.86}
+.hw[data-lcd="willys"] .hw-btn[data-action=shuffle],
+.hw[data-lcd="willys"] .hw-btn[data-action=mute]{z-index:6}
 .hw[data-lcd="willys"] .hw-btn[data-action=viz],
 .hw[data-lcd="willys"] .hw-btn[data-action=beam],
 .hw[data-lcd="willys"] .hw-btn[data-action=signal]{background:transparent;cursor:pointer}
@@ -505,6 +515,7 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-sw img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .hw[data-off="1"] .hw-knob,.hw[data-off="1"] .hw-btn,.hw[data-off="1"] .hw-softk,.hw[data-off="1"] .hw-stn,.hw[data-off="1"] .hw-flagbtn,.hw[data-off="1"] .hw-lcd-sub{pointer-events:none}
 .hw-knob:focus-visible,.hw-stn:focus-visible,.hw-softk:focus-visible,.hw-flagbtn:focus-visible,.hw-lcd-sub:focus-visible{outline:1px solid currentColor;outline-offset:1px}
+.hw[data-lcd="willys"] .hw-knob:focus,.hw[data-lcd="willys"] .hw-knob:focus-visible{outline:none}
 .w-radio,.rd-skin,.rd-skin button,.w-radio button,.hf-key,.hw,.hw-stage,.hw-screen,.hw-lcd,.hw-stn,.hw-flagbtn,.hw-lcd-sub,.hw-soft,.hw-softk,.hw-btn,.hw-sw,.hw-pick,.hw-pick-x{
   touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hw-sw[data-slide=y]{touch-action:none}

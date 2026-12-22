@@ -802,9 +802,12 @@ export function mount(body, { panel }) {
   // ---------- 0.7.3 MEMORY 1-6: click recalls (and plays), Shift+click or a long press stores. Per device, by station uuid + country ----------
   const PKEY = 'omakardeck.radio.presets.v1';
   const presets = (() => { try { const v = JSON.parse(localStorage.getItem(PKEY)); return Array.from({ length: 6 }, (_, i) => { const p = v?.[i]; return p && typeof p.id === 'string' && /^[A-Z]{2}$/.test(p.cc) ? { id: p.id.slice(0, 64), cc: p.cc, name: String(p.name || '').slice(0, 60) } : null; }); } catch { return Array(6).fill(null); } })();
+  const memOff = new Set();
+  const presetLive = i => { const p = presets[i]; return !!p && p.id === list[idx]?.id; };
   function paintPresets() {
+    for (const n of [...memOff]) if (!presetLive(n)) memOff.delete(n);
     let mem = false;
-    pKeys.forEach((k, i) => { const p = presets[i], cur = !!p && p.id === list[idx]?.id; mem ||= cur; k.classList.toggle('set', !!p); k.classList.toggle('cur', cur); k.setAttribute('aria-label', 'Memory ' + (i + 1) + (p ? ': ' + p.name + ' (' + p.cc + ')' : ': empty') + '. Press to recall, Shift or long press to store'); });
+    pKeys.forEach((k, i) => { const p = presets[i], cur = presetLive(i) && !memOff.has(i); mem ||= cur; k.classList.toggle('set', !!p); k.classList.toggle('cur', cur); k.setAttribute('aria-label', 'Memory ' + (i + 1) + (p ? ': ' + p.name + ' (' + p.cc + ')' : ': empty') + '. Press to recall, tap again to release, Shift or long press to store'); });
     indMe.classList.toggle('on', mem);
     skinSync();
   }
@@ -824,10 +827,13 @@ export function mount(body, { panel }) {
   };
   const storePreset = i => {
     if (srcMode === 'raptor') { storePin(i); return; }
-    const s = list[idx]; if (!s) return; presets[i] = { id: s.id, cc: st.cc, name: s.name }; try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch {} paintPresets(); pKeys[i].classList.remove('stored'); void pKeys[i].offsetWidth; pKeys[i].classList.add('stored'); };
+    const s = list[idx]; if (!s) return; presets[i] = { id: s.id, cc: st.cc, name: s.name }; memOff.delete(i); try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch {} paintPresets(); pKeys[i].classList.remove('stored'); void pKeys[i].offsetWidth; pKeys[i].classList.add('stored'); };
   const recallPreset = i => {
     if (srcMode === 'raptor') { recallPin(i); return; }
-    const p = presets[i]; if (!p) return; stopScan(); flash(pKeys[i]);
+    const p = presets[i]; if (!p) return;
+    if (presetLive(i) && !memOff.has(i)) { memOff.add(i); paintPresets(); return; }
+    memOff.delete(i);
+    stopScan(); flash(pKeys[i]);
     if (p.cc !== st.cc || !pool.loaded) { setCountry(p.cc, p.id, true); return; }
     let j = list.findIndex(s => s.id === p.id);
     if (j < 0 && pool.some(s => s.id === p.id)) { st.band = 0; paintBands(); rebuild(p.id); j = idx; }
@@ -1131,7 +1137,7 @@ export function mount(body, { panel }) {
       memLabel: srcMode === 'raptor' ? (pins[memSel]?.title || '') : (presets[memSel]?.name || ''),
       presets: srcMode === 'raptor'
         ? pins.map((p, i) => p ? { name: p.title || p.url, cur: !!curLink && p.url === curLink.url, i } : { cur: false, i })
-        : presets.map((p, i) => p ? { ...p, cur: p.id === list[idx]?.id } : { cur: false, i })
+        : presets.map((p, i) => p ? { ...p, cur: p.id === list[idx]?.id && !memOff.has(i) } : { cur: false, i })
       };
     },
     meter: () => {
@@ -1173,7 +1179,7 @@ export function mount(body, { panel }) {
     stations: () => list,
     presets: () => srcMode === 'raptor'
       ? pins.map((p, i) => p ? { name: p.title || p.url, i, cur: !!curLink && p.url === curLink.url } : { i, cur: false, name: '' })
-      : presets.map((p, i) => p ? { ...p, i, cur: p.id === list[idx]?.id } : { i, cur: false, name: '' }),
+      : presets.map((p, i) => p ? { ...p, i, cur: p.id === list[idx]?.id && !memOff.has(i) } : { i, cur: false, name: '' }),
     skins: () => listedSkins(),
     setSkin: id => setSkin(id),
     cycleSkin: () => {
@@ -1216,6 +1222,7 @@ export function mount(body, { panel }) {
     cycleMode: () => { knobMode = MODES[(MODES.indexOf(knobMode) + 1) % MODES.length]; skinSync(); },
     setPower: on => {
       powered = !!on;
+      if (!powered) memOff.clear();
       if (!powered) {
         if (srcMode === 'raptor') { linkPlayer.halt(); setState('standby'); }
         else setPlaying(false);
