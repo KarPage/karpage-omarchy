@@ -103,14 +103,14 @@
       "h": 0.097891,
       "lit": "pulse"
     },
-    "stop": {
+    "skin": {
       "type": "button",
-      "action": "stop",
+      "action": "skin",
+      "tap": "cycle",
       "x": 0.136111,
       "y": 0.769579,
       "w": 0.158333,
-      "h": 0.058734,
-      "lit": "stop"
+      "h": 0.058734
     },
     "station": {
       "type": "button",
