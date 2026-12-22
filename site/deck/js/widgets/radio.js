@@ -138,7 +138,7 @@ export function mount(body, { panel }) {
   const SKIN_RE = /^[a-z0-9-]{1,32}$/;
   const readSavedSkin = () => { try { const v = localStorage.getItem(SKIN_KEY); return v && SKIN_RE.test(v) ? v : ''; } catch { return ''; } };
   const savedSkin = readSavedSkin();
-  // 0.7.68: desktop /deck stays on RACK. Mobile /deck uses one skin dropdown fed by the registry. /radio is unchanged.
+  // 0.7.69: UNIT-09 PLAY cap shows PLAY when stopped and PAUSE while playing. Desktop /deck stays on RACK. Mobile /deck uses one skin dropdown. /radio is unchanged.
   const deckMobile = () => {
     if (radioApp) return false;
     const rootEl = document.documentElement;
