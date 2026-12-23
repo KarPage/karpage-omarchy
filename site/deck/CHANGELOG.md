@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.75
+
+Chart `03` welds a new range high or low with a short spark pass.
+
+- A live break above the visible range high starts green and amber sparks where the last candle meets the HIGH line. They hop left along that line and fall off its left end.
+- A live break below the visible range low starts amber-red fiery sparks that run left along the underside of the LOW line and drop off the left end, falling downward.
+- The pass uses one fixed pool of 24 particles on the existing chart fx canvas and animation frame. A run of new highs or lows waits 2.5 seconds between passes. Reduced motion skips the sparks. The existing voltage surge, tag pulse, and ladder ripple stay in place.
+- Cache `?v=0790`.
+
 ## 0.7.74
 
 UNIT-07 SKIN opens the skin list.

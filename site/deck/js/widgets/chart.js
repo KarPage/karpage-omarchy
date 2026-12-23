@@ -203,7 +203,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     }
     live(); paintLadder(ladLv); if (waveOn) paintCandleWave(performance.now()); hov();
     drawSketch(); syncReset(); syncVol(); drawCyc();
-    sizeFx(true); if (xfOn || surgeKind) paintFrame(performance.now());
+    sizeFx(true); if (xfOn || surgeKind || weldOn) paintFrame(performance.now());
     const k = tickers.get(pairOf());
     paintLast(k?.last ?? closes.at(-1));   // always the live price, even while hovering an older candle
     S[0][1].textContent = fmtPrice(rows[0].o);
@@ -889,6 +889,118 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     }
     ctx.globalAlpha = 1;
   }
+  // Weld sparks (preview v2, Nik Dec 22): when the live price prints a new range high, small welding sparks start at the
+  // contact point where the last candle meets the HIGH line, spread leftward along that line, and fall off its left end
+  // (the small end tick). A new range low mirrors it on the LOW line with amber-red, fiery sparks that fall downward.
+  // One fixed pool of 24 particles reused every time; one shared fx canvas and the existing fx animation frame;
+  // nothing is allocated per frame and no timers are added.
+  const WELD_N = 24, WELD_MS = 1600, WELD_GAP = 2500;
+  const weldP = Array.from({ length: WELD_N }, () => ({ on: false, t0: 0, x: 0, y: 0, vx: 0, vy: 0, tone: 0, fell: false, jit: 0, ft: 0, fx: 0, fy: 0, fvx: 0, fvy: 0, fl: 0 }));
+  let weldOn = false, weldT0 = 0, weldSeq = 0, weldLast = -1e9, weldKind = 'hi', weldEdgeX = 0;
+  const weldToneHi = ['#f4fff8', '#b9ffd8', '#3dff9a', '#ffc978'];
+  const weldToneLo = ['#ffd9a0', '#ffb347', '#ff7a3c', '#ff5a48'];
+  function weldGeom(kind) {
+    const hi = kind === 'hi';
+    let v = hi ? -Infinity : Infinity; for (const r of rows) { if (hi ? r.h > v : r.l < v) v = hi ? r.h : r.l; }
+    const y = Math.round(mapPt(0, sy(v)).y) + 0.5;
+    const box = candleBox();
+    const x = box ? box.cx : mapPt(sx(rows.length - 1), 0).x;
+    // left end of the drawn level line: the leftmost of the level tick and the thin age line
+    const el = hi ? mhi : mlo, wr = wrap.getBoundingClientRect();
+    let edge = Infinity;
+    for (const n of [el.querySelector('.mk-ln'), el.querySelector('.mk-age')]) { if (!n) continue; const r = n.getBoundingClientRect(); if (r.width > 0) edge = Math.min(edge, r.left - wr.left); }
+    if (!isFinite(edge) || edge > x - 12) edge = Math.max(2, x - 60);
+    return { x, y, edge };
+  }
+  function weldEmit(now, c) {
+    if (weldSeq >= WELD_N) return;
+    const p = weldP[weldSeq++], k = weldSeq, hi = weldKind === 'hi';
+    // deterministic variation (no random churn): each spark leaves leftward along the line, with a small hop
+    const run = Math.max(20, c.x - weldEdgeX);
+    p.on = true; p.fell = false; p.t0 = now;
+    p.x = c.x + (((k * 3) % 5) - 2) * 0.6; p.y = c.y;
+    p.vx = -(run / 0.58) * (0.72 + ((k * 7) % 9) * 0.07);           // reaches the left end in roughly 0.45-0.8 s
+    p.jit = ((k * 5) % 7) / 6;
+    p.vy = 0;
+    p.tone = k % 7 === 0 ? 3 : k % 3;
+  }
+  function drawWeld(ctx, now) {
+    if (!rows.length) { weldOn = false; return; }
+    const age = now - weldT0, hi = weldKind === 'hi';
+    const c = weldGeom(weldKind);
+    const tones = hi ? weldToneHi : weldToneLo;
+    // emission: a short burst at contact, then a brief trickle, so the spread reads as one weld pass
+    const plan = age < 50 ? 6 : age < 160 ? 12 : age < 300 ? 18 : 24;
+    if (age < 340) while (weldSeq < plan) weldEmit(now, c);
+    let alive = 0;
+    // weld bead at contact, cooling
+    const bead = clamp(1 - age / 560, 0, 1);
+    if (bead > 0) {
+      ctx.globalAlpha = 0.85 * bead; ctx.fillStyle = age < 120 ? (hi ? '#f4fff8' : '#ffd9a0') : (hi ? '#9dffca' : '#ff9a4a');
+      ctx.fillRect(c.x - 2, c.y - 1, 4, 2);
+      ctx.globalAlpha = 0.35 * bead; ctx.fillStyle = hi ? '#3dff9a' : '#ff5a48';
+      ctx.fillRect(c.x - 6, c.y - 0.5, 12, 1);
+    }
+    // faint hot trace on the line behind the leading sparks, fading as the pass ends
+    const front = clamp(age / 650, 0, 1), trace = clamp(1 - (age - 300) / 600, 0, 1);
+    if (trace > 0) {
+      const x0 = c.x - (c.x - weldEdgeX) * front;
+      ctx.globalAlpha = 0.28 * trace; ctx.fillStyle = hi ? '#3dff9a' : '#ff7a3c';
+      ctx.fillRect(x0, c.y - 0.5, c.x - x0, 1);
+    }
+    ctx.lineWidth = 1.15; ctx.lineCap = 'butt';
+    for (let i = 0; i < WELD_N; i++) {
+      const p = weldP[i]; if (!p.on) continue;
+      let x, y, vx, vy, alpha;
+      if (!p.fell) {
+        const t = (now - p.t0) / 1000;
+        x = p.x + p.vx * t;
+        // bounce along the line: small spits off it that fall back (high: upward spits, low: downward drips), so the
+        // streaks tilt like real spatter instead of smearing flat along the line
+        const v0 = hi ? -(34 + 40 * p.jit) : (26 + 34 * p.jit);
+        const g = hi ? 300 : 240;
+        const period = 2 * Math.abs(v0) / g;
+        const tt = t % period;
+        const off = Math.max(0, Math.abs(v0) * tt - 0.5 * g * tt * tt);
+        y = hi ? c.y - 1 - off : c.y + 1 + off;
+        vy = (tt < period / 2 ? -1 : 1) * (hi ? 1 : -1) * Math.abs(Math.abs(v0) - g * tt) * Math.exp(-t * 0.8);
+        vx = p.vx;
+        if (x <= weldEdgeX) {
+          // falls off the left end: keeps some leftward drift and drops
+          p.fell = true; p.ft = now; p.fx = weldEdgeX; p.fy = hi ? Math.min(y, c.y) : Math.max(y, c.y);
+          p.fvx = p.vx * 0.22; p.fvy = hi ? 10 + 14 * p.jit : 26 + 26 * p.jit;
+          p.fl = hi ? 420 + ((i * 5) % 5) * 45 : 520 + ((i * 5) % 5) * 50;
+        }
+        alpha = 0.95;
+        if (now - p.t0 > 1100) { p.on = false; continue; }
+      }
+      if (p.fell) {
+        const ft = (now - p.ft) / 1000, u = (now - p.ft) / p.fl;
+        if (u >= 1) { p.on = false; continue; }
+        x = p.fx + p.fvx * ft; y = p.fy + p.fvy * ft + (hi ? 300 : 380) * ft * ft;
+        vx = p.fvx; vy = p.fvy + 2 * (hi ? 300 : 380) * ft;
+        alpha = 0.95 * (1 - u * u);
+      }
+      alive++;
+      const m = Math.hypot(vx, vy) || 1;
+      const len = p.fell ? 2.5 + 3 * (1 - clamp((now - p.ft) / p.fl, 0, 1)) : 3 + 3.5 * (1 - clamp((now - p.t0) / 800, 0, 1));
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = tones[p.tone];
+      if (p.fell) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - vx / m * len, y - vy / m * len); ctx.stroke(); }
+      else { const tl = 2.2 + 1.6 * p.jit; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + tl, y + (hi ? tl * 0.7 : -tl * 0.7)); ctx.stroke(); ctx.fillStyle = tones[p.tone]; ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5); }
+    }
+    ctx.globalAlpha = 1;
+    if (age >= WELD_MS || (age > 340 && !alive && bead <= 0)) { weldOn = false; for (let i = 0; i < WELD_N; i++) weldP[i].on = false; }
+  }
+  function fireWeld(kind) {
+    if (reduceMo.matches || !rows.length || cycOn) return;
+    const now = performance.now();
+    if (now - weldLast < WELD_GAP) return;   // a run of new highs / lows does not turn into a continuous fountain
+    weldLast = now; weldOn = true; weldT0 = now; weldSeq = 0; weldKind = kind === 'lo' ? 'lo' : 'hi';
+    weldEdgeX = weldGeom(weldKind).edge;
+    for (let i = 0; i < WELD_N; i++) weldP[i].on = false;
+    paintFrame(now); kickFx();
+  }
   function paintFrame(now) {
     const ctx = sizeFx(true);
     if (xfOn) {
@@ -907,11 +1019,12 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       drawSurge(ctx, surgeKind, p, now);
       if (!surgeHold && p >= 1) surgeKind = '';
     }
+    if (weldOn) drawWeld(ctx, now);
   }
   function kickFx() { if (!xfRaf) xfRaf = requestAnimationFrame(stepFx); }
   function stepFx(now) {
     xfRaf = 0; paintFrame(now);
-    if ((xfOn && !xfHold) || (surgeKind && !surgeHold)) xfRaf = requestAnimationFrame(stepFx);
+    if ((xfOn && !xfHold) || (surgeKind && !surgeHold) || weldOn) xfRaf = requestAnimationFrame(stepFx);
   }
   function candleMs() { return (RANGES[cfg.chartRange]?.[0] || 15) * 60000; }
   function noteCandle(t, fire) {
@@ -975,6 +1088,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     surgeKind = kind; surgeHold = !!hold; surgeT0 = now;
     paintFrame(now);
     if (!hold) kickFx();
+    if (!hold) fireWeld(kind);
   }
   function paintLadder(levels) {
     ladLv = levels || [];
@@ -1098,7 +1212,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     if (d.surge === 'hi' || d.surge === 'lo') fireSurge(d.surge, true);
   });
   load();
-  return { unmount() { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointermove', onMobPtrMove); window.removeEventListener('pointerup', onMobPtrUp); window.removeEventListener('pointercancel', onMobPtrUp); window.removeEventListener('touchmove', onMobTouchMove); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); clearTimeout(rollT); clearTimeout(waveClearT); cancelAnimationFrame(xfRaf); cancelAnimationFrame(waveRaf); } };
+  return { unmount() { window.removeEventListener('keydown', onKey, true); window.removeEventListener('pointermove', onMobPtrMove); window.removeEventListener('pointerup', onMobPtrUp); window.removeEventListener('pointercancel', onMobPtrUp); window.removeEventListener('touchmove', onMobTouchMove); offSel(); offTick(); clearInterval(iv); clearInterval(re); clearTimeout(ptTimer); clearTimeout(decayT); clearTimeout(pulseT); clearTimeout(cascT); clearTimeout(ripT); clearTimeout(surgeClear); clearTimeout(rollT); clearTimeout(waveClearT); weldOn = false; cancelAnimationFrame(xfRaf); cancelAnimationFrame(waveRaf); } };
 }
 // ----- 0.7.18 preview: Bitcoin cycle model (pure, from the chart's own Kraken weekly candles) -----
 const CYC_PAIR = 'BTC/USD', WK = 6048e5, MONU = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
