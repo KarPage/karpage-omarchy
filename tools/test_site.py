@@ -134,7 +134,7 @@ class SiteTests(unittest.TestCase):
     def test_deck_headers_are_separate_from_the_site_headers(self):
         cfg = json.loads((ROOT / "site/vercel.json").read_text())
         rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in cfg["headers"]}
-        site = rules["/((?!deck(?:/|$)|radio(?:/|$)).*)"]
+        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)"]
         self.assertEqual(site["Referrer-Policy"], "no-referrer")
         self.assertNotIn("kraken", site["Content-Security-Policy"])
         for src in ("/deck", "/deck/(.*)"):
@@ -144,7 +144,13 @@ class SiteTests(unittest.TestCase):
             self.assertIn("object-src 'none'", deck["Content-Security-Policy"])
             self.assertEqual(deck["Referrer-Policy"], "strict-origin-when-cross-origin")
             self.assertEqual(deck["X-Frame-Options"], "DENY")
-        self.assertEqual(cfg["rewrites"], [{"source": "/api/bridge", "destination": "/deck/bridge.json"}])
+        self.assertEqual(cfg["rewrites"][:2], [
+            {"source": "/api/bridge", "destination": "/deck/bridge.json"},
+            {"source": "/api/omayear", "destination": "/deck/bridge.json"},
+        ])
+        self.assertIn({"source": "/references", "destination": "/api/references"}, cfg["rewrites"])
+        self.assertIn({"source": "/references/(.*)", "destination": "/api/references?path=$1"}, cfg["rewrites"])
+        self.assertIn({"source": "/lib/(.*)", "destination": "/api/references?path=blocked"}, cfg["rewrites"])
 
     def test_sky_is_its_own_app_after_mcholev(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
@@ -531,6 +537,26 @@ class SiteTests(unittest.TestCase):
         self.assertIn('classList.add("idle")', esc)
         self.assertIn("reset.click()", esc)
         self.assertIn("reset.hidden", esc)
+
+    def test_private_catalog_is_not_advertised_or_committed(self):
+        home = (ROOT / "site/index.html").read_text()
+        self.assertIn('data-refs-gate', home)
+        self.assertIn("KP-A · SN 7C-04A", home)
+        self.assertNotIn('href="/references"', home)
+        self.assertNotIn("Design Reference Catalog", home)
+        self.assertIn('src="refs-gate.js"', home)
+        sitemap = (ROOT / "site/sitemap.xml").read_text()
+        robots = (ROOT / "site/robots.txt").read_text()
+        self.assertNotIn("references", sitemap)
+        self.assertNotIn("references", robots)
+        self.assertFalse((ROOT / "site/references").exists())
+        self.assertFalse((ROOT / "design-catalog-publish").exists())
+        self.assertFalse(list((ROOT / "site").rglob("catalog.json")))
+        self.assertFalse(list((ROOT / "site").rglob("HOW-TO-ADD.md")))
+        self.assertFalse(list(ROOT.rglob("design-catalog-publish")))
+        gate = (ROOT / "site/lib/catalog-gate.mjs").read_text()
+        self.assertIn("CATALOG_PASSWORD", gate)
+        self.assertNotRegex(gate, r'CATALOG_PASSWORD\s*=\s*["\'][^"\']+["\']')
 
 
 if __name__ == "__main__":
