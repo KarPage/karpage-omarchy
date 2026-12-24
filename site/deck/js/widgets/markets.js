@@ -22,10 +22,37 @@ const fmtK = v => !isFinite(v) ? '—' : v >= 1e6 ? nf(v / 1e6, 2) + 'M' : v >= 
 const nyOpen = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value])); const m = +p.hour * 60 + +p.minute; return !/Sat|Sun/.test(p.weekday) && m >= 570 && m < 960; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export function mount(body, { cfg, panel, save, toast }) {
+  // Wide windows: the wide layout shows a fixed 04 MARKETS board of 10 cards, 4 above the financial
+  // ticker (BTC ETH / SOL XRP) and 6 below it (AAPL NVDA / TSLA SPY / GC CL). GC and CL are gold and crude oil futures.
+  // Display only: the saved symbol list is never changed by this. Narrower desktop windows and mobile keep the saved list.
+  // Adding, removing, moving or swapping a market card is paused on the wide board.
+  const WIDE_BOARD = [
+    { sym: 'BTC', name: 'Bitcoin', pair: 'BTC/USD', stock: false, src: 'kraken' },
+    { sym: 'ETH', name: 'Ethereum', pair: 'ETH/USD', stock: false, src: 'kraken' },
+    { sym: 'SOL', name: 'Solana', pair: 'SOL/USD', stock: false, src: 'kraken' },
+    { sym: 'XRP', name: 'XRP', pair: 'XRP/USD', stock: false, src: 'kraken' },
+    { sym: 'AAPL', name: 'Apple', pair: 'AAPLx/USD', stock: true, src: 'kraken' },
+    { sym: 'NVDA', name: 'Nvidia', pair: 'NVDAx/USD', stock: true, src: 'kraken' },
+    { sym: 'TSLA', name: 'Tesla', pair: 'TSLAx/USD', stock: true, src: 'kraken' },
+    { sym: 'SPY', name: 'S&P 500 ETF', pair: 'SPYx/USD', stock: true, src: 'kraken' },
+    { sym: 'GC', name: 'Gold futures', pair: 'GC=F', stock: false, src: 'yahoo' },
+    { sym: 'CL', name: 'Crude oil futures', pair: 'CL=F', stock: false, src: 'yahoo' },
+  ];
+  const WIDE_AR = 31 / 25;
+  const isMobileWin = () => Math.min(innerWidth, innerHeight) <= 520 || innerWidth <= 760;
+  const wideShape = () => !isMobileWin() && innerHeight > 0 && innerWidth / innerHeight >= WIDE_AR;
+  const wideBoard = wideShape();
+  const board = wideBoard ? WIDE_BOARD.map(s => ({ ...s })) : cfg.symbols;
+  if (wideBoard) body.dataset.wideBoard = '1';
+  {
+    const wasWide = wideShape();
+    const recheck = () => { if (wideShape() !== wasWide) location.reload(); };
+    addEventListener('resize', () => setTimeout(recheck, 50));
+  }
   const st = panel.querySelector('.chip-st');
   setChip(st, feed.state === 'live' ? 'live' : feed.state, 'Kraken · ' + (feed.state === 'live' ? 'WS live' : feed.state));
   const tiles = new Map();
-  cfg.symbols.forEach((s, i) => {
+  board.forEach((s, i) => {
     const price = h('div', { class: 'price' }, '—'), chg = h('div', { class: 'chg' }), poly = h('svg:polyline');
     // 0.7.1: every tile draws its own sparkline: gradient fill, line, faint H / L rails and a last-price dot (the dot is HTML so it stays round)
     const fill = h('svg:path', { class: 'sfill' }), hiL = h('svg:line', { class: 'srail', x1: 0, x2: 100, y1: 3, y2: 3 }), loL = h('svg:line', { class: 'srail', x1: 0, x2: 100, y1: 27, y2: 27 });
@@ -51,7 +78,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   // Add-symbol tile: same type-to-search flow as the world-clock city swap.
   const add = h('button', { class: 'tile addtile', type: 'button', 'aria-keyshortcuts': '/', 'aria-label': 'Add a symbol' },
     h('div', { class: 'addplus' }, '+'), h('div', { class: 'tname' }, 'Add symbol'), h('span', { class: 'whint', 'aria-hidden': 'true' }, h('span', { class: 'kc sm' }, '/'), ' Search'));
-  if (cfg.symbols.length < MAX) body.append(add);
+  if (!wideBoard && cfg.symbols.length < MAX) body.append(add);
   const n = body.children.length;
   // clean grids with no empty slot: a column count that divides the tile count (4×2, 3×3, 4×3, 3×4…);
   // otherwise the last row's tiles stretch to fill it (e.g. 12 tickers + Add symbol → 4 + 4 + 5).
@@ -61,7 +88,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   // (the last row stretches to fill) until the window is wide enough for 4 or more.
   // PREVIEW (markets list): from an 8th symbol on, the PRO board keeps the first four as big cards on top and turns the bottom row into
   // two compact lists side by side (symbol, price, 24 h change, small sparkline), with the SUMMARY as one short line between them. No scrolling.
-  const denseOn = () => { const root = document.documentElement; return cfg.symbols.length >= 8 && ((root.dataset.pro === '1' && root.dataset.layout === 'standard') || root.dataset.layout === 'mobile'); };   // 0.7.32: phone uses the same big cards + summary squares
+  const denseOn = () => { const root = document.documentElement; return (wideBoard || cfg.symbols.length >= 8) && ((root.dataset.pro === '1' && root.dataset.layout === 'standard') || root.dataset.layout === 'mobile'); };   // 0.7.32: phone uses the same big cards + summary squares
   const clearDense = () => { body.classList.remove('mk-dense'); delete body.dataset.mrows; body.style.removeProperty('--mrows'); body.style.removeProperty('grid-template-rows'); for (const ch of body.children) { ch.style.removeProperty('grid-column'); ch.style.gridRow = ''; ch.classList.remove('mk-row', 'mk-big'); } const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = ''; sm.style.gridRow = ''; } };
   const layoutDense = () => {
     body.classList.add('mk-dense'); cols = 4;
@@ -69,6 +96,8 @@ export function mount(body, { cfg, panel, save, toast }) {
     const tl = [...body.querySelectorAll('.tile:not(.addtile)')];
     tl.forEach((t, i) => { t.classList.toggle('mk-big', i < 4); t.classList.toggle('mk-row', i >= 4); t.style.gridColumn = ''; t.style.gridRow = ''; });
     const mob = document.documentElement.dataset.layout === 'mobile';   // 0.7.32: phone stacks the four big cards 2 x 2
+    const wide = (wideBoard || document.documentElement.dataset.wide === '1') && !mob;   // wide desktop: css/wide-layout.css and wide-ticker-split.js place the ten chart cards
+    if (wide) { add.style.gridColumn = ''; add.style.gridRow = ''; const sm = body.querySelector('.msum'); if (sm) { sm.style.gridColumn = ''; sm.style.gridRow = ''; } return; }
     tl.slice(0, 4).forEach((t, i) => { t.style.setProperty('grid-column', mob ? `${1 + 6 * (i % 2)} / span 6` : `${1 + 3 * i} / span 3`, 'important'); t.style.gridRow = mob ? String(1 + Math.floor(i / 2)) : '1'; });
     // 0.7.30: summary tiles. 0.7.42: --mrows is the real row count (1–4). Desktop row heights live in radio.css and follow it.
     const ex = tl.slice(4), nRow = ex.length > 12 ? 4 : 3, tc = ex.length <= 9 ? 3 : Math.ceil(ex.length / nRow), span = 12 / tc;
@@ -130,7 +159,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     }
     const pr = t.querySelector('.price'); pr.style.fontSize = '';
     const cs = getComputedStyle(t);
-    const tiled = getComputedStyle(body).gridTemplateColumns.split(' ').length > 1 && document.documentElement.dataset.pro === '1';   // 0.7.0 square tiles: the price has its own row
+    const tiled = (getComputedStyle(body).gridTemplateColumns.split(' ').length > 1 || (body.classList.contains('mk-dense') && (wideBoard || document.documentElement.dataset.wide === '1'))) && document.documentElement.dataset.pro === '1';   // 0.7.0 square tiles: the price has its own row. Wide layout uses a flex card grid.
     const room = () => tiled ? t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4 : t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - t.querySelector('.t-top').offsetWidth - (t.querySelector('.spark')?.offsetWidth || 0) - 2 * 16;
     body.classList.remove('nospark'); let avail = room();
     if (avail <= 40) { body.classList.add('nospark'); avail = room(); }   // very narrow tile: drop the sparkline so the price keeps its room
@@ -150,7 +179,7 @@ export function mount(body, { cfg, panel, save, toast }) {
     tl.forEach(t => t.classList.remove('mk-off')); sum.hidden = true;
     if (root.dataset.layout === 'mobile' && denseOn()) { sum.hidden = false; paintSum(); add.classList.remove('ed-show'); return; }   // 0.7.32
     if (root.dataset.pro !== '1' || root.dataset.layout !== 'standard') return;
-    if (denseOn()) { sum.hidden = false; paintSum(); add.classList.remove('ed-show'); return; }   // preview: dense list keeps every row and the summary line
+    if (denseOn()) { sum.hidden = wideBoard; if (!wideBoard) paintSum(); add.classList.remove('ed-show'); return; }   // preview: dense list keeps every row and the summary line. Wide board hides the summary: the ticker runs through that spot.
     const cs = getComputedStyle(body), rem = parseFloat(getComputedStyle(root).fontSize) || 16, gap = parseFloat(cs.rowGap) || 0;
     const room = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const t0 = tl[0], keep = body.style.gridAutoRows;   // natural row height: squeeze the row to 1 px and read what the tile's own content needs (so its text is never squashed)
@@ -191,13 +220,14 @@ export function mount(body, { cfg, panel, save, toast }) {
       addSymbol({ src: 'finnhub', sym: q, pair: q, stock: true, name: q });
     }, true);
   }
-  add.addEventListener('click', () => addSearch('', document.documentElement.dataset.edit && document.documentElement.dataset.pro === '1' ? panel : add));   // 0.7.10: on the PRO board the search opens over the panel (the tile is too small)
+  add.addEventListener('click', () => { if (wideBoard) { toast?.('Wide layout shows a fixed markets board · edit symbols on a narrower window or on mobile'); return; } addSearch('', document.documentElement.dataset.edit && document.documentElement.dataset.pro === '1' ? panel : add); });   // 0.7.10: on the PRO board the search opens over the panel (the tile is too small)
   add.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target !== add) return;
     if (e.key === '/') { e.preventDefault(); addSearch(''); }
     else if (/^[a-z0-9]$/i.test(e.key) && !'ETFPNYGXRL'.includes(e.key.toUpperCase())) { e.preventDefault(); addSearch(e.key); }
   });
   function addSymbol(d) {
+    if (wideBoard) { toast?.('Wide layout shows a fixed markets board · edit symbols on a narrower window or on mobile'); return; }
     if (cfg.symbols.some(s => s.pair === d.pair)) { toast?.('Already on the board · ' + d.sym); return; }
     if (cfg.symbols.length >= MAX) { toast?.('20 symbols max'); return; }
     cfg.symbols.push({ sym: d.sym, name: d.name || (d.stock ? d.sym + ' xStock' : d.sym), pair: d.pair, stock: !!d.stock, src: d.src });
@@ -207,12 +237,14 @@ export function mount(body, { cfg, panel, save, toast }) {
   // 0.7.10 (Nik): any Markets edit makes the market tape follow these picks (the preloaded tape is the default until then)
   function mine() { cfg.tapeMine = true; save(true); bus.emit('tape:mine'); }
   function moveSym(from, to, focus) {
+    if (wideBoard) { toast?.('Wide layout shows a fixed markets board · edit symbols on a narrower window or on mobile'); return; }
     if (to < 0 || to >= cfg.symbols.length || from === to) return;
     const sym = cfg.symbols[from].sym; moveItem(cfg.symbols, from, to); mine(); toast?.('Moved · ' + sym + ' → .' + String(to + 1).padStart(2, '0'));
     if (focus) document.querySelector(`.w-markets .tile[data-i="${to}"]`)?.focus();
   }
   // 0.7.10 edit mode: click a ticker to swap it for another one in the same place
   function changeSymbol(i, el) {
+    if (wideBoard) { toast?.('Wide layout shows a fixed markets board · edit symbols on a narrower window or on mobile'); return; }
     const host = document.documentElement.dataset.pro === '1' ? panel : el;   // PRO board: the search opens over the panel, like + Add
     openSearch(host, {
       items, placeholder: 'Swap ' + cfg.symbols[i].sym + ' for…', label: 'Change symbol',
@@ -230,10 +262,11 @@ export function mount(body, { cfg, panel, save, toast }) {
   }
   const madd = h('button', { class: 'kc sm wadd madd', type: 'button', 'aria-label': 'Add a symbol' }, '+ Add');
   panel.querySelector('.ph .sp')?.after(madd);
-  madd.addEventListener('click', () => { if (cfg.symbols.length >= MAX) { toast?.('20 symbols max'); return; } addSearch('', panel); });
+  madd.addEventListener('click', () => { if (wideBoard) { toast?.('Wide layout shows a fixed markets board · edit symbols on a narrower window or on mobile'); return; } if (cfg.symbols.length >= MAX) { toast?.('20 symbols max'); return; } addSearch('', panel); });
   const offSort = sortable(body, '.tile:not(.addtile)', (f, t) => moveSym(f, t));
   // 0.3.7 edit mode: × on every ticker. Keeps at least one symbol (the chart follows the selection).
   function removeSymbol(i) {
+    if (wideBoard) { toast?.('Wide layout shows a fixed markets board · edit symbols on a narrower window or on mobile'); return; }
     if (cfg.symbols.length <= 1) { toast?.('Keep at least one symbol'); return; }
     const [gone] = cfg.symbols.splice(i, 1);
     if (cfg.selected === gone.sym) cfg.selected = (cfg.symbols.find(x => !isFut(x)) || cfg.symbols[0]).sym;
@@ -242,12 +275,12 @@ export function mount(body, { cfg, panel, save, toast }) {
     const rms = document.querySelectorAll('.w-markets .tile .rm'); (rms[Math.min(i, rms.length - 1)])?.focus();
   }
   function select(sym) {
-    const fr = cfg.symbols.find(x => x.sym === sym);   // a futures tile focuses the market bar only; the chart keeps its Kraken symbol
+    const fr = board.find(x => x.sym === sym);   // a futures tile focuses the market bar only; the chart keeps its Kraken symbol
     if (isFut(fr)) { bus.emit('tape:sym', { sym, name: (fr.name || fr.sym).toUpperCase(), pair: fr.pair, stock: false, src: 'yahoo' }); return; }
-    cfg.selected = sym; save();
+    cfg.selected = sym; if (!wideBoard || cfg.symbols.some(x => x.sym === sym)) save();
     for (const t of tiles.values()) t.el.setAttribute('aria-pressed', String(t.s.sym === sym));
     bus.emit('select', sym);
-    const r = cfg.symbols.find(s => s.sym === sym);   // 0.6.5: the market bar refocuses on this row (second click or Esc returns it to the mixed bar)
+    const r = board.find(s => s.sym === sym);   // 0.6.5: the market bar refocuses on this row (second click or Esc returns it to the mixed bar)
     if (r) bus.emit('tape:sym', { sym, name: r.stock ? (r.name || r.sym).toUpperCase() : r.sym, pair: r.pair, stock: !!r.stock, src: r.src });
   }
   // Sparkline for EVERY tile: 24 hourly closes when the REST history has arrived (retried with backoff), otherwise an estimate from the 24 h open and
@@ -325,7 +358,7 @@ export function mount(body, { cfg, panel, save, toast }) {
   let sn = 0;
   const iv = setInterval(() => { let any = false; for (const t of tiles.values()) if (t.dirty) { t.dirty = false; paint(t); any = true; } if (any && ++fq % 6 === 1) requestAnimationFrame(fit); if (!sum.hidden && ++sn % 4 === 0) paintSum(); }, 500);
   let fq = 0;
-  watch(cfg.symbols.filter(s => s.src !== 'finnhub' && !viaY(s)).map(s => s.pair));
+  watch([...cfg.symbols, ...board].filter(s => s.src !== 'finnhub' && !viaY(s)).map(s => s.pair));
   function paintFH(t) {
     if (!getFinnhubKey()) { t.price.textContent = '—'; t.chg.textContent = ''; t.stale.textContent = 'NEEDS DATA KEY · BUILD MODE (E)'; t.el.classList.add('nokey'); return; }
     const q = t.fh; if (!q) return;

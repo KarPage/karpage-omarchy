@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.76
+
+Wide desktop windows use the approved XPS wide-window board.
+
+- Fullscreen and other windows wider than 31/25 keep the filled deck. Clock stays on the left, world clocks stay in the top tile beside it, and Markets runs down the right. Timer is narrower, and World Radio sits beside it on the bottom left.
+- The financial ticker continues across the Markets column. Above it: BTC, ETH, SOL, XRP. Below it: AAPL, NVDA, TSLA, SPY, GC, CL. Cards keep their proportions. The summary strip is hidden because the ticker runs through that spot.
+- That wide board is a fixed 10 cards. Adding, removing, moving, or swapping a market card is paused there. Narrower desktop windows and mobile keep the saved symbols and the previous layout. Local-only system squares and the memory indicator stay off the web deck.
+- Cache `?v=0791`.
+
 ## 0.7.75
 
 Chart `03` welds a new range high or low with a short spark pass.
