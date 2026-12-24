@@ -5,6 +5,9 @@
   "buildCommand": "",
   "cleanUrls": true,
   "trailingSlash": false,
+  "github": {
+    "silent": true
+  },
   "headers": [
     {
       "source": "/((?!deck(?:/|$)|radio(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)",
