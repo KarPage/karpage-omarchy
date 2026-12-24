@@ -1,0 +1,4 @@
+design-catalog-publish/
+.private-catalog/
+.env
+.env.*

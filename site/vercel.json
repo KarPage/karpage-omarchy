@@ -7,7 +7,7 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/((?!deck(?:/|$)|radio(?:/|$)).*)",
+      "source": "/((?!deck(?:/|$)|radio(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -167,6 +167,40 @@
           "value": "max-age=63072000; includeSubDomains"
         }
       ]
+    },
+    {
+      "source": "/references",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    },
+    {
+      "source": "/references/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    },
+    {
+      "source": "/api/references",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "private, no-store" }
+      ]
+    },
+    {
+      "source": "/api/catalog-login",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "private, no-store" }
+      ]
     }
   ],
   "rewrites": [
@@ -177,6 +211,22 @@
     {
       "source": "/api/omayear",
       "destination": "/deck/bridge.json"
+    },
+    {
+      "source": "/references",
+      "destination": "/api/references"
+    },
+    {
+      "source": "/references/(.*)",
+      "destination": "/api/references?path=$1"
+    },
+    {
+      "source": "/lib",
+      "destination": "/api/references?path=blocked"
+    },
+    {
+      "source": "/lib/(.*)",
+      "destination": "/api/references?path=blocked"
     }
   ]
 }
