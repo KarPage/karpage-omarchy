@@ -28,6 +28,20 @@
   var key = panel.querySelector('input[name="key"]');
   var status = panel.querySelector(".refs-gate-status");
   var go = panel.querySelector(".refs-gate-go");
+  var CLICKS_NEEDED = 3;
+  var CLICK_WINDOW_MS = 1200;
+  var HOLD_MS = 2000;
+  var MOVE_PX = 12;
+  var clicks = 0;
+  var clickTimer = 0;
+  var holdTimer = 0;
+  var holdX = 0;
+  var holdY = 0;
+  var holding = false;
+  var lastPointer = "mouse";
+  var fromTouch = false;
+  var suppressClick = false;
+  var ignorePanelCloseUntil = 0;
 
   function open() {
     panel.hidden = false;
@@ -66,10 +80,86 @@
     }
   }
 
-  trigger.addEventListener("click", open);
+  function resetClicks() {
+    clicks = 0;
+    if (clickTimer) {
+      clearTimeout(clickTimer);
+      clickTimer = 0;
+    }
+  }
+  function cancelHold() {
+    holding = false;
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
+  }
+  function onSerialClick(ev) {
+    if (suppressClick || fromTouch || lastPointer === "touch") {
+      suppressClick = false;
+      fromTouch = false;
+      resetClicks();
+      return;
+    }
+    if (ev.detail === 0) {
+      resetClicks();
+      open();
+      return;
+    }
+    clicks += 1;
+    if (clickTimer) clearTimeout(clickTimer);
+    if (clicks >= CLICKS_NEEDED) {
+      resetClicks();
+      open();
+      return;
+    }
+    clickTimer = setTimeout(resetClicks, CLICK_WINDOW_MS);
+  }
+
+  trigger.addEventListener("pointerdown", function (ev) {
+    lastPointer = ev.pointerType || "mouse";
+    if (ev.pointerType !== "touch") return;
+    if (ev.button && ev.button !== 0) return;
+    fromTouch = true;
+    cancelHold();
+    holding = true;
+    holdX = ev.clientX;
+    holdY = ev.clientY;
+    holdTimer = setTimeout(function () {
+      holdTimer = 0;
+      if (!holding) return;
+      holding = false;
+      suppressClick = true;
+      ignorePanelCloseUntil = Date.now() + 700;
+      resetClicks();
+      open();
+      setTimeout(function () { suppressClick = false; }, 800);
+    }, HOLD_MS);
+  });
+  trigger.addEventListener("pointermove", function (ev) {
+    if (!holding) return;
+    var dx = ev.clientX - holdX;
+    var dy = ev.clientY - holdY;
+    if (dx * dx + dy * dy > MOVE_PX * MOVE_PX) cancelHold();
+  });
+  trigger.addEventListener("pointerup", function () {
+    cancelHold();
+    if (fromTouch) setTimeout(function () { fromTouch = false; }, 500);
+  });
+  trigger.addEventListener("pointercancel", function () {
+    cancelHold();
+    fromTouch = false;
+  });
+  trigger.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+  trigger.addEventListener("selectstart", function (ev) { ev.preventDefault(); });
+  trigger.addEventListener("click", onSerialClick);
   panel.querySelector(".refs-gate-x").addEventListener("click", close);
   go.addEventListener("click", submit);
-  panel.addEventListener("click", function (ev) { if (ev.target === panel) close(); });
+  panel.addEventListener("click", function (ev) {
+    if (ev.target !== panel) return;
+    if (Date.now() < ignorePanelCloseUntil) return;
+    close();
+  });
   panel.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); close(); }
     if (ev.key === "Enter") { ev.preventDefault(); submit(); }
