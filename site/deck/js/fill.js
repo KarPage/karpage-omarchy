@@ -8,10 +8,14 @@
 //  3. The leftover height is shared out so the chart keeps close to its default shape (width / height about 2.58):
 //     wide windows: the type shrinks a little (never below 80%) and the freed height goes to the chart / markets row;
 //     tall windows: the chart / markets row grows until the chart is 1.5 : 1, the rest goes to the clock and timer / radio rows.
+//  4. Windows wider than 31/25 (fullscreen, beside a terminal) set data-wide. css/wide-layout.css then puts
+//     clock left, world clocks across the top, and markets in a tall right column. The financial ticker crosses
+//     that column: four crypto cards above it and six stock / futures cards below it. Narrower desktop windows
+//     keep the current board. Mobile is unchanged.
 // Below the mobile breakpoint nothing here applies; the mobile layout and its media rules are unchanged.
 import { bus } from './util.js';
 const root = document.documentElement;
-const DW = 1600, DH = 1178, AR = 2.578, AR_MIN = 1.5, K_MIN = 0.8;
+const DW = 1600, DH = 1178, AR = 2.578, AR_MIN = 1.5, K_MIN = 0.8, WIDE_AR = 31 / 25;
 // Default track heights in rem (measured at 1600x1178): clock rows, chart rows, timer / radio rows; row gap .8rem.
 const RT = 5.75, RC = 5.348, RM = 4.5035, GAP = 0.8;
 let rackShare = null;
@@ -111,7 +115,7 @@ function share() {
 
 function fill() {
   if (isMobile()) {
-    if (root.dataset.webfill) { delete root.dataset.webfill; pinMedia(false); for (const k of ['--fk', '--rw-t', '--rw-c', '--rw-m']) root.style.removeProperty(k); }
+    if (root.dataset.webfill) { delete root.dataset.webfill; delete root.dataset.wide; pinMedia(false); for (const k of ['--fk', '--rw-t', '--rw-c', '--rw-m']) root.style.removeProperty(k); }
     return;
   }
   pinMedia(true);
@@ -119,6 +123,9 @@ function fill() {
   // Keep the desktop PRO board on narrow desktop windows (main.js drops PRO below 1000 px wide).
   let changed = false;
   for (const [k, v] of [['layout', 'standard'], ['pro', '1'], ['side', '0'], ['xwin', '1']]) if (root.dataset[k] !== v) { root.dataset[k] = v; changed = true; }
+  const wide = innerHeight > 0 && innerWidth / innerHeight >= WIDE_AR;
+  if (wide) { if (root.dataset.wide !== '1') { root.dataset.wide = '1'; changed = true; } }
+  else if (root.dataset.wide) { delete root.dataset.wide; changed = true; }
   if (root.style.fontSize) root.style.fontSize = '';
   if (changed) { bus.emit('layoutmode', root.dataset.layout); bus.emit('layout'); }
   share();

@@ -1,0 +1,105 @@
+/* Wide-window layout for the web deck (ported from the XPS install, Dec 23 2026).
+   js/fill.js sets data-wide when the desktop window is wider than 31/25 (fullscreen, beside a terminal).
+   Narrower desktop windows keep the current board. Mobile is unchanged.
+   Local-only system squares and the memory indicator stay off the web deck.
+   World clocks stay in the top tile. The financial ticker crosses 04 MARKETS. */
+
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid{
+  grid-template-columns:repeat(24,minmax(0,1fr)) 0!important;
+  grid-template-rows:repeat(4,minmax(0,1.34fr)) 4.6rem repeat(5,minmax(0,.98fr)) repeat(3,minmax(0,.98fr))!important;
+  grid-template-areas:
+    "clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld wld mkt mkt mkt mkt mkt xh"
+    "clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld wld mkt mkt mkt mkt mkt xh"
+    "clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld wld mkt mkt mkt mkt mkt xh"
+    "clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld wld mkt mkt mkt mkt mkt xh"
+    "tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad rad rad mkt mkt mkt mkt mkt xh"
+    "tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad rad rad mkt mkt mkt mkt mkt xh"
+    "tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad rad rad mkt mkt mkt mkt mkt xh"!important}
+
+/* Timer keys that do not fit keep the same wide board: markets still run to the bottom. */
+html[data-webfill="1"][data-wide="1"][data-kwide="2"] .grid{grid-template-areas:
+    "clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld wld mkt mkt mkt mkt mkt xh"
+    "clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld wld mkt mkt mkt mkt mkt xh"
+    "clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld wld mkt mkt mkt mkt mkt xh"
+    "clk clk clk clk clk clk clk clk wld wld wld wld wld wld wld wld wld wld wld mkt mkt mkt mkt mkt xh"
+    "tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe tpe mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht cht mkt mkt mkt mkt mkt xh"
+    "tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad rad rad mkt mkt mkt mkt mkt xh"
+    "tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad rad rad mkt mkt mkt mkt mkt xh"
+    "tmr tmr tmr tmr tmr tmr tmr tmr rad rad rad rad rad rad rad rad rad rad rad mkt mkt mkt mkt mkt xh"!important}
+
+/* The financial ticker continues across the markets column at the same height. */
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid > .tape{
+  grid-column:1 / 25!important;grid-row:5!important;z-index:3}
+
+/* 04 MARKETS: 10 chart cards. js/wide-ticker-split.js places 4 above the ticker and 6 below it. */
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body{
+  position:relative;overflow:hidden}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense{
+  display:flex!important;flex-wrap:wrap;align-content:space-evenly;align-items:stretch;
+  gap:.3rem!important;grid-template-columns:none!important;grid-template-rows:none!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense>.tile:not(.addtile){
+  flex:0 0 calc(50% - .15rem);height:calc((100% - 18.02vh - 1.3rem - .9rem) / 4);min-height:0;order:1}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense>.tile.mk-row{order:3}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body .msum,
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body .addtile{display:none!important}
+
+/* stock and futures tiles: same chart-card layout as the crypto cards */
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x){
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto minmax(0,1fr) auto!important;align-items:center!important;align-content:stretch!important;
+  justify-content:stretch!important;justify-items:stretch!important;row-gap:.14rem!important;column-gap:0!important;
+  padding:.38rem .5rem .3rem .55rem!important;
+  border:1px solid var(--line)!important;border-left:.2rem solid var(--tc,var(--acc-d))!important;
+  background:var(--panel2)!important;box-shadow:none!important;container-type:inline-size}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row:not(.addtile):not(.x)::before{display:none!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .t-top{grid-column:1!important;grid-row:1!important;justify-self:start!important;align-self:center!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .t-top .sym{font-size:clamp(11px,.95rem,18px)!important;letter-spacing:.01em!important;color:#fff!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .mtag{display:inline-block!important;margin-left:auto}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .price{grid-column:1!important;grid-row:2!important;justify-self:start!important;font-size:clamp(14px,1.3rem,23px)!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .price::after{display:none!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .chg{
+  grid-column:1!important;grid-row:3!important;justify-self:start!important;margin:.05rem 0 0!important;width:auto!important;min-width:0!important;
+  padding:.12rem .4rem .1rem!important;font-size:max(10.5px,.7rem)!important;color:#03150e!important;background:#3fd8a4!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .chg.dn{color:#1c0600!important;background:#ff6a4a!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .sw{
+  grid-column:1!important;grid-row:4!important;display:block!important;position:relative;min-height:0}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .hl{display:flex!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .hl .hlf{display:none}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .hl .hlc{display:inline}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-row .sw .sdot{display:block!important}
+
+/* crypto cards: same rows, sparkline row holds a natural-shape chart */
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big:not(.addtile):not(.x){
+  grid-template-rows:auto auto auto minmax(0,1fr) auto!important;row-gap:.14rem!important;padding:.38rem .5rem .3rem .55rem!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .t-top .sym{font-size:clamp(11px,.95rem,18px)!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .t-top .mtag{display:inline-block!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .price{font-size:clamp(14px,1.3rem,23px)!important}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile.mk-big .hl{display:flex!important}
+
+/* sparkline: natural 100:30 proportions, centred in the free row, never taller or wider than the card allows */
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile:not(.addtile):not(.x) .sw{
+  align-self:center!important;justify-self:stretch;width:100%;height:auto!important;aspect-ratio:100/30;max-height:100%;
+  margin:.1rem 0 0!important;container-type:size}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-markets .body.mk-dense .tile:not(.addtile):not(.x) .sw .spark{
+  position:absolute!important;inset:0;width:100%!important;height:100%!important;max-height:none!important}
+
+/* Radio sits beside the timer again, so draw the face at the beside-X scale and zoom it to fill the panel. */
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-radio .body{container-type:size;overflow:hidden}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-radio .hf{
+  zoom:tan(atan2(100cqw, 70.55rem));width:70.55rem!important;height:calc(100cqh / tan(atan2(100cqw, 70.55rem)))!important}
+
+/* Narrower timer: draw the face at the previous wide-timer width and zoom it down so the keys stay on one row. */
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-timer .body{container-type:size;overflow:hidden}
+html[data-webfill="1"][data-wide="1"][data-pro="1"][data-layout=standard] .grid .w-timer .body > .tw{
+  zoom:tan(atan2(100cqw, 43rem));width:43rem!important;height:calc(100cqh / tan(atan2(100cqw, 43rem)))!important}
