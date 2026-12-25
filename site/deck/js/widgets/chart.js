@@ -762,15 +762,49 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   function paintCandleWave(now) {
     if (!waveDir || !cand.childElementCount) return;
     const gs = cand.children, n = gs.length, span = Math.min(16, Math.max(12, Math.min(n, 16)));
-    const p = waveHold ? 0.42 : clamp((now - waveT0) / 900, 0, 1);
-    const peak = p * span, fade = waveHold ? 1 : Math.exp(-1.25 * p);
+    // PREVIEW v4 (Nik, Dec 24): the existing candle highlight, continued calmly, travels left from the live candle and
+    // stops at the range HIGH candle on an up move, or the range LOW candle on a down move. If that candle is the live
+    // candle itself or within a few candles of it, the original short highlight plays unchanged. No separate light is drawn.
+    const live = n - 1;
+    let ih = 0, il = 0;
+    for (let i = 0; i < n && i < rows.length; i++) { if (rows[i].h > rows[ih].h) ih = i; if (rows[i].l < rows[il].l) il = i; }
+    const targetSpan = live - (waveDir === 'dn' ? il : ih);
+    const extended = !waveHold && targetSpan >= 4;
+    const reach = extended ? targetSpan : span;
+    const elapsed = Math.max(0, now - waveT0);
+    const SETTLE = 260, OUT_MS = 620;
+    const travelMs = 900 * reach / span;
+    const p = waveHold ? 0.42 : clamp(elapsed / 900, 0, reach / span);
+    const peak = p * span, fade = waveHold ? 1 : Math.exp(-1.25 * Math.min(p, 1));
+    const levelAt = pk => Math.exp(-1.25 * Math.min(pk / span, 1)) * (1 - Math.min(pk, span) / (span + 6));
+    const SUSTAIN = 0.58;
+    const continuing = extended && levelAt(peak) < SUSTAIN;
+    const env = SUSTAIN;
+    let blend = 0;
+    if (continuing) {
+      let pk0 = peak;
+      for (let k = 0; k < 40 && levelAt(pk0) < SUSTAIN; k++) pk0 -= 0.25;
+      blend = clamp((peak - pk0) / 2.5, 0, 1);
+    }
+    // once the highlight reaches the HIGH / LOW candle it settles there briefly, then eases out in place
+    let endFade = 1;
+    if (extended && elapsed > travelMs + SETTLE) {
+      const q = clamp((elapsed - travelMs - SETTLE) / OUT_MS, 0, 1);
+      endFade = 1 - q * q * (3 - 2 * q);
+    }
     for (let i = 0; i < n; i++) {
       const fromRight = n - 1 - i, d = fromRight - peak;
+      const head = Math.exp(-(d * d) / 5.4);
+      const tail = d < 0 ? Math.exp(d / 3.1) * 0.5 : 0;
+      const shape = head + tail;
       let amp = 0;
-      if (fromRight <= span + 2) {
-        const head = Math.exp(-(d * d) / 5.4);
-        const tail = d < 0 ? Math.exp(d / 3.1) * 0.5 : 0;
-        amp = clamp((head + tail) * fade * (1 - fromRight / (span + 6)), 0, 1);
+      if (extended) {
+        amp = clamp(shape * fade * (1 - fromRight / (span + 6)), 0, 1);
+        if (blend > 0) amp = amp * (1 - blend) + clamp(shape * env, 0, 1) * blend;
+        if (fromRight > reach) amp = 0;          // never lights candles past the HIGH / LOW candle
+        amp *= endFade;
+      } else if (fromRight <= span + 2) {
+        amp = clamp(shape * fade * (1 - fromRight / (span + 6)), 0, 1);
       }
       const g = gs[i];
       g.style.setProperty('--cw', amp.toFixed(3));
@@ -778,7 +812,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       g.classList.toggle('cw-dn', amp > 0.04 && waveDir === 'dn');
     }
     waveOn = true;
-    if (!waveHold && p >= 1) clearCandleWave();
+    if (!waveHold && (extended ? elapsed >= travelMs + SETTLE + OUT_MS : p >= 1)) clearCandleWave();
   }
   function kickWave() {
     if (waveRaf) return;

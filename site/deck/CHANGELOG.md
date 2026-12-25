@@ -1,5 +1,15 @@
 # OmaKarDeck
 
+## 0.7.77
+
+Chart `03` continues the live candle highlight calmly to the range HIGH or LOW.
+
+- On an up move, the existing candle highlight travels left from the live candle and stops at the range HIGH candle. It holds briefly, then eases out in place. Candles left of HIGH stay unlit.
+- On a down move, the highlight travels left and stops at the range LOW candle. Candles left of LOW stay unlit.
+- If HIGH or LOW is the live candle, or fewer than 4 candles away, the original short 12–16 candle highlight plays unchanged.
+- The pass uses the existing wave animation loop. It adds no timers and draws no tracing dot. Local-only system squares and the memory indicator stay off the web deck.
+- Cache `?v=0792`.
+
 ## 0.7.76
 
 Wide desktop windows use the approved XPS wide-window board.
