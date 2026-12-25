@@ -8,7 +8,7 @@ import { kpMark } from './kp-mark.js';
 const ROOT = new URL('../../radio-skins/', import.meta.url);
 const SOFT = {
   stations: ['Stations', 'STN'], favs: ['Favs', 'FAV'], country: ['Country', 'CTY'], skin: ['Skin', 'SKN'],
-  link: ['Link', 'URL'], pins: ['Pins', 'PIN']
+  link: ['Link', 'URL'], pins: ['Pins', 'PIN'], mode: ['Mode', 'MOD']
 };
 const SKIN_SUB = {
   rack: 'DECK MODULE',
@@ -29,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0773';
+const SKIN_V = '0774';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -1142,7 +1142,7 @@ export function mountSkin(host, man, radio) {
     }
     if (willys && spec.action === 'mem') {
       el.append(h('img', { class: 'hw-memnum', src: asset(man, 'mem-' + (spec.mem + 1) + '.webp'), alt: '', draggable: 'false', decoding: 'async' }));
-    } else if (!willys && (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem')) {
+    } else if (!willys && (spec.lit === 'station' || spec.lit === 'mode' || spec.lit === 'country' || spec.lit === 'mem' || spec.lit === 'skin')) {
       el.append(h('i', { class: 'hw-pin', 'aria-hidden': 'true' }));
     }
     el._spec = spec;
@@ -1179,7 +1179,7 @@ export function mountSkin(host, man, radio) {
     const img = h('img', { class: 'hw-bit', src: asset(man, bit.sprite), alt: '', draggable: 'false', decoding: 'async', 'data-bit': bit.id });
     place(img, bit);
     if (bit.travel) img.style.setProperty('--pwr-travel', ((bit.travel / bit.w) * 100).toFixed(3) + '%');
-    img.hidden = bit.when === 'playing' || bit.when === 'off' || bit.when === 'powered' || bit.when === 'blink' || bit.when === 'shuffle' || bit.when === 'muted' || bit.when === 'pulse-prev' || bit.when === 'pulse-next';
+    img.hidden = bit.when === 'playing' || bit.when === 'off' || bit.when === 'powered' || bit.when === 'blink' || bit.when === 'shuffle' || bit.when === 'muted' || bit.when === 'pulse-prev' || bit.when === 'pulse-next' || bit.when === 'skin';
     stage.append(img);
     bits[bit.id] = { el: img, spec: bit };
   }
@@ -1369,6 +1369,7 @@ export function mountSkin(host, man, radio) {
   root.addEventListener('dragover', e => { e.preventDefault(); });
   root.addEventListener('drop', takeDrop);
   softBtns.skin?.addEventListener('click', () => togglePick('skin'));
+  softBtns.mode?.addEventListener('click', () => { if (radio.state().powered) radio.toggleSrc(); });
   pickX.addEventListener('click', closePick);
   pickBack.addEventListener('click', closePick);
   qClear.addEventListener('click', () => { q.value = ''; act = 0; renderPick(); q.focus({ preventScroll: true }); });
@@ -1592,6 +1593,7 @@ export function mountSkin(host, man, radio) {
     if (lit === 'stop') return state.powered && !playing;
     if (lit === 'station') return pickKind === 'stations' && !pick.hidden;
     if (lit === 'mode') return state.src === 'raptor';
+    if (lit === 'skin') return pickKind === 'skin' && !pick.hidden;
     if (lit === 'country') return pickKind === 'country' && !pick.hidden;
     if (lit === 'mem') {
       const slot = state.presets?.[+el.dataset.mem];
@@ -2061,6 +2063,7 @@ export function mountSkin(host, man, radio) {
       else if (when === 'muted') show = !!s.powered && !!s.muted;
       else if (when === 'pulse-prev') show = pulsePrev;
       else if (when === 'pulse-next') show = pulseNext;
+      else if (when === 'skin') show = pickKind === 'skin' && !pick.hidden;
       bit.el.hidden = !show;
       if (bit.spec.id === 'badge') bit.el.style.opacity = s.powered ? 'var(--badge, 1)' : '0.82';
       if (bit.spec.id === 'powerOn') bit.el.hidden = !s.powered;
@@ -2074,7 +2077,11 @@ export function mountSkin(host, man, radio) {
       lamp.classList.toggle('on', !!s.powered);
     }
     if (pilots.length) paintPilot();
-    for (const [id, b] of Object.entries(softBtns)) b.classList.toggle('on', pickKind === id && !pick.hidden);
+    for (const [id, b] of Object.entries(softBtns)) {
+      const on = id === 'mode' ? raptor : (pickKind === id && !pick.hidden);
+      b.classList.toggle('on', on);
+      if (id === 'mode') b.setAttribute('aria-pressed', String(raptor));
+    }
     if (man.scope !== 'none') paintScope();
     if (!s.powered && pickKind !== 'skin' && (!pick.hidden || pickKind || screen.classList.contains('hw-expand'))) closePick();
     else if (!pick.hidden && pickKind) renderPick();

@@ -10,7 +10,10 @@
   ],
   "tone": "#3a3c3c",
   "scope": "wave",
-  "lcd": { "layout": "hifi", "face": "vfd" },
+  "lcd": {
+    "layout": "hifi",
+    "face": "vfd"
+  },
   "palette": {
     "lcdInk": "#9aeeff",
     "lcdDim": "#3d8eae",
@@ -44,7 +47,7 @@
       "type": "knob",
       "action": "volume",
       "x": 0.442104,
-      "y": 0.495810,
+      "y": 0.49581,
       "w": 0.394444,
       "h": 0.221875,
       "cx": 460.315,
@@ -128,14 +131,14 @@
       "h": 0.045312,
       "lit": "station"
     },
-    "mode": {
+    "skin": {
       "type": "button",
-      "action": "mode",
+      "action": "skin",
       "x": 0.401389,
       "y": 0.809375,
       "w": 0.191667,
       "h": 0.044531,
-      "lit": "mode"
+      "lit": "skin"
     },
     "country": {
       "type": "button",
@@ -198,11 +201,44 @@
   "softkeys": [
     "stations",
     "country",
-    "skin"
+    "mode"
   ],
   "bits": [
-    { "id": "stationBtn", "sprite": "btn-station.webp", "when": "always", "x": 0.133333, "y": 0.796875, "w": 0.238889, "h": 0.070313 },
-    { "id": "playPause", "sprite": "play-pause-on.webp", "when": "playing", "x": 0.286111, "y": 0.353125, "w": 0.230556, "h": 0.070313 },
-    { "id": "pwrOff", "sprite": "pwr-off.webp", "when": "off", "x": 0.133333, "y": 0.473438, "w": 0.113889, "h": 0.148438 }
+    {
+      "id": "stationBtn",
+      "sprite": "btn-station.webp",
+      "when": "always",
+      "x": 0.133333,
+      "y": 0.796875,
+      "w": 0.238889,
+      "h": 0.070313
+    },
+    {
+      "id": "skinBtn",
+      "sprite": "btn-skin.webp",
+      "when": "skin",
+      "x": 0.386111,
+      "y": 0.797656,
+      "w": 0.231945,
+      "h": 0.069532
+    },
+    {
+      "id": "playPause",
+      "sprite": "play-pause-on.webp",
+      "when": "playing",
+      "x": 0.286111,
+      "y": 0.353125,
+      "w": 0.230556,
+      "h": 0.070313
+    },
+    {
+      "id": "pwrOff",
+      "sprite": "pwr-off.webp",
+      "when": "off",
+      "x": 0.133333,
+      "y": 0.473438,
+      "w": 0.113889,
+      "h": 0.148438
+    }
   ]
 }

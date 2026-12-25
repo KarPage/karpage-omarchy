@@ -438,6 +438,88 @@ async function checkRadioSkinPick(page) {
   record(true, name);
 }
 
+async function unit08PanelState(page) {
+  return page.evaluate(() => {
+    const pick = document.querySelector(".hw-pick");
+    const style = pick ? getComputedStyle(pick) : null;
+    const box = pick?.getBoundingClientRect();
+    const open = !!(pick && !pick.hidden && style.display !== "none" && style.visibility !== "hidden" && box && box.height >= 1);
+    const screen = document.querySelector(".hw-screen")?.getBoundingClientRect();
+    const clock = document.querySelector(".hw-clk-hm")?.getBoundingClientRect();
+    const soft = [...document.querySelectorAll(".hw-softk")].map((el) => ({
+      id: el.dataset.soft || "",
+      label: (el.querySelector(".sk-f")?.textContent || el.textContent || "").trim(),
+      on: el.classList.contains("on"),
+    }));
+    const modeSoft = document.querySelector('.hw-softk[data-soft="mode"]')?.getBoundingClientRect();
+    return {
+      skin: document.documentElement.dataset.radioSkin || "",
+      off: document.querySelector(".hw")?.dataset.off || "",
+      src: document.querySelector(".hw")?.dataset.src || "",
+      open,
+      title: document.querySelector(".hw-pick-title")?.textContent.trim() || "",
+      panelSkin: document.querySelectorAll('.hw-btn[data-ctrl="skin"]').length,
+      panelMode: document.querySelectorAll('.hw-btn[data-ctrl="mode"]').length,
+      skinLabel: document.querySelector('.hw-btn[data-ctrl="skin"]')?.getAttribute("aria-label") || "",
+      skinLit: document.querySelector('.hw-btn[data-ctrl="skin"]')?.classList.contains("on") || false,
+      skinBit: !document.querySelector('.hw-bit[data-bit="skinBtn"]')?.hidden,
+      soft,
+      linkHidden: document.querySelector(".hw-link")?.hidden ?? true,
+      clockTop: clock && screen ? clock.top - screen.top : -1,
+      clockBottom: clock && screen ? screen.bottom - clock.bottom : -1,
+      modeSoftH: modeSoft?.height || 0,
+      chassis: document.querySelector(".hw-chassis")?.getAttribute("src") || "",
+    };
+  });
+}
+
+async function checkRadioUnit08(page) {
+  const name = "radio UNIT-08 SKIN / MODE /radio/ 390";
+  await page.evaluate((key) => localStorage.setItem(key, "unit-08"), SKIN_KEY);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".w-radio .hw-chassis", { timeout: 15000 });
+  await page.waitForTimeout(800);
+  let s = await unit08PanelState(page);
+  if (s.skin !== "unit-08" || !/unit-08/.test(s.chassis)) { record(false, name, `UNIT-08 did not mount (${JSON.stringify(s)})`); return; }
+  if (s.panelSkin !== 1) { record(false, name, `UNIT-08 panel SKIN count is ${s.panelSkin}`); return; }
+  if (s.panelMode) { record(false, name, "UNIT-08 still has a panel MODE control"); return; }
+  if (s.skinLabel !== "Choose a skin") { record(false, name, `UNIT-08 SKIN aria-label is ${JSON.stringify(s.skinLabel)}`); return; }
+  if (s.off !== "1") { record(false, name, `expected UNIT-08 OFF before the SKIN tap (${JSON.stringify(s)})`); return; }
+  await page.locator('.hw-btn[data-ctrl="skin"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  s = await unit08PanelState(page);
+  if (!s.open || s.title !== "Skin" || s.off !== "1") { record(false, name, `UNIT-08 SKIN did not open the list while OFF (${JSON.stringify(s)})`); return; }
+  await page.locator('.hw-btn[data-ctrl="skin"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  s = await unit08PanelState(page);
+  if (s.open) { record(false, name, "second UNIT-08 SKIN tap did not close the OFF list"); return; }
+  await page.locator('.hw-sw[data-ctrl="power"]').evaluate((el) => el.click());
+  await page.waitForTimeout(2800);
+  s = await unit08PanelState(page);
+  if (s.off !== "0") { record(false, name, `UNIT-08 did not power ON (${JSON.stringify(s)})`); return; }
+  if (s.soft.map((k) => k.id).join(",") !== "stations,country,mode") { record(false, name, `UNIT-08 softkeys are ${s.soft.map((k) => k.id).join(",")}`); return; }
+  if (s.soft.some((k) => k.id === "skin")) { record(false, name, "UNIT-08 VFD still has a SKIN softkey"); return; }
+  if (s.clockTop < 3) { record(false, name, `UNIT-08 clock is clipped at the top (${s.clockTop.toFixed(1)}px)`); return; }
+  if (s.modeSoftH < 10) { record(false, name, `UNIT-08 MODE softkey is too small (${s.modeSoftH})`); return; }
+  await page.locator('.hw-btn[data-ctrl="skin"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  s = await unit08PanelState(page);
+  if (!s.open || s.title !== "Skin" || s.off !== "0" || !s.skinLit) { record(false, name, `UNIT-08 SKIN did not open the list while ON (${JSON.stringify(s)})`); return; }
+  await page.locator('.hw-btn[data-ctrl="skin"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  s = await unit08PanelState(page);
+  if (s.open || s.skinLit) { record(false, name, "second UNIT-08 SKIN tap did not close the ON list"); return; }
+  await page.locator('.hw-softk[data-soft="mode"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  s = await unit08PanelState(page);
+  if (s.src !== "raptor" || s.linkHidden) { record(false, name, `UNIT-08 MODE did not switch to paste-link (${JSON.stringify(s)})`); return; }
+  await page.locator('.hw-softk[data-soft="mode"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  s = await unit08PanelState(page);
+  if (s.src !== "radio" || !s.linkHidden) { record(false, name, `UNIT-08 MODE did not switch back to World Radio (${JSON.stringify(s)})`); return; }
+  record(true, name);
+}
+
 const chromium = loadChromium();
 let base = process.argv[2], server;
 if (!base) {
@@ -463,6 +545,7 @@ try {
         if (path === "/radio/" && width === 390) {
           await checkRadio(page, width);
           await checkRadioSkinPick(page);
+          await checkRadioUnit08(page);
         }
       } catch (e) {
         record(false, `load ${path} ${width}`, e.message.split("\n")[0]);
