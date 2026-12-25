@@ -1,5 +1,16 @@
 # OmaKarDeck
 
+## 0.7.78
+
+Chart `03` layers overlapping candle highlights so each price tick finishes its own trip.
+
+- An up tick launches a highlight that travels left and stops at the range HIGH candle. A down tick launches one that stops at the range LOW candle. A later tick no longer cancels a highlight already travelling.
+- At most 5 travelling highlights run at once. A 6th launch drops the oldest. Launches wait 200 ms, or 140 ms when the direction flips, so a burst of ticks stays calm.
+- Each highlight holds about 260 ms at HIGH or LOW, then eases out over about 620 ms. Candles left of the stop stay unlit. If HIGH or LOW is fewer than 4 candles from the live candle, the original short 12–16 candle highlight plays unchanged.
+- When two highlights share a candle, the stronger one wins. When none remain, the highlight classes and `--cw` clear and the animation loop stops. Hold and reduced-motion stay as before.
+- Local-only system squares and the memory indicator stay off the web deck.
+- Cache `?v=0793`.
+
 ## 0.7.77
 
 Chart `03` continues the live candle highlight calmly to the range HIGH or LOW.

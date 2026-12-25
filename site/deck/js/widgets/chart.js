@@ -671,7 +671,12 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   const surgeAt = { hi: 0, lo: 0 };
   const momHist = [];
   let heatI = -1, heatBuy = 0, heatSell = 0, heatAt = 0, heatN = 0;
-  let waveDir = '', waveHold = false, waveT0 = 0, waveRaf = 0, waveOn = false, waveClearT = 0;
+  // v5 (Nik, Dec 24): overlapping price signals layer instead of cancelling. Each tick launches its own highlight,
+  // and each one travels and finishes on its own. At most MAX_WAVES travelling highlights run at once, and launches
+  // are spaced by a short cooldown so a burst of ticks stays calm.
+  const waves = [];   // active highlights: { dir, t0, hold }
+  let waveRaf = 0, waveOn = false, waveClearT = 0, lastWaveT = -Infinity, lastWaveDir = '';
+  const MAX_WAVES = 5, WAVE_COOLDOWN = 200, WAVE_FLIP_COOLDOWN = 140;
   function heatLive() { return heatAt && performance.now() - heatAt < 4600; }
   function bumpHeat(p, dir) {
     const n = heatN || Math.max(1, ticksL.childElementCount - 1);
@@ -757,25 +762,22 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
   }
   function clearCandleWave() {
     for (const g of cand.children) { g.classList.remove('cw-up', 'cw-dn'); g.style.removeProperty('--cw'); }
-    waveOn = false; waveDir = '';
+    waves.length = 0;
+    waveOn = false;
   }
-  function paintCandleWave(now) {
-    if (!waveDir || !cand.childElementCount) return;
-    const gs = cand.children, n = gs.length, span = Math.min(16, Math.max(12, Math.min(n, 16)));
-    // PREVIEW v4 (Nik, Dec 24): the existing candle highlight, continued calmly, travels left from the live candle and
-    // stops at the range HIGH candle on an up move, or the range LOW candle on a down move. If that candle is the live
-    // candle itself or within a few candles of it, the original short highlight plays unchanged. No separate light is drawn.
+  // One highlight's strength on candle i, using the v4 shape: travel left from the live candle, stop at the range
+  // HIGH candle on an up move or the range LOW candle on a down move, settle ~260 ms, ease out over ~620 ms.
+  // Falls back to the original short 12-16 candle fade when the HIGH / LOW candle is the live candle or within 3 of it.
+  function waveAmp(w, i, n, span, ih, il, now) {
     const live = n - 1;
-    let ih = 0, il = 0;
-    for (let i = 0; i < n && i < rows.length; i++) { if (rows[i].h > rows[ih].h) ih = i; if (rows[i].l < rows[il].l) il = i; }
-    const targetSpan = live - (waveDir === 'dn' ? il : ih);
-    const extended = !waveHold && targetSpan >= 4;
+    const targetSpan = live - (w.dir === 'dn' ? il : ih);
+    const extended = !w.hold && targetSpan >= 4;
     const reach = extended ? targetSpan : span;
-    const elapsed = Math.max(0, now - waveT0);
+    const elapsed = Math.max(0, now - w.t0);
     const SETTLE = 260, OUT_MS = 620;
     const travelMs = 900 * reach / span;
-    const p = waveHold ? 0.42 : clamp(elapsed / 900, 0, reach / span);
-    const peak = p * span, fade = waveHold ? 1 : Math.exp(-1.25 * Math.min(p, 1));
+    const p = w.hold ? 0.42 : clamp(elapsed / 900, 0, reach / span);
+    const peak = p * span, fade = w.hold ? 1 : Math.exp(-1.25 * Math.min(p, 1));
     const levelAt = pk => Math.exp(-1.25 * Math.min(pk / span, 1)) * (1 - Math.min(pk, span) / (span + 6));
     const SUSTAIN = 0.58;
     const continuing = extended && levelAt(peak) < SUSTAIN;
@@ -786,52 +788,111 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
       for (let k = 0; k < 40 && levelAt(pk0) < SUSTAIN; k++) pk0 -= 0.25;
       blend = clamp((peak - pk0) / 2.5, 0, 1);
     }
-    // once the highlight reaches the HIGH / LOW candle it settles there briefly, then eases out in place
     let endFade = 1;
     if (extended && elapsed > travelMs + SETTLE) {
       const q = clamp((elapsed - travelMs - SETTLE) / OUT_MS, 0, 1);
       endFade = 1 - q * q * (3 - 2 * q);
     }
-    for (let i = 0; i < n; i++) {
-      const fromRight = n - 1 - i, d = fromRight - peak;
-      const head = Math.exp(-(d * d) / 5.4);
-      const tail = d < 0 ? Math.exp(d / 3.1) * 0.5 : 0;
-      const shape = head + tail;
-      let amp = 0;
-      if (extended) {
-        amp = clamp(shape * fade * (1 - fromRight / (span + 6)), 0, 1);
-        if (blend > 0) amp = amp * (1 - blend) + clamp(shape * env, 0, 1) * blend;
-        if (fromRight > reach) amp = 0;          // never lights candles past the HIGH / LOW candle
-        amp *= endFade;
-      } else if (fromRight <= span + 2) {
-        amp = clamp(shape * fade * (1 - fromRight / (span + 6)), 0, 1);
+    const fromRight = n - 1 - i, d = fromRight - peak;
+    const head = Math.exp(-(d * d) / 5.4);
+    const tail = d < 0 ? Math.exp(d / 3.1) * 0.5 : 0;
+    const shape = head + tail;
+    let amp = 0;
+    if (extended) {
+      amp = clamp(shape * fade * (1 - fromRight / (span + 6)), 0, 1);
+      if (blend > 0) amp = amp * (1 - blend) + clamp(shape * env, 0, 1) * blend;
+      if (fromRight > reach) amp = 0;          // never lights candles past the HIGH / LOW candle
+      amp *= endFade;
+    } else if (fromRight <= span + 2) {
+      amp = clamp(shape * fade * (1 - fromRight / (span + 6)), 0, 1);
+    }
+    const done = !w.hold && (extended ? elapsed >= travelMs + SETTLE + OUT_MS : p >= 1);
+    return { amp, done };
+  }
+  function paintCandleWave(now) {
+    if (!waves.length || !cand.childElementCount) return;
+    const gs = cand.children, n = gs.length, span = Math.min(16, Math.max(12, Math.min(n, 16)));
+    let ih = 0, il = 0;
+    for (let i = 0; i < n && i < rows.length; i++) { if (rows[i].h > rows[ih].h) ih = i; if (rows[i].l < rows[il].l) il = i; }
+    // drop highlights that have finished their trip
+    const liveWaves = [];
+    for (const w of waves) {
+      let done = false;
+      if (!w.hold) {
+        const live = n - 1, targetSpan = live - (w.dir === 'dn' ? il : ih);
+        const extended = targetSpan >= 4, reach = extended ? targetSpan : span;
+        const elapsed = Math.max(0, now - w.t0);
+        done = extended ? elapsed >= 900 * reach / span + 260 + 620 : elapsed >= 900;
       }
+      if (!done) liveWaves.push(w);
+    }
+    if (liveWaves.length !== waves.length) { waves.length = 0; waves.push(...liveWaves); }
+    if (!waves.length) {
+      for (const g of gs) { g.classList.remove('cw-up', 'cw-dn'); g.style.removeProperty('--cw'); }
+      waveOn = false;
+      return;
+    }
+    for (let i = 0; i < n; i++) {
+      let upAmp = 0, dnAmp = 0;
+      for (const w of waves) {
+        const a = waveAmp(w, i, n, span, ih, il, now).amp;
+        if (w.dir === 'dn') { if (a > dnAmp) dnAmp = a; }
+        else if (a > upAmp) upAmp = a;
+      }
+      const amp = Math.max(upAmp, dnAmp);
       const g = gs[i];
       g.style.setProperty('--cw', amp.toFixed(3));
-      g.classList.toggle('cw-up', amp > 0.04 && waveDir === 'up');
-      g.classList.toggle('cw-dn', amp > 0.04 && waveDir === 'dn');
+      g.classList.toggle('cw-up', amp > 0.04 && upAmp >= dnAmp);
+      g.classList.toggle('cw-dn', amp > 0.04 && dnAmp > upAmp);
     }
     waveOn = true;
-    if (!waveHold && (extended ? elapsed >= travelMs + SETTLE + OUT_MS : p >= 1)) clearCandleWave();
   }
   function kickWave() {
     if (waveRaf) return;
-    const step = now => { waveRaf = 0; paintCandleWave(now); if (waveOn && !waveHold) waveRaf = requestAnimationFrame(step); };
+    const step = now => {
+      waveRaf = 0;
+      paintCandleWave(now);
+      if (waveOn && waves.some(w => !w.hold)) waveRaf = requestAnimationFrame(step);
+    };
     waveRaf = requestAnimationFrame(step);
   }
   function fireCandleWave(dir, hold) {
     clearTimeout(waveClearT);
     if (reduceMo.matches && !hold) {
+      // reduced motion: one still highlight on the live candle, as before
+      cancelAnimationFrame(waveRaf); waveRaf = 0;
+      waves.length = 0;
+      for (const g of cand.children) { g.classList.remove('cw-up', 'cw-dn'); g.style.removeProperty('--cw'); }
       const g = cand.lastElementChild;
       if (g) { g.classList.add(dir === 'up' ? 'cw-up' : 'cw-dn'); g.style.setProperty('--cw', '0.5'); }
-      waveDir = dir; waveOn = true;
+      waveOn = true;
       waveClearT = setTimeout(clearCandleWave, 420);
       return;
     }
-    waveDir = dir; waveHold = !!hold; waveT0 = performance.now();
-    paintCandleWave(waveT0);
-    if (hold) { cancelAnimationFrame(waveRaf); waveRaf = 0; }
-    else kickWave();
+    const now = performance.now();
+    if (hold) {
+      // hold stays a single still highlight, as before
+      waves.length = 0;
+      waves.push({ dir, t0: now, hold: true });
+      waveOn = true;
+      paintCandleWave(now);
+      cancelAnimationFrame(waveRaf); waveRaf = 0;
+      return;
+    }
+    const gap = lastWaveDir && lastWaveDir !== dir ? WAVE_FLIP_COOLDOWN : WAVE_COOLDOWN;
+    if (now - lastWaveT < gap) return;   // too soon after the last launch: skip this tick, leave what is already travelling
+    for (let k = waves.length - 1; k >= 0; k--) if (waves[k].hold) waves.splice(k, 1);
+    lastWaveT = now; lastWaveDir = dir;
+    let moving = 0;
+    for (const w of waves) if (!w.hold) moving++;
+    if (moving >= MAX_WAVES) {
+      const oldest = waves.findIndex(w => !w.hold);
+      if (oldest >= 0) waves.splice(oldest, 1);
+    }
+    waves.push({ dir, t0: now, hold: false });
+    waveOn = true;
+    paintCandleWave(now);
+    kickWave();
   }
   function ripple(kind, hold) {
     const hi = kind === 'hi';
@@ -1151,7 +1212,7 @@ const ic = (...d) => h('svg:svg', { viewBox: '0 0 14 14', 'aria-hidden': 'true',
     paintNear();
     if (pulseHold === 'both' || pulseHold === 'up') cascade('up', true);
     if (pulseHold === 'both' || pulseHold === 'dn') cascade('dn', true);
-    if (waveHold && waveDir) paintCandleWave(performance.now());
+    if (waves.some(w => w.hold)) paintCandleWave(performance.now());
     if (ripHold) ripple(ripHold, true);
     plad.dataset.unit = unit; ptag.dataset.unit = unit;
     plad.querySelector('.plad-hd.sats').textContent = (cycOn || pairOf() === 'BTC/USD' || pairOf() === 'XBT/USD') ? 'SATS/$1' : 'SATS';
