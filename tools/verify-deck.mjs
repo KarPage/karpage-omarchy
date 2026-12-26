@@ -520,6 +520,106 @@ async function checkRadioUnit08(page) {
   record(true, name);
 }
 
+async function reloadRadio(page, skin) {
+  if (skin) await page.evaluate(([key, id]) => localStorage.setItem(key, id), [SKIN_KEY, skin]);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".w-radio .hw-chassis, .w-radio .hf", { timeout: 15000, state: "attached" });
+  await page.waitForTimeout(800);
+}
+
+async function powerOnHardware(page) {
+  const off = await page.evaluate(() => document.querySelector(".hw")?.dataset.off || "");
+  if (off === "1") {
+    await page.locator('.hw-sw[data-ctrl="power"]').evaluate((el) => el.click());
+    await page.waitForTimeout(2800);
+  }
+}
+
+async function holdListScroll(page, listSel, name) {
+  const ready = await page.waitForFunction((sel) => {
+    const list = document.querySelector(sel);
+    if (!list || list.closest("[hidden]")) return false;
+    return list.querySelectorAll("li[data-i], li[data-cc]").length >= 8 && (list.scrollHeight - list.clientHeight) > 80;
+  }, listSel, { timeout: 20000 }).then(() => true).catch(() => false);
+  if (!ready) {
+    const info = await page.evaluate((sel) => {
+      const list = document.querySelector(sel);
+      if (!list) return { missing: true };
+      return { rows: list.querySelectorAll("li").length, max: list.scrollHeight - list.clientHeight, hidden: !!list.closest("[hidden]") };
+    }, listSel);
+    record(false, name, `list is not scrollable (${JSON.stringify(info)})`);
+    return false;
+  }
+  const before = await page.evaluate((sel) => {
+    const list = document.querySelector(sel);
+    const max = list.scrollHeight - list.clientHeight;
+    list.scrollTop = Math.min(max, Math.max(140, Math.floor(max * 0.5)));
+    return list.scrollTop;
+  }, listSel);
+  await page.waitForTimeout(2600);
+  const after = await page.evaluate((sel) => document.querySelector(sel)?.scrollTop ?? -1, listSel);
+  if (Math.abs(after - before) > 8) {
+    record(false, name, `scroll jumped ${Math.round(before)} -> ${Math.round(after)}`);
+    return false;
+  }
+  record(true, name, `held ${Math.round(after)}px`);
+  return true;
+}
+
+async function closeHardwarePick(page) {
+  const open = await page.evaluate(() => {
+    const pick = document.querySelector(".hw-pick");
+    return !!(pick && !pick.hidden);
+  });
+  if (!open) return;
+  await page.locator(".hw-pick-x").evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+}
+
+async function tapHardwarePick(page, kind) {
+  return page.evaluate((want) => {
+    const soft = document.querySelector(`.hw-softk[data-soft="${want}"]`);
+    if (soft) { soft.click(); return true; }
+    const sel = want === "stations"
+      ? '.hw-btn[data-action="station"], .hw-stn'
+      : '.hw-btn[data-action="country"], .hw-flagbtn, .hw-lcd-sub';
+    const btn = document.querySelector(sel);
+    if (!btn) return false;
+    btn.click();
+    return true;
+  }, kind);
+}
+
+async function checkHardwarePickerScroll(page, path, skin) {
+  await reloadRadio(page, skin);
+  await powerOnHardware(page);
+  const stations = `${path} ${skin} STATIONS scroll / 390`;
+  if (!await tapHardwarePick(page, "stations")) { record(false, stations, "STATIONS control missing"); return; }
+  await page.waitForTimeout(280);
+  if (!await holdListScroll(page, ".hw-pick ul", stations)) return;
+  await closeHardwarePick(page);
+  const country = `${path} ${skin} COUNTRY scroll / 390`;
+  if (!await tapHardwarePick(page, "country")) { record(false, country, "COUNTRY control missing"); return; }
+  await page.waitForTimeout(280);
+  await holdListScroll(page, ".hw-pick ul", country);
+  await closeHardwarePick(page);
+}
+
+async function checkRackPickerScroll(page) {
+  await page.evaluate((key) => localStorage.setItem(key, "rack"), SKIN_KEY);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".w-radio .hf", { timeout: 15000 });
+  await page.waitForTimeout(800);
+  await page.locator(".k-sels").evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  if (!await holdListScroll(page, ".rd-spk .rd-lb", "deck RACK STATIONS scroll /deck/ 390")) return;
+  await page.locator(".rd-spk .rd-pk-x").evaluate((el) => el.click());
+  await page.waitForTimeout(200);
+  await page.locator(".k-selc").evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  await holdListScroll(page, ".rd-pk:not(.rd-spk) .rd-lb", "deck RACK COUNTRY scroll /deck/ 390");
+}
+
 const chromium = loadChromium();
 let base = process.argv[2], server;
 if (!base) {
@@ -541,11 +641,18 @@ try {
         else record(true, `console ${path} ${width}`);
         if (path === "/") await checkHome(page, width);
         if (path === "/deck/" && width >= 1280) await checkDeckDesktop(page, width, "default");
-        if (path === "/deck/" && width === 390) await checkDeckMobile(page);
+        if (path === "/deck/" && width === 390) {
+          await checkDeckMobile(page);
+          await checkRackPickerScroll(page);
+          await checkHardwarePickerScroll(page, "/deck/", "unit-07");
+        }
         if (path === "/radio/" && width === 390) {
           await checkRadio(page, width);
           await checkRadioSkinPick(page);
           await checkRadioUnit08(page);
+          await checkHardwarePickerScroll(page, "/radio/", "unit-07");
+          await checkHardwarePickerScroll(page, "/radio/", "unit-08");
+          await checkHardwarePickerScroll(page, "/radio/", "unit-09");
         }
       } catch (e) {
         record(false, `load ${path} ${width}`, e.message.split("\n")[0]);

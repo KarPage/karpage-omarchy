@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.80
+
+Hardware World Radio pickers keep the station and country lists where the listener scrolled them.
+
+- UNIT-07, UNIT-08, and UNIT-09 rebuild the open STATIONS, COUNTRY, SKIN, and PINS lists only when the picker data changes. Clock, meter, and status ticks no longer replace the rows or jump the list back to the top.
+- Keyboard and search still move the highlight into view. A live status change can refresh the current-station badge without losing the scrolled position.
+- Cache `?v=0795` on `/deck` and `?v=0775` on `/radio`.
+
 ## 0.7.79
 
 UNIT-08 Titanium gets a panel SKIN key, and MODE moves onto the VFD.
