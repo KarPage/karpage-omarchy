@@ -29,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0774';
+const SKIN_V = '0775';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -1197,6 +1197,7 @@ export function mountSkin(host, man, radio) {
   let hits = [];
   let act = 0;
   let expandT = 0;
+  let pickPaint = '';
   const canExpand = kind => kind === 'country' || kind === 'stations' || (kind === 'skin' && !!expandSpec.skin);
   const expandSpec = man.pickExpand || {};
   const applyScreen = expanded => {
@@ -1261,7 +1262,22 @@ export function mountSkin(host, man, radio) {
       h('span', { class: 'hw-pick-main' }, h('b', null, x.s.name), h('small', null, sub || 'STATION')),
       cur ? h('span', { class: 'hw-pick-badge' }, live ? 'LIVE' : '▶') : null);
   };
-  const renderPick = () => {
+  const pickSig = () => {
+    const s = radio.state();
+    const t = q.value.trim().toLowerCase();
+    if (pickKind === 'country') return 'c|' + t + '|' + act + '|' + s.cc + '|' + radio.countries().map(c => c.cc).join(',');
+    if (pickKind === 'favs') return 'f|' + t + '|' + act + '|' + radio.presets().map(p => (p?.name || '') + ':' + (p?.cur ? 1 : 0)).join(',');
+    if (pickKind === 'skin') return 'k|' + t + '|' + act + '|' + s.skin + '|' + radio.skins().map(x => x.id).join(',');
+    return 's|' + t + '|' + act + '|' + s.idx + '|' + s.status + '|' + radio.stations().map(x => x.id).join(',');
+  };
+  const revealPick = el => {
+    if (!el) return;
+    const box = listEl.getBoundingClientRect(), row = el.getBoundingClientRect();
+    if (row.top < box.top) listEl.scrollTop -= box.top - row.top;
+    else if (row.bottom > box.bottom) listEl.scrollTop += row.bottom - box.bottom;
+  };
+  const renderPick = (follow = true) => {
+    const y = listEl.scrollTop;
     const t = q.value.trim().toLowerCase();
     const state = radio.state();
     qClear.hidden = !q.value;
@@ -1310,8 +1326,9 @@ export function mountSkin(host, man, radio) {
       pickCount.textContent = String(hits.length);
     }
     act = clamp(act, 0, Math.max(0, hits.length - 1));
-    const selected = listEl.querySelector('li[aria-selected=true]');
-    selected?.scrollIntoView({ block: 'nearest' });
+    if (follow) revealPick(listEl.querySelector('li[aria-selected=true]'));
+    else listEl.scrollTop = y;
+    pickPaint = pickSig();
   };
   const openPick = kind => {
     if (kind === 'station') kind = 'stations';
@@ -2084,7 +2101,7 @@ export function mountSkin(host, man, radio) {
     }
     if (man.scope !== 'none') paintScope();
     if (!s.powered && pickKind !== 'skin' && (!pick.hidden || pickKind || screen.classList.contains('hw-expand'))) closePick();
-    else if (!pick.hidden && pickKind) renderPick();
+    else if (!pick.hidden && pickKind && pickSig() !== pickPaint) renderPick(false);
   };
 
   const onKey = e => {
