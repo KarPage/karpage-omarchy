@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.82
+
+UNIT-08 Titanium VFD header collapses to one row so the spectrum analyzer can grow.
+
+- The clock, date, temperature, signal mark, and LIVE badge share the top band. The date and temperature sit beside `PM` instead of on a second header line.
+- The reclaimed height goes to the segmented spectrum and stereo VU meters. The station subtitle under the title has full line-height so the letters stay unclipped.
+- Cache `?v=0797` on `/deck` and `?v=0777` on `/radio`.
+
 ## 0.7.81
 
 UNIT-08 Titanium VFD gets a live spectrum analyzer, a taller glass layout, and a full-glass idle show.

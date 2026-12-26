@@ -553,7 +553,13 @@ async function checkRadioUnit08Vfd(page) {
   const layout = await page.evaluate(() => {
     const screen = document.querySelector(".hw-screen")?.getBoundingClientRect();
     const clock = document.querySelector(".hw-clk-hm")?.getBoundingClientRect();
+    const date = document.querySelector(".hw-date")?.getBoundingClientRect();
+    const live = document.querySelector(".hw-live")?.getBoundingClientRect();
     const bay = document.querySelector(".hw-bay")?.getBoundingClientRect();
+    const sub = document.querySelector(".hw-lcd-sub");
+    const subBox = sub?.getBoundingClientRect();
+    const idBox = document.querySelector(".hw-id")?.getBoundingClientRect();
+    const subStyle = sub ? getComputedStyle(sub) : null;
     return {
       live: document.querySelector(".hw-live")?.textContent || "",
       clockTop: clock && screen ? clock.top - screen.top : -1,
@@ -561,10 +567,16 @@ async function checkRadioUnit08Vfd(page) {
       screenH: screen?.height || 0,
       ratio: screen && bay ? bay.height / screen.height : 0,
       lvl: document.querySelector(".hw-lvl")?.textContent || "",
+      dateOnClockRow: !!(clock && date && live && date.top >= clock.top - 1 && date.bottom <= clock.bottom + 2 && date.left >= clock.right - 1 && date.right <= live.left + 1),
+      dateBelowClock: !!(clock && date && date.top >= clock.bottom - 0.5),
+      subLine: subStyle ? parseFloat(subStyle.lineHeight) / Math.max(1, parseFloat(subStyle.fontSize)) : 0,
+      subClipped: !!(sub && subBox && idBox && (sub.scrollHeight > sub.clientHeight + 1 || subBox.top < idBox.top - 0.5 || subBox.bottom > idBox.bottom + 0.5)),
     };
   });
   if (!/LIVE/.test(layout.live)) { record(false, name, `UNIT-08 did not reach LIVE (${JSON.stringify(layout)})`); return; }
   if (layout.clockTop < 3) { record(false, name, `UNIT-08 clock is clipped at the top (${layout.clockTop.toFixed(1)}px)`); return; }
+  if (layout.dateBelowClock || !layout.dateOnClockRow) { record(false, name, `UNIT-08 date/temp is not on the clock row (${JSON.stringify(layout)})`); return; }
+  if (layout.subClipped || layout.subLine < 1.2) { record(false, name, `UNIT-08 station subtitle is clipped (${JSON.stringify(layout)})`); return; }
   if (layout.ratio < 0.38) { record(false, name, `UNIT-08 visualizer is crushed (${(layout.ratio * 100).toFixed(1)}% of VFD, ${layout.bayH.toFixed(1)}px)`); return; }
   if (!/LEVEL\s+-?\d+\s+dB/.test(layout.lvl)) { record(false, name, `UNIT-08 LEVEL is not live (${layout.lvl})`); return; }
   const saverEarly = await page.evaluate(() => document.querySelector(".hw")?.dataset.vfdSaver || "");
