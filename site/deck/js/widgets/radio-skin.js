@@ -29,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0775';
+const SKIN_V = '0776';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -463,6 +463,344 @@ function drawWave(canvas, state, meter, hold) {
   }
   ctx.globalAlpha = 1;
   ctx.lineWidth = 1;
+}
+
+const VFD_IDLE_MS = 60000;
+const VFD_SCENE_MS = 19000;
+const VFD_SCENES = 3;
+
+function vfdIdleMs() {
+  const q = Number(new URLSearchParams(location.search).get('vfdIdle'));
+  return Number.isFinite(q) && q >= 800 ? q : VFD_IDLE_MS;
+}
+
+function createVfdEngine() {
+  return {
+    at: 0, bands: [], peaks: [], hold: [],
+    bass: 0, low: 0, mid: 0, air: 0, level: 0,
+    vuL: 0, vuR: 0, fft: false
+  };
+}
+
+function meterPeak(meter) {
+  let peak = 0;
+  const freq = meter?.freq;
+  if (freq) for (let i = 1; i < freq.length; i++) if (freq[i] > peak) peak = freq[i];
+  const wave = meter?.wave;
+  if (wave) for (let i = 0; i < wave.length; i += 2) {
+    const d = Math.abs(wave[i] - 128);
+    if (d > peak) peak = d;
+  }
+  return peak;
+}
+
+function meterHasSignal(meter) {
+  return !!(meter?.real && meterPeak(meter) >= 6);
+}
+
+function follow(cur, tgt, dt, atk, rel) {
+  const tau = tgt > cur ? atk : rel;
+  return cur + (tgt - cur) * (1 - Math.exp(-dt / Math.max(0.012, tau)));
+}
+
+function proceduralBand(i, n, t, vol, tuning) {
+  const x = n <= 1 ? 0 : i / (n - 1);
+  const beat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.92)), 4);
+  const back = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.92 + Math.PI)), 6);
+  const hat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 7.68 + i * 0.42)), 7);
+  const bass = Math.exp(-Math.pow((x - 0.08) / 0.18, 2));
+  const low = Math.exp(-Math.pow((x - 0.3) / 0.16, 2));
+  const mid = Math.exp(-Math.pow((x - 0.54) / 0.18, 2));
+  const air = Math.exp(-Math.pow((x - 0.82) / 0.15, 2));
+  const wobble = 0.42 + 0.58 * Math.sin(t * (1.7 + i * 0.41) + i * 1.05);
+  const shimmer = 0.38 + 0.62 * Math.sin(t * (3.4 + i * 0.27) - i * 0.85);
+  let v = bass * (0.22 + 0.78 * beat) * wobble
+    + low * (0.2 + 0.7 * back) * shimmer
+    + mid * (0.18 + 0.62 * Math.abs(Math.sin(t * 2.55 + i * 0.73)))
+    + air * (0.12 + 0.78 * hat);
+  if (tuning) v = v * 0.28 + 0.18 * Math.abs(Math.sin(t * 5.4 + i * 0.8));
+  return clamp(v * (0.22 + 0.78 * vol), 0.05, 0.98);
+}
+
+function stepVfd(engine, state, meter, now, bands) {
+  const dt = Math.min(0.05, (now - (engine.at || now)) / 1000) || 0.016;
+  engine.at = now;
+  const n = Math.max(8, bands || engine.bands.length || 20);
+  if (engine.bands.length !== n) {
+    engine.bands = Array.from({ length: n }, (_, i) => engine.bands[i] || 0);
+    engine.peaks = Array.from({ length: n }, (_, i) => engine.peaks[i] || 0);
+    engine.hold = Array.from({ length: n }, (_, i) => engine.hold[i] || 0);
+  }
+  const playing = liveOn(state);
+  const muted = !!state.muted || (state.vol || 0) <= 0;
+  const vol = muted ? 0 : clamp((state.vol || 0) / 100, 0, 1);
+  const tuning = state.status === 'buffering';
+  const fft = playing && !muted && meterHasSignal(meter);
+  engine.fft = fft;
+  const t = now / 1000;
+  let sum = 0, bass = 0, low = 0, mid = 0, air = 0;
+  for (let i = 0; i < n; i++) {
+    let raw = 0;
+    if (playing && !muted) {
+      raw = fft ? bandLevel(meter.freq, i, n) * (0.35 + 0.65 * vol) : proceduralBand(i, n, t, vol, tuning);
+    }
+    const next = follow(engine.bands[i] || 0, raw, dt, 0.028, playing ? 0.14 : 0.1);
+    engine.bands[i] = next;
+    if (next >= (engine.peaks[i] || 0) - 0.002) {
+      engine.peaks[i] = next;
+      engine.hold[i] = now;
+    } else if (now - (engine.hold[i] || 0) > (playing && !muted ? 280 : 60)) {
+      engine.peaks[i] = Math.max(next, (engine.peaks[i] || 0) - dt * (playing && !muted ? 0.55 : 1.6));
+    }
+    sum += next;
+    const x = n <= 1 ? 0 : i / (n - 1);
+    if (x < 0.22) bass = Math.max(bass, next);
+    else if (x < 0.45) low = Math.max(low, next);
+    else if (x < 0.72) mid = Math.max(mid, next);
+    else air = Math.max(air, next);
+  }
+  const levelT = playing && !muted ? clamp(sum / n * 1.18, 0.04, 1) : 0;
+  engine.level = follow(engine.level, levelT, dt, 0.05, 0.2);
+  engine.bass = follow(engine.bass, bass, dt, 0.04, 0.18);
+  engine.low = follow(engine.low, low, dt, 0.04, 0.18);
+  engine.mid = follow(engine.mid, mid, dt, 0.045, 0.18);
+  engine.air = follow(engine.air, air, dt, 0.05, 0.16);
+  let left = engine.level, right = engine.level * 0.92;
+  if (fft && meter.left != null && meter.right != null) {
+    left = clamp(meter.left * (0.4 + 0.6 * vol), 0, 1);
+    right = clamp(meter.right * (0.4 + 0.6 * vol), 0, 1);
+  } else if (playing && !muted) {
+    left = clamp(engine.bass * 0.72 + engine.mid * 0.28, 0, 1);
+    right = clamp(engine.low * 0.55 + engine.air * 0.45, 0, 1);
+  } else {
+    left = 0; right = 0;
+  }
+  engine.vuL = follow(engine.vuL, left, dt, 0.045, 0.2);
+  engine.vuR = follow(engine.vuR, right, dt, 0.045, 0.2);
+  return engine;
+}
+
+function vfdInk(canvas) {
+  return inkOf(canvas) || '#9aeeff';
+}
+
+function drawVfdGrid(ctx, x, y, w, h, dpr, ink, labels) {
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.22;
+  for (let i = 0; i <= 4; i++) {
+    const gy = y + h * i / 4;
+    hair(ctx, x, gy, x + w, gy);
+  }
+  if (labels) {
+    ctx.font = scopeFont(dpr, 6);
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.55;
+    ctx.fillText('0', x - 3 * dpr, y);
+    ctx.fillText('-24', x - 3 * dpr, y + h / 2);
+    ctx.fillText('-48', x - 3 * dpr, y + h);
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawVfdBars(ctx, engine, x, y, w, h, dpr, ink, live) {
+  const n = engine.bands.length || 16;
+  const rows = h > 42 * dpr ? 12 : h > 28 * dpr ? 10 : 8;
+  const gap = Math.max(1, Math.round(dpr * 0.65));
+  const bw = Math.max(1, (w - gap * (n + 1)) / n);
+  for (let i = 0; i < n; i++) {
+    const v = live ? engine.bands[i] || 0 : Math.max(engine.bands[i] || 0, 0);
+    const lit = Math.max(live || v > 0.03 ? 1 : 0, Math.round(v * rows));
+    const bx = x + gap + i * (bw + gap);
+    for (let r = 0; r < rows; r++) {
+      const by = y + h - (r + 1) * (h / rows) + 0.55;
+      const bh = Math.max(1, h / rows - Math.max(1, dpr * 0.5));
+      const on = r < lit && v > 0.02;
+      ctx.globalAlpha = on ? (r > rows * 0.78 ? 1 : 0.92) : 0.12;
+      ctx.fillStyle = on && r > rows * 0.78 ? '#d8fbff' : ink;
+      ctx.fillRect(Math.round(bx), Math.round(by), Math.max(1, Math.round(bw)), Math.max(1, Math.round(bh)));
+    }
+    if (live || (engine.peaks[i] || 0) > 0.04) {
+      const py = y + h - (engine.peaks[i] || 0) * h;
+      ctx.globalAlpha = 0.98;
+      ctx.fillStyle = '#e8fdff';
+      ctx.fillRect(Math.round(bx), Math.round(py - dpr), Math.max(1, Math.round(bw)), Math.max(2, Math.round(1.5 * dpr)));
+    }
+  }
+}
+
+function drawVfdVu(ctx, engine, x, y, w, h, dpr, ink) {
+  const gap = Math.max(2, Math.round(2 * dpr));
+  const rowH = Math.max(2, Math.round((h - gap) / 2));
+  const segs = Math.max(12, Math.round(w / (5 * dpr)));
+  const drawRow = (val, yy, lab) => {
+    ctx.font = scopeFont(dpr, 6);
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = 0.7;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lab, x, yy + rowH / 2);
+    const left = x + 8 * dpr;
+    const rw = w - 8 * dpr;
+    const sw = Math.max(1, (rw - segs) / segs);
+    const lit = Math.round(clamp(val, 0, 1) * segs);
+    for (let i = 0; i < segs; i++) {
+      ctx.globalAlpha = i < lit ? 0.95 : 0.14;
+      ctx.fillStyle = i > segs * 0.82 ? '#d8fbff' : ink;
+      ctx.fillRect(Math.round(left + i * (sw + 1)), Math.round(yy), Math.max(1, Math.round(sw)), rowH);
+    }
+  };
+  drawRow(engine.vuL, y, 'L');
+  drawRow(engine.vuR, y + rowH + gap, 'R');
+}
+
+function drawVfdAnalyzer(canvas, state, engine) {
+  const { w, h, dpr } = fitCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const ink = vfdInk(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
+  const live = liveOn(state) && !state.muted && (state.vol || 0) > 0;
+  const labels = w > 150 * dpr && h > 36 * dpr;
+  const left = labels ? Math.max(12 * dpr, Math.round(w * 0.07)) : Math.max(2 * dpr, Math.round(w * 0.015));
+  const vuH = h > 34 * dpr ? Math.max(8 * dpr, Math.round(h * 0.2)) : 0;
+  const foot = Math.max(2 * dpr, Math.round(h * 0.04));
+  const plotX = left;
+  const plotY = Math.max(2 * dpr, Math.round(h * 0.04));
+  const plotW = w - left - 2 * dpr;
+  const plotH = Math.max(8, h - plotY - vuH - foot - (vuH ? 2 * dpr : 0));
+  drawVfdGrid(ctx, plotX, plotY, plotW, plotH, dpr, ink, labels);
+  ctx.globalAlpha = 0.5;
+  hair(ctx, plotX, plotY + plotH, plotX + plotW, plotY + plotH);
+  drawVfdBars(ctx, engine, plotX, plotY, plotW, plotH, dpr, ink, live);
+  if (vuH) drawVfdVu(ctx, engine, plotX, plotY + plotH + 2 * dpr, plotW, vuH, dpr, ink);
+  ctx.globalAlpha = 1;
+}
+
+function vfdWaveSample(engine, meter, i, n, t, live) {
+  if (!live) return 0;
+  if (engine.fft && meter?.wave?.length) {
+    const idx = Math.floor(i / Math.max(1, n - 1) * (meter.wave.length - 1));
+    return (meter.wave[idx] - 128) / 128;
+  }
+  const p = i / Math.max(1, n - 1);
+  const lv = Math.max(0.18, engine.level);
+  const beat = 0.72 + 0.28 * Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.92)), 3);
+  return lv * beat * (0.72 * Math.sin(p * Math.PI * 4.4 + t * 2.6) * (0.55 + 0.45 * engine.bass)
+    + 0.34 * Math.sin(p * Math.PI * 9.1 - t * 1.9) * (0.4 + 0.6 * engine.mid)
+    + 0.18 * Math.sin(p * Math.PI * 15.2 + t * 3.4) * (0.35 + 0.65 * engine.air)
+    + 0.1 * Math.sin(p * Math.PI * 22.8 - t * 4.6));
+}
+
+function drawVfdScopeScene(ctx, w, h, dpr, ink, engine, meter, state, t) {
+  const live = liveOn(state) && !state.muted;
+  const pad = 6 * dpr;
+  const horizon = h * 0.58;
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.28;
+  for (let i = 0; i <= 8; i++) {
+    const y = horizon + (h - horizon - 8 * dpr) * (i / 8);
+    const inset = (y - horizon) * 0.55;
+    hair(ctx, pad + inset, y, w - pad - inset, y);
+  }
+  for (let i = 0; i <= 10; i++) {
+    const x = pad + (w - 2 * pad) * i / 10;
+    hair(ctx, x, horizon, w / 2 + (x - w / 2) * 1.35, h - 8 * dpr);
+  }
+  ctx.globalAlpha = 0.4;
+  hair(ctx, pad, horizon, w - pad, horizon);
+  const n = Math.max(64, Math.min(240, Math.round(w / dpr)));
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = pad + i / (n - 1) * (w - 2 * pad);
+    const s = vfdWaveSample(engine, meter, i, n, t, live);
+    const y = h * 0.30 - s * h * 0.36;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.globalAlpha = live ? 0.98 : 0.4;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function drawArcMeter(ctx, cx, cy, r, value, ink, dpr, label) {
+  const a0 = Math.PI * 0.78, a1 = Math.PI * 2.22;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = Math.max(1, dpr);
+  ctx.globalAlpha = 0.28;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, a0, a1);
+  ctx.stroke();
+  const ticks = 11;
+  for (let i = 0; i <= ticks; i++) {
+    const a = a0 + (a1 - a0) * i / ticks;
+    const inner = r - (i % 5 === 0 ? 7 : 4) * dpr;
+    ctx.globalAlpha = i / ticks <= value ? 0.95 : 0.22;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+    ctx.lineTo(cx + Math.cos(a) * (r + 1.5 * dpr), cy + Math.sin(a) * (r + 1.5 * dpr));
+    ctx.stroke();
+  }
+  const ang = a0 + (a1 - a0) * clamp(value, 0, 1);
+  ctx.globalAlpha = 0.98;
+  ctx.lineWidth = Math.max(1.2, 1.15 * dpr);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(ang) * (r - 3 * dpr), cy + Math.sin(ang) * (r - 3 * dpr));
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.8;
+  ctx.font = scopeFont(dpr, 7);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = ink;
+  ctx.fillText(label, cx, cy + 4 * dpr);
+}
+
+function drawVfdSaver(canvas, state, meter, engine, scene) {
+  const { w, h, dpr } = fitCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const ink = vfdInk(canvas);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
+  const live = liveOn(state) && !state.muted && (state.vol || 0) > 0;
+  const t = performance.now() / 1000;
+  if (scene === 0) {
+    const left = Math.max(12 * dpr, Math.round(w * 0.06));
+    const vuH = Math.max(12 * dpr, Math.round(h * 0.16));
+    const plotY = 8 * dpr;
+    const plotH = h - plotY - vuH - 8 * dpr;
+    drawVfdGrid(ctx, left, plotY, w - left - 6 * dpr, plotH, dpr, ink, w > 160 * dpr);
+    drawVfdBars(ctx, engine, left, plotY, w - left - 6 * dpr, plotH, dpr, ink, live);
+    drawVfdVu(ctx, engine, left, plotY + plotH + 4 * dpr, w - left - 6 * dpr, vuH, dpr, ink);
+  } else if (scene === 1) {
+    drawVfdScopeScene(ctx, w, h, dpr, ink, engine, meter, state, t);
+  } else {
+    const r = Math.min(w * 0.22, h * 0.40);
+    drawArcMeter(ctx, w * 0.28, h * 0.42, r, engine.vuL, ink, dpr, 'LEFT');
+    drawArcMeter(ctx, w * 0.72, h * 0.42, r, engine.vuR, ink, dpr, 'RIGHT');
+    const ribY = h * 0.74;
+    const ribH = h * 0.20;
+    drawVfdBars(ctx, engine, 8 * dpr, ribY, w - 16 * dpr, ribH, dpr, ink, live);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function paintHifiStation(btn, name) {
+  const text = String(name || '—');
+  let run = btn.querySelector('.hw-stn-run');
+  if (!run) {
+    btn.replaceChildren(h('span', { class: 'hw-stn-run' }, text));
+    run = btn.querySelector('.hw-stn-run');
+  } else if (run.textContent !== text) run.textContent = text;
+  const shift = Math.max(0, run.scrollWidth - btn.clientWidth);
+  btn.classList.toggle('is-long', shift > 4);
+  btn.style.setProperty('--mq-shift', (-shift) + 'px');
 }
 
 const VIZ_MODES = ['bars', 'wave', 'pulse', 'embers'];
@@ -980,6 +1318,10 @@ export function mountSkin(host, man, radio) {
   const scope = h('canvas', { class: 'hw-scope', 'aria-hidden': 'true' });
   const peaks = { v: [], s: [], db: -48 };
   const hold = { v: 0, phase: 0 };
+  const vfd = createVfdEngine();
+  const saverCv = h('canvas', { class: 'hw-vfd-saver-cv', 'aria-hidden': 'true' });
+  const saverTick = h('div', { class: 'hw-vfd-tick' }, h('span', { class: 'hw-vfd-tick-stn' }, '—'), h('span', { class: 'hw-vfd-tick-clk' }, '--:--'));
+  const saverEl = h('div', { class: 'hw-vfd-saver', hidden: true, 'aria-hidden': 'true' }, saverCv, saverTick);
   const soft = h('div', { class: 'hw-soft' });
   const softBtns = {};
   for (const id of man.softkeys || ['stations', 'country', 'skin']) {
@@ -1009,7 +1351,7 @@ export function mountSkin(host, man, radio) {
   const pickX = h('button', { class: 'hw-pick-x', type: 'button', 'aria-label': 'Close' }, '×');
   const pick = h('div', { class: 'hw-pick', hidden: true, role: 'dialog' },
     h('div', { class: 'hw-pick-h' }, pickBack, pickTitle, h('span', { class: 'sp' }), pickCount, pickX), qWrap, listEl);
-  screen.append(lcd, pick);
+  screen.append(lcd, saverEl, pick);
   const willysLayout = man.lcd?.layout === 'willys';
   const frameEl = h('div', { class: 'hw-frame', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'));
   const ruleEl = h('div', { class: 'hw-rule', 'aria-hidden': 'true' });
@@ -1590,18 +1932,76 @@ export function mountSkin(host, man, radio) {
   }
 
   let scopeRaf = 0;
+  const hifi = lcdFace === 'vfd';
+  let saverOn = false;
+  let saverAt = 0;
+  let idleAt = performance.now();
+  let swallowClick = false;
+  const overlayOpen = () => !pick.hidden || (!linkIn.hidden && radio.state().src === 'raptor');
+  const playingNow = (s = radio.state()) => !!(s.powered && s.status === 'live');
+  const canSaver = (s = radio.state()) => hifi && playingNow(s) && !overlayOpen();
+  const saverScene = () => Math.floor(((performance.now() - saverAt) / VFD_SCENE_MS) % VFD_SCENES);
+  const paintSaverTick = (s = radio.state()) => {
+    const clk = splitClock(s.localTime);
+    saverTick.querySelector('.hw-vfd-tick-stn').textContent = (s.station || '—').toUpperCase();
+    saverTick.querySelector('.hw-vfd-tick-clk').textContent = [clk.hm, clk.ap].filter(Boolean).join(' ');
+  };
+  const setSaver = on => {
+    if (!hifi) return;
+    const next = !!on && canSaver();
+    saverOn = next;
+    saverEl.hidden = !next;
+    root.dataset.vfdSaver = next ? '1' : '0';
+    if (next) {
+      saverAt = performance.now();
+      paintSaverTick();
+    } else idleAt = performance.now();
+  };
+  const noteIdle = () => { idleAt = performance.now(); };
+  const wakeSaver = () => {
+    if (!saverOn) { noteIdle(); return false; }
+    setSaver(false);
+    return true;
+  };
+  const maybeSaver = s => {
+    if (!hifi) return;
+    if (!canSaver(s)) { if (saverOn) setSaver(false); else noteIdle(); return; }
+    if (!saverOn && performance.now() - idleAt >= vfdIdleMs()) setSaver(true);
+  };
+  const paintVfdLevel = (s, engine) => {
+    if (!hifi) return;
+    lvlEl.textContent = liveOn(s) && !s.muted && (s.vol || 0) > 0
+      ? ('LEVEL ' + levelDb(Math.max(0.001, engine.level || 0.04)) + ' dB')
+      : 'LEVEL — dB';
+  };
   const paintScope = () => {
     const state = radio.state();
     const meter = radio.meter ? radio.meter() : { live: false, real: false, level: state.level || 0 };
+    if (hifi) {
+      const box = (saverOn ? saverCv : scope).getBoundingClientRect();
+      const bands = box.width > 280 ? 24 : box.width > 200 ? 20 : 16;
+      stepVfd(vfd, state, meter, performance.now(), bands);
+      maybeSaver(state);
+      if (saverOn) {
+        paintSaverTick(state);
+        drawVfdSaver(saverCv, state, meter, vfd, saverScene());
+      } else drawVfdAnalyzer(scope, state, vfd);
+      paintVfdLevel(state, vfd);
+      return;
+    }
     if (man.scope === 'wave') drawWave(scope, state, meter, hold);
     else drawSpectrum(scope, state, meter, peaks);
   };
   const runScope = () => {
     paintScope();
     paintPilot();
-    if (reduce.matches || document.hidden) { scopeRaf = 0; return; }
+    if (document.hidden || (reduce.matches && !hifi)) { scopeRaf = 0; return; }
     scopeRaf = requestAnimationFrame(runScope);
   };
+  const onVis = () => {
+    if (!document.hidden && man.scope !== 'none' && !scopeRaf) runScope();
+  };
+  document.addEventListener('visibilitychange', onVis);
 
   const litOn = (el, state) => {
     const lit = el.dataset.lit;
@@ -1974,7 +2374,9 @@ export function mountSkin(host, man, radio) {
     const raptor = s.src === 'raptor';
     root.dataset.src = raptor ? 'raptor' : 'radio';
     linkIn.hidden = !raptor || !s.powered;
-    stnBtn.textContent = s.station || (s.powered ? (raptor ? 'DROP A LINK' : 'NO STATION') : 'POWER OFF');
+    const stnName = s.station || (s.powered ? (raptor ? 'DROP A LINK' : 'NO STATION') : 'POWER OFF');
+    if (hifi) paintHifiStation(stnBtn, stnName);
+    else stnBtn.textContent = stnName;
     if (!raptor && s.flag) {
       flagBtn.hidden = false;
       if (flagEl.dataset.cc !== s.cc) flagEl.dataset.cc = s.cc;
@@ -2029,7 +2431,8 @@ export function mountSkin(host, man, radio) {
     const bars = signalBars(s, meterNow);
     [...sigEl.children].forEach((bar, i) => bar.classList.toggle('on', i < bars));
     sigEl.dataset.n = String(bars);
-    lvlEl.textContent = liveOn(s) ? ('LEVEL ' + levelDb(Math.max(0.001, meterNow.level || s.level || 0.2)) + ' dB') : 'LEVEL — dB';
+    if (hifi) paintVfdLevel(s, vfd);
+    else lvlEl.textContent = liveOn(s) ? ('LEVEL ' + levelDb(Math.max(0.001, meterNow.level || s.level || 0.2)) + ' dB') : 'LEVEL — dB';
     for (const el of Object.values(nodes)) {
       if (el.classList.contains('hw-knob')) {
         const t = knobTurn(el._spec, s);
@@ -2099,16 +2502,49 @@ export function mountSkin(host, man, radio) {
       b.classList.toggle('on', on);
       if (id === 'mode') b.setAttribute('aria-pressed', String(raptor));
     }
+    if (hifi) maybeSaver(s);
     if (man.scope !== 'none') paintScope();
     if (!s.powered && pickKind !== 'skin' && (!pick.hidden || pickKind || screen.classList.contains('hw-expand'))) closePick();
     else if (!pick.hidden && pickKind && pickSig() !== pickPaint) renderPick(false);
   };
 
   const onKey = e => {
+    if (hifi) {
+      if (saverOn) wakeSaver();
+      else noteIdle();
+    }
     if (pick.hidden || e.key !== 'Escape') return;
     e.preventDefault(); closePick();
   };
   addEventListener('keydown', onKey);
+  if (hifi) {
+    root.dataset.vfdSaver = '0';
+    const onInteract = e => {
+      if (saverOn) {
+        wakeSaver();
+        swallowClick = true;
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      noteIdle();
+    };
+    root.addEventListener('pointerdown', onInteract, true);
+    root.addEventListener('wheel', onInteract, { capture: true, passive: true });
+    root.addEventListener('click', e => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    bayMod.addEventListener('click', e => {
+      if (!canSaver() || !linkIn.hidden) return;
+      e.preventDefault();
+      setSaver(true);
+    });
+    bayMod.style.cursor = 'pointer';
+    bayMod.setAttribute('title', 'Full-glass VFD');
+  }
   reduce.addEventListener?.('change', sync);
   const ro = new ResizeObserver(() => sync());
   ro.observe(screen);
@@ -2138,6 +2574,7 @@ export function mountSkin(host, man, radio) {
     unmount() {
       boot.unmount();
       if (scopeRaf) cancelAnimationFrame(scopeRaf);
+      document.removeEventListener('visibilitychange', onVis);
       if (expandT) clearTimeout(expandT);
       if (coolT) clearTimeout(coolT);
       if (greetTimer) clearInterval(greetTimer);
