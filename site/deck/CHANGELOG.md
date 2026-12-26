@@ -1,5 +1,22 @@
 # OmaKarDeck
 
+## 0.7.82
+
+UNIT-08 Titanium VFD header collapses to one row so the spectrum analyzer can grow.
+
+- The clock, date, temperature, signal mark, and LIVE badge share the top band. The date and temperature sit beside `PM` instead of on a second header line.
+- The reclaimed height goes to the segmented spectrum and stereo VU meters. The station subtitle under the title has full line-height so the letters stay unclipped.
+- Cache `?v=0797` on `/deck` and `?v=0777` on `/radio`.
+
+## 0.7.81
+
+UNIT-08 Titanium VFD gets a live spectrum analyzer, a taller glass layout, and a full-glass idle show.
+
+- The UNIT-08 visualizer is a segmented cyan VFD spectrum with peak-hold caps and a stereo L/R bar. It uses live analyser FFT when the stream has real signal, and a musical procedural fallback when iOS Safari or a non-CORS stream returns silence.
+- The VFD layout keeps the 7-segment clock unclipped and gives the analyzer about 38–45% of the glass. Station names marquee instead of ellipsis. LEVEL dB follows the active signal.
+- After 60 seconds of uninterrupted playback, UNIT-08 can fill the glass with a cycling hi-fi VFD show. Any player interaction wakes it. Tapping the analyzer strip opens the show immediately.
+- Cache `?v=0796` on `/deck` and `?v=0776` on `/radio`.
+
 ## 0.7.80
 
 Hardware World Radio pickers keep the station and country lists where the listener scrolled them.

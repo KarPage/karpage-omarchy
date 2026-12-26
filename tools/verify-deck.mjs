@@ -520,6 +520,96 @@ async function checkRadioUnit08(page) {
   record(true, name);
 }
 
+async function canvasMotion(page, selector = ".hw-scope") {
+  return page.evaluate((sel) => {
+    const canvas = document.querySelector(sel);
+    if (!canvas) return null;
+    const ctx = canvas.getContext("2d");
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let sum = 0, lit = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      const v = data[i] + data[i + 1] + data[i + 2];
+      sum += v;
+      if (v > 80) lit += 1;
+    }
+    const box = canvas.getBoundingClientRect();
+    return { sum, lit, w: canvas.width, h: canvas.height, cssH: box.height };
+  }, selector);
+}
+
+async function checkRadioUnit08Vfd(page) {
+  const name = "radio UNIT-08 VFD analyzer /radio/ 390";
+  await page.evaluate((key) => localStorage.setItem(key, "unit-08"), SKIN_KEY);
+  await page.goto(page.url().split("?")[0] + "?vfdIdle=10000", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".w-radio .hw-chassis", { timeout: 15000 });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => {
+    AnalyserNode.prototype.getByteFrequencyData = function (arr) { arr.fill(0); };
+    AnalyserNode.prototype.getByteTimeDomainData = function (arr) { arr.fill(128); };
+  });
+  await page.locator('.hw-sw[data-ctrl="power"]').evaluate((el) => el.click());
+  await page.waitForFunction(() => (document.querySelector(".hw-live")?.textContent || "").includes("LIVE"), { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(900);
+  const layout = await page.evaluate(() => {
+    const screen = document.querySelector(".hw-screen")?.getBoundingClientRect();
+    const clock = document.querySelector(".hw-clk-hm")?.getBoundingClientRect();
+    const date = document.querySelector(".hw-date")?.getBoundingClientRect();
+    const live = document.querySelector(".hw-live")?.getBoundingClientRect();
+    const bay = document.querySelector(".hw-bay")?.getBoundingClientRect();
+    const sub = document.querySelector(".hw-lcd-sub");
+    const subBox = sub?.getBoundingClientRect();
+    const idBox = document.querySelector(".hw-id")?.getBoundingClientRect();
+    const subStyle = sub ? getComputedStyle(sub) : null;
+    return {
+      live: document.querySelector(".hw-live")?.textContent || "",
+      clockTop: clock && screen ? clock.top - screen.top : -1,
+      bayH: bay?.height || 0,
+      screenH: screen?.height || 0,
+      ratio: screen && bay ? bay.height / screen.height : 0,
+      lvl: document.querySelector(".hw-lvl")?.textContent || "",
+      dateOnClockRow: !!(clock && date && live && date.top >= clock.top - 1 && date.bottom <= clock.bottom + 2 && date.left >= clock.right - 1 && date.right <= live.left + 1),
+      dateBelowClock: !!(clock && date && date.top >= clock.bottom - 0.5),
+      subLine: subStyle ? parseFloat(subStyle.lineHeight) / Math.max(1, parseFloat(subStyle.fontSize)) : 0,
+      subClipped: !!(sub && subBox && idBox && (sub.scrollHeight > sub.clientHeight + 1 || subBox.top < idBox.top - 0.5 || subBox.bottom > idBox.bottom + 0.5)),
+    };
+  });
+  if (!/LIVE/.test(layout.live)) { record(false, name, `UNIT-08 did not reach LIVE (${JSON.stringify(layout)})`); return; }
+  if (layout.clockTop < 3) { record(false, name, `UNIT-08 clock is clipped at the top (${layout.clockTop.toFixed(1)}px)`); return; }
+  if (layout.dateBelowClock || !layout.dateOnClockRow) { record(false, name, `UNIT-08 date/temp is not on the clock row (${JSON.stringify(layout)})`); return; }
+  if (layout.subClipped || layout.subLine < 1.2) { record(false, name, `UNIT-08 station subtitle is clipped (${JSON.stringify(layout)})`); return; }
+  if (layout.ratio < 0.38) { record(false, name, `UNIT-08 visualizer is crushed (${(layout.ratio * 100).toFixed(1)}% of VFD, ${layout.bayH.toFixed(1)}px)`); return; }
+  if (!/LEVEL\s+-?\d+\s+dB/.test(layout.lvl)) { record(false, name, `UNIT-08 LEVEL is not live (${layout.lvl})`); return; }
+  const saverEarly = await page.evaluate(() => document.querySelector(".hw")?.dataset.vfdSaver || "");
+  if (saverEarly === "1") { record(false, name, "UNIT-08 screensaver started before the motion check"); return; }
+  const frameA = await canvasMotion(page);
+  await page.waitForTimeout(400);
+  const frameB = await canvasMotion(page);
+  if (!frameA || !frameB || frameA.cssH < 28) { record(false, name, `UNIT-08 scope canvas is too small (${JSON.stringify(frameA)})`); return; }
+  if (Math.abs(frameA.sum - frameB.sum) < 400 && frameA.lit === frameB.lit) { record(false, name, `UNIT-08 visualizer did not animate with zeroed FFT (${JSON.stringify({ frameA, frameB })})`); return; }
+  await page.locator(".hw-bay").evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  let saver = await page.evaluate(() => document.querySelector(".hw")?.dataset.vfdSaver || "");
+  if (saver !== "1") { record(false, name, "tap on the UNIT-08 analyzer did not open the full-glass VFD"); return; }
+  await page.locator(".hw-screen").evaluate((el) => el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+  await page.waitForTimeout(200);
+  saver = await page.evaluate(() => document.querySelector(".hw")?.dataset.vfdSaver || "");
+  if (saver === "1") { record(false, name, "UNIT-08 full-glass VFD did not wake on tap"); return; }
+  await page.waitForTimeout(10200);
+  saver = await page.evaluate(() => document.querySelector(".hw")?.dataset.vfdSaver || "");
+  if (saver !== "1") { record(false, name, "UNIT-08 idle full-glass VFD did not start after the idle wait"); return; }
+  await page.locator(".hw-screen").evaluate((el) => el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+  await page.waitForTimeout(200);
+  await page.locator('.hw-btn[data-ctrl="play"]').evaluate((el) => el.click());
+  await page.waitForTimeout(200);
+  if (await page.evaluate(() => (document.querySelector(".hw-live")?.textContent || "").includes("LIVE"))) {
+    await page.locator('.hw-btn[data-ctrl="play"]').evaluate((el) => el.click());
+    await page.waitForTimeout(200);
+  }
+  saver = await page.evaluate(() => ({ saver: document.querySelector(".hw")?.dataset.vfdSaver || "", live: document.querySelector(".hw-live")?.textContent || "" }));
+  if (saver.saver === "1" || !/PAUSED/.test(saver.live)) { record(false, name, `UNIT-08 pause did not leave screensaver and settle (${JSON.stringify(saver)})`); return; }
+  record(true, name, `bay ${(layout.ratio * 100).toFixed(1)}% · clockTop ${layout.clockTop.toFixed(1)}px`);
+}
+
 async function reloadRadio(page, skin) {
   if (skin) await page.evaluate(([key, id]) => localStorage.setItem(key, id), [SKIN_KEY, skin]);
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -650,6 +740,7 @@ try {
           await checkRadio(page, width);
           await checkRadioSkinPick(page);
           await checkRadioUnit08(page);
+          await checkRadioUnit08Vfd(page);
           await checkHardwarePickerScroll(page, "/radio/", "unit-07");
           await checkHardwarePickerScroll(page, "/radio/", "unit-08");
           await checkHardwarePickerScroll(page, "/radio/", "unit-09");

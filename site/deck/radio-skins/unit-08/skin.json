@@ -9,7 +9,7 @@
     1280
   ],
   "tone": "#3a3c3c",
-  "scope": "wave",
+  "scope": "vfd",
   "lcd": {
     "layout": "hifi",
     "face": "vfd"

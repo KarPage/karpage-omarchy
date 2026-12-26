@@ -233,31 +233,53 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 }
 .hw[data-lcd="hifi"] .hw-lcd{
   grid-template-columns:auto minmax(0,1fr);
-  grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  grid-template-rows:max-content max-content minmax(0,1fr) max-content max-content;
   grid-template-areas:"clk clk" "id id" "bay bay" "tel tel" "soft soft";
-  padding:3.6cqh 3.6cqw 2.8cqh;
-  gap:max(2px,.42cqh);
+  padding:4px 3.2cqw 2px;
+  gap:2px;
 }
-.hw[data-lcd="hifi"] .hw-mod{border:0;padding:0}
+.hw[data-lcd="hifi"] .hw-mod{border:0;padding:0;min-height:0;overflow:visible}
+.hw[data-lcd="hifi"] .hw-bay,.hw[data-lcd="hifi"] .hw-tel,.hw[data-lcd="hifi"] .hw-soft{overflow:hidden}
 .hw[data-lcd="hifi"] .hw-clk{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
-  align-items:end;justify-items:stretch;text-align:left;
-  padding:.18em 0 .16em;border-bottom:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 38%, transparent);
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;
+  align-items:center;justify-items:stretch;text-align:left;
+  padding:0 0 1px;border-bottom:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 38%, transparent);
   overflow:visible;
+  min-height:max-content;
+  column-gap:max(4px,1.6cqw);
 }
 .hw[data-lcd="hifi"] .hw-clk-main{grid-column:1;grid-row:1;justify-content:flex-start;align-items:flex-end}
-.hw[data-lcd="hifi"] .hw-clk-sub{grid-column:1;grid-row:2;justify-content:flex-start;gap:.45em}
-.hw[data-lcd="hifi"] .hw-temp::before{content:"·";margin-right:.45em;opacity:.72}
-.hw[data-lcd="hifi"] .hw-clk-top{grid-column:2;grid-row:1 / span 2;justify-content:flex-end;align-self:center}
-.hw[data-lcd="hifi"] .hw-clk-hm{font-family:DSEG7,var(--mono);font-weight:300;font-size:max(15px,min(10.6cqw,20cqh));line-height:1.12;letter-spacing:.04em;padding-top:.04em;text-shadow:0 0 .45em color-mix(in srgb, var(--lcd-ink,#9aeeff) 55%, transparent)}
-.hw[data-lcd="hifi"] .hw-clk-ap{align-self:flex-end;margin:0 0 .18em .28em;text-shadow:0 0 .4em color-mix(in srgb, var(--lcd-ink,#9aeeff) 45%, transparent)}
-.hw[data-lcd="hifi"] .hw-id{align-items:center;padding:.08em 0 .04em;gap:.38em}
+.hw[data-lcd="hifi"] .hw-clk-sub{grid-column:2;grid-row:1;justify-content:flex-start;align-items:center;gap:.28em;min-width:0;overflow:hidden}
+.hw[data-lcd="hifi"] .hw-temp::before{content:"·";margin-right:.28em;opacity:.72}
+.hw[data-lcd="hifi"] .hw-clk-top{grid-column:3;grid-row:1;justify-content:flex-end;align-self:center}
+.hw[data-lcd="hifi"] .hw-clk-hm{font-family:DSEG7,var(--mono);font-weight:300;font-size:max(13px,min(6.4cqw,11.2cqh));line-height:1;letter-spacing:.03em;padding-top:1px;text-shadow:0 0 .45em color-mix(in srgb, var(--lcd-ink,#9aeeff) 55%, transparent)}
+.hw[data-lcd="hifi"] .hw-clk-ap{align-self:flex-end;margin:0 0 .08em .24em;text-shadow:0 0 .4em color-mix(in srgb, var(--lcd-ink,#9aeeff) 45%, transparent)}
+.hw[data-lcd="hifi"] .hw-date,.hw[data-lcd="hifi"] .hw-temp{font-size:max(6px,2.45cqw);letter-spacing:.04em;line-height:1.2}
+.hw[data-lcd="hifi"] .hw-id{align-items:center;padding:1px 0;gap:.28em;min-height:max-content;overflow:visible}
+.hw[data-lcd="hifi"] .hw-idtxt{gap:.12em;justify-content:center;overflow:visible}
 .hw[data-lcd="hifi"] .hw-flagbtn{border-color:color-mix(in srgb, var(--lcd-ink,#9aeeff) 62%, transparent);background:rgba(8,28,40,.55);box-shadow:0 0 .45em rgba(90,210,255,.18)}
-.hw[data-lcd="hifi"] .hw-stn{font-size:max(9px,5.7cqw);letter-spacing:.08em;text-shadow:0 0 .4em color-mix(in srgb, var(--lcd-ink,#9aeeff) 40%, transparent)}
-.hw[data-lcd="hifi"] .hw-lcd-sub{letter-spacing:.08em;opacity:.86}
-.hw[data-lcd="hifi"] .hw-lcd{grid-template-rows:auto auto minmax(18px,1fr) auto auto}
-.hw[data-lcd="hifi"] .hw-bay{padding:.06em 0;min-height:0;border-top:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 22%, transparent);border-bottom:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 22%, transparent)}
-.hw[data-lcd="hifi"] .hw-tel{padding:.1em 0 0;opacity:.9}
+.hw[data-lcd="hifi"] .hw-flag{width:max(16px,6.8cqw);height:max(12px,4.8cqw)}
+.hw[data-lcd="hifi"] .hw-stn{font-size:max(8px,4.2cqw);letter-spacing:.06em;line-height:1.15;padding:1px 0 0;text-shadow:0 0 .4em color-mix(in srgb, var(--lcd-ink,#9aeeff) 40%, transparent);overflow:hidden;text-overflow:clip}
+.hw[data-lcd="hifi"] .hw-stn-run{display:inline-block;white-space:nowrap}
+.hw[data-lcd="hifi"] .hw-stn.is-long .hw-stn-run{animation:hw-hifi-mq 11s linear infinite}
+.hw[data-lcd="hifi"] .hw-lcd-sub{letter-spacing:.07em;opacity:.86;font-size:max(6px,2.55cqw);line-height:1.3;padding:1px 0 0;overflow:visible;text-overflow:clip}
+.hw[data-lcd="hifi"] .hw-bay{padding:1px 0;min-height:0;border-top:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 22%, transparent);border-bottom:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 22%, transparent);cursor:pointer}
+.hw[data-lcd="hifi"] .hw-scope{min-height:100%}
+.hw[data-lcd="hifi"] .hw-tel{padding:0;opacity:.9;font-size:max(6px,2.55cqw);min-height:max-content;line-height:1}
+.hw[data-lcd="hifi"] .hw-soft{gap:max(1px,1.1cqi);min-height:max-content}
+.hw[data-lcd="hifi"] .hw-softk{padding:.06em .02em;min-height:12px}
+.hw-vfd-saver{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;padding:max(4px,2.4cqh) 3cqw 1.6cqh;box-sizing:border-box;background:
+    repeating-linear-gradient(180deg, rgba(122,226,255,.055) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 95% at 50% 18%, var(--lcd-hi,#123044) 0%, var(--lcd-bg,#07141c) 54%, var(--lcd-lo,#040b10) 100%);
+  color:var(--lcd-ink,#9aeeff)}
+.hw-vfd-saver[hidden]{display:none!important}
+.hw[data-vfd-saver="1"] .hw-vfd-saver{display:flex}
+.hw[data-vfd-saver="1"] .hw-lcd{visibility:hidden}
+.hw-vfd-saver-cv{display:block;flex:1;min-height:0;width:100%;pointer-events:none}
+.hw-vfd-tick{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.4em;margin-top:2px;padding-top:2px;border-top:1px solid color-mix(in srgb, var(--lcd-ink,#9aeeff) 38%, transparent);font:600 max(6px,2.8cqw)/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;opacity:.86}
+.hw-vfd-tick-stn{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip}
+.hw-vfd-tick-clk{flex:none;font-variant-numeric:tabular-nums}
+@keyframes hw-hifi-mq{0%,14%{transform:translateX(0)}86%,100%{transform:translateX(var(--mq-shift,0px))}}
 .hw[data-lcd="hifi"] .hw-live{border-color:color-mix(in srgb, var(--lcd-ink,#9aeeff) 70%, transparent);box-shadow:0 0 .4em rgba(90,210,255,.2)}
 .hw[data-lcd="hifi"] .hw-sig{position:relative;display:block;width:max(16px,6.6cqw);height:max(10px,4.2cqw);align-items:unset}
 .hw[data-lcd="hifi"] .hw-sig i{position:absolute;left:50%;bottom:0;width:auto;height:auto;background:transparent;border:1.4px solid currentColor;border-bottom:0;border-radius:50% 50% 0 0;opacity:.2;box-shadow:none;transform:translateX(-50%)}
@@ -684,11 +706,12 @@ html[data-app=radio][data-radio-skin]:not([data-radio-skin="rack"]) .w-radio .bo
 html[data-app=radio] .hw,html[data-app=radio] .hw-stage{background:#000000}
 html[data-app=radio] .hw{height:100%;padding:0}
 @container lcd (max-height: 148px){
-  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(14px,min(8.8cqw,18cqh))}
-  .hw[data-lcd="hifi"] .hw-flag{width:max(24px,9.8cqw);height:max(17px,7cqw)}
-  .hw[data-lcd="hifi"] .hw-lcd{gap:1px;padding:2.8cqh 3.2cqw 2.2cqh}
-  .hw[data-lcd="hifi"] .hw-clk{padding:.14em 0 .1em}
+  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(13px,min(6.4cqw,11.2cqh))}
+  .hw[data-lcd="hifi"] .hw-flag{width:max(18px,7.6cqw);height:max(13px,5.4cqw)}
+  .hw[data-lcd="hifi"] .hw-lcd{gap:1px;padding:4px 3cqw 2px;grid-template-rows:max-content max-content minmax(0,1fr) max-content max-content}
+  .hw[data-lcd="hifi"] .hw-clk{padding:0 0 1px}
   .hw[data-lcd="hifi"] .hw-id{padding:0}
+  .hw[data-lcd="hifi"] .hw-bay{min-height:0}
 }
 @container lcd (max-height: 132px){
   .hw-standby{padding:4% 4% 16%}
@@ -702,10 +725,11 @@ html[data-app=radio] .hw{height:100%;padding:0}
   .hw-stn{font-size:max(8px,5.6cqw)}
   .hw-clk-hm{font-size:max(12px,7.6cqw)}
   .hw[data-lcd="tactical"] .hw-clk-hm{font-size:max(11px,6.85cqw)}
-  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(13px,8.2cqw)}
-  .hw[data-lcd="hifi"] .hw-lcd{padding:2.6cqh 3cqw 2cqh;gap:1px}
-  .hw[data-lcd="hifi"] .hw-clk{padding:.12em 0 .08em}
+  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(13px,min(6.4cqw,11.2cqh))}
+  .hw[data-lcd="hifi"] .hw-lcd{padding:4px 3cqw 2px;gap:1px;grid-template-rows:max-content max-content minmax(0,1fr) max-content max-content}
+  .hw[data-lcd="hifi"] .hw-clk{padding:0 0 1px}
   .hw[data-lcd="hifi"] .hw-tel{padding:0}
+  .hw[data-lcd="hifi"] .hw-bay{min-height:0}
   .hw-flag{width:max(24px,10.2cqw);height:max(17px,7.2cqw)}
   .hw-softk{padding:.14em .02em}
   .hw-boot{padding:4% 5% 3%;gap:.1em}
@@ -727,16 +751,16 @@ html[data-app=radio] .hw{height:100%;padding:0}
   .hw-stn{font-size:max(8px,5.2cqw)}
   .hw-lcd-sub,.hw-rate,.hw-temp,.hw-date,.hw-vol,.hw-lvl,.hw-live{font-size:max(6px,2.9cqw)}
   .hw-clk-hm{font-size:max(11px,7cqw)}
-  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(12px,7.1cqw)}
-  .hw[data-lcd="hifi"] .hw-lcd{padding:2.4cqh 2.8cqw 1.6cqh;gap:1px;grid-template-rows:auto auto minmax(15px,1fr) auto auto}
-  .hw[data-lcd="hifi"] .hw-clk{padding:.1em 0 .06em}
+  .hw[data-lcd="hifi"] .hw-clk-hm{font-size:max(12px,min(6.6cqw,12cqh))}
+  .hw[data-lcd="hifi"] .hw-lcd{padding:4px 2.8cqw 2px;gap:1px;grid-template-rows:max-content max-content minmax(0,1fr) max-content max-content}
+  .hw[data-lcd="hifi"] .hw-clk{padding:0 0 1px}
   .hw[data-lcd="hifi"] .hw-clk-ap{margin:0 0 .08em .2em}
   .hw[data-lcd="hifi"] .hw-stn{font-size:max(8px,4.7cqw);letter-spacing:.04em}
   .hw[data-lcd="hifi"] .hw-id{padding:0}
-  .hw[data-lcd="hifi"] .hw-bay{min-height:15px;padding:0}
+  .hw[data-lcd="hifi"] .hw-bay{min-height:0;padding:0}
   .hw[data-lcd="hifi"] .hw-tel{padding:0;font-size:max(5.5px,2.5cqw)}
-  .hw[data-lcd="hifi"] .hw-flag{width:max(20px,8.6cqw);height:max(14px,6.1cqw)}
-  .hw[data-lcd="hifi"] .hw-softk{padding:.08em 0;font-size:clamp(6px,8.6cqi,8px)}
+  .hw[data-lcd="hifi"] .hw-flag{width:max(18px,8cqw);height:max(13px,5.6cqw)}
+  .hw[data-lcd="hifi"] .hw-softk{padding:.08em 0;font-size:clamp(6px,8.6cqi,8px);min-height:12px}
   .hw-softk{padding:.1em 0;font-size:clamp(6px,9.2cqi,8px)}
   .hw[data-lcd="tactical"] .hw-mod{padding:.1em .18em}
   .hw[data-lcd="tactical"] .hw-clk{padding:.1em max(4px,.28em) .1em}
