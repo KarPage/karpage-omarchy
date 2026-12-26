@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.79
+
+UNIT-08 Titanium gets a panel SKIN key, and MODE moves onto the VFD.
+
+- The center keypad cap that read `MODE` now reads `SKIN`, baked into the chassis art in the same lettering as the rest of the UNIT-08 keys. A lit cap overlay lines up on the same pixels. Tapping SKIN opens or closes the skin list with the radio OFF or ON. The pin LED lights while the list is open. The cap recesses on press with no color change.
+- The VFD softkey row is now `STATIONS | COUNTRY | MODE`. MODE switches World Radio and paste-link mode. UNIT-07 keeps its own panel SKIN key, plate, and LCD SKIN softkey.
+- The UNIT-08 clock row has more top room so the 7-segment digits stay fully inside the VFD on mobile. Volume and TUNE knob overlays sit tighter on the chassis.
+- Cache `?v=0794` on `/deck` and `?v=0774` on `/radio`.
+
 ## 0.7.78
 
 Chart `03` layers overlapping candle highlights so each price tick finishes its own trip.
