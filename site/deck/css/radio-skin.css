@@ -346,8 +346,8 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-knob img{position:relative;z-index:1;transform:none}
 .hw[data-lcd="hifi"] .hw-knob{overflow:visible;border-radius:50%}
 .hw[data-lcd="hifi"] .hw-knob img{position:absolute;border-radius:0;max-width:none;object-fit:fill}
-.hw[data-lcd="hifi"] .hw-knob[data-ctrl="volume"] img{width:107.042%;height:107.042%;left:-3.521%;top:-3.521%}
-.hw[data-lcd="hifi"] .hw-knob[data-ctrl="tune"] img{width:116.667%;height:116.667%;left:-8.333%;top:-8.333%}
+.hw[data-lcd="hifi"] .hw-knob[data-ctrl="volume"] img{width:116.4%;height:116.4%;left:-8.2%;top:-8.2%}
+.hw[data-lcd="hifi"] .hw-knob[data-ctrl="tune"] img{width:135%;height:135%;left:-17.5%;top:-17.5%}
 .hw[data-lcd="hifi"] .hw-clk-main,.hw[data-lcd="hifi"] .hw-clk-hm{overflow:visible}
 .hw[data-rotate="1"] .hw-knob img{transform:rotate(var(--hw-a,0deg));transform-origin:50% 50%}
 .hw[data-rotate="1"] .hw-knob-fx{display:none}
@@ -633,9 +633,11 @@ html[data-radio-skin]:not([data-radio-skin="rack"]):not([data-app=radio])[data-w
 .hw-btn:focus,.hw-btn:focus-visible,.hw-sw:focus,.hw-sw:focus-visible{outline:none;box-shadow:none}
 .hw-btn.on,.hw-btn.pulse,.hw-sw.on{outline:none;box-shadow:none;filter:none}
 .hw-btn::after,.hw-sw::after{content:"";position:absolute;inset:7%;pointer-events:none;background:transparent}
-.hw-btn[data-lit=station].on,.hw-btn[data-lit=mode].on,.hw-btn[data-lit=country].on,.hw-btn[data-lit=mem].on,.hw-btn[data-lit=skin].on,
+.hw-btn[data-lit=station].on,.hw-btn[data-lit=mode].on,.hw-btn[data-lit=country].on,.hw-btn[data-lit=mem].on,
+.hw[data-lcd="hifi"] .hw-btn[data-lit=skin].on,
 .hw-btn.down,.hw-btn:active,.hw-sw.down,.hw-sw:active{transform:translateY(1px);filter:none;background:transparent}
-.hw-btn[data-lit=station].on::after,.hw-btn[data-lit=mode].on::after,.hw-btn[data-lit=country].on::after,.hw-btn[data-lit=mem].on::after,.hw-btn[data-lit=skin].on::after,
+.hw-btn[data-lit=station].on::after,.hw-btn[data-lit=mode].on::after,.hw-btn[data-lit=country].on::after,.hw-btn[data-lit=mem].on::after,
+.hw[data-lcd="hifi"] .hw-btn[data-lit=skin].on::after,
 .hw-btn.down::after,.hw-btn:active::after,.hw-sw.down::after,.hw-sw:active::after{background:transparent;box-shadow:inset 1px 1px 0 rgba(0,0,0,.55), inset 2px 2px 2px rgba(0,0,0,.28)}
 .hw:has(.hw-btn[data-action=play].down) .hw-bit[data-bit=playPause],
 .hw:has(.hw-btn[data-action=play]:active) .hw-bit[data-bit=playPause],

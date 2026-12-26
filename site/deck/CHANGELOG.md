@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.80
+
+UNIT-08 knob overlays sit flush in the chassis wells, and UNIT-09 keeps its SKIN cap flush.
+
+- The UNIT-08 volume and TUNE knob images are recentered and sized to the chassis wells, so the knurled caps meet the inner bevel without a dark seam. Calibration ticks stay visible, and the knobs turn the same way.
+- Opening the skin list recesses the UNIT-08 SKIN cap only. UNIT-09's SKIN cap stays flush while the list is open.
+- Cache `?v=0795` on `/deck` and `?v=0775` on `/radio`.
+
 ## 0.7.79
 
 UNIT-08 Titanium gets a panel SKIN key, and MODE moves onto the VFD.

@@ -501,6 +501,29 @@ async function checkRadioUnit08(page) {
   if (s.soft.some((k) => k.id === "skin")) { record(false, name, "UNIT-08 VFD still has a SKIN softkey"); return; }
   if (s.clockTop < 3) { record(false, name, `UNIT-08 clock is clipped at the top (${s.clockTop.toFixed(1)}px)`); return; }
   if (s.modeSoftH < 10) { record(false, name, `UNIT-08 MODE softkey is too small (${s.modeSoftH})`); return; }
+  const knobs = await page.evaluate(() => {
+    const fit = (ctrl) => {
+      const knob = document.querySelector(`.hw-knob[data-ctrl="${ctrl}"]`);
+      const img = knob?.querySelector("img");
+      if (!knob || !img) return null;
+      const box = knob.getBoundingClientRect();
+      const art = img.getBoundingClientRect();
+      return {
+        scale: art.width / box.width,
+        dx: (art.left + art.width / 2) - (box.left + box.width / 2),
+        dy: (art.top + art.height / 2) - (box.top + box.height / 2),
+      };
+    };
+    return { volume: fit("volume"), tune: fit("tune") };
+  });
+  if (!knobs.volume || Math.abs(knobs.volume.scale - 1.164) > 0.01 || Math.abs(knobs.volume.dx) > 1 || Math.abs(knobs.volume.dy) > 1) {
+    record(false, name, `UNIT-08 volume overlay is off the well (${JSON.stringify(knobs.volume)})`);
+    return;
+  }
+  if (!knobs.tune || Math.abs(knobs.tune.scale - 1.35) > 0.01 || Math.abs(knobs.tune.dx) > 1 || Math.abs(knobs.tune.dy) > 1) {
+    record(false, name, `UNIT-08 tune overlay is off the well (${JSON.stringify(knobs.tune)})`);
+    return;
+  }
   await page.locator('.hw-btn[data-ctrl="skin"]').evaluate((el) => el.click());
   await page.waitForTimeout(280);
   s = await unit08PanelState(page);
@@ -517,6 +540,43 @@ async function checkRadioUnit08(page) {
   await page.waitForTimeout(280);
   s = await unit08PanelState(page);
   if (s.src !== "radio" || !s.linkHidden) { record(false, name, `UNIT-08 MODE did not switch back to World Radio (${JSON.stringify(s)})`); return; }
+  record(true, name);
+}
+
+async function checkRadioUnit09SkinFlush(page) {
+  const name = "radio UNIT-09 SKIN stays flush /radio/ 390";
+  const before = await page.evaluate(() => ({
+    skin: document.documentElement.dataset.radioSkin || "",
+    off: document.querySelector(".hw")?.dataset.off || "",
+  }));
+  if (before.skin !== "unit-09" || before.off !== "0") {
+    record(false, name, `expected UNIT-09 ON before the SKIN tap (${JSON.stringify(before)})`);
+    return;
+  }
+  await page.locator('.hw-btn[data-ctrl="skin"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
+  const s = await page.evaluate(() => {
+    const btn = document.querySelector('.hw-btn[data-ctrl="skin"]');
+    const pick = document.querySelector(".hw-pick");
+    const style = pick ? getComputedStyle(pick) : null;
+    const box = pick?.getBoundingClientRect();
+    return {
+      skin: document.documentElement.dataset.radioSkin || "",
+      open: !!(pick && !pick.hidden && style.display !== "none" && style.visibility !== "hidden" && box && box.height >= 1),
+      on: btn?.classList.contains("on") || false,
+      transform: btn ? getComputedStyle(btn).transform : "",
+    };
+  });
+  if (s.skin !== "unit-09" || !s.open || !s.on) {
+    record(false, name, `UNIT-09 SKIN did not open the list (${JSON.stringify(s)})`);
+    return;
+  }
+  if (s.transform !== "none") {
+    record(false, name, `UNIT-09 SKIN cap moved while the list is open (${s.transform})`);
+    return;
+  }
+  await page.locator('.hw-btn[data-ctrl="skin"]').evaluate((el) => el.click());
+  await page.waitForTimeout(280);
   record(true, name);
 }
 
@@ -545,6 +605,7 @@ try {
         if (path === "/radio/" && width === 390) {
           await checkRadio(page, width);
           await checkRadioSkinPick(page);
+          await checkRadioUnit09SkinFlush(page);
           await checkRadioUnit08(page);
         }
       } catch (e) {
