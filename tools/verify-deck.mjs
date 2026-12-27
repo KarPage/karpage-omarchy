@@ -625,7 +625,12 @@ async function checkRadioUnit08Vfd(page) {
     AnalyserNode.prototype.getByteTimeDomainData = function (arr) { arr.fill(128); };
   });
   await page.locator('.hw-sw[data-ctrl="power"]').evaluate((el) => el.click());
-  await page.waitForFunction(() => (document.querySelector(".hw-live")?.textContent || "").includes("LIVE"), { timeout: 20000 }).catch(() => {});
+  const liveDeadline = Date.now() + 20000;
+  while (Date.now() < liveDeadline) {
+    const live = await page.evaluate(() => (document.querySelector(".hw-live")?.textContent || "").includes("LIVE"));
+    if (live) break;
+    await page.waitForTimeout(200);
+  }
   await page.waitForTimeout(900);
   const layout = await page.evaluate(() => {
     const screen = document.querySelector(".hw-screen")?.getBoundingClientRect();

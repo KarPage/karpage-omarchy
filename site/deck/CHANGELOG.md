@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.84
+
+UNIT-08 Titanium gets its own Miami tide visualizer on the VFD glass.
+
+- The UNIT-08 analyzer bay is a sunset horizon with slow ocean waves in coral, pink, violet, and aqua. Bass, mids, and air ease the swell. When nothing is playing, the tide stays calm and low.
+- The header, clock, station line, KBPS / VOL / LEVEL, soft keys, and chassis keep their current layout. MODE continues to switch World Radio and paste-link.
+- Cache `?v=0799` on `/deck` and `?v=0779` on `/radio`.
+
 ## 0.7.83
 
 UNIT-09 SKIN list closes and switches while the radio is OFF.

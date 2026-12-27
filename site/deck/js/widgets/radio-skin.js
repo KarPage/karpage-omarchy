@@ -29,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0778';
+const SKIN_V = '0779';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -656,27 +656,118 @@ function drawVfdVu(ctx, engine, x, y, w, h, dpr, ink) {
   drawRow(engine.vuR, y + rowH + gap, 'R');
 }
 
-function drawVfdAnalyzer(canvas, state, engine) {
+function tideLift(p, t, amp, freq, phase, drift) {
+  return amp * (
+    0.58 * Math.sin(p * freq + t * drift + phase)
+    + 0.27 * Math.sin(p * freq * 1.83 - t * drift * 0.64 + phase * 1.35)
+    + 0.15 * Math.sin(p * freq * 3.05 + t * drift * 0.38 - phase * 0.7)
+  );
+}
+
+function tidePath(ctx, w, base, amp, t, freq, phase, drift, samples, closeH) {
+  ctx.beginPath();
+  if (closeH != null) ctx.moveTo(0, closeH);
+  for (let i = 0; i <= samples; i++) {
+    const p = i / samples;
+    const x = p * w;
+    const y = base + tideLift(p * Math.PI * 2, t, amp, freq, phase, drift);
+    if (i === 0 && closeH == null) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  if (closeH != null) {
+    ctx.lineTo(w, closeH);
+    ctx.closePath();
+  }
+}
+
+function drawVfdAnalyzer(canvas, state, engine, still) {
   const { w, h, dpr } = fitCanvas(canvas);
   const ctx = canvas.getContext('2d');
-  const ink = vfdInk(canvas);
+  ctx.imageSmoothingEnabled = true;
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = ink;
-  ctx.strokeStyle = ink;
+
   const live = liveOn(state) && !state.muted && (state.vol || 0) > 0;
-  const labels = w > 150 * dpr && h > 36 * dpr;
-  const left = labels ? Math.max(12 * dpr, Math.round(w * 0.07)) : Math.max(2 * dpr, Math.round(w * 0.015));
-  const vuH = h > 34 * dpr ? Math.max(8 * dpr, Math.round(h * 0.2)) : 0;
-  const foot = Math.max(2 * dpr, Math.round(h * 0.04));
-  const plotX = left;
-  const plotY = Math.max(2 * dpr, Math.round(h * 0.04));
-  const plotW = w - left - 2 * dpr;
-  const plotH = Math.max(8, h - plotY - vuH - foot - (vuH ? 2 * dpr : 0));
-  drawVfdGrid(ctx, plotX, plotY, plotW, plotH, dpr, ink, labels);
-  ctx.globalAlpha = 0.5;
-  hair(ctx, plotX, plotY + plotH, plotX + plotW, plotY + plotH);
-  drawVfdBars(ctx, engine, plotX, plotY, plotW, plotH, dpr, ink, live);
-  if (vuH) drawVfdVu(ctx, engine, plotX, plotY + plotH + 2 * dpr, plotW, vuH, dpr, ink);
+  const motion = live && !still;
+  const t = still ? 1.7 : performance.now() / 1000;
+  const level = motion ? clamp(engine.level || 0, 0, 1) : 0;
+  const bass = motion ? clamp(engine.bass || 0, 0, 1) : 0;
+  const mid = motion ? clamp(engine.mid || 0, 0, 1) : 0;
+  const air = motion ? clamp(engine.air || 0, 0, 1) : 0;
+  const glow = motion ? 0.86 + 0.14 * level : 0.7;
+  const horizon = h * 0.42;
+  const samples = Math.max(48, Math.min(112, Math.round(w / Math.max(1, dpr) / 2)));
+
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, 'rgba(78, 42, 128,' + (0.62 * glow).toFixed(3) + ')');
+  sky.addColorStop(0.38, 'rgba(196, 78, 150,' + (0.58 * glow).toFixed(3) + ')');
+  sky.addColorStop(0.72, 'rgba(244, 112, 122,' + (0.62 * glow).toFixed(3) + ')');
+  sky.addColorStop(1, 'rgba(255, 164, 112,' + (0.7 * glow).toFixed(3) + ')');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, horizon + dpr);
+
+  const sunX = w * 0.68;
+  const sunY = horizon - h * 0.01;
+  const sunR = Math.min(w * 0.13, h * 0.30) * (motion ? 0.94 + 0.14 * bass : 0.92);
+  const sun = ctx.createRadialGradient(sunX, sunY, sunR * 0.05, sunX, sunY, sunR * 2.4);
+  sun.addColorStop(0, 'rgba(255, 236, 206,' + (0.98 * glow).toFixed(3) + ')');
+  sun.addColorStop(0.22, 'rgba(255, 168, 124,' + (0.78 * glow).toFixed(3) + ')');
+  sun.addColorStop(0.55, 'rgba(232, 96, 150,' + (0.32 * glow).toFixed(3) + ')');
+  sun.addColorStop(1, 'rgba(232, 96, 150,0)');
+  ctx.fillStyle = sun;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR * 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 214, 168,' + (0.88 * glow).toFixed(3) + ')';
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+
+  const haze = ctx.createLinearGradient(0, horizon - h * 0.08, 0, horizon + h * 0.06);
+  haze.addColorStop(0, 'rgba(255, 176, 132,0)');
+  haze.addColorStop(0.55, 'rgba(255, 196, 160,' + (0.28 * glow).toFixed(3) + ')');
+  haze.addColorStop(1, 'rgba(255, 176, 132,0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, horizon - h * 0.08, w, h * 0.14);
+
+  ctx.strokeStyle = 'rgba(255, 228, 210,' + (0.62 * glow).toFixed(3) + ')';
+  ctx.lineWidth = Math.max(1, 0.8 * dpr);
+  ctx.beginPath();
+  ctx.moveTo(0, horizon + 0.5);
+  ctx.lineTo(w, horizon + 0.5);
+  ctx.stroke();
+
+  const sea = ctx.createLinearGradient(0, horizon, 0, h);
+  sea.addColorStop(0, 'rgba(48, 132, 158,' + (0.46 * glow).toFixed(3) + ')');
+  sea.addColorStop(0.5, 'rgba(22, 78, 112,' + (0.58 * glow).toFixed(3) + ')');
+  sea.addColorStop(1, 'rgba(8, 28, 48,' + (0.7 * glow).toFixed(3) + ')');
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, horizon, w, h - horizon);
+
+  const calm = h * (motion ? 0.046 : 0.032);
+  const swell = motion ? h * (0.07 + 0.11 * bass + 0.04 * level) : h * 0.026;
+  const layers = [
+    { base: horizon + h * 0.12, amp: calm + swell * 0.58, freq: 1.15, phase: 0.4, drift: 0.52, fill: 'rgba(132, 188, 220,' + (0.34 * glow).toFixed(3) + ')' },
+    { base: horizon + h * 0.26, amp: calm * 0.92 + swell * (0.66 + 0.16 * mid), freq: 1.52, phase: 1.7, drift: 0.68, fill: 'rgba(72, 196, 206,' + (0.42 * glow).toFixed(3) + ')' },
+    { base: horizon + h * 0.42, amp: calm * 0.8 + swell * (0.74 + 0.18 * mid), freq: 1.9, phase: 2.8, drift: 0.84, fill: 'rgba(42, 138, 168,' + (0.5 * glow).toFixed(3) + ')' }
+  ];
+  for (const layer of layers) {
+    tidePath(ctx, w, layer.base, layer.amp, t, layer.freq, layer.phase, layer.drift, samples, h);
+    ctx.fillStyle = layer.fill;
+    ctx.fill();
+  }
+
+  const front = layers[2];
+  tidePath(ctx, w, front.base, front.amp, t, front.freq, front.phase, front.drift, samples, null);
+  ctx.strokeStyle = 'rgba(196, 244, 236,' + ((motion ? 0.7 + 0.22 * air : 0.48) * glow).toFixed(3) + ')';
+  ctx.lineWidth = Math.max(1.1, 1.05 * dpr);
+  ctx.stroke();
+
+  const shimmer = motion ? 0.22 + 0.28 * air : 0.14;
+  tidePath(ctx, w, front.base - h * 0.04, front.amp * 0.5, t, front.freq * 1.18, front.phase + 0.8, front.drift * 1.12, samples, null);
+  ctx.strokeStyle = 'rgba(255, 186, 198,' + (shimmer * glow).toFixed(3) + ')';
+  ctx.lineWidth = Math.max(1, 0.7 * dpr);
+  ctx.stroke();
+
   ctx.globalAlpha = 1;
 }
 
@@ -1985,7 +2076,7 @@ export function mountSkin(host, man, radio) {
       if (saverOn) {
         paintSaverTick(state);
         drawVfdSaver(saverCv, state, meter, vfd, saverScene());
-      } else drawVfdAnalyzer(scope, state, vfd);
+      } else drawVfdAnalyzer(scope, state, vfd, reduce.matches);
       paintVfdLevel(state, vfd);
       return;
     }
