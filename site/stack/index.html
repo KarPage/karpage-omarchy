@@ -8,6 +8,7 @@
 <script src="/stack/boot-light.js"></script>
 <link rel="stylesheet" href="/stack/style.css">
 <link rel="stylesheet" href="/stack/stack-mount.css">
+<link rel="stylesheet" href="/stack/stack-nav.css">
 <link rel="stylesheet" href="/stack/speaker-grille.css">
 <link rel="stylesheet" href="/stack/wood-brand.css">
 </head>
@@ -40,12 +41,11 @@
 <main id="stage">
   <div class="room day" aria-hidden="true"></div><div class="room night" aria-hidden="true"></div>
   <img class="photo day" data-plate="/stack/plate/day.webp" data-plate-light="day" alt="" draggable="false"><img class="photo night" data-plate="/stack/plate/night.webp" data-plate-light="night" alt="" draggable="false">
-  <section id="bay" aria-label="World Radio stack bay, preview" inert>
-    <img class="day" alt="" draggable="false"><img class="night" alt="" draggable="false">
-    <b>WORLD RADIO</b><span>STACK BAY</span><span>NEXT UNIT</span>
-  </section>
+  <img class="shelf-empty day" data-plate="/stack/plate/shelf-empty-day.webp" data-plate-light="day" alt="" draggable="false"><img class="shelf-empty night" data-plate="/stack/plate/shelf-empty-night.webp" data-plate-light="night" alt="" draggable="false">
+  <section id="bay" hidden inert></section>
   <div id="stack"></div>
   <section id="unit" aria-label="World TV tuner">
+    <div class="vt-plate day" aria-hidden="true"><div class="vt-crop"><img data-plate="/stack/plate/day.webp" data-plate-light="day" alt="" draggable="false"></div><img class="vt-strip" data-plate="/stack/plate/seating/vt-strip-day.webp" data-plate-light="day" alt="" draggable="false"></div><div class="vt-plate night" aria-hidden="true"><div class="vt-crop"><img data-plate="/stack/plate/night.webp" data-plate-light="night" alt="" draggable="false"></div><img class="vt-strip" data-plate="/stack/plate/seating/vt-strip-night.webp" data-plate-light="night" alt="" draggable="false"></div>
     <div id="face">
       <div id="tube" class="off">
         <div id="raster">
@@ -73,15 +73,14 @@
   <script src="/stack/boot-plates.js"></script>
   <section id="console" aria-label="Stack and remote console"><i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
     <div class="deck">
-      <div class="mark"><img src="/stack/karpage-light.svg" alt="KarPage"><span>STACK</span></div>
+      <div class="mark"><img src="/stack/karpage-light.svg" alt="KarPage"><span>STACK</span><span class="remote">REMOTE</span></div>
       <div class="unitbank" role="group" aria-label="Stack units">
-        <div class="key slot lit" aria-current="true"><i></i><b>VT-M5</b><span>WORLD TV</span></div>
+        <button class="key slot lit" id="vt" aria-pressed="true"><i></i><b>TV</b><span>WORLD TV</span></button>
         <button class="key slot lit" id="radio" aria-pressed="true"><i></i><b>RADIO</b><span>ST-M5</span></button>
         <button class="key slot lit" id="eq" aria-pressed="true"><i></i><b>EQ</b><span>GE-M5</span></button>
         <button class="key slot lit" id="amp" aria-pressed="true"><i></i><b>AMP</b><span>TA-M5</span></button>
         <button class="key slot lit" id="deck" aria-pressed="true"><i></i><b>DECK</b><span>TC-M5</span></button>
         <button class="key slot lit" id="vinyl" aria-pressed="true"><i></i><b>VINYL</b><span>SL-M5</span></button>
-        <button class="key slot lit" id="next" aria-pressed="true"><i></i><b>NEXT</b><span>STACK BAY</span></button>
       </div>
       <output class="readout" id="now" hidden></output>
       <div class="vfd" id="vfd" aria-label="Digital display">
@@ -127,5 +126,7 @@
 <script type="module" src="/stack/stack-mount.js"></script>
 <script type="module" src="/stack/speaker-grille.js"></script>
 <script type="module" src="/stack/app.js"></script>
+<script type="module" src="/stack/stack-sources.js"></script>
+<script type="module" src="/stack/stack-nav.js"></script>
 </body>
 </html>

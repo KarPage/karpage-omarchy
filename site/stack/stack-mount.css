@@ -1,4 +1,4 @@
-/* KarPage Stack: TA-M5, GE-M5, ST-M5, TC-M5 and the STACK BAY cap, seated on the VT-M5.
+/* KarPage Stack: six free-standing units on one shelf.
    Units are stage px (photo px / 2). Each deck lives in its own shadow root, so no unit's styles reach another. */
 @font-face{font-family:'TC Archivo';src:url(fonts/Archivo-var.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%}
 html{height:auto;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
@@ -9,16 +9,17 @@ body{position:relative;height:var(--page,100%);overflow:clip}
 
 /* the wall carries on above the photographed room */
 .stack-wall{position:absolute;left:-480px;top:-4200px;width:2880px;height:2581px;background-size:2880px 4320px;transform:scaleY(-1);pointer-events:none}
-html[data-plates-day] .stack-wall.day{background-image:url(plate/day-room.webp)}
-html[data-plates-night] .stack-wall.night{background-image:url(plate/night-room.webp)}
+html[data-plates-day] .stack-wall.day{background-image:url(plate/day-wall-above.webp)}
+html[data-plates-night] .stack-wall.night{background-image:url(plate/night-wall-above.webp)}
 
 #stack{position:absolute;left:0;top:0}
 /* the tower's shadow falls to the right, joining the one the VT-M5 was photographed with */
 .stack-shadow{position:absolute;left:1868px;width:150px;pointer-events:none;background:linear-gradient(90deg,rgba(46,37,28,.62),rgba(46,37,28,.34) 26%,rgba(46,37,28,.1) 62%,transparent);mask:linear-gradient(transparent,#000 150px,#000 calc(100% - 120px),transparent)}
 [data-light=library] .stack-shadow{background:linear-gradient(90deg,rgba(0,0,0,.8),transparent)}
 .deck-unit{position:absolute;left:42px;width:1836px}
-.deck-unit>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#stack-bay{pointer-events:none}
+.foot-strip{position:absolute;left:0;width:100%;pointer-events:none}
+.foot-strip[hidden]{display:none}
+.deck-unit>.seat,.foot-strip>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 /* finish picker for the ST-M5 SKIN key */
 #skins{position:absolute;left:1262px;width:274px;z-index:9;padding:6px;background:linear-gradient(#24221f,#141311);border:1px solid #060504;box-shadow:0 0 0 1px rgba(255,235,205,.16),0 10px 26px rgba(10,6,3,.6);font:600 12px Plex,monospace;letter-spacing:.1em;color:#d9d2c4}
@@ -61,5 +62,100 @@ body:not(.fb) #util.away:not(:hover):not(:focus-within){opacity:.3}
 
 #totv.totv-slim{left:1px;top:50%;bottom:auto;right:auto;transform:translateY(-50%);width:22px;height:auto;padding:9px 0;writing-mode:vertical-rl;text-orientation:mixed;letter-spacing:.06em;font-size:12px;line-height:1}
 
-/* The tower paints above this 1080px stage. overflow-x:clip also drops hits on that overflow, so the page clips the wide wall instead. */
+/* contain the offscreen grille, room and wall horizontally without clipping the tower above or the grille below.
+   Do NOT clip #stage: overflow-x:clip forces overflow-y to auto, and the tower is drawn above the stage box,
+   so every stacked control above the VT-M5 stopped receiving clicks. html/body already clip horizontal overflow. */
 #stage{overflow:visible}
+
+/* SL-M5 seating: dark recessed foot gap under the turntable, same shadow language as the GE-M5 / ST-M5 junctions, behind the turntable, never in the way of the pointer */
+#sl-seat{position:absolute;left:42px;width:1836px;pointer-events:none}
+#sl-seat>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#sl-seat[hidden]{display:none!important}
+
+/* TA-M5 foot completion: finishes the cropped feet and extends the dark gap to the reference height */
+#ta-foot{position:absolute;left:42px;width:1836px;pointer-events:none}
+#ta-foot>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ta-foot[hidden]{display:none!important}
+
+
+/* ---------- Free ordering & 6-button titanium bezel unitbank ---------- */
+#console .unitbank{
+  position: relative;
+  grid-template-columns: repeat(3, 76px);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 4px;
+  padding: 5px;
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 1px, rgba(0,0,0,.05) 1px 2px, transparent 2px 3px),
+    linear-gradient(180deg, #f2f0ea 0%, #c9c6be 38%, #9a978f 72%, #7d7a73 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(20,18,14,.55),
+    inset 1px 0 0 rgba(255,255,255,.45),
+    inset -1px 0 0 rgba(20,18,14,.28),
+    inset 0 0 0 2px rgba(255,255,255,.18),
+    0 0 0 1px #2a2620,
+    0 0 0 2px #b7b3aa,
+    0 0 0 3px #3a342c,
+    0 2px 3px rgba(0,0,0,.35),
+    inset 0 0 0 3px rgba(18,16,13,.55);
+}
+[data-light=library] #console .unitbank{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,230,190,.08) 0 1px, rgba(0,0,0,.10) 1px 2px, transparent 2px 3px),
+    linear-gradient(180deg, #b7aa98 0%, #8a7c6c 40%, #5c5146 74%, #3e362e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,232,200,.55),
+    inset 0 -1px 0 rgba(0,0,0,.7),
+    inset 1px 0 0 rgba(255,220,175,.22),
+    inset -1px 0 0 rgba(0,0,0,.35),
+    0 0 0 1px #1a140e,
+    0 0 0 2px #8d8070,
+    0 0 0 3px #120e0a,
+    0 2px 4px rgba(0,0,0,.55),
+    inset 0 0 0 3px rgba(0,0,0,.62);
+}
+#console .unitbank>.slot:first-child{grid-row:auto}
+#console .unitbank .key.slot{padding:0 6px;gap:5px;justify-content:flex-start}
+#console .unitbank .slot b{font:750 11.5px Archivo,sans-serif;letter-spacing:.07em}
+#console .unitbank .slot span{display:none}
+
+/* Empty shelf & movable VT-M5 studio plate */
+.shelf-empty{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;z-index:0}
+html[data-vt-base="1"] .shelf-empty{display:none}
+html[data-vt-base="0"] .photo{display:none}
+#unit[hidden]{display:none!important}
+/* the VT-M5 above another unit is the room photograph cropped to the chassis, plus a strip for the feet it stands on */
+#unit .vt-plate{position:absolute;left:0;top:0;width:1836px;height:699px;pointer-events:none;z-index:0}
+.vt-crop{position:absolute;left:0;top:0;width:100%;height:661px;overflow:hidden;z-index:1}
+.vt-crop img{position:absolute;left:-42px;top:-168px;width:1920px;height:1080px}
+.vt-strip{position:absolute;left:0;top:659px;width:100%;height:40px}
+html[data-vt-base="1"] #unit .vt-plate{display:none}
+#unit #face{z-index:1}
+/* #face is a full 1920x1080 layer inside #unit. Free ordering gives #unit z-index >= 3,
+   so this transparent layer painted over the remote, and over any unit seated below the TV,
+   and swallowed those clicks. Let hits pass through the empty face; keep the TV controls live. */
+#unit #face{pointer-events:none}
+#face #tube,#face #meter{pointer-events:auto}
+
+/* Soft shelf contact shadow beneath whichever non-VT unit rests directly on the walnut shelf */
+.shelf-contact{
+  position:absolute;left:130px;top:856px;width:1660px;height:24px;pointer-events:none;z-index:2;
+  background:radial-gradient(ellipse at 50% 45%, rgba(16,8,2,.72) 0%, rgba(16,8,2,.42) 55%, transparent 82%);
+  filter:blur(4px);
+}
+[data-light=library] .shelf-contact{
+  background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.88) 0%, rgba(0,0,0,.52) 58%, transparent 84%);
+}
+.shelf-contact[hidden]{display:none!important}
+
+/* Non-TV bottom unit: the tower shadow reads as a hard vertical edge on the plain wall. */
+html[data-vt-base="0"] .stack-shadow{display:none!important}
+
+/* remote inset below the credenza lip: clear wood above the bezel, still clear of the bottom ledge when the drawer is open */
+#console{top:930px}
+/* open drawer: tighten internal spacing (not text or controls) so the lowered remote still clears the bottom ledge */
+#drawer:not([inert]){height:220px}
+#log{margin-top:4px;padding-top:4px;padding-bottom:3px;gap:3px 7px}
+#tune{margin-top:4px;margin-bottom:1px}

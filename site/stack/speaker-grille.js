@@ -1,4 +1,4 @@
-// CCOS-290: default home landing drops a little, down to the middle of the credenza woofer.
+// Default home landing drops a little, down to the middle of the credenza woofer.
 // Adds room below the page (see speaker-grille.css) and keeps "home" at the new bottom.
 const html = document.documentElement;
 const stage = document.querySelector('#stage');

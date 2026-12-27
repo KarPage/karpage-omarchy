@@ -7,11 +7,15 @@ function unitOf(node) {
   if (!node) return null;
   const root = node.getRootNode?.();
   const host = root && root.host ? root.host : node;
-  return host.closest ? host.closest('.deck-unit') : null;
+  return host.closest ? host.closest('.deck-unit,#unit,#sl-seat,#ta-foot') : null;
 }
 
 function unitReady(node) {
   if (node && node.isConnected === false) return false;
+  // the room photograph has the VT-M5 in it; the bare shelf is only needed once another unit is the base
+  const vtBase = document.documentElement.dataset.vtBase !== '0';
+  if (node?.classList?.contains('photo')) return vtBase;
+  if (node?.classList?.contains('shelf-empty')) return !vtBase;
   const unit = unitOf(node);
   if (!unit) return true;
   return !unit.hidden && unit.style.display !== 'none';

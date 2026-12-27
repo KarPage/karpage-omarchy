@@ -1,4 +1,4 @@
-/* ---------- CCOS-290: credenza speaker grille — secondary driver, KARPAGE LABS builder's plaque, home framing ---------- */
+/* ---------- credenza speaker grille — secondary driver, KARPAGE LABS builder's plaque, home framing ---------- */
 /* home framing: a little more room below, so the default landing shows down to the middle of the woofer */
 body{height:calc(var(--page, 100%) + var(--kp-drop, 0px))}
 

@@ -675,7 +675,7 @@ export function mount(body, { panel, stack = null }) {
   cPrev.addEventListener('click', () => { stopScan(); ctyStep(-1); }); cNext.addEventListener('click', () => { stopScan(); ctyStep(1); });
 
 
-  // CCOS-299: on ST-M5 the pickers are a framed extension of the VFD glass, seated inside .stm5 (plate px: bezel outer 729..2332, glass bottom 554)
+  // on ST-M5 the pickers are a framed extension of the VFD glass, seated inside .stm5 (plate px: bezel outer 729..2332, glass bottom 554)
   const stm5Unit = el => { if (!stack) return null; const sr = el?.getRootNode?.(); return el?.closest?.('.stm5') || (layer.classList?.contains('stm5') ? layer : null) || layer.querySelector?.('.stm5') || sr?.querySelector?.('.stm5') || null; };
   const placeExt = el => {
     const unit = stm5Unit(el); if (!unit) return false;
@@ -740,7 +740,7 @@ export function mount(body, { panel, stack = null }) {
   lb.addEventListener('click', e => { const li = e.target.closest('li[data-cc]'); if (li) choose(li.dataset.cc); });
   lb.addEventListener('pointermove', e => { const li = e.target.closest('li[data-cc]'); if (!li) return; const i = [...lb.children].indexOf(li); if (i !== act) { act = i; [...lb.children].forEach((x, k) => x.setAttribute('aria-selected', String(k === act))); } });
   xBtn.addEventListener('click', () => closePop()); shade.addEventListener('pointerdown', () => closePop());
-  const hwPickKey = e => stack && e.composedPath().some(n => n instanceof Element && n.matches?.('.stm5 .key[data-control=country], .stm5 .key[data-control=station]'));   // CCOS-299: hardware COUNTRY / STATION keys toggle on click
+  const hwPickKey = e => stack && e.composedPath().some(n => n instanceof Element && n.matches?.('.stm5 .key[data-control=country], .stm5 .key[data-control=station]'));   // hardware COUNTRY / STATION keys toggle on click
   const outside = e => { if (hwPickKey(e)) return; if (!pk.hidden && !pk.contains(e.target) && !cBox.contains(e.target) && !selC.contains(e.target)) closePop(false); };
   (stack ? layer : document).addEventListener('pointerdown', outside);
   const onResize = () => { if (!pk.hidden) place(); }; addEventListener('resize', onResize);
@@ -827,7 +827,7 @@ export function mount(body, { panel, stack = null }) {
   new MutationObserver(() => { selS.setAttribute('aria-expanded', String(!spk.hidden)); selS.classList.toggle('open', !spk.hidden); }).observe(spk, { attributes: true, attributeFilter: ['hidden'] });
   (stack ? layer : document).addEventListener('pointerdown', sOutside);
   const sResize = () => { if (!spk.hidden) placeS(); }; addEventListener('resize', sResize);
-  // CCOS-299: on ST-M5 a click anywhere outside the unit (e.g. on VT-M5 below) also closes an open extension; the hardware COUNTRY / STATION keys keep their own toggle
+  // on ST-M5 a click anywhere outside the unit (e.g. on VT-M5 below) also closes an open extension; the hardware COUNTRY / STATION keys keep their own toggle
   if (stack) {
     const hwKey = e => e.composedPath().some(n => n instanceof Element && n.matches?.('.stm5 .key[data-control=country], .stm5 .key[data-control=station]'));
     const docOutside = e => {

@@ -19,41 +19,62 @@ sessionStorage.removeItem('worldtv-bay'); // the old single preview bay is now t
 /* ---------- seats: each unit's plate top, resting its photographed feet on the unit below ---------- */
 const SEATS = [
   // id, folder, css, top, plate height, label, seam plate behind the unit
-  // top to bottom: STACK BAY, TC-M5, TA-M5, GE-M5, ST-M5, then the VT-M5 base
-  ['stack-bay', 'stack-bay', '', -3350, 118.5, 'STACK BAY, next unit coming soon'],
+  // default top to bottom: SL-M5, TC-M5, TA-M5, GE-M5, ST-M5, then the VT-M5 base
   ['sl-m5', 'turntable', 'turntable-unit.css', -3232, 893.5, 'SL-M5 direct drive turntable'],
   ['tc-m5', 'cassette', 'cassette-unit.css', -2340, 660, 'TC-M5 stereo cassette deck'],
   ['ta-m5', 'amp', 'amp-unit.css', -1681, 871, 'TA-M5 integrated amplifier'],
   ['ge-m5', 'eq', 'graphiceq-unit.css', -811, 540, 'GE-M5 graphic equalizer'],
   ['st-m5', 'radio', 'worldradio-unit.css', -274, 445, 'ST-M5 world radio'],
 ];
-let TOP = -2457; // top of the STACK BAY cap, recomputed whenever the rack changes
+let TOP = -2457; // top of the highest unit, recomputed whenever the rack changes
 // modest studio-wall air above the topmost unit actually on the rack (screen px), so scrolling to the top never hides the deck
 const headroom = () => Math.min(200, Math.max(96, innerHeight * 0.14));
 const pair = (host, base) => { for (const l of ['day', 'night']) { const i = el('img', 'seat ' + l); setPlate(i, base + l + '.webp', l); i.alt = ''; i.draggable = false; host.append(i); } };
-const UPPER = ['st-m5', 'ge-m5', 'ta-m5', 'tc-m5', 'sl-m5'];
-const ORDER_KEY = 'kpstack-order-v2'; // v2: fresh default is VT-M5 only; ignore earlier kpstack-order tests
-const DEFAULT_ORDER = [];
+const ALL_UNITS = ['vt-m5', 'st-m5', 'ge-m5', 'ta-m5', 'tc-m5', 'sl-m5'];
+const UPPER = ALL_UNITS.slice(1);
+const ORDER_KEY = 'kpstack-order-v3';
+const LEGACY_ORDER_KEY = 'kpstack-order-v2';
+const DEFAULT_ORDER = ['vt-m5'];
+
+function normalizeOrder(list) {
+  const clean = [...new Set((list || []).filter(id => ALL_UNITS.includes(id)))];
+  const slIdx = clean.indexOf('sl-m5');
+  if (slIdx >= 0 && slIdx < clean.length - 1) {
+    return [...clean.filter(id => id !== 'sl-m5'), 'sl-m5'];
+  }
+  return clean;
+}
+
 function readOrder() {
   try {
-    const v = JSON.parse(localStorage.getItem(ORDER_KEY));
-    if (Array.isArray(v)) return [...new Set(v.filter(id => UPPER.includes(id)))];
-  } catch { /* fall back to the full rack */ }
+    const raw = localStorage.getItem(ORDER_KEY);
+    if (raw !== null) {
+      const v = JSON.parse(raw);
+      if (Array.isArray(v)) return normalizeOrder(v);
+    }
+    const legacy = localStorage.getItem(LEGACY_ORDER_KEY);
+    if (legacy !== null) {
+      const v = JSON.parse(legacy);
+      if (Array.isArray(v)) return normalizeOrder(['vt-m5', ...v.filter(id => UPPER.includes(id))]);
+    }
+  } catch { /* fall back to default */ }
   return [...DEFAULT_ORDER];
 }
-let activeUpperOrder = readOrder();
-const BAY_KEY = 'kpstack-bay-v2'; // v2: NEXT / STACK BAY starts off; ignore earlier kpstack-bay tests
-let bayOn = (() => { try { return localStorage.getItem(BAY_KEY) === '1'; } catch { return false; } })();
+
+let activeOrder = readOrder();
+let activeUpperOrder = activeOrder.filter(id => id !== 'vt-m5');
 {
   for (const l of ['day', 'night']) stage.insertBefore(el('div', 'stack-wall ' + l), stage.querySelector('.photo'));
   const s = el('div', 'stack-shadow'); s.style.top = TOP + 26 + 'px'; s.style.height = 200 - TOP + 'px'; stack.append(s);
 }
 const slots = {}, hosts = {};
+let seatPanel = null;
+let taFoot = null;
 for (const [id, dir, css, top, height, label, seam] of SEATS) {
   const host = hosts[id] = el('section', 'deck-unit');
   host.id = id; host.setAttribute('aria-label', label);
-  host.style.top = top + 'px'; host.style.height = height + 'px'; host.style.zIndex = { 'stack-bay': 8, 'sl-m5': 7, 'tc-m5': 6, 'ta-m5': 5, 'ge-m5': 4, 'st-m5': 3 }[id]; // upper units paint over the feet seam of the unit beneath
-  const onRack = id === 'stack-bay' ? bayOn : activeUpperOrder.includes(id);
+  host.style.top = top + 'px'; host.style.height = height + 'px'; host.style.zIndex = { 'sl-m5': 7, 'tc-m5': 6, 'ta-m5': 5, 'ge-m5': 4, 'st-m5': 3 }[id]; // upper units paint over the feet seam of the unit beneath
+  const onRack = activeOrder.includes(id); // off the shelf: hidden from the start, so its plates never load
   host.hidden = !onRack; host.style.display = onRack ? '' : 'none';
   if (seam) pair(host, '/stack/units/radio/plate/seam-');
   if (!css) pair(host, '/stack/units/' + dir + '/plate/');
@@ -66,8 +87,18 @@ for (const [id, dir, css, top, height, label, seam] of SEATS) {
     // typing a tape link must not reach the page's T / P shortcuts
     shadow.addEventListener('keydown', e => { if (e.target.matches('input,textarea')) e.stopPropagation(); });
   }
+  if (id === 'sl-m5') {
+    // photoreal top panel of whichever unit the SL-M5 stands on, seen under its raised chassis; never catches the pointer
+    seatPanel = el('div'); seatPanel.id = 'sl-seat'; seatPanel.setAttribute('aria-hidden', 'true');
+    pair(seatPanel, '/stack/plate/seating/sl-seat-'); // seating plates live outside units/turntable, which gets replaced
+  }
   stack.append(host);
 }
+// TA-M5 feet are cut off at the bottom of its plate; this strip finishes them and carries the dark foot gap
+// down to the same height as the GE-M5 / ST-M5 junctions. Behind the TA-M5, above the unit below, never catches the pointer.
+taFoot = el('div'); taFoot.id = 'ta-foot'; taFoot.setAttribute('aria-hidden', 'true');
+pair(taFoot, '/stack/plate/seating/ta-foot-');
+stack.append(seatPanel, taFoot); // last in the stack, so an equal z-index still paints above the unit underneath
 
 /* ---------- frames: a unit off screen draws nothing ---------- */
 const shown = new Set(), parked = new Map();
@@ -116,14 +147,14 @@ radio = mountWorldRadioUnit(slots['st-m5'], {
 tape = mountCassetteUnit(slots['tc-m5'], {
   base: '/stack/units/cassette/', theme: night() ? 'night' : 'day',
   onThemeSync: t => setLight(t === 'night'),
-  onTrackChange: (_, s) => { if (s.playing) select('tape'); },
+  onTrackChange: (_, s) => { if (s.playing) { if (source !== 'tape' && !tapeArmed) { tape.pause(); return; } select('tape'); } },
 });
 turntable = mountTurntableUnit(slots['sl-m5'], {
   audioContext: context, inputNode: line, base: '/stack/units/turntable/', theme: night() ? 'night' : 'day',
   raf: rafFor('sl-m5'),
   onStateChange: s => { if (s.playing) select('aux'); },
   onViewChange: (v, h) => {
-    const before = vtScreenTop();
+    const before = anchorScreenTop();
     UNIT['sl-m5'].height = h;
     hosts['sl-m5'].style.height = h + 'px';
     seatStack();
@@ -160,12 +191,23 @@ const tvMute = on => { // throws the VT-M5's real MUTING lever
 };
 let busy = false;
 let radioArmed = false; // true only while RADIO is selected or the user directly operated ST-M5
+let tapeArmed = false; // true only while TAPE is selected or the user directly operated TC-M5
+tape.el.addEventListener('pointerdown', () => { tapeArmed = true; }, true);
+tape.el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key.startsWith('Arrow')) tapeArmed = true; }, true);
 let retryT = 0;
 radio.el.addEventListener('pointerdown', () => { radioArmed = true; }, true);
 radio.el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key.startsWith('Arrow')) radioArmed = true; }, true);
 function select(to, start = false) { // start: the amp key was pressed, so the chosen unit begins to play
   if (busy) return; busy = true;
+  const prev = source;
+  const wasRadio = !!(radio.getState().playing || radio.getState().want);
+  const wasTape = !!tape.getState().playing;
+  const wasTurntable = !!turntable?.getState().playing;
+  const wasTvSound = !!$('#face.on') && muting()?.getAttribute('aria-valuetext') === 'osc';
+  const ampWasOff = activeUpperOrder.includes('ta-m5') && !amp.getState().power;
+  if (ampWasOff) amp.setPower(true);
   source = to;
+  tapeArmed = to === 'tape';
   if (amp.getState().source !== to) amp.setSource(to);
   if (to === 'radio') {
     radioArmed = true;
@@ -183,6 +225,7 @@ function select(to, start = false) { // start: the amp key was pressed, so the c
   if (start && to === 'tape' && !tape.getState().playing) tape.play();
   if (start && to === 'aux' && !turntable?.getState().playing) turntable.play();
   busy = false;
+  dispatchEvent(new CustomEvent('stack:select', { detail: { from: prev, to, start, wasRadio, wasTape, wasTurntable, wasTvSound, ampWasOff } }));
 }
 let retries = 0; // a station that drops gets two more tries before the dial reads NO SIGNAL
 radio.audio.addEventListener('playing', () => {
@@ -200,7 +243,7 @@ radio.audio.addEventListener('error', () => {
 radio.el.querySelector('[data-control=power]').addEventListener('click', () => { if (radio.getState().power) select('radio', true); });
 slots['ta-m5'].addEventListener('click', e => { const s = e.target.closest?.('.amp-btn')?.dataset.btn; if (['tv', 'radio', 'tape', 'aux'].includes(s)) select(s, true); });
 
-const api = window.KPStack = { context, amp, eq, radio, tape, select, get source() { return source; }, tvGain: 1, tv(ac) { return ac === context ? line : null; } };
+const api = window.KPStack = { context, amp, eq, radio, tape, select, tvMute, slots, get source() { return source; }, tvGain: 1, tv(ac) { return ac === context ? line : null; } };
 function level() {
   const s = amp.getState(), g = s.power && !s.mute && Number.isFinite(s.volumeDb) ? 10 ** (s.volumeDb / 20) : 0;
   if (g === gain && api.ready) return;
@@ -220,7 +263,7 @@ function layout() {
   html.style.setProperty('--lift', lift + 'px'); html.style.setProperty('--page', lift + innerHeight + 'px');
   // VT-M5 only: the default landing (thin grille peek, KP-S1 plaque below the fold) can sit a little
   // below the top of the page. Keep just enough wall above so that landing is reachable, never a blank wall.
-  if (TOP >= VT_TOP && !activeUpperOrder.length && !bayOn) {
+  if (TOP >= VT_TOP && activeOrder.length <= 1) {
     const short = -landingTarget();
     if (short > 0.5) {
       lift += Math.ceil(short);
@@ -276,93 +319,187 @@ addEventListener('scroll', () => {
 // a scroll already under way glides over knobs and faders instead of turning them
 addEventListener('wheel', e => { if (performance.now() - lastScroll < 260) { lastScroll = performance.now(); e.stopPropagation(); } }, { capture: true, passive: true });
 const goTo = id => {
-  const h = hosts[id], b = h?.getBoundingClientRect();
-  scrollTo({ top: h ? scrollY + b.top + b.height / 2 - innerHeight / 2 : home(), behavior: still.matches ? 'instant' : 'smooth' });
+  const h = id ? hosts[id] : null;
+  const ok = h && !h.hidden && getComputedStyle(h).display !== 'none';
+  const b = ok ? h.getBoundingClientRect() : null;
+  scrollTo({ top: b ? scrollY + b.top + b.height / 2 - innerHeight / 2 : home(), behavior: still.matches ? 'instant' : 'smooth' });
 };
 back.onclick = () => goTo();
 api.goTo = goTo;
 
-/* ---------- stack toggles: VT-M5 stays the base; each upper unit switches on onto the top of the rack ---------- */
-// bottom-to-top activation order of the upper units that are switched on
-const UNIT = Object.fromEntries(SEATS.map(([id, , , , height]) => [id, { height }]));
-// how far each unit's photographed feet reach below the top edge of the unit it stands on (from the locked full-stack seats)
-const BITE = { 'st-m5': 3, 'ge-m5': 3, 'ta-m5': 1, 'tc-m5': 1, 'sl-m5': 17, 'stack-bay': 1.5 }; // SL-M5 feet end ~10.5 stage px above its plate bottom
+/* ---------- stack toggles: free ordering across all 6 units; SL-M5 stays topmost ---------- */
+const UNIT = {
+  ...Object.fromEntries(SEATS.map(([id, , , , height]) => [id, { height }])),
+  'vt-m5': { height: 699 },
+};
+// how far each unit's photographed feet reach below the top edge of the unit it stands on
+const BITE = { 'vt-m5': 3, 'st-m5': 3, 'ge-m5': 3, 'ta-m5': 1, 'tc-m5': 1, 'sl-m5': 17 };
 const VT_TOP = 168;
+const SHELF_Y = 870; // stage y of the walnut shelf top where bottommost unit's feet rest
 const shadow = stack.querySelector('.stack-shadow');
-function seatStack() {
-  let below = VT_TOP; // top edge of the unit underneath
-  const place = (id, z) => {
-    const h = hosts[id], bottom = below + BITE[id];
-    const top = bottom - UNIT[id].height;
-    h.style.top = top + 'px';
-    h.style.zIndex = z;
-    below = top;
-    return top;
-  };
-  for (const id of UPPER) {
-    const on = activeUpperOrder.includes(id);
-    hosts[id].hidden = !on;
-    hosts[id].style.display = on ? '' : 'none';
+const shelfContact = el('div', 'shelf-contact');
+shelfContact.setAttribute('aria-hidden', 'true');
+shelfContact.hidden = true;
+stack.append(shelfContact);
+
+const vtHost = document.getElementById('unit');
+hosts['vt-m5'] = vtHost;
+
+// SL-M5 seating: dark recessed foot gap when SL-M5 sits on another unit (not when alone on shelf)
+const SEAT_PT = 1608, SEAT_PB = 1768;
+function seatTopPanel() {
+  if (!seatPanel) return;
+  const i = activeOrder.indexOf('sl-m5');
+  if (i <= 0) { seatPanel.hidden = true; seatPanel.style.display = 'none'; return; }
+  const sl = hosts['sl-m5'], slTop = parseFloat(sl.style.top);
+  seatPanel.hidden = false; seatPanel.style.display = '';
+  seatPanel.style.top = slTop + SEAT_PT / 2 + 'px';
+  seatPanel.style.height = (SEAT_PB - SEAT_PT) / 2 + 'px';
+  seatPanel.style.zIndex = String(parseFloat(sl.style.zIndex) - 1);
+}
+const TA_FOOT_H = 23 / 2;
+function seatTaFoot() {
+  if (!taFoot) return;
+  const on = activeOrder.includes('ta-m5');
+  taFoot.hidden = !on; taFoot.style.display = on ? '' : 'none';
+  if (!on) return;
+  const ta = hosts['ta-m5'];
+  const bottom = parseFloat(ta.style.top) + UNIT['ta-m5'].height;
+  taFoot.style.top = bottom + 'px';
+  taFoot.style.height = TA_FOOT_H + 'px';
+  taFoot.style.zIndex = String(parseFloat(ta.style.zIndex) - 1);
+}
+
+/* Raised units (second floor and up): the foot gap baked into each unit plate is a flat opaque black
+   rectangle. When a unit stands on another unit, the bottom of its plate is clipped and a strip takes over,
+   where that black is a soft contact shadow the wall and the unit below show through. Everything above the
+   strip is the same photograph, so only the strip ships. The bottom unit keeps its whole plate. */
+const FOOT = { // plate selector, plate rows, first strip row (photo px); a strip starts 4 rows higher, tucked under the clip edge
+  'st-m5': ['st', '.plate', 890, 816],
+  'ge-m5': ['ge', '.geq-plate', 1080, 1006],
+  'ta-m5': ['ta', '.amp-plate', 1742, 1690],
+  'tc-m5': ['tc', '.plate', 1320, 1246],
+};
+const footStrips = {};
+for (const [id, [, , rows, cut]] of Object.entries(FOOT)) {
+  const strip = footStrips[id] = el('div', 'foot-strip');
+  strip.hidden = true;
+  strip.style.top = (cut - 4) / 2 + 'px'; strip.style.height = (rows - cut + 4) / 2 + 'px';
+  hosts[id].prepend(strip); // beneath the unit's own artwork and controls
+}
+function syncRaisedPlates() {
+  for (const [id, [key, sel, rows, cut]] of Object.entries(FOOT)) {
+    const raised = activeOrder.indexOf(id) > 0, strip = footStrips[id];
+    if (raised && !strip.firstChild) pair(strip, '/stack/plate/seating/' + key + '-strip-raised-');
+    strip.hidden = !raised;
+    for (const plate of slots[id].getRootNode().querySelectorAll(sel)) plate.style.clipPath = raised ? 'inset(0 0 ' + (rows - cut) / rows * 100 + '% 0)' : '';
   }
-  activeUpperOrder.forEach((id, i) => place(id, 3 + i));
-  const bay = hosts['stack-bay'];
-  bay.hidden = !bayOn; bay.style.display = bayOn ? '' : 'none';
-  if (bayOn) TOP = place('stack-bay', 3 + activeUpperOrder.length);
-  else TOP = below; // no cap: the page ends just above the highest unit still on the rack (VT-M5 when none)
-  if (shadow) { shadow.style.top = TOP + 26 + 'px'; shadow.style.height = 200 - TOP + 'px'; }
-  menu.style.top = parseFloat(hosts['st-m5'].style.top) - 124 + 'px';
-  if (!activeUpperOrder.includes('st-m5')) menu.hidden = true;
+  const foot = '/stack/plate/seating/ta-foot-' + (activeOrder.indexOf('ta-m5') > 0 ? 'raised-' : '');
+  for (const img of taFoot.querySelectorAll('img')) setPlate(img, foot + img.dataset.plateLight + '.webp', img.dataset.plateLight);
+}
+
+function seatStack() {
+  const vtIsBase = activeOrder[0] === 'vt-m5';
+  html.dataset.vtBase = vtIsBase ? '1' : '0';
+
+  for (const id of ALL_UNITS) {
+    const on = activeOrder.includes(id);
+    const h = hosts[id];
+    if (!h) continue;
+    h.hidden = !on;
+    h.style.display = on ? '' : 'none';
+  }
+
+  let below = SHELF_Y;
+  activeOrder.forEach((id, i) => {
+    const h = hosts[id];
+    let top;
+    if (i === 0) {
+      // Bottommost unit sits directly on the walnut shelf
+      if (id === 'vt-m5') top = VT_TOP;
+      else if (id === 'ta-m5') top = SHELF_Y - TA_FOOT_H - UNIT['ta-m5'].height;
+      else if (id === 'sl-m5') top = SHELF_Y + 10.5 - UNIT['sl-m5'].height;
+      else top = SHELF_Y - UNIT[id].height;
+    } else {
+      const bottom = (below === SHELF_Y && id === 'ta-m5' ? SHELF_Y - TA_FOOT_H : below) + BITE[id];
+      top = bottom - UNIT[id].height;
+    }
+    h.style.top = top + 'px';
+    h.style.zIndex = String(3 + i);
+    below = top;
+  });
+
+  TOP = activeOrder.length ? below : VT_TOP;
+  seatTopPanel();
+  seatTaFoot();
+  syncRaisedPlates();
+  shelfContact.hidden = activeOrder.length === 0 || vtIsBase;
+  if (shadow) {
+    shadow.hidden = activeOrder.length === 0;
+    shadow.style.display = activeOrder.length === 0 ? 'none' : '';
+    shadow.style.top = TOP + 26 + 'px';
+    shadow.style.height = Math.max(0, SHELF_Y - (TOP + 26)) + 'px';
+  }
+  if (hosts['st-m5'] && activeOrder.includes('st-m5')) {
+    menu.style.top = parseFloat(hosts['st-m5'].style.top) - 124 + 'px';
+  } else {
+    menu.hidden = true;
+  }
   paintKeys();
   releasePlates();
 }
-const KEYS = { radio: 'st-m5', eq: 'ge-m5', amp: 'ta-m5', deck: 'tc-m5', vinyl: 'sl-m5' };
-const NAMES = { 'st-m5': 'ST-M5 WORLD RADIO', 'ge-m5': 'GE-M5 EQUALIZER', 'ta-m5': 'TA-M5 AMPLIFIER', 'tc-m5': 'TC-M5 CASSETTE DECK', 'sl-m5': 'SL-M5 DIRECT DRIVE TURNTABLE' };
+
+const KEYS = { vt: 'vt-m5', radio: 'st-m5', eq: 'ge-m5', amp: 'ta-m5', deck: 'tc-m5', vinyl: 'sl-m5' };
+const NAMES = {
+  'vt-m5': 'TV (VT-M5)',
+  'st-m5': 'Radio (ST-M5)',
+  'ge-m5': 'Equalizer (GE-M5)',
+  'ta-m5': 'Amp (TA-M5)',
+  'tc-m5': 'Cassette (TC-M5)',
+  'sl-m5': 'Record Player (SL-M5)',
+};
+
 function paintKeys() {
   for (const [kid, id] of Object.entries(KEYS)) {
     const k = document.getElementById(kid); if (!k) continue;
-    const on = activeUpperOrder.includes(id);
+    const on = activeOrder.includes(id);
     k.classList.toggle('lit', on);
-    k.setAttribute('aria-pressed', on);
+    k.setAttribute('aria-pressed', String(on));
     k.dataset.unit = id;
-    const at = activeUpperOrder.indexOf(id);
-    k.title = on ? NAMES[id] + ' · ON · ' + (at + 1) + ' ABOVE VT-M5 · CLICK TO TAKE OFF THE STACK' : NAMES[id] + ' · OFF · CLICK TO STACK ON TOP';
-  }
-  const n = document.getElementById('next');
-  if (n) {
-    n.classList.toggle('lit', bayOn);
-    n.setAttribute('aria-pressed', bayOn);
-    n.dataset.unit = 'stack-bay';
-    n.title = bayOn ? 'STACK BAY · ON · CLICK TO HIDE COMING SOON CAP' : 'STACK BAY · OFF · CLICK TO SHOW COMING SOON CAP';
+    const at = activeOrder.indexOf(id);
+    k.title = on
+      ? NAMES[id] + ' · ON STACK (SLOT ' + (at + 1) + ') · CLICK TO REMOVE'
+      : NAMES[id] + ' · OFF STACK · CLICK TO ADD TO STACK';
   }
 }
-function vtScreenTop() {
-  const vt = document.getElementById('unit');
-  return vt ? vt.getBoundingClientRect().top : 0;
+
+function anchorScreenTop() {
+  const c = document.getElementById('console') || document.getElementById('credenza');
+  return c ? c.getBoundingClientRect().top : 0;
 }
 function lockVt(before) {
-  // Put VT-M5 back on the same screen Y after the rack above it changes.
   const root = document.documentElement;
   const prev = root.style.scrollBehavior;
   root.style.scrollBehavior = 'auto';
-  const delta = vtScreenTop() - before;
+  const delta = anchorScreenTop() - before;
   if (Math.abs(delta) > 0.01) scrollTo({ top: scrollY + delta, behavior: 'instant' });
   root.style.scrollBehavior = prev;
   away = Math.max(0, (home() - scrollY) / scale);
   sessionStorage.kpstackAway = away;
   syncBack();
 }
-function setBay(on) {
-  const before = vtScreenTop();
-  bayOn = on;
-  try { localStorage.setItem(BAY_KEY, on ? '1' : '0'); } catch { /* private mode */ }
-  seatStack();
-  layout();
-  lockVt(before);
-  api.bayOn = bayOn;
+
+function powerOffVt() {
+  const l = $('.lever[aria-label="POWER"]');
+  if (l && l.getAttribute('aria-valuetext') === 'ON') {
+    l.onkeydown({ key: 'ArrowDown', preventDefault() {} });
+  }
 }
-// Shared unit registry: every stacked unit obeys the rule that adding it back to the stack starts it powered off (or idle & silent if it has no off state).
-const UNITS = { 'st-m5': radio, 'ge-m5': eq, 'ta-m5': amp, 'tc-m5': tape, 'sl-m5': turntable };
+
+// Shared unit registry: every stacked unit obeys the rule that adding it back starts it powered off
+const UNITS = { 'vt-m5': { setPower: on => { if (!on) powerOffVt(); } }, 'st-m5': radio, 'ge-m5': eq, 'ta-m5': amp, 'tc-m5': tape, 'sl-m5': turntable };
 function powerOffUnit(id) {
+  if (id === 'vt-m5') { powerOffVt(); return; }
   const u = UNITS[id];
   if (!u) return;
   if (typeof u.stop === 'function') u.stop();
@@ -379,45 +516,71 @@ api.registerUnit = (id, unit) => { UNITS[id] = unit; };
 api.powerOffUnit = powerOffUnit;
 
 function setOrder(next) {
-  const prev = activeUpperOrder;
-  const added = next.filter(id => !prev.includes(id));
-  const removed = prev.filter(id => !next.includes(id));
-  const before = vtScreenTop(); // lock VT-M5 on screen while the rack grows or shrinks above it
-  activeUpperOrder = next;
-  try { localStorage.setItem(ORDER_KEY, JSON.stringify(activeUpperOrder)); } catch { /* private mode */ }
+  const clean = [...new Set((next || []).filter(id => ALL_UNITS.includes(id)))];
+  // Enforce SL-M5 topmost rule: nothing can sit on top of SL-M5
+  const slIdx = clean.indexOf('sl-m5');
+  if (slIdx >= 0 && slIdx < clean.length - 1) {
+    const offending = clean.slice(slIdx + 1);
+    const fixed = [...clean.filter(id => id !== 'sl-m5'), 'sl-m5'];
+    dispatchEvent(new CustomEvent('stack:sl-rule', { detail: { attempted: clean, offending, fixed } }));
+    return false;
+  }
+
+  const prev = activeOrder;
+  const added = clean.filter(id => !prev.includes(id));
+  const removed = prev.filter(id => !clean.includes(id));
+  const before = anchorScreenTop();
+  activeOrder = clean;
+  activeUpperOrder = activeOrder.filter(id => id !== 'vt-m5');
+  try { localStorage.setItem(ORDER_KEY, JSON.stringify(activeOrder)); } catch { /* private mode */ }
   for (const id of removed) {
-    const u = UNITS[id];
-    if (typeof u?.stop === 'function') u.stop();
-    else if (typeof u?.pause === 'function') u.pause();
+    if (id === 'vt-m5') powerOffVt();
+    else {
+      const u = UNITS[id];
+      if (typeof u?.stop === 'function') u.stop();
+      else if (typeof u?.pause === 'function') u.pause();
+    }
   }
   for (const id of added) powerOffUnit(id);
   seatStack();
   layout();
   lockVt(before);
+  api.activeOrder = [...activeOrder];
   api.activeUpperOrder = [...activeUpperOrder];
+  dispatchEvent(new CustomEvent('stack:order', { detail: { order: [...activeOrder], added, removed } }));
+  return true;
 }
-function toggleUnit(id) {
-  if (activeUpperOrder.includes(id)) setOrder(activeUpperOrder.filter(x => x !== id));
-  else setOrder([...activeUpperOrder, id]); // newly switched on units land on top of whatever is already on
-}
-{
-  const vt = $('.unitbank .slot');
-  vt.dataset.unit = ''; vt.tabIndex = 0; vt.setAttribute('role', 'button'); vt.title = 'VT-M5 · ALWAYS THE BASE · GO TO VT-M5';
-  vt.classList.add('lit');
-  vt.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goTo(); } };
-  vt.addEventListener('click', () => goTo());
-}
-$('.unitbank').addEventListener('click', e => {
-  const k = e.target.closest('button.slot'); if (!k || (!(k.id in KEYS) && k.id !== 'next')) return;
-  e.stopPropagation(); e.preventDefault();
-  if (k.id === 'next') setBay(!bayOn); else toggleUnit(KEYS[k.id]);
-}, true);
-seatStack();
-api.activeUpperOrder = [...activeUpperOrder];
-api.bayOn = bayOn;
-api.setBay = on => setBay(!!on);
-api.setStackOrder = order => setOrder([...new Set(order.filter(id => UPPER.includes(id)))]);
 
+function toggleUnit(id) {
+  if (!ALL_UNITS.includes(id)) return;
+  if (activeOrder.includes(id)) {
+    setOrder(activeOrder.filter(x => x !== id));
+    return;
+  }
+  // Adding a unit: if SL-M5 is already on top, place the new unit directly underneath SL-M5
+  if (id !== 'sl-m5' && activeOrder.includes('sl-m5')) {
+    const next = [...activeOrder];
+    const slIdx = next.indexOf('sl-m5');
+    next.splice(slIdx, 0, id);
+    if (setOrder(next)) {
+      dispatchEvent(new CustomEvent('stack:sl-under', { detail: { id } }));
+    }
+    return;
+  }
+  setOrder([...activeOrder, id]);
+}
+
+$('.unitbank').addEventListener('click', e => {
+  const k = e.target.closest('button.slot'); if (!k || !(k.id in KEYS)) return;
+  e.stopPropagation(); e.preventDefault();
+  toggleUnit(KEYS[k.id]);
+}, true);
+
+seatStack();
+api.activeOrder = [...activeOrder];
+api.activeUpperOrder = [...activeUpperOrder];
+api.toggleUnit = toggleUnit;
+api.setStackOrder = order => setOrder(order);
 
 /* ---------- landing: thin speaker-grille peek, plaque below the fold ---------- */
 function landingTarget() { // unclamped scroll position of the default landing (may be negative if the page top is too low)

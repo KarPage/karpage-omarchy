@@ -25,14 +25,14 @@ const FASHION = { fa1: true, fa2: true };
 const USA = { us1: true, us2: true };
 const CAMS = { ca1: true, ca2: true };
 const STREAMS = { st1: true, st2: true };
-const REGIONS = ['usa', 'world', 'cams', 'india', 'sports', 'music', 'ambient', 'fashion', 'streams'];
+const REGIONS = ['usa', 'world', 'sports', 'fashion', 'ambient', 'music', 'cams', 'india', 'streams'];
 const regionOfBank = bank => STREAMS[bank] ? 'streams' : USA[bank] ? 'usa' : CAMS[bank] ? 'cams' : SPORTS[bank] ? 'sports' : INDIA[bank] ? 'india' : MUSIC[bank] ? 'music' : AMBIENT[bank] ? 'ambient' : FASHION[bank] ? 'fashion' : 'world';
 const BANK_LABEL = { vhf: 'VHF', uhf: 'UHF', in1: 'INDIA', in2: 'INDIA', sp1: 'SPORTS', sp2: 'SPORTS', mu1: 'MUSIC', mu2: 'MUSIC', am1: 'AMBIENT', am2: 'AMBIENT', fa1: 'FASHION', fa2: 'FASHION', us1: 'USA', us2: 'USA', ca1: 'CAMS', ca2: 'CAMS', st1: 'STREAMS', st2: 'STREAMS' };
 const bandOf = bank => BANK_LABEL[bank] || String(bank).toUpperCase();
 const YT = 'https://www.youtube-nocookie.com';
 
 /* ---------- state ---------- */
-const S = { power: true, display: 'tv', color: true, wide: false, muted: true, bank: 'vhf', vhf: 0, uhf: 0, in1: 0, in2: 0, sp1: 0, sp2: 0, mu1: 0, mu2: 0, am1: 0, am2: 0, fa1: 0, fa2: 0, us1: 0, us2: 0, ca1: 0, ca2: 0, st1: 0, st2: 0, st1ch: '', st2ch: '', region: 'world', user: '',
+const S = { power: false, display: 'tv', color: true, wide: false, muted: true, bank: 'vhf', vhf: 0, uhf: 0, in1: 0, in2: 0, sp1: 0, sp2: 0, mu1: 0, mu2: 0, am1: 0, am2: 0, fa1: 0, fa2: 0, us1: 0, us2: 0, ca1: 0, ca2: 0, st1: 0, st2: 0, st1ch: '', st2ch: '', region: 'world', user: '',
   contrast: .5, bright: .5, vhold: .5, level: .6, gain: .5, left: .5, right: .5 };
 try { const old = JSON.parse(localStorage.worldtv || '{}'); for (const k in S) if (typeof old[k] === typeof S[k]) S[k] = old[k]; } catch { /* first run */ }
 if (!BANKS[S.bank]) S.bank = 'vhf';
@@ -132,7 +132,13 @@ const setPlaying = on => {
     if (!o.classList.contains('show') || isBadge(o.textContent)) showHold(); // also upgrades MUTE to HOLD · MUTE once the pause lands
   }
 };
+// Twitch's own player protocol (what its embed script sends): only a Twitch frame hears it.
+const TWITCH = 'https://player.twitch.tv', TWITCH_NS = 'twitch-embed-player-proxy', TW = { pause: 2, play: 3, muted: 10, volume: 11 };
+let twitch = null;
+const twitchCmd = (eventName, params) => { if (twitch && twitch === frame) twitch.contentWindow?.postMessage({ eventName, params, namespace: TWITCH_NS }, TWITCH); };
 function sound() {
+  twitchCmd(TW.volume, Math.min(1, S.level * (window.KPStack?.tvGain ?? 1)));
+  twitchCmd(TW.muted, S.muted || !navigator.userActivation.hasBeenActive);
   cmd('setVolume', Math.min(100, Math.round(S.level * 100 * (window.KPStack?.tvGain ?? 1))));
   cmd(S.muted || !navigator.userActivation.hasBeenActive ? 'mute' : 'unMute');
   if (media) { media.volume = S.level; media.muted = S.muted || !navigator.userActivation.hasBeenActive; }
@@ -140,8 +146,8 @@ function sound() {
 }
 function unload() {
   clearTimeout(tuneTimer); clearTimeout(giveUp); clearInterval(hello);
-  frame?.remove(); frame = null; heard = false;
-  $('#video').querySelectorAll('.twhost').forEach(h => h.remove());
+  if (twitch) { uncovered.disconnect(); delete root.dataset.twitch; }
+  frame?.remove(); frame = twitch = null; heard = false; lift.hidden = true;
   loadSeq++;
   if (hls) { try { hls.destroy(); } catch { /* already gone */ } hls = null; }
   if (media) { media.pause(); media.removeAttribute('src'); media.load(); media = null; }
@@ -209,15 +215,6 @@ function loadYouTube(seq, spec) {
   // If it never starts, show whatever YouTube is saying instead of endless snow.
   giveUp = setTimeout(() => { if (!playing) { if (heard) tube.classList.add('pic'), setHiss(false); osd('NO PICTURE', heard ? 'WAITING FOR YOUTUBE' : 'CHECK THE CONNECTION', { warn: true, hold: 0 }); } }, 12000);
 }
-function loadEmbed(seq, src, title) {
-  const f = frame = el('iframe');
-  f.title = title || 'Stream'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.tabIndex = -1;
-  f.src = src;
-  let shown = false;
-  f.onload = () => setTimeout(() => { if (!shown && frame === f) { shown = true; showPicture(seq, title); } }, 1200);
-  $('#video').replaceChildren(f);
-  giveUp = setTimeout(() => { if (!playing && frame === f) { shown = true; tube.classList.add('pic'); setHiss(false); osd('NO PICTURE', 'THE STREAM PAGE DID NOT START', { warn: true, hold: 0 }); } }, 14000);
-}
 function hookScope(v) { // HLS media can feed the Audioscope and the SOUND TUNING meter when the host allows the samples
   try {
     wake();
@@ -255,10 +252,28 @@ async function loadMedia(seq, kind, src, title) {
 }
 /* ---------- STREAMS bank playback ---------- */
 const twitchLogin = id => { const m = /^twitch:([a-z0-9_]{3,30})$/i.exec(id || ''); return m ? m[1].toLowerCase() : ''; };
+/* Twitch plays only while its frame is fully visible: not scaled, filtered, faded, or under anything. Inside the CRT it is all
+   of those, so the frame sits on #twlift, an untouched layer laid exactly over the tube. Covered or scrolled away it pauses
+   itself; `running` remembers that nobody pressed HOLD, so it starts again once it is back in full view. */
+let running = false;
+const uncovered = new IntersectionObserver(es => { const e = es.at(-1); if (running && !playing && (e.isVisible ?? e.isIntersecting)) twitchCmd(TW.play); }, { threshold: [0, .5, 1], trackVisibility: true, delay: 300 });
+const lift = el('div'); lift.id = 'twlift'; lift.hidden = true; document.body.append(lift);
+function seatLift() {
+  if (lift.hidden) return;
+  const q = $('#raster').getBoundingClientRect();
+  lift.style.left = q.left + scrollX + 'px'; lift.style.top = q.top + scrollY + 'px';
+  lift.style.width = q.width + 'px'; lift.style.height = q.height + 'px';
+  lift.style.visibility = tube.classList.contains('scope') ? 'hidden' : '';
+  requestAnimationFrame(seatLift);
+}
 function loadTwitch(seq, login) { // Official Twitch embed. Parent must match this host.
   const quiet = S.muted || !navigator.userActivation.hasBeenActive;
-  const src = 'https://player.twitch.tv/?' + new URLSearchParams({ channel: login, parent: location.hostname, autoplay: 'true', muted: quiet ? 'true' : 'false' });
-  loadEmbed(seq, src, login);
+  const f = frame = twitch = el('iframe');
+  f.title = login; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.tabIndex = -1;
+  f.src = TWITCH + '/?' + new URLSearchParams({ channel: login, parent: location.hostname, autoplay: 'true', muted: quiet ? 'true' : 'false' });
+  $('#video').replaceChildren(); lift.replaceChildren(f); lift.hidden = false; seatLift();
+  root.dataset.twitch = '1'; running = true; uncovered.observe(f);
+  giveUp = setTimeout(() => { if (frame === f && !heard) { unload(); failPicture(loadSeq, 'NO PICTURE', 'THE STREAM PAGE DID NOT START'); } }, 14000);
 }
 const streamRow = () => BANKS[S.bank][S[S.bank]];
 const streamTag = () => STREAMS[S.bank] ? (streamRow()[5] || (S.bank === 'st1' ? 'CODE' : 'GAME')) : '';
@@ -304,6 +319,17 @@ function load() {
   failPicture(seq, 'YOUTUBE LINK ONLY', 'CH 80 PLAYS A YOUTUBE VIDEO, PLAYLIST OR LIVE ID');
 }
 addEventListener('stack:gain', () => sound());
+addEventListener('message', e => { // Twitch: the player reports back, so RUN / HOLD and MUTING follow what it is really doing
+  if (e.origin !== TWITCH || !twitch || twitch !== frame || e.source !== twitch.contentWindow) return;
+  const m = e.data;
+  if (m?.namespace === 'twitch-embed' && m.eventName === 'video.ready') sound(); // it may have missed a mute or volume change while loading
+  if (m?.namespace !== TWITCH_NS || m.eventName !== 'UPDATE_STATE') return;
+  heard = true;
+  const state = m.params?.playback;
+  if (state === 'Playing') {
+    if (!tube.classList.contains('pic')) { if (!playing) showPicture(loadSeq, channel().name); } else if (!playing) setPlaying(true);
+  } else if ((state === 'Idle' || state === 'Ended') && playing) setPlaying(false);
+});
 addEventListener('message', e => {
   if (e.origin !== YT || !frame || e.source !== frame.contentWindow) return;
   let m; try { m = JSON.parse(e.data); } catch { return; }
@@ -566,6 +592,7 @@ runKey.onclick = () => {
   if (!S.power) return;
   if (!frame && !media) return tune(S.bank, S[S.bank], 0);
   if (media) { if (media.paused) media.play().catch(() => {}); else media.pause(); setPlaying(media.paused); }
+  else if (twitch) { running = !playing; twitchCmd(playing ? TW.pause : TW.play); }
   else cmd(playing ? 'pauseVideo' : 'playVideo');
   held = playing;
   if (held) { clearTimeout(osdTimer); osd(S.muted ? 'HOLD \u00b7 MUTE' : 'HOLD', '', { hold: 0 }); } // playback is still flagged as playing until the player reports the pause
@@ -989,7 +1016,7 @@ const part = (name, btn, box) => { // an expanding part of the stack: its key, i
   const go = on => { open[name] = on; box.inert = !on; btn.setAttribute('aria-expanded', on);
     if (name === 'drawer') paintConsolePower(on); if (!on && box.contains(document.activeElement)) document.activeElement.blur(); sessionStorage['worldtv-' + name] = on ? '1' : ''; settle(); };
   btn.onclick = () => { click('press'); go(!open[name]); };
-  // CCOS-297: the remote console is a power switch. Every load starts OFF (standby),
+  // The remote console is a power switch. Every load starts OFF (standby),
   // so an earlier session's open drawer is never restored.
   if (name === 'drawer') { try { sessionStorage.removeItem('worldtv-drawer'); } catch { /* no storage */ } }
   else if (sessionStorage['worldtv-' + name]) go(true);

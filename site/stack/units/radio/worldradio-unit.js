@@ -189,8 +189,24 @@ export function mountRadioUnit(host, opts = {}) {
   let from = 0, preview = null;
   const lastI = Math.max(1, stations.length - 1), stepDeg = GEO.tuningArc * 2 / lastI;
 
-  // tuning knob: pure click-to-step. Each click (or Enter/Space) advances one station and wraps from the last back to the first.
-  const tuneKnob = knob('tuning', { label: 'Tuning: next station', clickStep: true, nudge: () => skip(1) });
+  // tuning knob: click-to-engage, drag, or arrow keys; turns the milled pointer and steps stations with mechanical ticks.
+  let tuneDetent = 0, tuneDrag0 = 0;
+  const stepTune = dir => {
+    const s = Math.sign(dir); if (!s) return;
+    tuneDetent = (tuneDetent + s + 24) % 24;
+    skip(s);
+    tuneKnob.setAttribute('aria-valuenow', String(tuneDetent));
+    dirty = true;
+  };
+  const tuneKnob = knob('tuning', {
+    label: 'Tuning', min: 0, max: 23, stepPx: 22,
+    nudge: s => stepTune(s),
+    grab: () => { tuneDrag0 = 0; },
+    turn: deg => {
+      const steps = Math.trunc((deg - tuneDrag0) / 18);
+      if (steps) { tuneDrag0 += steps * 18; stepTune(Math.sign(steps)); }
+    },
+  });
   const volKnob = knob('volume', { label: 'Volume', min: 0, max: 100, nudge: s => volume(S.vol + s * .02), grab: () => { from = S.vol; }, turn: deg => volume(from + deg / (GEO.volumeArc * 2)) });
 
   // The slot is milled into the photographed cap with a lamp behind it. Its angle aims at the engraved scale.
@@ -296,7 +312,7 @@ export function mountRadioUnit(host, opts = {}) {
     lit('play', on && S.want); lit('mute', on && !!st.muted); keys.mute.setAttribute('aria-pressed', !!st.muted); lit('power', on);
     lamps.onair.classList.toggle('lit', S.playing && !st.muted);
     const n = Math.max(1, st.n || 1);
-    tuneKnob.setAttribute('aria-description', 'Station ' + ((st.idx || 0) + 1) + ' of ' + n + ': ' + c.name); volKnob.setAttribute('aria-valuenow', Math.round(S.vol * 100));
+    tuneKnob.setAttribute('aria-description', 'Station ' + ((st.idx || 0) + 1) + ' of ' + n + ': ' + c.name); if (!tuneKnob.hasAttribute('aria-valuenow')) tuneKnob.setAttribute('aria-valuenow', String(tuneDetent)); volKnob.setAttribute('aria-valuenow', Math.round(S.vol * 100));
   }
   // KP volume starts from its own saved value; the ST-M5 knob follows it
   level();
@@ -340,7 +356,9 @@ export function mountRadioUnit(host, opts = {}) {
     let vt = 1.03; for (let i = 1; i < V.length; i++) if (d <= V[i][0]) { const [a, x] = V[i - 1], [b, y] = V[i]; vt = x + (y - x) * (d - a) / (b - a); break; }
     if (!S.playing) vt = -.03;
     needle.vu += (vt - needle.vu) * Math.min(1, dt * 7.5);
-    const tT = -GEO.tuningArc, vT = -GEO.volumeArc + 2 * GEO.volumeArc * S.vol;
+    const stNow = kpState();
+    const tFrac = (stNow.n && stNow.n > 1) ? ((stNow.idx || 0) / (stNow.n - 1)) : ((tuneDetent % 24) / 23);
+    const tT = -GEO.tuningArc + 2 * GEO.tuningArc * tFrac, vT = -GEO.volumeArc + 2 * GEO.volumeArc * S.vol;
     const ease = (a, b, k) => a == null || Math.abs(b - a) < .05 ? b : a + (b - a) * Math.min(1, dt * k);
     const nT = ease(angT, tT, 14), nV = ease(angV, vT, 20), sec = Math.floor(Date.now() / 1000), key = [sec, S.air | 0].join();
     if (dirty || nT !== angT) pointer('tuning', nT); if (dirty || nV !== angV) pointer('volume', nV);

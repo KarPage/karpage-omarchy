@@ -104,7 +104,7 @@
 .stm5 .kpvfd .rd-meta{font-size:calc(var(--gh) * 7.2 / 100)}
 .stm5 .kpvfd .rd-info{font-size:calc(var(--gh) * 7.6 / 100)}
 
-/* : no country arrow buttons; the whole left block is the big country / flag button. */
+/* No country arrow buttons; the whole left block is the big country / flag button. */
 .stm5 .kpvfd .hf-cnav{display:none}
 .stm5 .kpvfd .hf-cseg{padding-right:calc(var(--gh) * 2 / 100)}
 .stm5 .kpvfd .hf-cbtn{width:100%;cursor:pointer}
@@ -119,7 +119,7 @@
 .stm5 .kpvfd .hf-cbtn{grid-template-columns:minmax(0,1fr);grid-template-areas:'c1' 'cap' 'c2' 'wx';row-gap:calc(var(--gh) * 1 / 100)}
 .stm5 .kpvfd .hf-cap{font-size:calc(var(--gh) * 7.4 / 100);letter-spacing:.1em}
 .stm5 .kpvfd .hf-time{font-size:calc(var(--gh) * 19 / 100)}
-/* : frame the country / flag / clock / weather as one centered module in the left column. */
+/* Frame the country / flag / clock / weather as one centered module in the left column. */
 .stm5 .kpvfd .hf-cseg{padding:0 calc(var(--gh) * 1.2 / 100) 0 0;justify-content:center}
 .stm5 .kpvfd .hf-cbtn{position:relative;justify-items:center;align-content:space-evenly;row-gap:0;padding:calc(var(--gh) * 1 / 100) calc(var(--gh) * 1.5 / 100);box-sizing:border-box}
 .stm5 .kpvfd .hf-c1{justify-content:center;justify-self:center}
@@ -130,7 +130,7 @@
 /* The tiny corner caret read as a stray speck; hide it. The whole block is the button. */
 .stm5 .kpvfd .hf-ctab{display:none !important}
 
-/* CCOS-299: ST-M5 country + station pickers open as a framed extension of the VFD glass (: "part of the screen, the screen extends down").
+/* ST-M5 country + station pickers open as a framed extension of the VFD glass.
    Outer box = VFD bezel outer edges (plate x 729..2332), top seam at the glass bottom (plate y 554). Bezel thickness ~12.5 stage px (--u). */
 .stm5 > .rd-pk.stm5-ext{
   --bz:calc(var(--u) * 12.5);
@@ -270,3 +270,11 @@
   background:radial-gradient(120% 140% at 50% 0%, rgba(80,50,20,.35), transparent 60%),linear-gradient(180deg,#050301,#100a05 55%,#050301);
   box-shadow:inset 0 0 0 1px #000, inset 0 calc(var(--u) * 5) calc(var(--u) * 14) rgba(0,0,0,.9)}
 .stm5[data-theme=night] .stm5-offglass::before{background:linear-gradient(115deg, rgba(255,220,170,.05) 0%, rgba(255,220,170,.015) 22%, transparent 38%)}
+
+/* controls-audit: active states for in-glass picker & VFD buttons */
+.stm5 > .rd-pk.stm5-ext .rd-pk-x{transition:transform .06s ease,background .08s ease,box-shadow .08s ease}
+.stm5 > .rd-pk.stm5-ext .rd-pk-x:active{transform:translateY(calc(var(--u) * 1.2)) scale(.94);background:rgba(255,177,61,.24);box-shadow:inset 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0,0,0,.65)}
+.stm5 > .rd-pk.stm5-ext .rd-sort{transition:transform .06s ease,filter .08s ease,box-shadow .08s ease}
+.stm5 > .rd-pk.stm5-ext .rd-sort:active{transform:translateY(calc(var(--u) * 1.2));filter:brightness(.82);box-shadow:inset 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0,0,0,.6)}
+.stm5 .kpvfd .hf-cbtn,.stm5 .kpvfd .rd-vfd{transition:transform .06s ease,filter .08s ease}
+.stm5 .kpvfd .hf-cbtn:active,.stm5 .kpvfd .rd-vfd:active{transform:translateY(calc(var(--u) * 1.2)) scale(.985);filter:brightness(.82)}

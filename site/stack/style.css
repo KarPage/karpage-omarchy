@@ -149,6 +149,7 @@ html[data-plates-day] #run .day{background-image:url(plate/day-run.webp)}html[da
 #jack{position:absolute;left:192px;top:628px;width:54px;height:54px;border:0;border-radius:50%;background:none;cursor:pointer}
 #jack::after{content:"";position:absolute;inset:9px;border-radius:50%;opacity:0;transition:opacity .15s;background:radial-gradient(circle at 38% 32%,#8d8a84,#33302c 45%,#0e0d0c 78%);box-shadow:6px 9px 10px rgba(0,0,0,.45)}
 #jack.in::after{opacity:0}
+#jack:active::after{opacity:.45;transform:scale(.94)}
 
 /* the next unit, stacked on top */
 #bay{position:absolute;left:42px;top:51px;width:1836px;height:118.5px;opacity:0;visibility:hidden;transform:translateY(-46px);transition:transform .32s cubic-bezier(.3,.8,.3,1),opacity .2s,visibility .32s}
@@ -214,7 +215,7 @@ kbd{font:600 11px Plex,monospace;border:1px solid currentColor;padding:1px 5px;o
 #console{box-shadow:0 0 0 2px rgba(12,6,2,.72), -2px -3px 0 rgba(255,220,170,.16), 5px 8px 16px rgba(12,5,1,.62), inset 0 3px 5px rgba(0,0,0,.5)}
 
 
-/* ---------- channel preset strip: brushed-aluminum plate, gunmetal keys (CCOS channel-strip restyle) ---------- */
+/* ---------- channel preset strip: brushed-aluminum plate, gunmetal keys ---------- */
 #console{
   --alu-hi:#e6e4de; --alu-mid:#cfccc5; --alu-lo:#b9b6ae; --alu-ink:#26231e; --alu-ink-hi:rgba(255,255,255,.72);
   --screw-hi:#f4f2ec; --screw-mid:#bdbab2; --screw-lo:#6e6b64; --screw-slot:#1d1b18;
@@ -617,6 +618,9 @@ html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-n
 #console .vfd-wx .seg14{font-size:13px;margin-left:4px}
 [data-light=library] #console .vfd-left,[data-light=library] #console .vfd-mid{border-right-color:rgba(255,190,98,.10)}
 [data-light=library] #console .vfd-wx{border-left-color:rgba(255,190,98,.10)}
+/* controls-audit: tactile active press on clickable console VFD zones */
+#console :is(.vfd-left,.vfd-clock,.vfd-wx){transition:transform .06s ease,filter .08s ease}
+#console :is(.vfd-left,.vfd-clock,.vfd-wx):active{transform:translateY(1.5px);filter:brightness(.78)}
 
 /* CRT fullscreen via double-click / double-tap */
 #tube:fullscreen{position:fixed;left:0;top:0;width:100vw;height:100vh;clip-path:none;background:#000;border-radius:0}
@@ -671,7 +675,7 @@ html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-n
 [data-light=library] #log .membank .key.last{background:linear-gradient(180deg, rgba(255,236,210,.45) 0%, rgba(255,236,210,.1) 30%, transparent 55%),repeating-linear-gradient(90deg, rgba(255,230,200,.10) 0 1px, rgba(0,0,0,.06) 1px 2px, transparent 2px 3px),linear-gradient(180deg, #b9ab98, #948674 55%, #7c6f5f)}
 
 
-/* ---------- CCOS-297: remote console power key + VFD standby ---------- */
+/* ---------- remote console power key + VFD standby ---------- */
 /* machined power key, seated in a recessed well, clear of the two right-hand bezel screws */
 #console #tab.powerkey{flex:none;width:104px;margin-right:18px;padding:0;gap:0;display:flex;align-items:stretch;justify-content:stretch;
   background:none;box-shadow:none;border-radius:2px;filter:none;cursor:pointer}
@@ -764,10 +768,9 @@ html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-n
 #log .key.stream{flex-wrap:wrap;align-content:center;row-gap:1px}
 #log .key.stream span{flex:1 0 100%;order:3;white-space:nowrap;font-size:11px}
 #log .key.stream b{margin-top:7px}
-#video .twhost{inset:0}
-/* Twitch refuses to autoplay inside an opacity:0 frame, so the tube shows the player while a STREAMS channel spins up */
-#tube.twload #video{opacity:1}
-#tube.twload.hiss:not(.scope) #snow,#tube.twload #snow{opacity:0}
+#twlift{position:absolute;z-index:1;overflow:hidden;background:#04070b}
+#twlift[hidden]{display:none}
+#twlift iframe{display:block;width:100%;height:100%;border:0}
 /* STREAMS: clear CODE / GAME category label (left) and LIVE / OFFLINE status (right) on every key */
 #log .key.stream .cattag{position:absolute;left:6px;top:4px;font:800 8.5px Archivo,sans-serif;font-style:normal;letter-spacing:.14em;padding:0 3px;border:1px solid currentColor;color:var(--key-name);opacity:.9}
 #log .key.stream .livetag{padding-left:8px;letter-spacing:.1em}
@@ -775,7 +778,6 @@ html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-n
 #log .key.stream.offline .livetag{opacity:.6}
 #log .key.stream.offline .livetag::before{background:#3a3f3c;box-shadow:inset 0 0 0 1px #000}
 #log .key.stream.offline span{opacity:.7}
-#tube.twload #video{opacity:0}
 #streamstat{left:auto;right:34px;top:auto;bottom:26px;display:none;align-items:center;gap:8px;padding:3px 6px;background:rgba(0,8,2,.55);font:700 19px/1 Plex,monospace;letter-spacing:.08em;color:#7dffa0;text-shadow:0 0 8px rgba(60,255,120,.7),1px 0 0 rgba(0,0,0,.8);pointer-events:none;z-index:3}
 #streamstat.show{display:flex}
 #streamstat b{font:inherit;min-width:0;padding:1px 4px;border:1px solid currentColor}
@@ -811,7 +813,7 @@ html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-n
 #tune{margin:8px 10px 2px}
 
 
-/* ---------- STREAMS bank: full-width 6-column OmaKarDeck-style telemetry cards (CCOS-312) ---------- */
+/* ---------- STREAMS bank: full-width 6-column telemetry cards ---------- */
 #log[data-region=streams]{grid-template-columns:90px repeat(6,minmax(0,1fr))}
 #log h2.streams{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;overflow:visible;line-height:1}
 #log h2.streams .rowkind{font:inherit;color:inherit;min-width:0;letter-spacing:.14em;text-shadow:inherit}
@@ -849,10 +851,10 @@ html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-n
 #log .key.stream .scstat{flex:none;display:flex;align-items:center;gap:7px;white-space:nowrap}
 #log .key.stream .livetag{position:static;display:inline-flex;align-items:center;gap:5px;padding:1px 5px 1px 5px;border:1px solid rgba(255,255,255,.14);font:600 9.5px Plex,monospace;font-style:normal;letter-spacing:.12em;line-height:1.25;color:#c9d1cd;opacity:1;white-space:nowrap}
 #log .key.stream .livetag::before{content:"";position:static;display:inline-block;flex:none;width:6px;height:6px;margin:0;background:#3a3f3c;box-shadow:inset 0 0 0 1px #000}
-#log .key.stream.live .livetag{color:#ff8a8a;border-color:rgba(229,72,77,.45)}
-#log .key.stream.live .livetag::before{background:#f0444a;box-shadow:0 0 6px 1px rgba(240,68,74,.8)}
-#log .key.stream.offline .livetag{color:#8b938f;border-color:rgba(255,255,255,.10)}
-#log .key.stream.offline .livetag::before{background:transparent;box-shadow:inset 0 0 0 1px #6b7370}
+#log .key.stream.live .livetag{color:#6ff0b4;border-color:rgba(63,216,164,.5)}
+#log .key.stream.live .livetag::before{background:#3fd8a4;box-shadow:0 0 6px 1px rgba(63,216,164,.8)}
+#log .key.stream.offline .livetag{color:#ff8a8a;border-color:rgba(229,72,77,.45)}
+#log .key.stream.offline .livetag::before{background:#f0444a;box-shadow:0 0 6px 1px rgba(240,68,74,.8)}
 #log .key.stream .scviews{font:600 11px Plex,monospace;letter-spacing:.02em;color:#c3ccc7;white-space:nowrap;padding:0;text-shadow:none}
 #log .key.stream .scviews:not(:empty)::before{content:"\25C9 ";font-size:9px;opacity:.6}
 #log .key.stream .scviews:empty{display:none}
@@ -914,3 +916,16 @@ html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-n
 #log .key.stream .scwhat{flex:1 1 auto;order:0;font-size:11.5px}
 #log .key.stream .sctop{height:18px}
 #log .key.stream .scbot{height:15px}
+/* offline STREAMS cards: the OFFLINE label stays fully bright red; the card text around it keeps its dimming */
+#log .key.stream.offline .scbody,#log .key.stream.offline .sctop,#log .key.stream.offline .scstat{opacity:1}
+#log .key.stream.offline .livetag{opacity:1}
+#log .key.stream.offline .scwho{opacity:calc(.7 * .7 * .7)}
+#log .key.stream.offline .scbot{opacity:calc(.7 * .7)}
+
+/* ---------- remote console: REMOTE engraved under STACK, logo a touch larger, group rebalanced in the faceplate ---------- */
+#console .mark{height:96px;margin:-9px 0;gap:0}
+#console .mark img{height:44px;margin-bottom:4px}
+#console .mark span.remote{display:block;position:relative;z-index:1;margin-top:3px;
+  font:500 10px Archivo,sans-serif;font-stretch:106%;letter-spacing:.4em;padding-left:.4em;line-height:1.1;
+  color:rgba(40,36,30,.72);text-shadow:0 1px 0 rgba(255,255,255,.66),0 -1px 0 rgba(0,0,0,.32)}
+[data-light=library] #console .mark span.remote{color:rgba(24,13,6,.84);text-shadow:0 1px 0 rgba(255,214,164,.26),0 -1px 0 rgba(0,0,0,.55)}
