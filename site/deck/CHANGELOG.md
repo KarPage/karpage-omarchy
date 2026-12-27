@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.85
+
+UNIT-08 Titanium tide fills the VFD and follows local time and weather.
+
+- The clock, date, temperature, signal mark, and LIVE badge sit on the tide scene. The station line, KBPS / VOL / LEVEL, and soft keys stay below the taller glass.
+- The scene follows the station's local time of day: sunrise, morning/afternoon, sunset, evening, and night. Weather from the radio's existing Open-Meteo reading adds clear, cloudy, rain with ripples, fog, snow, or storm. Temperature warms or cools the palette. If weather is missing, the scene uses time of day only.
+- Waves still ease with the music. Reduced motion freezes the scene. MODE still switches World Radio and paste-link.
+- Cache `?v=0800` on `/deck` and `?v=0780` on `/radio`.
+
 ## 0.7.84
 
 UNIT-08 Titanium gets its own Miami tide visualizer on the VFD glass.
