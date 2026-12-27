@@ -438,6 +438,83 @@ async function checkRadioSkinPick(page) {
   record(true, name);
 }
 
+async function waitRadioSkin(page, id, timeout = 4000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeout) {
+    const skin = await page.evaluate(() => document.documentElement.dataset.radioSkin || "");
+    if (skin === id) return Date.now() - t0;
+    await page.waitForTimeout(40);
+  }
+  return -1;
+}
+
+async function checkRadioUnit09SkinPick(page) {
+  const name = "radio UNIT-09 SKIN list /radio/ 390";
+  const errors = [];
+  const onError = (e) => errors.push(String(e.message || e));
+  page.on("pageerror", onError);
+  try {
+    await reloadRadio(page, "unit-09");
+    let menu = await unit07SkinMenuState(page);
+    if (menu.skin !== "unit-09" || menu.off !== "1") { record(false, name, `expected UNIT-09 OFF (${JSON.stringify(menu)})`); return; }
+    const openSkin = async () => {
+      const t0 = Date.now();
+      await page.locator('.hw-btn[data-ctrl="skin"]').click({ timeout: 4000 });
+      await page.waitForTimeout(240);
+      return Date.now() - t0;
+    };
+    let openMs = await openSkin();
+    menu = await unit07SkinMenuState(page);
+    if (!menu.open || menu.title !== "Skin" || menu.skin !== "unit-09" || menu.off !== "1") {
+      record(false, name, `SKIN did not open the OFF list (${JSON.stringify(menu)})`);
+      return;
+    }
+    if (menu.rows.join(",") !== "unit-07,unit-08,unit-09") { record(false, name, `OFF skin list is ${menu.rows.join(",")}`); return; }
+    if (openMs > 1500) { record(false, name, `SKIN open took ${openMs}ms`); return; }
+    await page.locator(".hw-pick-back").click({ timeout: 4000 });
+    await page.waitForTimeout(280);
+    menu = await unit07SkinMenuState(page);
+    if (menu.open || menu.skin !== "unit-09") { record(false, name, `BACK did not close the OFF list (${JSON.stringify(menu)})`); return; }
+    await openSkin();
+    await page.locator(".hw-pick-x").click({ timeout: 4000 });
+    await page.waitForTimeout(280);
+    menu = await unit07SkinMenuState(page);
+    if (menu.open || menu.skin !== "unit-09") { record(false, name, `X did not close the OFF list (${JSON.stringify(menu)})`); return; }
+    const cycle = ["unit-07", "unit-08", "unit-09", "unit-07", "unit-09"];
+    for (const id of cycle) {
+      await openSkin();
+      menu = await unit07SkinMenuState(page);
+      if (!menu.open) { record(false, name, `SKIN did not reopen before picking ${id}`); return; }
+      const t0 = Date.now();
+      await page.locator(`.hw-pick li[data-skin="${id}"]`).click({ timeout: 4000 });
+      const switched = await waitRadioSkin(page, id);
+      const ms = Date.now() - t0;
+      menu = await unit07SkinMenuState(page);
+      if (switched < 0 || menu.skin !== id || menu.open || !new RegExp(id).test(menu.chassis)) {
+        record(false, name, `picking ${id} failed in ${ms}ms (${JSON.stringify(menu)})`);
+        return;
+      }
+      if (ms > 2000) { record(false, name, `picking ${id} took ${ms}ms`); return; }
+    }
+    await powerOnHardware(page);
+    menu = await unit07SkinMenuState(page);
+    if (menu.skin !== "unit-09" || menu.off !== "0") { record(false, name, `UNIT-09 did not power ON (${JSON.stringify(menu)})`); return; }
+    await openSkin();
+    const tOn = Date.now();
+    await page.locator('.hw-pick li[data-skin="unit-08"]').click({ timeout: 4000 });
+    const onSwitch = await waitRadioSkin(page, "unit-08");
+    menu = await unit07SkinMenuState(page);
+    if (onSwitch < 0 || menu.skin !== "unit-08" || menu.open) {
+      record(false, name, `ON pick UNIT-08 failed in ${Date.now() - tOn}ms (${JSON.stringify(menu)})`);
+      return;
+    }
+    if (errors.length) { record(false, name, errors.slice(0, 3).join(" | ")); return; }
+    record(true, name);
+  } finally {
+    page.off("pageerror", onError);
+  }
+}
+
 async function unit08PanelState(page) {
   return page.evaluate(() => {
     const pick = document.querySelector(".hw-pick");
@@ -739,6 +816,7 @@ try {
         if (path === "/radio/" && width === 390) {
           await checkRadio(page, width);
           await checkRadioSkinPick(page);
+          await checkRadioUnit09SkinPick(page);
           await checkRadioUnit08(page);
           await checkRadioUnit08Vfd(page);
           await checkHardwarePickerScroll(page, "/radio/", "unit-07");

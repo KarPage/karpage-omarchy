@@ -29,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0777';
+const SKIN_V = '0778';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -1572,8 +1572,8 @@ export function mountSkin(host, man, radio) {
     sync();
   };
   const closePick = () => {
+    if (expandT) return; // collapse already running; sync() must not re-enter
     if (pick.hidden && !pickKind && !screen.classList.contains('hw-expand')) return;
-    if (expandT) { clearTimeout(expandT); expandT = 0; }
     const collapsing = screen.classList.contains('hw-expand');
     pickKind = '';
     if (collapsing && !reduce.matches) {
@@ -2504,7 +2504,7 @@ export function mountSkin(host, man, radio) {
     }
     if (hifi) maybeSaver(s);
     if (man.scope !== 'none') paintScope();
-    if (!s.powered && pickKind !== 'skin' && (!pick.hidden || pickKind || screen.classList.contains('hw-expand'))) closePick();
+    if (!s.powered && !expandT && pickKind !== 'skin' && (!pick.hidden || pickKind || screen.classList.contains('hw-expand'))) closePick();
     else if (!pick.hidden && pickKind && pickSig() !== pickPaint) renderPick(false);
   };
 
