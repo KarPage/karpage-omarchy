@@ -1765,7 +1765,8 @@ body.stack-page .stack-build:focus-visible { outline: 2px solid var(--jade-hi); 
 body.stack-page .stack-build-stage { position: relative; width: min(72vw, 640px); min-height: min(82vh, 780px); overflow: hidden; background: radial-gradient(var(--grid) 1px, transparent 1px) 0 0 / 14px 14px, #06100b; }
 body.stack-page .stack-build-rack { position: absolute; left: 50%; bottom: 12px; width: calc(100% - 28px); transform: translateX(-50%); transform-origin: bottom center; }
 body.stack-page .stack-build-rack img { position: absolute; display: block; height: auto; pointer-events: none; }
-body.stack-page .stack-build-rack img.stack-build-shelf { left: 0; bottom: 0; width: 100%; z-index: 1; }
+body.stack-page .stack-build-rack img[hidden] { display: none; }
+body.stack-page .stack-build-rack img.stack-build-shelf { left: 0; bottom: 0; width: 100%; z-index: 1; box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45); }
 body.stack-page .stack-build-panel { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px; border-left: 1px solid var(--line); }
 body.stack-page .stack-build-kicker { margin: 0; color: var(--jade-hi); font-size: 11px; letter-spacing: 0.16em; }
 body.stack-page .stack-build-keys { display: flex; flex-direction: column; gap: 6px; }

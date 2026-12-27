@@ -661,7 +661,7 @@ def page(app, apps):
             title, url, handle, profile = app["inspiration"]
             credit = '<p>Inspired by <a href="%s" rel="noopener">%s</a>. Credit: bjarneo (<a href="%s" rel="noopener">%s</a>).</p>' % (e(url), e(title), e(profile), e(handle))
         notes = "".join("<p>%s</p>" % p for p in STACK_CREDITS) if app.get("slug") == "karpage-stack" else "".join("<p>%s</p>" % e(f) for f in app.get("fine", []))
-        section("credits", "CREDITS · NOTES", '<div class="fine">%s%s</div>' % (credit, notes))
+        section("credits", "CREDITS" if app.get("slug") == "karpage-stack" else "CREDITS · NOTES", '<div class="fine">%s%s</div>' % (credit, notes))
         nav.append(("credits", "CREDITS"))
 
     # board "index" keeps a new app on the home board and its own page only.

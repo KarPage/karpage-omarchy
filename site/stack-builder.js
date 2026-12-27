@@ -30,18 +30,31 @@
     return names.join(", ");
   }
 
-  function layout(settled) {
+  function unitHeight(node, unitW) {
+    return unitW * ((node && node.naturalHeight && node.naturalWidth) ? node.naturalHeight / node.naturalWidth : 0.4);
+  }
+
+  function stackHeight(ids, unitW, shelfH) {
+    var overlap = Math.max(3, unitW * 0.01);
+    var seat = shelfH * 0.9;
+    ids.forEach(function (id) { seat += unitHeight(img(id), unitW) - overlap; });
+    return seat + overlap;
+  }
+
+  function layout() {
     var shelfH = shelf.getBoundingClientRect().height || shelf.naturalHeight || 1;
     var rackW = rack.clientWidth || 1;
-    var unitW = rackW * 0.9;
-    var overlap = Math.max(4, unitW * 0.012);
-    var seat = shelfH * 0.92;
+    // Units stay narrower than the shelf so the wood reads as a shelf under the stack.
+    var unitW = rackW * 0.78;
+    var overlap = Math.max(3, unitW * 0.01);
+    var seat = shelfH * 0.9;
     var ids = ["vt-m5"].concat(order);
     ids.forEach(function (id, i) {
       var node = img(id);
       if (!node) return;
-      var h = unitW * (node.naturalHeight / node.naturalWidth || 0.4);
+      var h = unitHeight(node, unitW);
       node.hidden = false;
+      node.style.display = "block";
       node.style.width = unitW + "px";
       node.style.left = ((rackW - unitW) / 2) + "px";
       node.style.bottom = seat + "px";
@@ -51,26 +64,20 @@
     UNITS.forEach(function (u) {
       var node = img(u.id);
       var on = order.indexOf(u.id) >= 0;
-      if (node) node.hidden = !on;
+      if (node) {
+        node.hidden = !on;
+        node.style.display = on ? "block" : "none";
+      }
       var btn = button(u.id);
       if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
     var stackH = seat + overlap;
     rack.style.height = stackH + "px";
+    // Scale from the full rack, not the current stack, so removing a unit does not resize the rest.
+    var fullH = stackHeight(["vt-m5"].concat(UNITS.map(function (u) { return u.id; })), unitW, shelfH);
     var room = stage.clientHeight - 28;
-    var scale = stackH > room ? room / stackH : 1;
+    var scale = fullH > room ? room / fullH : 1;
     rack.style.transform = "translateX(-50%) scale(" + scale + ")";
-    if (!settled && !window.matchMedia("(max-width: 760px)").matches && rackW > 0) {
-      var wantRack = Math.min(760, room / (stackH / rackW));
-      var fitted = Math.ceil(wantRack + 28);
-      if (Math.abs(stage.clientWidth - fitted) > 2) {
-        stage.style.width = fitted + "px";
-        layout(true);
-        return;
-      }
-    } else if (settled !== true && stage.style.width && window.matchMedia("(max-width: 760px)").matches) {
-      stage.style.width = "";
-    }
   }
 
   function announce() {
