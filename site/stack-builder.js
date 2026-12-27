@@ -4,13 +4,14 @@
   if (!root) return;
 
   var UNITS = [
-    { id: "st-m5", key: "1", name: "ST-M5" },
-    { id: "ge-m5", key: "2", name: "GE-M5" },
-    { id: "ta-m5", key: "3", name: "TA-M5" },
-    { id: "tc-m5", key: "4", name: "TC-M5" },
-    { id: "sl-m5", key: "5", name: "SL-M5" }
+    { id: "vt-m5", name: "TV" },
+    { id: "st-m5", name: "Radio" },
+    { id: "ge-m5", name: "Equalizer" },
+    { id: "ta-m5", name: "Amp" },
+    { id: "tc-m5", name: "Cassette" },
+    { id: "sl-m5", name: "Record Player" }
   ];
-  var START = (root.getAttribute("data-start") || "st-m5 ta-m5 sl-m5").trim().split(/\s+/);
+  var START = (root.getAttribute("data-start") || "vt-m5 st-m5 ta-m5 sl-m5").trim().split(/\s+/);
   var stage = root.querySelector(".stack-build-stage");
   var rack = root.querySelector(".stack-build-rack");
   var shelf = root.querySelector(".stack-build-shelf");
@@ -24,11 +25,9 @@
   function button(id) { return root.querySelector('button[data-unit="' + id + '"]'); }
 
   function label() {
-    var names = ["VT-M5"].concat(order.map(function (id) {
-      var unit = UNITS.filter(function (u) { return u.id === id; })[0];
-      return unit ? unit.name : id;
-    }));
-    return names.join(", ");
+    return order.map(function (id) {
+      return UNITS.filter(function (u) { return u.id === id; })[0].name;
+    }).join(", ");
   }
 
   function unitHeight(node, unitW) {
@@ -41,34 +40,30 @@
     if (top) order.push("sl-m5");
   }
 
+  // How far a unit sinks into the one below it. SL-M5 stands on tall open feet: it sinks to its chassis,
+  // behind the unit below, so no backdrop shows between them.
+  function sink(id, unitW) { return unitW * (id === "sl-m5" ? 0.041 : 0.012); }
+
   function stackHeight(ids, unitW, shelfH) {
-    var overlap = Math.max(4, unitW * 0.012);
-    var seat = shelfH * 0.9;
-    ids.forEach(function (id) { seat += unitHeight(img(id), unitW) - overlap; });
-    return seat + overlap;
+    return ids.reduce(function (seat, id, i) {
+      return seat - (i ? sink(id, unitW) : 0) + unitHeight(img(id), unitW);
+    }, shelfH * 0.9);
   }
 
   function layout() {
-    var shelfH = shelf.getBoundingClientRect().height || shelf.naturalHeight || 1;
     var rackW = rack.clientWidth || 1;
+    // offsetHeight, not the drawn size: the rack is scaled to fit, and the seat must not move with the scale.
+    var shelfH = shelf.offsetHeight || rackW * 265 / 1400;
     // Units stay narrower than the shelf so the wood reads as a shelf under the stack.
     var unitW = rackW * 0.78;
-    // Same overlap at every joint, so the units sit on each other with one gap.
-    var overlap = Math.max(4, unitW * 0.012);
-    var seat = shelfH * 0.9;
     rank();
-    var ids = ["vt-m5"].concat(order);
-    ids.forEach(function (id, i) {
+    order.forEach(function (id, i) {
       var node = img(id);
       if (!node) return;
-      var h = unitHeight(node, unitW);
-      node.hidden = false;
-      node.style.display = "block";
       node.style.width = unitW + "px";
       node.style.left = ((rackW - unitW) / 2) + "px";
-      node.style.bottom = seat + "px";
-      node.style.zIndex = String(2 + i);
-      seat += h - overlap;
+      node.style.bottom = stackHeight(order.slice(0, i + 1), unitW, shelfH) - unitHeight(node, unitW) + "px";
+      node.style.zIndex = String(id === "sl-m5" && i ? i : 2 + i);
     });
     UNITS.forEach(function (u) {
       var node = img(u.id);
@@ -80,17 +75,16 @@
       var btn = button(u.id);
       if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    var stackH = seat + overlap;
-    rack.style.height = stackH + "px";
+    rack.style.height = stackHeight(order, unitW, shelfH) + "px";
     // Scale from the full rack, with SL-M5 on top, so removing a unit does not resize the rest.
-    var fullH = stackHeight(["vt-m5"].concat(UNITS.map(function (u) { return u.id; })), unitW, shelfH);
+    var fullH = stackHeight(UNITS.map(function (u) { return u.id; }), unitW, shelfH);
     var room = stage.clientHeight - 28;
     var scale = fullH > room ? room / fullH : 1;
     rack.style.transform = "translateX(-50%) scale(" + scale + ")";
   }
 
   function announce() {
-    if (live) live.textContent = "Stack, bottom to top: " + label() + ".";
+    if (live) live.textContent = order.length ? "Stack, bottom to top: " + label() + "." : "The shelf is empty.";
   }
 
   function toggle(id) {
@@ -128,7 +122,7 @@
   }
 
   document.addEventListener("keydown", function (ev) {
-    if (!/^[1-5]$/.test(ev.key) || ev.altKey || ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return;
+    if (!/^[1-6]$/.test(ev.key) || ev.altKey || ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return;
     var t = ev.target;
     if (document.documentElement.classList.contains("lb-on") || keysOpen()) return;
     if (t && t.closest && t.closest("input, textarea, select, [contenteditable]")) return;

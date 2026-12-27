@@ -310,7 +310,7 @@ FOOT = """<footer class="foot">
 </div>
 <blockquote class="foot-note"><p>Free and open, the way computers were meant to be. Fork it, fix it, make it yours.</p><cite>— Nik</cite></blockquote>
 </div>
-<div class="foot-legal"><span>© 2026 Kar Page</span><nav aria-label="Footer"><a href="https://github.com/KarPage" rel="noopener">Source</a>%CREDITS%<a href="mailto:support@karpage.com">support@karpage.com</a></nav></div>
+<div class="foot-legal"><span>© 2026 Kar Page</span><nav aria-label="Footer"><a href="https://github.com/KarPage" rel="noopener noreferrer" target="_blank">Source</a>%CREDITS%<a href="mailto:support@karpage.com">support@karpage.com</a></nav></div>
 </footer>
 <script src="site.js"></script>
 </body>
@@ -388,7 +388,7 @@ TW = {
     "launcher": "/launcher \u2014 kar page as a desktop app",
     "omakardeck": "/omakardeck \u2014 your home dashboard",
     "kp-radio": "/kp-radio \u2014 world radio for your phone",
-    "karpage-stack": "/karpage-stack \u2014 six karpage labs units",
+    "karpage-stack": "/karpage-stack \u2014 a hi-fi tower you operate by hand",
 }
 
 
@@ -498,11 +498,12 @@ def figs_html(shots):
 
 def stack_hero(app):
     units = (
-        ("1", "st-m5", "ST-M5", "RADIO", True),
-        ("2", "ge-m5", "GE-M5", "EQ", False),
-        ("3", "ta-m5", "TA-M5", "AMP", True),
-        ("4", "tc-m5", "TC-M5", "CASSETTE", False),
-        ("5", "sl-m5", "SL-M5", "TURNTABLE", True),
+        ("1", "vt-m5", "TV", "VT-M5", True),
+        ("2", "st-m5", "RADIO", "ST-M5", True),
+        ("3", "ge-m5", "EQUALIZER", "GE-M5", False),
+        ("4", "ta-m5", "AMP", "TA-M5", True),
+        ("5", "tc-m5", "CASSETTE", "TC-M5", False),
+        ("6", "sl-m5", "RECORD PLAYER", "SL-M5", True),
     )
     plates = (
         ("vt-m5", 413, False),
@@ -519,18 +520,18 @@ def stack_hero(app):
     )
     keys = "".join(
         '<button type="button" data-unit="%s" aria-pressed="%s"><kbd>%s</kbd><span>%s<small>%s</small></span></button>'
-        % (uid, "true" if on else "false", key, name, role)
-        for key, uid, name, role, on in units
+        % (uid, "true" if on else "false", key, name, code)
+        for key, uid, name, code, on in units
     )
     return (
-        '<div class="stack-build" id="stack-build" tabindex="0" data-start="st-m5 ta-m5 sl-m5" aria-label="Stack builder">'
+        '<div class="stack-build" id="stack-build" tabindex="0" data-start="vt-m5 st-m5 ta-m5 sl-m5" aria-label="Stack builder">'
         '<div class="stack-build-stage"><div class="stack-build-rack">%s'
         '<img class="stack-build-shelf" src="img/stack-build/credenza.webp" alt="" width="1400" height="265">'
         '</div></div>'
         '<div class="stack-build-panel"><p class="stack-build-kicker">BUILD THE STACK</p>'
         '<div class="stack-build-keys">%s</div>'
         '<button class="stack-build-reset" type="button">RESET</button>'
-        '<p class="stack-build-note">VT-M5 stays on the shelf. SL-M5 stays on top when it is selected. Other units go beneath it. Press a key again to take that unit off. 1–5 work while this builder is on screen.</p>'
+        '<p class="stack-build-note">Units stack in the order you add them. The record player always goes on top. Press a key again to take that unit off, down to an empty shelf. 1–6 work while this builder is on screen.</p>'
         '<p class="stack-build-live" aria-live="polite"></p></div></div>'
         % (imgs, keys)
     )

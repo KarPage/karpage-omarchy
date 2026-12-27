@@ -1379,10 +1379,10 @@
    "mark": "stack",
    "status": "web app",
    "board": "index",
-   "short": "Six KarPage Labs hi-fi units in the browser: TV, radio, EQ, amplifier, cassette and turntable.",
+   "short": "Six hi-fi units in the browser: TV, radio, equalizer, amp, cassette and record player. Stack them in any order.",
    "tag": "WEB APP · /stack",
    "tagline": "A hi-fi tower you operate by hand",
-   "lede": "KarPage Stack is six KarPage Labs units on one studio wall. Radio and direct streams run through the equalizer and amplifier. YouTube and Twitch follow the amplifier's volume. Daylight and library night, and controls that click.",
+   "lede": "KarPage Stack is six hi-fi units on one walnut shelf. Stack them in any order, or clear the shelf. One source plays at a time. Radio and direct streams run through the equalizer and amp. YouTube and Twitch follow the amp's volume. Daylight and library night, and controls that click.",
    "seo": {
     "title": "KarPage Stack",
     "description": "KarPage Stack is a browser hi-fi tower from KarPage Labs: VT-M5 television, ST-M5 radio, GE-M5 equalizer, TA-M5 amplifier, TC-M5 cassette and SL-M5 turntable, in daylight and library night.",
@@ -1391,11 +1391,15 @@
    "features": [
     [
      "THE STACK",
-     "Open /stack. VT-M5 is the base. Add RADIO, EQ, AMP, DECK and VINYL from the console. A unit put back on the stack starts powered off."
+     "Open /stack to a TV on a walnut shelf. Add, remove and reorder all six units from the remote or the side menu, down to an empty shelf. The record player always goes on top. A unit put back on the stack starts powered off."
+    ],
+    [
+     "SIDE MENU AND KEYS",
+     "The menu on the left lists the stack with power, mute and play. Keys 1 to 4 switch between TV, radio, cassette and record player, S is standby, M mutes, and U goes back to the last source."
     ],
     [
      "VT-M5",
-     "Audioscope TV tuner. Power, channel banks, UHF and VHF dials, and a CRT for YouTube channels and HLS streams the browser can open."
+     "Audioscope TV tuner. Power, channel banks, UHF and VHF dials, and a CRT for YouTube channels, live Twitch streams, and HLS streams the browser can open. CH 80 takes your own YouTube link."
     ],
     [
      "ST-M5",
@@ -1418,8 +1422,8 @@
      "Direct-drive turntable. Front and top views, 33 and 45 RPM, pitch, and a crate that shows the real title and artist of each record."
     ],
     [
-     "KARPAGE LABS",
-     "Photographed metal, engraved KARPAGE LABS, and machined controls. Daylight and library night. Knobs click to engage, and an unclicked wheel scrolls the page."
+     "THE HI-FI LOOK",
+     "Photographed metal, engraved lettering and machined controls that press in and click. Daylight and library night. Knobs click to engage, and an unclicked wheel scrolls the page."
     ]
    ],
    "open": [
@@ -1429,7 +1433,7 @@
    "links": [],
    "labs": [
     "A FINISHED INSTRUMENT",
-    "KarPage Labs builds software that behaves like finished hi-fi hardware, with photographed metal, engraved lettering, machined controls, and a stack you operate by hand. KarPage Stack is that instrument."
+    "KarPage Stack is built to look and behave like finished hi-fi hardware, with photographed metal, engraved lettering, machined controls, and a stack you operate by hand. It is one of the apps from KarPage Labs."
    ],
    "fine": [
     "Archivo is copyright The Archivo Project Authors and used under the SIL Open Font License 1.1.",

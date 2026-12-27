@@ -1792,7 +1792,7 @@ body.stack-page .stack-build-live { position: absolute; width: 1px; height: 1px;
   body.stack-page .stack-build { grid-template-columns: 1fr; }
   body.stack-page .stack-build-stage { width: 100%; min-height: min(68vh, 560px); }
   body.stack-page .stack-build-panel { border-left: 0; border-top: 1px solid var(--line); }
-  body.stack-page .stack-build-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  body.stack-page .stack-build-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   body.stack-page .stack-build-panel button { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 8px 4px; }
   body.stack-page .stack-build-panel button span { align-items: center; }
   body.stack-page .stack-build-reset { grid-template-columns: 1fr; }
