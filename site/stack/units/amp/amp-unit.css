@@ -1,0 +1,52 @@
+/* KarPage Labs TA-M5 Integrated Stereo Amplifier. Positions are percentages of the 3672 x 1742 plate. */
+.amp-unit{position:relative;width:100%;aspect-ratio:3672/1742;container-type:inline-size;user-select:none;-webkit-user-select:none;touch-action:none}
+.amp-unit img{display:block;pointer-events:none;-webkit-user-drag:none}
+.amp-plate{position:absolute;inset:0;width:100%;height:100%}
+.amp-unit .day,.amp-unit .night{transition:opacity .7s}
+.amp-unit .night{opacity:0}
+[data-light=library] .amp-unit .day{opacity:0}
+[data-light=library] .amp-unit .night{opacity:1}
+.amp-unit[data-theme=night] .day{opacity:0}
+.amp-unit[data-theme=night] .night{opacity:1}
+.amp-unit[data-theme=day] .day{opacity:1}
+.amp-unit[data-theme=day] .night{opacity:0}
+
+/* knobs: collar, sheen and shadow stay as photographed; only the milled pointer turns */
+.amp-knob{position:absolute;z-index:3;cursor:pointer;outline:none;border-radius:50%}
+.amp-knob::after{content:'';position:absolute;inset:0;border-radius:50%;opacity:0;pointer-events:none;transition:opacity .15s;box-shadow:0 0 .55cqw .1cqw rgba(255,160,50,.75),inset 0 0 .3cqw rgba(255,170,70,.55)}
+.amp-knob.is-engaged{cursor:ns-resize!important}
+.amp-knob.is-engaged::after,.amp-knob:focus-visible::after{opacity:1}
+.amp-rotor{position:absolute;inset:0;pointer-events:none}
+.amp-knob-speakers .amp-rotor{transition:transform .16s cubic-bezier(.3,1.35,.5,1)}
+.amp-ptr{position:absolute}
+.amp-ptr i{position:absolute;inset:0;background-repeat:no-repeat;background-size:6000% 100%;background-position:var(--f,0%) 0}
+
+.amp-btn{position:absolute;border:0;padding:0;background:none;cursor:pointer;z-index:3;border-radius:3px}
+.amp-btn:focus-visible{outline:none}
+.amp-press{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .06s}
+.amp-press img{position:absolute;inset:0;width:100%;height:100%}
+.amp-btn.pressed .amp-press,.amp-btn:active .amp-press{opacity:1}
+
+.amp-key{position:absolute;opacity:0;pointer-events:none;transition:opacity .07s}
+.amp-key img{position:absolute;inset:0;width:100%;height:100%}
+.amp-btn.latched .amp-key.in,.amp-btn.pressed .amp-key.down,.amp-btn:active .amp-key.down{opacity:1}
+
+.amp-led{position:absolute;pointer-events:none;opacity:0;transition:opacity .18s;z-index:4}
+.amp-led img{position:absolute;inset:0;width:100%;height:100%}
+.amp-led.lit{opacity:1}
+.amp-led.off{opacity:1}
+
+.amp-meter{position:absolute;pointer-events:none;z-index:2}
+/* backlight lamp behind the glass: dims when the amp is switched off, needles stay drawn above it */
+.amp-meter-lamp{position:absolute;pointer-events:none;z-index:1;border-radius:.35cqw;opacity:0;transition:opacity .45s ease;
+  background:radial-gradient(ellipse 78% 90% at 50% 30%,rgba(46,26,8,.50),rgba(40,24,10,.56) 62%,rgba(30,18,8,.62))}
+.amp-unit[data-theme=night] .amp-meter-lamp,[data-light=library] .amp-meter-lamp{background:radial-gradient(ellipse 78% 90% at 50% 30%,rgba(22,10,3,.52),rgba(18,9,3,.58) 62%,rgba(12,6,2,.64))}
+.amp-unit.is-off .amp-meter-lamp{opacity:1}
+.amp-unit.is-off .amp-meter{opacity:1}
+
+.amp-tip{position:absolute;transform:translate(-50%,-118%);z-index:5;pointer-events:none;opacity:0;transition:opacity .15s;
+  font:600 1.05cqw/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;color:#f4e6cc;background:rgba(14,10,7,.82);
+  border:1px solid rgba(255,190,120,.35);padding:.35cqw .55cqw;white-space:nowrap}
+.amp-tip.show{opacity:1}
+.amp-tip.vol{transform:translate(-50%,-100%)}
+@media (prefers-reduced-motion:reduce){.amp-unit *{transition:none!important}}

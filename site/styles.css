@@ -1758,6 +1758,9 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .tile-shot.deck-shot { aspect-ratio: 1440 / 1180; }
 .tile-shot.deck-shot .rain-loop { width: 100%; height: auto; }
 .tile-shot.deck-shot .rain-video, .tile-shot.deck-shot .rain-poster { width: 100%; height: auto; object-fit: contain; object-position: center; }
+/* Full-stack hero keeps its proportions and stays within the first screen. The gallery below shows the capture at full width. */
+body.stack-page .hero-shot { display: flex; justify-content: center; background: #000; }
+body.stack-page .hero-shot img { width: auto; max-width: 100%; height: auto; max-height: min(82vh, 980px); }
 .rain-toggle { position: absolute; right: 10px; bottom: 10px; padding: 8px 10px; border: 1px solid var(--jade); background: var(--bg); color: var(--jade-hi); font: 12px var(--mono); cursor: pointer; }
 .rain-toggle:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {

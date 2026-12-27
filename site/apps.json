@@ -1372,6 +1372,229 @@
      ]
     }
    ]
+  },
+  {
+   "slug": "karpage-stack",
+   "name": "KarPage Stack",
+   "mark": "stack",
+   "status": "web app",
+   "board": "index",
+   "short": "Six KarPage Labs hi-fi units in the browser: TV, radio, EQ, amplifier, cassette and turntable.",
+   "tag": "WEB APP · /stack",
+   "tagline": "A hi-fi tower you operate by hand",
+   "lede": "KarPage Stack is six KarPage Labs units on one studio wall. Television, radio, equalizer, amplifier, cassette and turntable share one amplifier path, two lighting modes, and controls that click. It is built as a finished instrument, not a page of cards.",
+   "seo": {
+    "title": "KarPage Stack",
+    "description": "KarPage Stack is a browser hi-fi tower from KarPage Labs: VT-M5 television, ST-M5 radio, GE-M5 equalizer, TA-M5 amplifier, TC-M5 cassette and SL-M5 turntable, in daylight and library night.",
+    "keywords": "KarPage Stack, KarPage Labs, hi-fi, turntable, cassette deck, graphic equalizer, world radio, TV tuner"
+   },
+   "features": [
+    [
+     "THE STACK",
+     "Open /stack. VT-M5 is the base. Add RADIO, EQ, AMP, DECK and VINYL from the console. A unit put back on the stack starts powered off."
+    ],
+    [
+     "VT-M5",
+     "Audioscope TV tuner. Power, channel banks, UHF and VHF dials, and a CRT for YouTube channels and HLS streams the browser can open."
+    ],
+    [
+     "ST-M5",
+     "World radio receiver. Tuning, presets, station and country keys, and a glass that shows the station. Streams play directly, the same way KP Radio plays them."
+    ],
+    [
+     "GE-M5",
+     "Ten-band graphic equalizer, 31 Hz to 16 kHz, ±12 dB, with a spectrum display and the presets FLAT, WARM, LOUDNESS and LATE NIGHT."
+    ],
+    [
+     "TA-M5",
+     "Integrated amplifier. Left and right power meters, volume, bass, treble, balance, and source keys for TV, radio, tape and AUX."
+    ],
+    [
+     "TC-M5",
+     "Cassette deck. Transport, counter, output level, and six favorite keys. The drawer takes a YouTube video or playlist."
+    ],
+    [
+     "SL-M5",
+     "Direct-drive turntable. Front and top views, 33 and 45 RPM, pitch, and a crate that shows the real title and artist of each record."
+    ],
+    [
+     "KARPAGE LABS",
+     "Photographed metal, engraved KARPAGE LABS, and machined controls. Daylight and library night. Knobs click to engage, and an unclicked wheel scrolls the page."
+    ]
+   ],
+   "open": [
+    "OPEN KARPAGE STACK",
+    "/stack"
+   ],
+   "links": [],
+   "fine": [
+    "Screenshots are Playwright captures of /stack with the units powered on, the turntable playing, and the floating LIGHT and jump-back controls hidden. Country, flag and city labels on the radio glass are hidden in these captures.",
+    "Each crate record shows the real title and artist of its YouTube video, with a KARPAGE LABS imprint.",
+    "HLS channels play in the browser when the host allows it. BEIN SPORTS XTRA, CALIFORNIA MUSIC CHANNEL and FASHIONTV HD are left out because those hosts do not allow that. CH 80 plays a YouTube video, playlist or live id. Twitch channels use the official Twitch player.",
+    "No open stream proxy and no general URL resolver. Station directory, weather and YouTube titles go through allowlisted endpoints."
+   ],
+   "shots": [
+    {
+     "id": "stack-full-day",
+     "alt": "KarPage Stack in daylight: SL-M5 turntable playing, then TC-M5, TA-M5, GE-M5, ST-M5 on Classic Vinyl HD, and VT-M5, on the wood credenza.",
+     "w": 1600,
+     "h": 3843,
+     "format": "webp",
+     "cap": "DAYLIGHT · FULL STACK"
+    },
+    {
+     "id": "stack-full-night",
+     "alt": "KarPage Stack in library night: the same six units lit by lamplight, turntable playing and ST-M5 on Classic Vinyl HD.",
+     "w": 1600,
+     "h": 3843,
+     "format": "webp",
+     "cap": "LIBRARY NIGHT · FULL STACK"
+    },
+    {
+     "id": "stack-turntable-top-day",
+     "alt": "SL-M5 top view in daylight: the platter spinning, the tonearm on the record, and a KARPAGE LABS label for lofi hip hop radio by Lofi Girl.",
+     "w": 1530,
+     "h": 1069,
+     "format": "webp",
+     "cap": "SL-M5 · TOP VIEW"
+    },
+    {
+     "id": "stack-sl-m5-day",
+     "alt": "SL-M5 front view playing lofi hip hop radio by Lofi Girl, with the tonearm on the record and the KARPAGE LABS readout.",
+     "w": 1530,
+     "h": 746,
+     "format": "webp",
+     "cap": "SL-M5 · TURNTABLE"
+    },
+    {
+     "id": "stack-tc-m5-day",
+     "alt": "TC-M5 cassette deck powered on, with the LOFI HIP HOP RADIO tape in the well and the transport stopped.",
+     "w": 1530,
+     "h": 550,
+     "format": "webp",
+     "cap": "TC-M5 · CASSETTE"
+    },
+    {
+     "id": "stack-ta-m5-day",
+     "alt": "TA-M5 amplifier powered on, RADIO selected, and the left and right power meters lit.",
+     "w": 1530,
+     "h": 726,
+     "format": "webp",
+     "cap": "TA-M5 · AMPLIFIER"
+    },
+    {
+     "id": "stack-ge-m5-day",
+     "alt": "GE-M5 graphic equalizer powered on, ten bands flat, and the spectrum display running.",
+     "w": 1530,
+     "h": 451,
+     "format": "webp",
+     "cap": "GE-M5 · EQUALIZER"
+    },
+    {
+     "id": "stack-st-m5-day",
+     "alt": "ST-M5 world radio receiver live on Classic Vinyl HD, with the stereo and tuned lamps lit.",
+     "w": 1530,
+     "h": 372,
+     "format": "webp",
+     "cap": "ST-M5 · RADIO"
+    },
+    {
+     "id": "stack-vt-m5-day",
+     "alt": "VT-M5 television tuner powered on, showing a music channel on the CRT with the sound-tuning meter and front-panel controls.",
+     "w": 1530,
+     "h": 554,
+     "format": "webp",
+     "cap": "VT-M5 · TV TUNER"
+    }
+   ],
+   "shotGroups": [
+    {
+     "id": "stack",
+     "title": "THE STACK",
+     "layout": "stack",
+     "shots": [
+      {
+       "id": "stack-full-day",
+       "alt": "KarPage Stack in daylight: SL-M5 turntable playing, then TC-M5, TA-M5, GE-M5, ST-M5 on Classic Vinyl HD, and VT-M5, on the wood credenza.",
+       "w": 1600,
+       "h": 3843,
+       "format": "webp",
+       "cap": "DAYLIGHT · FULL STACK"
+      },
+      {
+       "id": "stack-full-night",
+       "alt": "KarPage Stack in library night: the same six units lit by lamplight, turntable playing and ST-M5 on Classic Vinyl HD.",
+       "w": 1600,
+       "h": 3843,
+       "format": "webp",
+       "cap": "LIBRARY NIGHT · FULL STACK"
+      }
+     ]
+    },
+    {
+     "id": "units",
+     "title": "UNITS",
+     "layout": "stack",
+     "shots": [
+      {
+       "id": "stack-turntable-top-day",
+       "alt": "SL-M5 top view in daylight: the platter spinning, the tonearm on the record, and a KARPAGE LABS label for lofi hip hop radio by Lofi Girl.",
+       "w": 1530,
+       "h": 1069,
+       "format": "webp",
+       "cap": "SL-M5 · TOP VIEW"
+      },
+      {
+       "id": "stack-sl-m5-day",
+       "alt": "SL-M5 front view playing lofi hip hop radio by Lofi Girl, with the tonearm on the record and the KARPAGE LABS readout.",
+       "w": 1530,
+       "h": 746,
+       "format": "webp",
+       "cap": "SL-M5 · TURNTABLE"
+      },
+      {
+       "id": "stack-tc-m5-day",
+       "alt": "TC-M5 cassette deck powered on, with the LOFI HIP HOP RADIO tape in the well and the transport stopped.",
+       "w": 1530,
+       "h": 550,
+       "format": "webp",
+       "cap": "TC-M5 · CASSETTE"
+      },
+      {
+       "id": "stack-ta-m5-day",
+       "alt": "TA-M5 amplifier powered on, RADIO selected, and the left and right power meters lit.",
+       "w": 1530,
+       "h": 726,
+       "format": "webp",
+       "cap": "TA-M5 · AMPLIFIER"
+      },
+      {
+       "id": "stack-ge-m5-day",
+       "alt": "GE-M5 graphic equalizer powered on, ten bands flat, and the spectrum display running.",
+       "w": 1530,
+       "h": 451,
+       "format": "webp",
+       "cap": "GE-M5 · EQUALIZER"
+      },
+      {
+       "id": "stack-st-m5-day",
+       "alt": "ST-M5 world radio receiver live on Classic Vinyl HD, with the stereo and tuned lamps lit.",
+       "w": 1530,
+       "h": 372,
+       "format": "webp",
+       "cap": "ST-M5 · RADIO"
+      },
+      {
+       "id": "stack-vt-m5-day",
+       "alt": "VT-M5 television tuner powered on, showing a music channel on the CRT with the sound-tuning meter and front-panel controls.",
+       "w": 1530,
+       "h": 554,
+       "format": "webp",
+       "cap": "VT-M5 · TV TUNER"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

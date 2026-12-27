@@ -1,0 +1,26 @@
+/* ---------- CCOS-290: credenza speaker grille — secondary driver, KARPAGE LABS builder's plaque, home framing ---------- */
+/* home framing: a little more room below, so the default landing shows down to the middle of the woofer */
+body{height:calc(var(--page, 100%) + var(--kp-drop, 0px))}
+
+/* smaller mid/tweeter driver to the right of the woofer, ghosted through the cloth like the woofer */
+#grille .drv.mid{display:block;top:150px;left:calc(480px + 1300px);width:268px;height:268px;
+  background:radial-gradient(circle at 50% 48%,
+    rgba(0,0,0,.62) 0 7%,
+    rgba(60,50,40,.20) 10%,
+    rgba(0,0,0,.46) 14%,
+    rgba(0,0,0,.30) 30%,
+    rgba(0,0,0,.16) 38%,
+    rgba(0,0,0,.50) 43%,
+    rgba(0,0,0,.58) 47%,
+    rgba(0,0,0,.22) 50%,
+    rgba(0,0,0,0) 54%);
+  filter:blur(2.2px);opacity:.56}
+[data-light=library] #grille .drv.mid{opacity:.6}
+
+/* builder's plaque: studio-photographed machined plate, top-right of the cloth, mirroring the old left margin (42px inside the trim) */
+#grille .kp-badge{position:absolute;right:556px;top:40px;width:256px;aspect-ratio:908/675;z-index:2;
+  filter:drop-shadow(1px 2px 1.5px rgba(0,0,0,.55)) drop-shadow(4px 8px 10px rgba(0,0,0,.38))}
+#grille .kp-badge img{display:block;width:100%;height:100%;object-fit:contain}
+/* day and night plates overlap in the same spot (the night plate is otherwise stacked below the day plate) */
+#grille .kp-badge img.night{position:absolute;left:0;top:0}
+[data-light=library] #grille .kp-badge{filter:drop-shadow(1px 2px 1.5px rgba(0,0,0,.7)) drop-shadow(4px 8px 12px rgba(0,0,0,.55))}

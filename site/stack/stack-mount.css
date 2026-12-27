@@ -1,0 +1,65 @@
+/* KarPage Stack: TA-M5, GE-M5, ST-M5, TC-M5 and the STACK BAY cap, seated on the VT-M5.
+   Units are stage px (photo px / 2). Each deck lives in its own shadow root, so no unit's styles reach another. */
+@font-face{font-family:'TC Archivo';src:url(fonts/Archivo-var.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%}
+html{height:auto;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
+body{position:relative;height:var(--page,100%);overflow:clip}
+#stage{top:var(--lift,0)}
+#bay{display:none!important}
+
+/* the wall carries on above the photographed room */
+.stack-wall{position:absolute;left:-480px;top:-4200px;width:2880px;height:2581px;background-size:2880px 4320px;transform:scaleY(-1);pointer-events:none}
+.stack-wall.day{background-image:url(plate/day-room.webp)}
+.stack-wall.night{background-image:url(plate/night-room.webp)}
+
+#stack{position:absolute;left:0;top:0}
+/* the tower's shadow falls to the right, joining the one the VT-M5 was photographed with */
+.stack-shadow{position:absolute;left:1868px;width:150px;pointer-events:none;background:linear-gradient(90deg,rgba(46,37,28,.62),rgba(46,37,28,.34) 26%,rgba(46,37,28,.1) 62%,transparent);mask:linear-gradient(transparent,#000 150px,#000 calc(100% - 120px),transparent)}
+[data-light=library] .stack-shadow{background:linear-gradient(90deg,rgba(0,0,0,.8),transparent)}
+.deck-unit{position:absolute;left:42px;width:1836px}
+.deck-unit>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#stack-bay{pointer-events:none}
+
+/* finish picker for the ST-M5 SKIN key */
+#skins{position:absolute;left:1262px;width:274px;z-index:9;padding:6px;background:linear-gradient(#24221f,#141311);border:1px solid #060504;box-shadow:0 0 0 1px rgba(255,235,205,.16),0 10px 26px rgba(10,6,3,.6);font:600 12px Plex,monospace;letter-spacing:.1em;color:#d9d2c4}
+#skins[hidden]{display:none}
+#skins button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;border:0;background:none;letter-spacing:inherit;text-align:left;cursor:pointer}
+#skins button:hover:not(:disabled){background:rgba(255,235,205,.08)}
+#skins button:disabled{opacity:.45;cursor:default}
+#skins i{width:6px;height:6px;background:#4a4238}
+#skins [aria-checked=true] i{background:#ffb13d;box-shadow:0 0 7px rgba(255,170,70,.8)}
+
+.unitbank .slot[data-unit]{cursor:pointer}
+#totv[hidden]{display:none}
+/* over the tower the corner keys step back until they are wanted */
+#util{transition:opacity .2s}
+body:not(.fb) #util.away:not(:hover):not(:focus-within){opacity:.3}
+
+/* stack toggles: VT-M5 base + RADIO / EQ on top row, AMP / DECK below, same machined keycaps and LED bars */
+#console .unitbank{grid-template-columns:64px repeat(3,60px);grid-template-rows:repeat(2,1fr);gap:4px}
+#console .unitbank>.slot:first-child{grid-row:1 / 3}
+#console .unitbank .key.slot{padding:0 5px;gap:5px}
+#console .unitbank .slot i{display:block;width:3px;height:14px}
+#console .unitbank .slot b{font:750 12px Archivo,sans-serif;letter-spacing:.08em}
+#console .unitbank #radio b{font-size:12px}
+#console .unitbank #radio span{display:none}
+#console .unitbank button.slot{cursor:pointer}
+#console .unitbank button.slot:not(.lit) b{color:#b9b6ae}
+#console .unitbank button.slot:not(.lit) i{background:#141311;box-shadow:0 0 0 1px #000,0 1px 0 1px rgba(255,255,255,.14)}
+[data-light=library] #console .unitbank .slot.lit i{background:linear-gradient(#ffe9b8,#f08a22);box-shadow:0 0 0 1px #1a0c02,0 0 8px 2px rgba(240,138,34,.75)}
+.deck-unit[hidden]{display:none!important}
+
+/* ↓ VT-M5: sits on the open top-left studio wall above the top unit (mirroring LIGHT / FEEDBACK on the right), never overlapping FEEDBACK or any unit artwork */
+#totv{position:fixed;left:18px;top:16px;bottom:auto;z-index:60;height:30px;padding:0 11px;border:1px solid var(--uiline);background:var(--uibg);color:var(--ui);cursor:pointer;font:600 12px Plex,monospace;letter-spacing:.06em}
+#totv:hover{border-color:var(--ui)}
+#sl-m5{transition:height .42s cubic-bezier(.22,.9,.28,1)}
+
+#totv.totv-bottom{top:auto;bottom:16px}
+
+#totv.totv-right{left:auto;right:18px}
+#totv.totv-blocked{visibility:hidden;pointer-events:none}
+
+#totv.totv-slim{left:1px;top:50%;bottom:auto;right:auto;transform:translateY(-50%);width:22px;height:auto;padding:9px 0;writing-mode:vertical-rl;text-orientation:mixed;letter-spacing:.06em;font-size:12px;line-height:1}
+
+/* The tower paints above this 1080px stage. overflow-x:clip also drops hits on that overflow, so the page clips the wide wall instead. */
+#stage{overflow:visible}

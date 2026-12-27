@@ -11,7 +11,7 @@ const arg = process.argv[2] || "http://127.0.0.1:8091";
 const SHARE = arg.includes("?") ? arg.slice(arg.indexOf("?") + 1) : "";   // Vercel preview share query
 const base = arg.split("?")[0].replace(/\/$/, "");
 const local = /127\.0\.0\.1|localhost/.test(base);
-const pages = ["/", "/omaraptor", "/kar-page", "/oma-year", "/jade-rain-matrix", "/launcher", "/omakardash", "/omakardeck", "/mcholev", "/sky", "/kp-radio"];
+const pages = ["/", "/omaraptor", "/kar-page", "/oma-year", "/jade-rain-matrix", "/launcher", "/omakardash", "/omakardeck", "/mcholev", "/sky", "/kp-radio", "/karpage-stack"];
 const SITE = "apps.karpage.com";
 function expectNewTab(href, pageUrl) {
   if (!href || href.startsWith("#") || /^(mailto|tel):/i.test(href)) return false;
@@ -19,7 +19,7 @@ function expectNewTab(href, pageUrl) {
   const here = new URL(pageUrl);
   const sameSite = u.hostname === here.hostname || u.hostname === SITE;
   if (!sameSite) return /^https?:$/.test(u.protocol);
-  return /^\/deck(\/|$)/.test(u.pathname) || /^\/radio(\/|$)/.test(u.pathname);
+  return /^\/deck(\/|$)/.test(u.pathname) || /^\/radio(\/|$)/.test(u.pathname) || /^\/stack(\/|$)/.test(u.pathname);
 }
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome" });
 let bad = 0, newOk = 0, sameOk = 0, total = 0;

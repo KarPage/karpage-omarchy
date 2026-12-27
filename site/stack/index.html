@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-light="daylight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KarPage Stack</title>
+<link rel="icon" href="/stack/karpage.svg">
+<link rel="stylesheet" href="/stack/style.css">
+<link rel="stylesheet" href="/stack/stack-mount.css">
+<link rel="stylesheet" href="/stack/speaker-grille.css">
+<link rel="stylesheet" href="/stack/wood-brand.css">
+</head>
+<body>
+<svg width="0" height="0" id="defs" aria-hidden="true"><filter id="milled" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
+  <feFlood class="floor"/><feComposite in2="SourceAlpha" operator="in" result="floor"/>
+  <feComponentTransfer in="SourceAlpha" result="metal"><feFuncA type="linear" slope="-1" intercept="1"/></feComponentTransfer>
+  <feGaussianBlur in="metal" stdDeviation=".8"/><feOffset dx="1.3" dy="1.6" result="s"/><feFlood flood-color="#000" flood-opacity=".92"/><feComposite in2="s" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="shadow"/>
+  <feOffset in="metal" dx="-.8" dy="-.9" result="w"/><feFlood class="wall"/><feComposite in2="w" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="wall"/>
+  <feOffset in="SourceAlpha" dx=".9" dy="1.1" result="e"/><feFlood class="lip"/><feComposite in2="e" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="lip"/>
+  <feMerge><feMergeNode in="lip"/><feMergeNode in="floor"/><feMergeNode in="wall"/><feMergeNode in="shadow"/></feMerge>
+</filter>
+<filter id="aperture" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+  <feFlood flood-color="#0b0907"/><feComposite in2="SourceAlpha" operator="in" result="cavity"/>
+  <feComponentTransfer in="SourceAlpha" result="metal"><feFuncA type="linear" slope="-1" intercept="1"/></feComponentTransfer>
+  <feOffset in="metal" dx="-.7" dy="-.8" result="w"/><feFlood flood-color="#8d8578" flood-opacity=".75"/><feComposite in2="w" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="wall"/>
+  <feOffset in="SourceAlpha" dx=".8" dy="1" result="e"/><feFlood class="lip"/><feComposite in2="e" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="lip"/>
+  <feOffset in="SourceAlpha" dx="-.6" dy="-.7" result="n"/><feFlood flood-color="#000" flood-opacity=".5"/><feComposite in2="n" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="rim"/>
+  <feMerge><feMergeNode in="rim"/><feMergeNode in="lip"/><feMergeNode in="cavity"/><feMergeNode in="wall"/></feMerge>
+</filter>
+<filter id="backlit" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="b"/><feFlood class="spill"/><feComposite in2="b" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="spill"/>
+  <feFlood class="edge"/><feComposite in2="SourceAlpha" operator="in" result="edge"/>
+  <feGaussianBlur in="SourceAlpha" stdDeviation=".9"/><feOffset dx=".25" dy=".3"/><feComponentTransfer result="c"><feFuncA type="linear" slope="2.4" intercept="-1"/></feComponentTransfer>
+  <feFlood class="core"/><feComposite in2="c" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="core"/>
+  <feComponentTransfer in="SourceAlpha" result="metal"><feFuncA type="linear" slope="-1" intercept="1"/></feComponentTransfer>
+  <feGaussianBlur in="metal" stdDeviation=".35"/><feOffset dx=".7" dy=".8" result="s"/><feFlood flood-color="#3a1804" flood-opacity=".8"/><feComposite in2="s" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="wall"/>
+  <feMerge><feMergeNode in="spill"/><feMergeNode in="edge"/><feMergeNode in="core"/><feMergeNode in="wall"/></feMerge>
+</filter></svg>
+<main id="stage">
+  <div class="room day" aria-hidden="true"></div><div class="room night" aria-hidden="true"></div>
+  <img class="photo day" src="/stack/plate/day.webp" alt="" draggable="false"><img class="photo night" src="/stack/plate/night.webp" alt="" draggable="false">
+  <section id="bay" aria-label="World Radio stack bay, preview" inert>
+    <img class="day" src="/stack/plate/day-blank.webp" alt="" draggable="false"><img class="night" src="/stack/plate/night-blank.webp" alt="" draggable="false">
+    <b>WORLD RADIO</b><span>STACK BAY</span><span>NEXT UNIT</span>
+  </section>
+  <div id="stack"></div>
+  <section id="unit" aria-label="World TV tuner">
+    <div id="face">
+      <div id="tube" class="off">
+        <div id="raster">
+          <div id="roll"><div id="video"></div><canvas id="snow" width="168" height="126"></canvas></div>
+          <div class="scan"></div>
+          <canvas id="grat" width="1008" height="756"></canvas>
+          <canvas id="trace" width="1008" height="756"></canvas>
+          <div id="osd" role="status"></div>
+        </div>
+        <div id="beam"></div>
+        <div class="glass"></div>
+      </div>
+
+      <div id="meter" aria-label="Sound tuning meter">
+        <i class="off day"></i><i class="off night"></i>
+        <svg viewBox="0 0 262 127"><g id="scale"></g><g id="needle"><defs><linearGradient id="nred" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e23a2a"/><stop offset=".42" stop-color="#c4161a"/><stop offset="1" stop-color="#7c0d10"/></linearGradient><linearGradient id="nivory" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#f3ead6"/><stop offset="1" stop-color="#cfc3aa"/></linearGradient><linearGradient id="nblack" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a342e"/><stop offset=".45" stop-color="#161311"/><stop offset="1" stop-color="#070605"/></linearGradient></defs><path class="nshadow" d="M129.46 126.00L130.19 39.00L131.81 39.00L132.54 126.00Z"/><path class="nbody" d="M129.46 126.00L129.97 65.10L132.03 65.10L132.54 126.00Z"/><path class="ntipred" d="M129.97 65.25L130.19 40.10Q131 38.30 131.81 40.10L132.03 65.25Z"/></g></svg>
+        <div class="pane"></div>
+      </div>
+      <div id="controls"></div>
+    </div>
+  </section>
+
+  <div id="grille" aria-hidden="true"><i class="cloth day"></i><i class="cloth night"></i><i class="drv l"></i><i class="drv r"></i><i class="drv mid"></i><i class="shade"></i><i class="trim l"></i><i class="trim r"></i><div class="kp-badge"><img class="day" src="/stack/plate/plaque-day.webp" alt="" draggable="false"><img class="night" src="/stack/plate/plaque-night.webp" alt="" draggable="false"></div></div>
+  <div id="credenza" aria-hidden="true"><img class="day" src="/stack/plate/credenza-day.webp" alt="" draggable="false"><img class="night" src="/stack/plate/credenza-night.webp" alt="" draggable="false"><img class="wood-brand day" src="/stack/plate/wood-brand-day.png" alt="" draggable="false"><img class="wood-brand night" src="/stack/plate/wood-brand-night.png" alt="" draggable="false"></div>
+  <section id="console" aria-label="Stack and remote console"><i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
+    <div class="deck">
+      <div class="mark"><img src="/stack/karpage-light.svg" alt="KarPage"><span>STACK</span></div>
+      <div class="unitbank" role="group" aria-label="Stack units">
+        <div class="key slot lit" aria-current="true"><i></i><b>VT-M5</b><span>WORLD TV</span></div>
+        <button class="key slot lit" id="radio" aria-pressed="true"><i></i><b>RADIO</b><span>ST-M5</span></button>
+        <button class="key slot lit" id="eq" aria-pressed="true"><i></i><b>EQ</b><span>GE-M5</span></button>
+        <button class="key slot lit" id="amp" aria-pressed="true"><i></i><b>AMP</b><span>TA-M5</span></button>
+        <button class="key slot lit" id="deck" aria-pressed="true"><i></i><b>DECK</b><span>TC-M5</span></button>
+        <button class="key slot lit" id="vinyl" aria-pressed="true"><i></i><b>VINYL</b><span>SL-M5</span></button>
+        <button class="key slot lit" id="next" aria-pressed="true"><i></i><b>NEXT</b><span>STACK BAY</span></button>
+      </div>
+      <output class="readout" id="now" hidden></output>
+      <div class="vfd" id="vfd" aria-label="Digital display">
+        <div class="vfd-left" id="vfdStation" role="button" tabindex="0" title="POWER · TURN THE REMOTE CONSOLE ON OR OFF">
+          <div class="vfd-ch"><small>CH</small><span class="segwrap"><span class="ghost seg">88</span><span class="seg" id="vfdCh">02</span></span></div>
+          <div class="vfd-info">
+            <div class="vfd-ann"><b id="vfdBand">VHF</b><b id="vfdMem"></b><b id="vfdSrc"></b></div>
+            <div class="vfd-name"><span id="vfdName" class="seg14"></span></div>
+          </div>
+        </div>
+        <div class="vfd-mid">
+          <div class="vfd-meters" aria-hidden="true"><span>L</span><i id="vfdL"></i><span>R</span><i id="vfdR"></i></div>
+          <div class="vfd-pills"><b id="vfdStereo">STEREO</b><b id="vfdLive">LIVE</b><b id="vfdMode">TV</b><b id="vfdMute">MUTE</b></div>
+        </div>
+        <div class="vfd-right">
+          <button class="vfd-clock" id="vfdClock" title="CLICK TO CHANGE CLOCK: LA 12H, LA 24H, NEW YORK, TOKYO, UTC">
+            <span class="segwrap"><span class="ghost seg">88:88:88</span><span class="seg" id="vfdTime">--:--:--</span></span><span class="vfd-ampm"><small id="vfdAmpm"></small><small id="vfdZone">LA</small></span>
+          </button>
+          <div class="vfd-date seg14" id="vfdDate"></div>
+          <button class="vfd-wx" id="vfdWx" title="LOS ANGELES WEATHER, CLICK TO SWITCH F / C"><small>LA</small><span class="segwrap"><span class="ghost seg">88</span><span class="seg" id="vfdTemp">--</span></span><span class="vfd-deg" id="vfdUnit">&#176;F</span><span class="seg14" id="vfdCond"></span></button>
+        </div>
+        <b class="vfd-standby" aria-hidden="true">STANDBY</b>
+        <i class="vfd-mesh" aria-hidden="true"></i>
+      </div>
+      <button class="key slot powerkey" id="tab" aria-expanded="false" aria-pressed="false" aria-controls="drawer" aria-label="Power: remote console standby" title="POWER · STANDBY · CLICK OR PRESS T TO TURN ON"><span class="pwr-well" aria-hidden="true"><span class="pwr-cap"><i class="pwr-led"></i><svg class="pwr-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2v8.2"/><path d="M7.1 6.1a7.2 7.2 0 1 0 9.8 0"/></svg><b>POWER</b><small>ON · OFF</small></span></span></button>
+    </div>
+    <div id="drawer" inert>
+      <div id="log"><h2>VHF</h2></div>
+      <form id="tune" autocomplete="off">
+        <label for="url"><b>CH 80</b>STREAM / VIDEO INPUT</label>
+        <input id="url" spellcheck="false" placeholder="PASTE A YOUTUBE LINK">
+        <button class="key">TUNE</button>
+        <output id="tunemsg"></output>
+      </form>
+    </div>
+  </section>
+  <canvas id="cables" aria-hidden="true"></canvas>
+</main>
+<nav id="util">
+  <button id="light"></button>
+</nav>
+<script type="module" src="/stack/click-sound.js"></script>
+<script type="module" src="/stack/stack-mount.js"></script>
+<script type="module" src="/stack/speaker-grille.js"></script>
+<script type="module" src="/stack/app.js"></script>
+</body>
+</html>

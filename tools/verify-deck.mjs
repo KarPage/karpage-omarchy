@@ -69,7 +69,8 @@ async function startServer() {
         res.end(JSON.stringify({ q: {}, s: {}, x: {}, at: Date.now() }));
         return;
       }
-      if (p.endsWith("/")) p += "index.html";
+      if (p === "/stack" || p === "/stack/") p = "/stack/index.html";
+      else if (p.endsWith("/")) p += "index.html";
       else if (!extname(p)) p += ".html";
       const f = normalize(join(ROOT, p));
       if (!f.startsWith(ROOT)) { res.writeHead(403).end(); return; }
@@ -159,7 +160,7 @@ async function checkHome(page, width) {
     }
     return { spills, sb2, tiles: document.querySelectorAll("#grid > li").length };
   });
-  if (report.tiles !== 10) record(false, `home tiles / ${width}`, `expected 10 tiles, got ${report.tiles}`);
+  if (report.tiles !== 11) record(false, `home tiles / ${width}`, `expected 11 tiles, got ${report.tiles}`);
   else record(true, `home tiles / ${width}`);
   if (width >= 1280 && !report.sb2.present) record(false, `home SB2 / ${width}`, "SB2 · STORAGE bay missing");
   else if (report.sb2.present && report.sb2.label !== "SB2 · STORAGE") record(false, `home SB2 / ${width}`, `label is ${JSON.stringify(report.sb2.label)}`);

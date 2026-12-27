@@ -1,0 +1,123 @@
+{
+  "unit": "TA-M5",
+  "name": "KarPage Labs Integrated Stereo Amplifier",
+  "plate": {
+    "width": 3672,
+    "height": 1742,
+    "faceHeight": 1686,
+    "displayScale": 0.5,
+    "displayWidth": 1836,
+    "displayHeight": 871
+  },
+  "stack": {
+    "note": "Plate pixels are 2x the VT-M5 stage pixel (VT photo 3840x2160 shown at 1920x1080). Place the TA-M5 plate at half size, left-aligned with the VT chassis.",
+    "previewLeftStagePx": 42,
+    "gapAndFeetStagePx": 27,
+    "seat": "TA-M5 face bottom (plate y=1686) sits 27 stage px above the VT-M5 chassis top, leaving the photographed feet and seam gap."
+  },
+  "assets": {
+    "beauty": [
+      "plate/day.webp",
+      "plate/night.webp"
+    ],
+    "pressed": "plate/{day|night}-btn-{tv|radio|tape|aux}-pressed.webp",
+    "leds": [
+      "plate/led-tv-lit-day.webp",
+      "plate/led-radio-lit-day.webp",
+      "plate/led-tape-lit-day.webp",
+      "plate/led-aux-lit-day.webp",
+      "plate/led-power-lit-day.webp",
+      "plate/led-power-off-day.webp"
+    ],
+    "pointers": "plate/ptr-{vol|tone}-{day|night}.webp (60 frames, 6 deg)",
+    "keys": "plate/{day|night}-key-{power|loudness|mute}-{in|down}.webp"
+  },
+  "module": {
+    "js": "amp-unit.js",
+    "css": "amp-unit.css",
+    "export": "mountAmpUnit(containerEl, { audioContext, inputNode, outputNode, analyserNode, assetBase, theme })"
+  },
+  "meters": {
+    "L": {
+      "pivot": [
+        906.47,
+        930.9
+      ],
+      "glass": [
+        339,
+        283,
+        1428,
+        971
+      ],
+      "arcDeg": [
+        -47,
+        49
+      ]
+    },
+    "R": {
+      "pivot": [
+        2086.76,
+        930.9
+      ],
+      "glass": [
+        1570,
+        283,
+        2627,
+        973
+      ],
+      "arcDeg": [
+        -47,
+        49
+      ]
+    }
+  },
+  "controls": {
+    "volume": {
+      "cx": 3128,
+      "cy": 662,
+      "r": 227,
+      "scaleDeg": [
+        -140,
+        140
+      ],
+      "part": "VT-M5 tuning dial"
+    },
+    "bass": {
+      "cx": 1724,
+      "cy": 1328,
+      "r": 102,
+      "part": "GE-M5 collar knob"
+    },
+    "treble": {
+      "cx": 2099,
+      "cy": 1328,
+      "r": 102,
+      "part": "GE-M5 collar knob"
+    },
+    "balance": {
+      "cx": 2464,
+      "cy": 1328,
+      "r": 102,
+      "part": "GE-M5 collar knob"
+    },
+    "speakers": {
+      "cx": 3259,
+      "cy": 1335,
+      "r": 98,
+      "positions": [
+        "A",
+        "B"
+      ],
+      "part": "GE-M5 collar knob"
+    },
+    "buttons": [
+      "power",
+      "tv",
+      "radio",
+      "tape",
+      "aux",
+      "loudness",
+      "mute"
+    ]
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "unit": "ST-M5",
+  "name": "KarPage Labs World Band Receiver",
+  "plate": {
+    "width": 3672,
+    "height": 237,
+    "note": "Same pixel grid as the VT-M5 stack-bay slab. Master photographs keep the photographed gap under the lip; noidx/ plates clear that gap so the deck can sit directly on VT-M5."
+  },
+  "masters": {
+    "day": "plate/day.webp",
+    "night": "plate/night.webp",
+    "dayOff": "plate/day-off.webp",
+    "nightOff": "plate/night-off.webp"
+  },
+  "interactive": {
+    "base": "plate/noidx/",
+    "note": "Runtime plates omit the baked flywheel index so the index can rotate. Underside gap is transparent for stacking.",
+    "day": "plate/noidx/day.webp",
+    "night": "plate/noidx/night.webp",
+    "dayOff": "plate/noidx/day-off.webp",
+    "nightOff": "plate/noidx/night-off.webp",
+    "pressed": {
+      "power": [
+        "plate/noidx/day-press-power.webp",
+        "plate/noidx/night-press-power.webp"
+      ],
+      "band": [
+        "plate/noidx/day-press-band.webp",
+        "plate/noidx/night-press-band.webp"
+      ],
+      "stereo": [
+        "plate/noidx/day-press-stereo.webp",
+        "plate/noidx/night-press-stereo.webp"
+      ],
+      "mute": [
+        "plate/noidx/day-press-mute.webp",
+        "plate/noidx/night-press-mute.webp"
+      ],
+      "prev": [
+        "plate/noidx/day-press-prev.webp",
+        "plate/noidx/night-press-prev.webp"
+      ],
+      "next": [
+        "plate/noidx/day-press-next.webp",
+        "plate/noidx/night-press-next.webp"
+      ],
+      "skin": [
+        "plate/noidx/day-press-skin.webp",
+        "plate/noidx/night-press-skin.webp"
+      ]
+    }
+  },
+  "stackOnVtm5": {
+    "reference": "ref/vtm5-day.webp",
+    "referenceSize": [
+      3840,
+      2160
+    ],
+    "plateOriginPhotoPx": [
+      84,
+      150
+    ],
+    "plateOriginStagePx": [
+      42,
+      75
+    ],
+    "vtm5TopPhotoPx": 336,
+    "lipBottomPlatePx": 186,
+    "note": "Place the 3672x237 plate at photo (84, 150). Left/right mahogany cheeks then match VT-M5 outer cheeks (photo x 85-198 and 3643-3753). Lip bottom at plate y 186 lands on VT-M5 top y 336."
+  },
+  "displays": {
+    "dial": {
+      "x": 846,
+      "y": 40,
+      "w": 2024,
+      "h": 86,
+      "nx": 0.230392,
+      "ny": 0.168776,
+      "nw": 0.551198,
+      "nh": 0.362869,
+      "scaleL": 886,
+      "scaleR": 2830
+    },
+    "readout": {
+      "x": 980,
+      "y": 74,
+      "w": 1760,
+      "h": 20,
+      "nx": 0.266885,
+      "ny": 0.312236,
+      "nw": 0.479303,
+      "nh": 0.084388
+    },
+    "signalMeter": {
+      "x": 176,
+      "y": 40,
+      "w": 294,
+      "h": 136,
+      "pivot": [
+        323,
+        198
+      ],
+      "arcDeg": [
+        -42,
+        42
+      ]
+    },
+    "tuningMeter": {
+      "x": 494,
+      "y": 40,
+      "w": 294,
+      "h": 136,
+      "pivot": [
+        641,
+        198
+      ],
+      "arcDeg": [
+        -42,
+        42
+      ]
+    }
+  },
+  "controls": {
+    "flywheel": {
+      "cx": 3222,
+      "cy": 104,
+      "r": 86,
+      "nx": 0.877451,
+      "ny": 0.438819
+    },
+    "buttons": [
+      {
+        "id": "power",
+        "label": "POWER",
+        "x": 862,
+        "y": 144,
+        "w": 226,
+        "h": 34
+      },
+      {
+        "id": "band",
+        "label": "FM / WORLD",
+        "x": 1152,
+        "y": 144,
+        "w": 226,
+        "h": 34
+      },
+      {
+        "id": "stereo",
+        "label": "STEREO",
+        "x": 1442,
+        "y": 144,
+        "w": 226,
+        "h": 34
+      },
+      {
+        "id": "mute",
+        "label": "MUTE",
+        "x": 1732,
+        "y": 144,
+        "w": 226,
+        "h": 34
+      },
+      {
+        "id": "prev",
+        "label": "PREV",
+        "x": 2022,
+        "y": 144,
+        "w": 226,
+        "h": 34
+      },
+      {
+        "id": "next",
+        "label": "NEXT",
+        "x": 2312,
+        "y": 144,
+        "w": 226,
+        "h": 34
+      },
+      {
+        "id": "skin",
+        "label": "SKIN",
+        "x": 2602,
+        "y": 144,
+        "w": 226,
+        "h": 34
+      }
+    ]
+  },
+  "api": "mountWorldRadioUnit(containerEl, { audioBus, onThemeSync, onAudioSource, assetBase, theme })"
+}
