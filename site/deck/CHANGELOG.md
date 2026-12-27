@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.83
+
+UNIT-09 SKIN list closes and switches while the radio is OFF.
+
+- On `/radio`, UNIT-09 starts OFF. Opening SKIN expands the glass. Closing that list, or picking another skin, used to re-enter the close path until the page threw and the menu stayed stuck.
+- BACK, the close control, and a skin row now finish promptly with the radio OFF or ON. UNIT-07 and UNIT-08 skin switching is unchanged.
+- Cache `?v=0798` on `/deck` and `?v=0778` on `/radio`.
+
 ## 0.7.82
 
 UNIT-08 Titanium VFD header collapses to one row so the spectrum analyzer can grow.
