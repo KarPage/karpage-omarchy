@@ -1,7 +1,7 @@
 // Data-driven KP Radio hardware skins. A skin is a folder: chassis + sliced knobs/switches + skin.json.
 // The renderer never branches on skin id; a new unit is a new folder plus a registry row.
 import { h, clamp } from '../util.js';
-import { wxGet, wxNeed, wxSub } from '../wx.js';
+import { wxGet, wxNeed, wxSub, wxKind } from '../wx.js';
 import { mountBoot } from './radio-boot.js';
 import { kpMark } from './kp-mark.js';
 
@@ -29,7 +29,7 @@ const LABEL = {
 };
 
 export const skinRoot = ROOT;
-const SKIN_V = '0778';
+const SKIN_V = '0780';
 const skinUrl = path => '/deck/radio-skins/' + path + '?v=' + SKIN_V;
 export const loadRegistry = () => fetch(skinUrl('skins.json'), { cache: 'no-cache' }).then(r => r.json());
 export async function loadSkin(id) {
@@ -656,27 +656,341 @@ function drawVfdVu(ctx, engine, x, y, w, h, dpr, ink) {
   drawRow(engine.vuR, y + rowH + gap, 'R');
 }
 
-function drawVfdAnalyzer(canvas, state, engine) {
+function tideLift(p, t, amp, freq, phase, drift) {
+  return amp * (
+    0.58 * Math.sin(p * freq + t * drift + phase)
+    + 0.27 * Math.sin(p * freq * 1.83 - t * drift * 0.64 + phase * 1.35)
+    + 0.15 * Math.sin(p * freq * 3.05 + t * drift * 0.38 - phase * 0.7)
+  );
+}
+
+function tidePath(ctx, w, base, amp, t, freq, phase, drift, samples, closeH) {
+  ctx.beginPath();
+  if (closeH != null) ctx.moveTo(0, closeH);
+  for (let i = 0; i <= samples; i++) {
+    const p = i / samples;
+    const x = p * w;
+    const y = base + tideLift(p * Math.PI * 2, t, amp, freq, phase, drift);
+    if (i === 0 && closeH == null) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  if (closeH != null) {
+    ctx.lineTo(w, closeH);
+    ctx.closePath();
+  }
+}
+
+function tideQuery() {
+  return new URLSearchParams(location.search);
+}
+
+function tideHourOf(state) {
+  const q = tideQuery();
+  if (q.has('tideHour')) {
+    const forced = Number(q.get('tideHour'));
+    if (Number.isFinite(forced)) return ((forced % 24) + 24) % 24;
+  }
+  const raw = String(state.localTime || '');
+  const m = raw.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!m) {
+    const d = new Date();
+    return d.getHours() + d.getMinutes() / 60;
+  }
+  let hr = +m[1];
+  const ap = (m[3] || '').toUpperCase();
+  if (ap === 'PM' && hr < 12) hr += 12;
+  if (ap === 'AM' && hr === 12) hr = 0;
+  return hr + (+m[2]) / 60;
+}
+
+function tideBand(hour) {
+  if (hour >= 5.2 && hour < 7.6) return 'sunrise';
+  if (hour >= 7.6 && hour < 16.6) return 'day';
+  if (hour >= 16.6 && hour < 19.2) return 'sunset';
+  if (hour >= 19.2 && hour < 21.8) return 'evening';
+  return 'night';
+}
+
+function tideWxCode(state) {
+  const forced = tideQuery().get('tideWx');
+  if (forced != null && forced !== '') return Number(forced);
+  return state.wxCode;
+}
+
+function tideTempOf(state) {
+  const q = tideQuery();
+  if (q.has('tideTemp')) {
+    const forced = Number(q.get('tideTemp'));
+    if (Number.isFinite(forced)) return forced;
+  }
+  return state.temp;
+}
+
+function tideRgb(hex) {
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+
+function tideMix(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+function tideRgba(c, a) {
+  return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + a.toFixed(3) + ')';
+}
+
+function tideFollow(cur, tgt, k) {
+  return cur + (tgt - cur) * k;
+}
+
+function tideFollowRgb(cur, tgt, k) {
+  return tideMix(cur, tgt, k);
+}
+
+const TIDE_LOOK = {
+  sunrise: { sky0: '#f0a070', sky1: '#f6b48a', sky2: '#ffe0b0', sea0: '#4aa0b4', sea1: '#1c5870', sea2: '#0a2434', sun: '#fff0cc', glow: '#ffb080', orbX: 0.58, orbY: 0.40, night: 0 },
+  day: { sky0: '#4aa4d4', sky1: '#7ec8e4', sky2: '#f0d2a4', sea0: '#2f9aaa', sea1: '#14607a', sea2: '#083044', sun: '#fff1cc', glow: '#ffe0a0', orbX: 0.62, orbY: 0.22, night: 0 },
+  sunset: { sky0: '#4e2a80', sky1: '#f0707a', sky2: '#ffa470', sea0: '#30849e', sea1: '#164e70', sea2: '#081c30', sun: '#ffd6a8', glow: '#e86096', orbX: 0.68, orbY: 0.41, night: 0 },
+  evening: { sky0: '#1c1848', sky1: '#5a3a78', sky2: '#c46a62', sea0: '#1a4e68', sea1: '#0c2c46', sea2: '#061018', sun: '#ffc090', glow: '#c86888', orbX: 0.80, orbY: 0.48, night: 0.42 },
+  night: { sky0: '#070d22', sky1: '#121c3c', sky2: '#1c2c52', sea0: '#12384c', sea1: '#0a2436', sea2: '#040c16', sun: '#e8eef8', glow: '#8aa4d0', orbX: 0.76, orbY: 0.22, night: 1 }
+};
+
+function tideTarget(state) {
+  const hour = tideHourOf(state);
+  const band = tideBand(hour);
+  const look = TIDE_LOOK[band];
+  const code = tideWxCode(state);
+  const kind = code == null || !Number.isFinite(code) ? 'clear' : wxKind(code);
+  const temp = tideTempOf(state);
+  const warmth = temp == null ? 0 : clamp((temp - 16) / 16, -1, 1);
+  const cloud = kind === 'part' ? 0.42 : kind === 'cloud' ? 0.82 : kind === 'fog' ? 0.38 : kind === 'rain' ? 0.7 : kind === 'storm' ? 0.92 : kind === 'snow' ? 0.62 : 0.06;
+  return {
+    band, kind, hour, warmth,
+    sky0: tideRgb(look.sky0), sky1: tideRgb(look.sky1), sky2: tideRgb(look.sky2),
+    sea0: tideRgb(look.sea0), sea1: tideRgb(look.sea1), sea2: tideRgb(look.sea2),
+    sun: tideRgb(look.sun), glow: tideRgb(look.glow),
+    orbX: look.orbX, orbY: look.orbY, night: look.night,
+    cloud, rain: kind === 'rain' ? 0.78 : kind === 'storm' ? 1 : 0,
+    fog: kind === 'fog' ? 0.86 : 0, storm: kind === 'storm' ? 1 : 0, snow: kind === 'snow' ? 0.84 : 0
+  };
+}
+
+function tideEnsure(engine, target) {
+  if (engine.tide) return engine.tide;
+  engine.tide = {
+    sky0: target.sky0.slice(), sky1: target.sky1.slice(), sky2: target.sky2.slice(),
+    sea0: target.sea0.slice(), sea1: target.sea1.slice(), sea2: target.sea2.slice(),
+    sun: target.sun.slice(), glow: target.glow.slice(),
+    orbX: target.orbX, orbY: target.orbY, night: target.night, warmth: target.warmth,
+    cloud: target.cloud, rain: target.rain, fog: target.fog, storm: target.storm, snow: target.snow
+  };
+  return engine.tide;
+}
+
+function tideBlend(engine, target, still) {
+  const cur = tideEnsure(engine, target);
+  const k = still ? 1 : 0.045;
+  cur.sky0 = tideFollowRgb(cur.sky0, target.sky0, k);
+  cur.sky1 = tideFollowRgb(cur.sky1, target.sky1, k);
+  cur.sky2 = tideFollowRgb(cur.sky2, target.sky2, k);
+  cur.sea0 = tideFollowRgb(cur.sea0, target.sea0, k);
+  cur.sea1 = tideFollowRgb(cur.sea1, target.sea1, k);
+  cur.sea2 = tideFollowRgb(cur.sea2, target.sea2, k);
+  cur.sun = tideFollowRgb(cur.sun, target.sun, k);
+  cur.glow = tideFollowRgb(cur.glow, target.glow, k);
+  cur.orbX = tideFollow(cur.orbX, target.orbX, k);
+  cur.orbY = tideFollow(cur.orbY, target.orbY, k);
+  cur.night = tideFollow(cur.night, target.night, k);
+  cur.warmth = tideFollow(cur.warmth, target.warmth, k);
+  cur.cloud = tideFollow(cur.cloud, target.cloud, k);
+  cur.rain = tideFollow(cur.rain, target.rain, k);
+  cur.fog = tideFollow(cur.fog, target.fog, k);
+  cur.storm = tideFollow(cur.storm, target.storm, k);
+  cur.snow = tideFollow(cur.snow, target.snow, k);
+  return cur;
+}
+
+function drawVfdAnalyzer(canvas, state, engine, still) {
   const { w, h, dpr } = fitCanvas(canvas);
   const ctx = canvas.getContext('2d');
-  const ink = vfdInk(canvas);
+  ctx.imageSmoothingEnabled = true;
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = ink;
-  ctx.strokeStyle = ink;
+
   const live = liveOn(state) && !state.muted && (state.vol || 0) > 0;
-  const labels = w > 150 * dpr && h > 36 * dpr;
-  const left = labels ? Math.max(12 * dpr, Math.round(w * 0.07)) : Math.max(2 * dpr, Math.round(w * 0.015));
-  const vuH = h > 34 * dpr ? Math.max(8 * dpr, Math.round(h * 0.2)) : 0;
-  const foot = Math.max(2 * dpr, Math.round(h * 0.04));
-  const plotX = left;
-  const plotY = Math.max(2 * dpr, Math.round(h * 0.04));
-  const plotW = w - left - 2 * dpr;
-  const plotH = Math.max(8, h - plotY - vuH - foot - (vuH ? 2 * dpr : 0));
-  drawVfdGrid(ctx, plotX, plotY, plotW, plotH, dpr, ink, labels);
-  ctx.globalAlpha = 0.5;
-  hair(ctx, plotX, plotY + plotH, plotX + plotW, plotY + plotH);
-  drawVfdBars(ctx, engine, plotX, plotY, plotW, plotH, dpr, ink, live);
-  if (vuH) drawVfdVu(ctx, engine, plotX, plotY + plotH + 2 * dpr, plotW, vuH, dpr, ink);
+  const motion = live && !still;
+  const t = still ? 1.7 : performance.now() / 1000;
+  const level = motion ? clamp(engine.level || 0, 0, 1) : 0;
+  const bass = motion ? clamp(engine.bass || 0, 0, 1) : 0;
+  const mid = motion ? clamp(engine.mid || 0, 0, 1) : 0;
+  const air = motion ? clamp(engine.air || 0, 0, 1) : 0;
+  const glowAmt = motion ? 0.86 + 0.14 * level : 0.72;
+  const target = tideTarget(state);
+  const look = tideBlend(engine, target, still);
+  canvas.dataset.tide = target.band + ':' + target.kind;
+  const horizon = h * 0.46;
+  const samples = Math.max(48, Math.min(112, Math.round(w / Math.max(1, dpr) / 2)));
+  const warm = look.warmth;
+  const sky0 = tideMix(look.sky0, warm >= 0 ? [255, 168, 120] : [120, 176, 220], Math.abs(warm) * 0.16);
+  const sky2 = tideMix(look.sky2, warm >= 0 ? [255, 186, 130] : [150, 196, 220], Math.abs(warm) * 0.18);
+  const dim = 1 - look.cloud * 0.22 - look.storm * 0.18 - look.fog * 0.12;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, tideRgba(sky0, 0.78 * glowAmt * dim));
+  sky.addColorStop(0.48, tideRgba(look.sky1, 0.74 * glowAmt * dim));
+  sky.addColorStop(1, tideRgba(sky2, 0.8 * glowAmt * dim));
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, horizon + dpr);
+
+  if (look.night > 0.2) {
+    ctx.fillStyle = tideRgba([232, 240, 255], 0.55 * look.night * glowAmt);
+    for (let i = 0; i < 18; i++) {
+      const sx = ((i * 47) % 97) / 97 * w;
+      const sy = ((i * 29) % 53) / 53 * horizon * 0.72;
+      ctx.globalAlpha = 0.35 + 0.45 * ((i * 13) % 7) / 7;
+      ctx.fillRect(sx, sy, Math.max(1, dpr * 0.7), Math.max(1, dpr * 0.7));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const sunX = w * look.orbX;
+  const sunY = h * look.orbY;
+  const sunR = Math.min(w * 0.12, h * 0.22) * (motion ? 0.94 + 0.12 * bass : 0.92) * (look.night > 0.6 ? 0.72 : 1);
+  const sun = ctx.createRadialGradient(sunX, sunY, sunR * 0.05, sunX, sunY, sunR * 2.5);
+  sun.addColorStop(0, tideRgba(look.sun, 0.96 * glowAmt * (1 - look.cloud * 0.45)));
+  sun.addColorStop(0.24, tideRgba(look.glow, 0.62 * glowAmt * (1 - look.cloud * 0.4)));
+  sun.addColorStop(0.58, tideRgba(look.glow, 0.22 * glowAmt));
+  sun.addColorStop(1, tideRgba(look.glow, 0));
+  ctx.fillStyle = sun;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR * 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = tideRgba(look.sun, 0.9 * glowAmt * (1 - look.cloud * 0.35));
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (look.cloud > 0.08) {
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 0.27 + (motion ? t * 0.012 : 0.08)) % 1.2 - 0.1) * w;
+      const cy = horizon * (0.22 + (i % 3) * 0.16);
+      const cw = w * (0.26 + (i % 2) * 0.1);
+      const ch = h * 0.1;
+      ctx.fillStyle = tideRgba(tideMix([236, 240, 246], look.sky1, 0.22), (0.28 + 0.34 * look.cloud) * glowAmt);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, cw, ch, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + cw * 0.35, cy + ch * 0.1, cw * 0.7, ch * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const haze = ctx.createLinearGradient(0, horizon - h * 0.08, 0, horizon + h * 0.06);
+  haze.addColorStop(0, tideRgba(sky2, 0));
+  haze.addColorStop(0.55, tideRgba(sky2, 0.26 * glowAmt));
+  haze.addColorStop(1, tideRgba(sky2, 0));
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, horizon - h * 0.08, w, h * 0.14);
+
+  ctx.strokeStyle = tideRgba(look.sun, 0.5 * glowAmt);
+  ctx.lineWidth = Math.max(1, 0.8 * dpr);
+  ctx.beginPath();
+  ctx.moveTo(0, horizon + 0.5);
+  ctx.lineTo(w, horizon + 0.5);
+  ctx.stroke();
+
+  const sea = ctx.createLinearGradient(0, horizon, 0, h);
+  sea.addColorStop(0, tideRgba(look.sea0, 0.56 * glowAmt));
+  sea.addColorStop(0.5, tideRgba(look.sea1, 0.66 * glowAmt));
+  sea.addColorStop(1, tideRgba(look.sea2, 0.78 * glowAmt));
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, horizon, w, h - horizon);
+
+  const calm = h * (motion ? 0.042 : 0.03);
+  const swell = motion ? h * (0.064 + 0.1 * bass + 0.036 * level) : h * 0.024;
+  const layers = [
+    { base: horizon + h * 0.11, amp: calm + swell * 0.58, freq: 1.15, phase: 0.4, drift: 0.52, fill: tideRgba(tideMix(look.sea0, [180, 220, 230], 0.35), 0.34 * glowAmt) },
+    { base: horizon + h * 0.24, amp: calm * 0.92 + swell * (0.66 + 0.16 * mid), freq: 1.52, phase: 1.7, drift: 0.68, fill: tideRgba(tideMix(look.sea0, [90, 200, 206], 0.4), 0.42 * glowAmt) },
+    { base: horizon + h * 0.38, amp: calm * 0.8 + swell * (0.74 + 0.18 * mid), freq: 1.9, phase: 2.8, drift: 0.84, fill: tideRgba(look.sea1, 0.5 * glowAmt) }
+  ];
+  for (const layer of layers) {
+    tidePath(ctx, w, layer.base, layer.amp, t, layer.freq, layer.phase, layer.drift, samples, h);
+    ctx.fillStyle = layer.fill;
+    ctx.fill();
+  }
+
+  const front = layers[2];
+  tidePath(ctx, w, front.base, front.amp, t, front.freq, front.phase, front.drift, samples, null);
+  ctx.strokeStyle = tideRgba([196, 244, 236], (motion ? 0.7 + 0.22 * air : 0.48) * glowAmt);
+  ctx.lineWidth = Math.max(1.1, 1.05 * dpr);
+  ctx.stroke();
+
+  const shimmer = motion ? 0.22 + 0.28 * air : 0.14;
+  tidePath(ctx, w, front.base - h * 0.035, front.amp * 0.5, t, front.freq * 1.18, front.phase + 0.8, front.drift * 1.12, samples, null);
+  ctx.strokeStyle = tideRgba(look.glow, shimmer * glowAmt);
+  ctx.lineWidth = Math.max(1, 0.7 * dpr);
+  ctx.stroke();
+
+  if (look.rain > 0.04) {
+    const drops = Math.round(18 + 22 * look.rain);
+    ctx.strokeStyle = tideRgba([220, 236, 244], 0.38 + 0.32 * look.rain);
+    ctx.lineWidth = Math.max(1, 0.85 * dpr);
+    for (let i = 0; i < drops; i++) {
+      const x = ((i * 37) % 101) / 101 * w;
+      const fall = motion ? (t * (1.6 + (i % 5) * 0.18) + i * 0.37) % 1 : ((i * 17) % 10) / 10;
+      const y = fall * h;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 2.4 * dpr, y + 8 * dpr);
+      ctx.stroke();
+    }
+    const ripples = Math.round(7 + 7 * look.rain);
+    for (let i = 0; i < ripples; i++) {
+      const x = ((i * 53) % 97) / 97 * w;
+      const ripple = motion ? ((t * 0.85 + i * 0.27) % 1) : 0.42;
+      const ry = horizon + h * (0.10 + (i % 5) * 0.09);
+      const rx = (4 + ripple * 14) * dpr;
+      ctx.strokeStyle = tideRgba([210, 240, 240], (1 - ripple) * 0.55 * look.rain);
+      ctx.lineWidth = Math.max(1, 0.8 * dpr);
+      ctx.beginPath();
+      ctx.ellipse(x, ry, rx, rx * 0.28, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(x, ry, rx * 0.55, rx * 0.16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  if (look.snow > 0.04) {
+    ctx.fillStyle = tideRgba([244, 248, 255], 0.55 * look.snow);
+    for (let i = 0; i < 22; i++) {
+      const x = ((i * 41) % 99) / 99 * w + (motion ? Math.sin(t * 0.6 + i) * 4 * dpr : 0);
+      const y = ((motion ? t * (0.18 + (i % 4) * 0.04) : 0.2) + i * 0.17) % 1 * h;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(1, dpr * (0.7 + (i % 3) * 0.25)), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (look.fog > 0.04) {
+    for (let i = 0; i < 3; i++) {
+      const fy = horizon * (0.35 + i * 0.28) + (motion ? Math.sin(t * 0.22 + i) * h * 0.015 : 0);
+      const fog = ctx.createLinearGradient(0, fy - h * 0.08, 0, fy + h * 0.1);
+      fog.addColorStop(0, 'rgba(220,228,234,0)');
+      fog.addColorStop(0.5, 'rgba(226,232,236,' + (0.34 + 0.28 * look.fog).toFixed(3) + ')');
+      fog.addColorStop(1, 'rgba(220,228,234,0)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(0, fy - h * 0.08, w, h * 0.18);
+    }
+    ctx.fillStyle = 'rgba(226,232,236,' + (0.16 * look.fog).toFixed(3) + ')';
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  if (look.storm > 0.2 && motion) {
+    const flash = Math.max(0, Math.sin(t * 0.9) - 0.92) / 0.08;
+    if (flash > 0) {
+      ctx.fillStyle = 'rgba(230,236,255,' + (0.16 * flash * look.storm).toFixed(3) + ')';
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
   ctx.globalAlpha = 1;
 }
 
@@ -1339,7 +1653,11 @@ export function mountSkin(host, man, radio) {
     h('div', { class: 'hw-clk-sub' }, dateEl, tempEl));
   const telMod = h('div', { class: 'hw-mod hw-tel' }, rateEl, volEl, lvlEl);
   const bayMod = h('div', { class: 'hw-mod hw-bay' }, scope);
-  const lcd = h('div', { class: 'hw-lcd' }, idMod, clkMod, telMod, bayMod, linkIn, soft);
+  const vfdFace = lcdFace === 'vfd';
+  if (vfdFace) bayMod.append(clkMod);
+  const lcd = vfdFace
+    ? h('div', { class: 'hw-lcd' }, idMod, bayMod, telMod, linkIn, soft)
+    : h('div', { class: 'hw-lcd' }, idMod, clkMod, telMod, bayMod, linkIn, soft);
 
   const q = h('input', { type: 'search', maxlength: 40, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Filter' });
   const qClear = h('button', { class: 'hw-pick-clear', type: 'button', 'aria-label': 'Clear search' }, '×');
@@ -1985,7 +2303,7 @@ export function mountSkin(host, man, radio) {
       if (saverOn) {
         paintSaverTick(state);
         drawVfdSaver(saverCv, state, meter, vfd, saverScene());
-      } else drawVfdAnalyzer(scope, state, vfd);
+      } else drawVfdAnalyzer(scope, state, vfd, reduce.matches);
       paintVfdLevel(state, vfd);
       return;
     }

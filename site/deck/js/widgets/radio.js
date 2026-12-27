@@ -1221,6 +1221,7 @@ export function mount(body, { panel }) {
       capital: M[st.cc]?.[0] || '',
       temp: wx ? Math.round(wx.temp) : null,
       tempF: wx ? Math.round(wx.temp * 9 / 5 + 32) : null,
+      wxCode: wx ? wx.code : null,
       localDay: local.day, localDate: local.date, localTime: local.time,
       station: srcMode === 'raptor' ? (curLink?.title || '') : (station?.name || ''),
       idx: srcMode === 'raptor' ? pinSel : idx, n: srcMode === 'raptor' ? 4 : list.length,

@@ -89,7 +89,12 @@ async function openPage(browser, base, path, width, init) {
   try {
     const page = await context.newPage();
     const errors = [];
-    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    page.on("console", (m) => {
+      if (m.type() !== "error") return;
+      const where = m.location()?.url || "";
+      if (where.includes("api.open-meteo.com") && /\b429\b/.test(m.text())) return;
+      errors.push(m.text());
+    });
     page.on("pageerror", (e) => errors.push(String(e)));
     if (init) await page.addInitScript(init);
     await page.goto(base + path, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -610,8 +615,33 @@ async function canvasMotion(page, selector = ".hw-scope") {
       if (v > 80) lit += 1;
     }
     const box = canvas.getBoundingClientRect();
-    return { sum, lit, w: canvas.width, h: canvas.height, cssH: box.height };
+    return { sum, lit, w: canvas.width, h: canvas.height, cssH: box.height, pixels: Array.from(data) };
   }, selector);
+}
+
+function canvasChanged(a, b) {
+  if (!a?.pixels || !b?.pixels || a.pixels.length !== b.pixels.length) return 0;
+  let changed = 0;
+  for (let i = 0; i < a.pixels.length; i += 4) {
+    const delta = Math.abs(a.pixels[i] - b.pixels[i]) + Math.abs(a.pixels[i + 1] - b.pixels[i + 1]) + Math.abs(a.pixels[i + 2] - b.pixels[i + 2]);
+    if (delta > 12) changed++;
+  }
+  return changed;
+}
+
+function tideBandFromClock(hm, ap) {
+  const m = String(hm || "").match(/(\d{1,2}):(\d{2})/);
+  if (!m) return "";
+  let hr = +m[1];
+  const a = String(ap || "").toUpperCase();
+  if (a.includes("PM") && hr < 12) hr += 12;
+  if (a.includes("AM") && hr === 12) hr = 0;
+  const hour = hr + (+m[2]) / 60;
+  if (hour >= 5.2 && hour < 7.6) return "sunrise";
+  if (hour >= 7.6 && hour < 16.6) return "day";
+  if (hour >= 16.6 && hour < 19.2) return "sunset";
+  if (hour >= 19.2 && hour < 21.8) return "evening";
+  return "night";
 }
 
 async function checkRadioUnit08Vfd(page) {
@@ -625,7 +655,12 @@ async function checkRadioUnit08Vfd(page) {
     AnalyserNode.prototype.getByteTimeDomainData = function (arr) { arr.fill(128); };
   });
   await page.locator('.hw-sw[data-ctrl="power"]').evaluate((el) => el.click());
-  await page.waitForFunction(() => (document.querySelector(".hw-live")?.textContent || "").includes("LIVE"), { timeout: 20000 }).catch(() => {});
+  const liveDeadline = Date.now() + 20000;
+  while (Date.now() < liveDeadline) {
+    const live = await page.evaluate(() => (document.querySelector(".hw-live")?.textContent || "").includes("LIVE"));
+    if (live) break;
+    await page.waitForTimeout(200);
+  }
   await page.waitForTimeout(900);
   const layout = await page.evaluate(() => {
     const screen = document.querySelector(".hw-screen")?.getBoundingClientRect();
@@ -633,10 +668,12 @@ async function checkRadioUnit08Vfd(page) {
     const date = document.querySelector(".hw-date")?.getBoundingClientRect();
     const live = document.querySelector(".hw-live")?.getBoundingClientRect();
     const bay = document.querySelector(".hw-bay")?.getBoundingClientRect();
+    const temp = document.querySelector(".hw-temp")?.getBoundingClientRect();
     const sub = document.querySelector(".hw-lcd-sub");
     const subBox = sub?.getBoundingClientRect();
     const idBox = document.querySelector(".hw-id")?.getBoundingClientRect();
     const subStyle = sub ? getComputedStyle(sub) : null;
+    const inBay = (box) => !!(box && bay && box.top >= bay.top - 1 && box.bottom <= bay.bottom + 1 && box.left >= bay.left - 1 && box.right <= bay.right + 1);
     return {
       live: document.querySelector(".hw-live")?.textContent || "",
       clockTop: clock && screen ? clock.top - screen.top : -1,
@@ -644,17 +681,28 @@ async function checkRadioUnit08Vfd(page) {
       screenH: screen?.height || 0,
       ratio: screen && bay ? bay.height / screen.height : 0,
       lvl: document.querySelector(".hw-lvl")?.textContent || "",
-      dateOnClockRow: !!(clock && date && live && date.top >= clock.top - 1 && date.bottom <= clock.bottom + 2 && date.left >= clock.right - 1 && date.right <= live.left + 1),
-      dateBelowClock: !!(clock && date && date.top >= clock.bottom - 0.5),
+      clockInBay: inBay(clock),
+      tempInBay: inBay(temp),
+      liveInBay: inBay(live),
+      dateInBay: inBay(date),
+      tempUnderClock: !!(clock && temp && temp.top >= clock.bottom - 1 && temp.top <= clock.bottom + 14),
+      dateUnderClock: !!(clock && date && date.top >= clock.bottom - 1 && date.top <= clock.bottom + 14),
+      headerGone: !document.querySelector(".hw-lcd > .hw-clk"),
+      tide: document.querySelector(".hw-scope")?.dataset.tide || "",
+      clockHm: document.querySelector(".hw-clk-hm")?.textContent || "",
+      clockAp: document.querySelector(".hw-clk-ap")?.textContent || "",
       subLine: subStyle ? parseFloat(subStyle.lineHeight) / Math.max(1, parseFloat(subStyle.fontSize)) : 0,
       subClipped: !!(sub && subBox && idBox && (sub.scrollHeight > sub.clientHeight + 1 || subBox.top < idBox.top - 0.5 || subBox.bottom > idBox.bottom + 0.5)),
     };
   });
   if (!/LIVE/.test(layout.live)) { record(false, name, `UNIT-08 did not reach LIVE (${JSON.stringify(layout)})`); return; }
   if (layout.clockTop < 3) { record(false, name, `UNIT-08 clock is clipped at the top (${layout.clockTop.toFixed(1)}px)`); return; }
-  if (layout.dateBelowClock || !layout.dateOnClockRow) { record(false, name, `UNIT-08 date/temp is not on the clock row (${JSON.stringify(layout)})`); return; }
+  if (!layout.headerGone || !layout.clockInBay || !layout.tempInBay || !layout.liveInBay || !layout.dateInBay || !layout.tempUnderClock || !layout.dateUnderClock) { record(false, name, `UNIT-08 clock/temp/LIVE are not overlaid in the tide scene (${JSON.stringify(layout)})`); return; }
   if (layout.subClipped || layout.subLine < 1.2) { record(false, name, `UNIT-08 station subtitle is clipped (${JSON.stringify(layout)})`); return; }
-  if (layout.ratio < 0.38) { record(false, name, `UNIT-08 visualizer is crushed (${(layout.ratio * 100).toFixed(1)}% of VFD, ${layout.bayH.toFixed(1)}px)`); return; }
+  if (layout.ratio < 0.48) { record(false, name, `UNIT-08 visualizer is crushed (${(layout.ratio * 100).toFixed(1)}% of VFD, ${layout.bayH.toFixed(1)}px)`); return; }
+  if (!/^(sunrise|day|sunset|evening|night):(clear|part|cloud|fog|rain|snow|storm)$/.test(layout.tide)) { record(false, name, `UNIT-08 tide preset is missing (${layout.tide})`); return; }
+  const clockBand = tideBandFromClock(layout.clockHm, layout.clockAp);
+  if (clockBand && layout.tide.split(":")[0] !== clockBand) { record(false, name, `UNIT-08 tide band does not follow the station clock (${JSON.stringify({ tide: layout.tide, clockBand, clockHm: layout.clockHm, clockAp: layout.clockAp })})`); return; }
   if (!/LEVEL\s+-?\d+\s+dB/.test(layout.lvl)) { record(false, name, `UNIT-08 LEVEL is not live (${layout.lvl})`); return; }
   const saverEarly = await page.evaluate(() => document.querySelector(".hw")?.dataset.vfdSaver || "");
   if (saverEarly === "1") { record(false, name, "UNIT-08 screensaver started before the motion check"); return; }
@@ -662,7 +710,8 @@ async function checkRadioUnit08Vfd(page) {
   await page.waitForTimeout(400);
   const frameB = await canvasMotion(page);
   if (!frameA || !frameB || frameA.cssH < 28) { record(false, name, `UNIT-08 scope canvas is too small (${JSON.stringify(frameA)})`); return; }
-  if (Math.abs(frameA.sum - frameB.sum) < 400 && frameA.lit === frameB.lit) { record(false, name, `UNIT-08 visualizer did not animate with zeroed FFT (${JSON.stringify({ frameA, frameB })})`); return; }
+  const moved = canvasChanged(frameA, frameB);
+  if (moved < 80) { record(false, name, `UNIT-08 visualizer did not animate with zeroed FFT (${moved} pixels changed)`); return; }
   await page.locator(".hw-bay").evaluate((el) => el.click());
   await page.waitForTimeout(280);
   let saver = await page.evaluate(() => document.querySelector(".hw")?.dataset.vfdSaver || "");
