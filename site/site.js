@@ -1,4 +1,5 @@
 /* Home screen: app icons on a motherboard panel. Add an app by adding one line to HOME_APPS.
+   short: chip silk on the home grid only (KARPAGE, SKY, DECK, RADIO, later STACK). label/name stay the full product names.
    icon: home-screen icon -> detail page (same tab). Built first so the keyboard cursor below can rove over the icons
    (Tab in, arrows between icons, Enter or Space opens). Detail pages launch the app itself in a new tab (see below). */
 (function () {
@@ -8,11 +9,11 @@
   var DECKICON = "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" fill=\"#060a0c\"/><rect x=\"64\" y=\"64\" width=\"384\" height=\"220\" fill=\"#071410\" stroke=\"#3fd8a4\" stroke-width=\"12\"/><rect x=\"112\" y=\"140\" width=\"70\" height=\"78\" fill=\"#3fd8a4\"/><rect x=\"196\" y=\"140\" width=\"70\" height=\"78\" fill=\"#3fd8a4\"/><rect x=\"286\" y=\"168\" width=\"18\" height=\"18\" fill=\"#f5b544\"/><rect x=\"324\" y=\"140\" width=\"70\" height=\"78\" fill=\"#f5b544\"/><rect x=\"64\" y=\"308\" width=\"180\" height=\"140\" fill=\"#12382c\" stroke=\"#3fd8a4\" stroke-width=\"12\"/><rect x=\"268\" y=\"308\" width=\"180\" height=\"140\" fill=\"#3a221c\" stroke=\"#e07a62\" stroke-width=\"12\"/><rect x=\"104\" y=\"366\" width=\"100\" height=\"16\" fill=\"#3fd8a4\"/><rect x=\"308\" y=\"366\" width=\"100\" height=\"16\" fill=\"#e07a62\"/></svg>";
   var STACKICON = "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"#3fd8a4\" stroke-width=\"1.6\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><rect width=\"32\" height=\"32\" fill=\"#040e0b\" stroke=\"none\"/><rect x=\"8\" y=\"3\" width=\"16\" height=\"3.4\"/><rect x=\"7\" y=\"7.4\" width=\"18\" height=\"3.6\"/><rect x=\"6\" y=\"12\" width=\"20\" height=\"3.8\"/><rect x=\"5\" y=\"16.8\" width=\"22\" height=\"4\"/><rect x=\"3.5\" y=\"21.8\" width=\"25\" height=\"7\"/><rect x=\"6.2\" y=\"23.6\" width=\"3.2\" height=\"3.2\" fill=\"#3fd8a4\" stroke=\"none\"/><rect x=\"10.6\" y=\"23.6\" width=\"3.2\" height=\"3.2\" fill=\"#3fd8a4\" stroke=\"none\"/></svg>";
   var HOME_APPS = [
-    { id: "karpage", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png", route: "/kar-page", status: "WEB APP" },
-    { id: "skymap", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true, route: "/sky", status: "LIVE MAP" },
-    { id: "deck", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true, route: "/omakardeck", status: "DASHBOARD" },
-    { id: "kpradio", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-square.svg", photo: true, route: "/radio/", status: "LIVE STREAM" },
-    { id: "stack", label: "STACK", name: "KarPage Stack", detail: "/karpage-stack", app: "/stack", svg: STACKICON, full: true, route: "/karpage-stack", status: "HI-FI" }
+    { id: "karpage", short: "KARPAGE", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png", route: "/kar-page", status: "WEB APP" },
+    { id: "skymap", short: "SKY", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true, route: "/sky", status: "LIVE MAP" },
+    { id: "deck", short: "DECK", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true, route: "/omakardeck", status: "DASHBOARD" },
+    { id: "kpradio", short: "RADIO", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-square.svg", photo: true, route: "/radio/", status: "LIVE STREAM" },
+    { id: "stack", short: "STACK", label: "STACK", name: "KarPage Stack", detail: "/karpage-stack", app: "/stack", svg: STACKICON, full: true, route: "/karpage-stack", status: "HI-FI" }
   ];
   /* Detail pages keep the plain glyph. Home screen seats the same official icons in QFN footprints. */
   function glyph(app, etch) {
@@ -133,8 +134,13 @@
       pkg.appendChild(led);
       var lab = document.createElement("span");
       lab.className = "hs-label";
-      lab.textContent = "J" + (i + 1) + " \u00b7 " + app.label;
-      a.appendChild(pkg); a.appendChild(lab);
+      var jn = document.createElement("span");
+      jn.className = "hs-j"; jn.textContent = "J" + (i + 1);
+      var sn = document.createElement("span");
+      sn.className = "hs-short"; sn.textContent = app.short || app.label;
+      lab.appendChild(jn); lab.appendChild(sn);
+      pkg.appendChild(lab);
+      a.appendChild(pkg);
       li.appendChild(a); grid.appendChild(li);
     });
     var apps = [].slice.call(grid.querySelectorAll(".hs-app")), hov = -1, foc = -1, reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -483,7 +489,7 @@
       while (run.childNodes.length > 1) run.removeChild(run.lastChild);
       probe.classList.remove("scroll", "trim");
       if (one.scrollWidth <= lane.clientWidth + 1) return;
-      if (rm.matches) { probe.classList.add("trim"); return; }
+      if (rm.matches || matchMedia("(max-width: 760px)").matches) { probe.classList.add("trim"); return; }
       var copy = one.cloneNode(true);
       copy.setAttribute("aria-hidden", "true");
       run.appendChild(copy);
@@ -493,7 +499,7 @@
     function status() {
       if (!sel) { say(""); return; }
       var on = tiles.filter(function (li) { return tagged(li, sel); }).map(nameOf);
-      say("> bus " + (F.indexOf(sel) + 1) + " · " + boxes[F.indexOf(sel)].getAttribute("data-name") + " → ",
+      say("> bus " + (F.indexOf(sel) + 1) + " · " + boxes[F.indexOf(sel)].getAttribute("data-name") + (matchMedia("(max-width: 760px)").matches ? "" : " → "),
         on.length + (on.length === 1 ? " app powered: " : " apps powered: ") + on.join(", "));
     }
     var pick = function (key) {

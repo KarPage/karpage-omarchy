@@ -1,5 +1,30 @@
 # OmaKarDeck
 
+## 0.7.85
+
+UNIT-08 Titanium tide fills the VFD and follows local time and weather.
+
+- The clock, date, temperature, signal mark, and LIVE badge sit on the tide scene. The station line, KBPS / VOL / LEVEL, and soft keys stay below the taller glass.
+- The scene follows the station's local time of day: sunrise, morning/afternoon, sunset, evening, and night. Weather from the radio's existing Open-Meteo reading adds clear, cloudy, rain with ripples, fog, snow, or storm. Temperature warms or cools the palette. If weather is missing, the scene uses time of day only.
+- Waves still ease with the music. Reduced motion freezes the scene. MODE still switches World Radio and paste-link.
+- Cache `?v=0800` on `/deck` and `?v=0780` on `/radio`.
+
+## 0.7.84
+
+UNIT-08 Titanium gets its own Miami tide visualizer on the VFD glass.
+
+- The UNIT-08 analyzer bay is a sunset horizon with slow ocean waves in coral, pink, violet, and aqua. Bass, mids, and air ease the swell. When nothing is playing, the tide stays calm and low.
+- The header, clock, station line, KBPS / VOL / LEVEL, soft keys, and chassis keep their current layout. MODE continues to switch World Radio and paste-link.
+- Cache `?v=0799` on `/deck` and `?v=0779` on `/radio`.
+
+## 0.7.83
+
+UNIT-09 SKIN list closes and switches while the radio is OFF.
+
+- On `/radio`, UNIT-09 starts OFF. Opening SKIN expands the glass. Closing that list, or picking another skin, used to re-enter the close path until the page threw and the menu stayed stuck.
+- BACK, the close control, and a skin row now finish promptly with the radio OFF or ON. UNIT-07 and UNIT-08 skin switching is unchanged.
+- Cache `?v=0798` on `/deck` and `?v=0778` on `/radio`.
+
 ## 0.7.82
 
 UNIT-08 Titanium VFD header collapses to one row so the spectrum analyzer can grow.
