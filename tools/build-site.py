@@ -530,7 +530,7 @@ def stack_hero(app):
         '<div class="stack-build-panel"><p class="stack-build-kicker">BUILD THE STACK</p>'
         '<div class="stack-build-keys">%s</div>'
         '<button class="stack-build-reset" type="button">RESET</button>'
-        '<p class="stack-build-note">VT-M5 stays on the shelf. Add a unit on top, or press its key again to take it off. 1–5 work while this builder is on screen.</p>'
+        '<p class="stack-build-note">VT-M5 stays on the shelf. SL-M5 stays on top when it is selected. Other units go beneath it. Press a key again to take that unit off. 1–5 work while this builder is on screen.</p>'
         '<p class="stack-build-live" aria-live="polite"></p></div></div>'
         % (imgs, keys)
     )

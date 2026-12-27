@@ -18,6 +18,7 @@
   var reset = root.querySelector(".stack-build-reset");
   var order = START.slice();
   var inView = false;
+  rank();
 
   function img(id) { return rack.querySelector('img[data-unit="' + id + '"]'); }
   function button(id) { return root.querySelector('button[data-unit="' + id + '"]'); }
@@ -34,8 +35,14 @@
     return unitW * ((node && node.naturalHeight && node.naturalWidth) ? node.naturalHeight / node.naturalWidth : 0.4);
   }
 
+  function rank() {
+    var top = order.indexOf("sl-m5") >= 0;
+    order = order.filter(function (id) { return id !== "sl-m5"; });
+    if (top) order.push("sl-m5");
+  }
+
   function stackHeight(ids, unitW, shelfH) {
-    var overlap = Math.max(3, unitW * 0.01);
+    var overlap = Math.max(4, unitW * 0.012);
     var seat = shelfH * 0.9;
     ids.forEach(function (id) { seat += unitHeight(img(id), unitW) - overlap; });
     return seat + overlap;
@@ -46,8 +53,10 @@
     var rackW = rack.clientWidth || 1;
     // Units stay narrower than the shelf so the wood reads as a shelf under the stack.
     var unitW = rackW * 0.78;
-    var overlap = Math.max(3, unitW * 0.01);
+    // Same overlap at every joint, so the units sit on each other with one gap.
+    var overlap = Math.max(4, unitW * 0.012);
     var seat = shelfH * 0.9;
+    rank();
     var ids = ["vt-m5"].concat(order);
     ids.forEach(function (id, i) {
       var node = img(id);
@@ -73,7 +82,7 @@
     });
     var stackH = seat + overlap;
     rack.style.height = stackH + "px";
-    // Scale from the full rack, not the current stack, so removing a unit does not resize the rest.
+    // Scale from the full rack, with SL-M5 on top, so removing a unit does not resize the rest.
     var fullH = stackHeight(["vt-m5"].concat(UNITS.map(function (u) { return u.id; })), unitW, shelfH);
     var room = stage.clientHeight - 28;
     var scale = fullH > room ? room / fullH : 1;
@@ -88,12 +97,14 @@
     var at = order.indexOf(id);
     if (at >= 0) order.splice(at, 1);
     else order.push(id);
+    rank();
     layout();
     announce();
   }
 
   function restore() {
     order = START.slice();
+    rank();
     layout();
     announce();
   }
