@@ -273,7 +273,7 @@ function layout() {
   scrollTo({ top: home() - away * scale, behavior: 'instant' }); // home is the bottom of the page, so the VT-M5 view stays put when the rack above changes height
 }
 const home = () => html.scrollHeight - innerHeight;
-const back = el('button', '', '↓ VT-M5'); back.id = 'totv'; back.hidden = true; document.body.append(back); // stays on screen while the LIGHT / FEEDBACK keys scroll with the page
+const back = el('button', '', '↓ VT-M5'); back.id = 'totv'; back.hidden = true; document.body.append(back); // stays on screen while the LIGHT key scrolls with the page
 const placeBack = () => {
   if (back.hidden) { back.classList.remove('totv-blocked'); return; }
   const units = [...document.querySelectorAll('.deck-unit, img.photo')].filter(u => {

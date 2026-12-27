@@ -50,7 +50,7 @@ body:not(.fb) #util.away:not(:hover):not(:focus-within){opacity:.3}
 [data-light=library] #console .unitbank .slot.lit i{background:linear-gradient(#ffe9b8,#f08a22);box-shadow:0 0 0 1px #1a0c02,0 0 8px 2px rgba(240,138,34,.75)}
 .deck-unit[hidden]{display:none!important}
 
-/* ↓ VT-M5: sits on the open top-left studio wall above the top unit (mirroring LIGHT / FEEDBACK on the right), never overlapping FEEDBACK or any unit artwork */
+/* ↓ VT-M5: sits on the open top-left studio wall above the top unit (mirroring LIGHT on the right), never overlapping any unit artwork */
 #totv{position:fixed;left:18px;top:16px;bottom:auto;z-index:60;height:30px;padding:0 11px;border:1px solid var(--uiline);background:var(--uibg);color:var(--ui);cursor:pointer;font:600 12px Plex,monospace;letter-spacing:.06em}
 #totv:hover{border-color:var(--ui)}
 #sl-m5{transition:height .42s cubic-bezier(.22,.9,.28,1)}
