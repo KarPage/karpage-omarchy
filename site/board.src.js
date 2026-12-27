@@ -1280,6 +1280,8 @@
     for (i = 0; i < 4; i++) {
       r = pwR[i]; c = pwCans[i];
       if (i && !rects.length) r[2] = 0;
+      /* Phone cards already reach the right gutter, so a +40 glow pad used to push the middle canvas 14px past the viewport. */
+      x = Math.max(0, r[0]); r[2] = Math.max(0, Math.min(W, r[0] + r[2]) - x); r[0] = x;
       c.width = Math.max(0, (r[2] * pwDpr) | 0); c.height = Math.max(0, (r[3] * pwDpr) | 0);
       s = c.style; s.left = r[0] + "px"; s.top = r[1] + "px"; s.width = r[2] + "px"; s.height = r[3] + "px";
       pwR[i] = { x: r[0], y: r[1], w: r[2], h: r[3], c: c.getContext("2d"), on: 0 };
