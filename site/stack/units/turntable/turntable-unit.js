@@ -1,5 +1,6 @@
 // KarPage Labs SL-M5 Direct Drive Turntable (100% CSP style-src 'self' compliant)
 import { clickEngage } from '../../click-engage.js';
+import { setPlate } from '../../plates.js';
 
 const FRONT_H = 893.5;
 const TOP_H = 1281;
@@ -112,10 +113,10 @@ export function mountTurntableUnit(host, opts = {}) {
   // ZERO inline style="..." attributes anywhere in HTML (strict CSP style-src 'self')!
   root.innerHTML = `
     <div class="sl-view sl-front" aria-label="SL-M5 Front View">
-      <img class="plate day front-rest" src="${plateBase}front-day.webp" alt="" draggable="false">
-      <img class="plate night front-rest" src="${plateBase}front-night.webp" alt="" draggable="false">
-      <img class="plate day front-play" src="${plateBase}front-day-play.webp" alt="" draggable="false">
-      <img class="plate night front-play" src="${plateBase}front-night-play.webp" alt="" draggable="false">
+      <img class="plate day front-rest" data-plate="${plateBase}front-day.webp" data-plate-light="day" alt="" draggable="false">
+      <img class="plate night front-rest" data-plate="${plateBase}front-night.webp" data-plate-light="night" alt="" draggable="false">
+      <img class="plate day front-play" data-plate="${plateBase}front-day-play.webp" data-plate-light="day" alt="" draggable="false">
+      <img class="plate night front-play" data-plate="${plateBase}front-night-play.webp" data-plate-light="night" alt="" draggable="false">
       <div class="front-glint" aria-hidden="true"></div>
       <div class="front-label-slot" aria-hidden="true">
         <div class="front-label-persp">
@@ -159,19 +160,19 @@ export function mountTurntableUnit(host, opts = {}) {
     </div>
 
     <div class="sl-view sl-top" aria-label="SL-M5 Top-Down Overhead View">
-      <img class="plate day" src="${plateBase}top-day.webp" alt="" draggable="false">
-      <img class="plate night" src="${plateBase}top-night.webp" alt="" draggable="false">
+      <img class="plate day" data-plate="${plateBase}top-day.webp" data-plate-light="day" alt="" draggable="false">
+      <img class="plate night" data-plate="${plateBase}top-night.webp" data-plate-light="night" alt="" draggable="false">
 
       <div class="platter-stage">
         <div class="platter-ring" data-el="ring">
-          <img class="day" src="${plateBase}platter-ring-day.webp" alt="" draggable="false">
-          <img class="night" src="${plateBase}platter-ring-night.webp" alt="" draggable="false">
+          <img class="day" data-plate="${plateBase}platter-ring-day.webp" data-plate-light="day" alt="" draggable="false">
+          <img class="night" data-plate="${plateBase}platter-ring-night.webp" data-plate-light="night" alt="" draggable="false">
         </div>
       </div>
 
       <div class="vinyl-wrap" data-el="vinyl">
-        <img class="day" src="${plateBase}vinyl-day.webp" alt="" draggable="false">
-        <img class="night" src="${plateBase}vinyl-night.webp" alt="" draggable="false">
+        <img class="day" data-plate="${plateBase}vinyl-day.webp" data-plate-light="day" alt="" draggable="false">
+        <img class="night" data-plate="${plateBase}vinyl-night.webp" data-plate-light="night" alt="" draggable="false">
         <div class="vinyl-label" data-el="label" data-rec="r1">
           <div class="vl-imprint" data-el="vl-imprint">KARPAGE LABS</div>
           <div>
@@ -186,8 +187,8 @@ export function mountTurntableUnit(host, opts = {}) {
       <div class="strobe-beam"></div>
 
       <div class="arm-layer" data-el="arm">
-        <img class="day" src="${plateBase}arm-day.webp" alt="" draggable="false">
-        <img class="night" src="${plateBase}arm-night.webp" alt="" draggable="false">
+        <img class="day" data-plate="${plateBase}arm-day.webp" data-plate-light="day" alt="" draggable="false">
+        <img class="night" data-plate="${plateBase}arm-night.webp" data-plate-light="night" alt="" draggable="false">
       </div>
 
       <i class="led amber led-t-33" data-led="t-33"></i>
@@ -196,8 +197,8 @@ export function mountTurntableUnit(host, opts = {}) {
 
       <div class="pitch-hit" data-el="pitch" role="slider" tabindex="0" aria-label="Pitch control" aria-valuemin="-8" aria-valuemax="8" aria-valuenow="0" aria-valuetext="0.0%" title="PITCH ±8% · CLICK TO ENGAGE · DOUBLE-CLICK TO RESET">
         <div class="pitch-cap" data-el="pitch-cap">
-          <img class="day" src="${plateBase}pitch-cap-day.webp" alt="" draggable="false">
-          <img class="night" src="${plateBase}pitch-cap-night.webp" alt="" draggable="false">
+          <img class="day" data-plate="${plateBase}pitch-cap-day.webp" data-plate-light="day" alt="" draggable="false">
+          <img class="night" data-plate="${plateBase}pitch-cap-night.webp" data-plate-light="night" alt="" draggable="false">
         </div>
       </div>
 
@@ -212,13 +213,13 @@ export function mountTurntableUnit(host, opts = {}) {
       <button class="hw-btn t-rpm45" data-control="rpm45" aria-label="45 RPM" aria-pressed="false" title="45 RPM"></button>
 
       <button class="top-key k-crate" data-control="crate" aria-label="Open record crate" title="PICK RECORD">
-        <img class="day" src="${plateBase}keycap-day.webp" alt="" draggable="false">
-        <img class="night" src="${plateBase}keycap-night.webp" alt="" draggable="false">
+        <img class="day" data-plate="${plateBase}keycap-day.webp" data-plate-light="day" alt="" draggable="false">
+        <img class="night" data-plate="${plateBase}keycap-night.webp" data-plate-light="night" alt="" draggable="false">
         <b>CRATE</b>
       </button>
       <button class="top-key k-front" data-control="view-front" aria-label="Switch to Front View" title="RETURN TO FRONT VIEW">
-        <img class="day" src="${plateBase}keycap-day.webp" alt="" draggable="false">
-        <img class="night" src="${plateBase}keycap-night.webp" alt="" draggable="false">
+        <img class="day" data-plate="${plateBase}keycap-day.webp" data-plate-light="day" alt="" draggable="false">
+        <img class="night" data-plate="${plateBase}keycap-night.webp" data-plate-light="night" alt="" draggable="false">
         <b>FRONT VIEW</b>
       </button>
     </div>
@@ -238,6 +239,7 @@ export function mountTurntableUnit(host, opts = {}) {
     <div class="yt-host" data-el="yt"></div>
   `;
   host.append(root);
+  root.querySelectorAll('[data-plate]').forEach(img => setPlate(img, img.dataset.plate, img.dataset.plateLight || ''));
 
   const q = s => root.querySelector(s);
   const qa = s => [...root.querySelectorAll(s)];

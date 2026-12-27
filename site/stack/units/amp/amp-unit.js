@@ -1,4 +1,5 @@
 import { clickEngage } from '../../click-engage.js';
+import { setPlate } from '../../plates.js';
 /* KarPage Labs TA-M5 · Integrated Stereo Amplifier
    Self-contained deck module. The chassis, meters, knobs, buttons and jewels are studio-rendered plates;
    this file maps live VU needles, rotary controls, source buttons and jewel LEDs onto the photographed plate.
@@ -158,7 +159,7 @@ export function mountAmpUnit(containerEl, opts = {}) {
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', 'KarPage Labs TA-M5 integrated stereo amplifier');
   if (state.theme) root.dataset.theme = state.theme;
-  const img = (cls, src) => { const i = document.createElement('img'); i.className = cls; i.src = assetBase + src; i.alt = ''; i.draggable = false; return i; };
+  const img = (cls, src) => { const i = document.createElement('img'); i.className = cls; setPlate(i, assetBase + src, cls.includes('night') ? 'night' : cls.includes('day') ? 'day' : ''); i.alt = ''; i.draggable = false; return i; };
   root.append(img('amp-plate day', 'day.webp'), img('amp-plate night', 'night.webp'));
 
   const knobs = {};
@@ -180,7 +181,7 @@ export function mountAmpUnit(containerEl, opts = {}) {
     slot.className = 'amp-ptr';
     slot.style.width = pct(p.w, k.r * 2); slot.style.height = pct(p.h, k.r * 2);
     slot.style.left = pct(k.r - p.w / 2, k.r * 2); slot.style.top = pct(k.r - p.at - p.h / 2, k.r * 2);
-    for (const t of ['day', 'night']) { const f = document.createElement('i'); f.className = t; f.style.backgroundImage = 'url("' + assetBase + 'ptr-' + k.ptr + '-' + t + '.webp")'; slot.append(f); }
+    for (const t of ['day', 'night']) { const f = document.createElement('i'); f.className = t; setPlate(f, assetBase + 'ptr-' + k.ptr + '-' + t + '.webp', t); slot.append(f); }
     rotor.append(slot);
     el.append(rotor);
     root.append(el);

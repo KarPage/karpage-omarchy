@@ -1,5 +1,6 @@
 import { clickEngage } from '../../click-engage.js';
 import { mech } from '../../sound.js';
+import { setPlate } from '../../plates.js';
 /* KarPage Labs GE-M5 · 10-Band Stereo Graphic Equalizer
    One studio photograph (day and night exposure). Lever positions, pressed keys and lit jewels are frames of the
    same photograph, laid back on it in plate pixels; only the fader caps, the knob index lines and the FL glass move.
@@ -109,7 +110,7 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
   root.setAttribute('aria-label', 'KarPage Labs GE-M5 stereo graphic equalizer');
   const make = (tag, cls, parent = root) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
   const seat = (e, x0, y0, x1, y1) => { e.style.cssText += 'left:' + x0 / PLATE.w * 100 + '%;top:' + y0 / PLATE.h * 100 + '%;width:' + (x1 - x0) / PLATE.w * 100 + '%;height:' + (y1 - y0) / PLATE.h * 100 + '%'; return e; };
-  const photo = (parent, name) => ['day', 'night'].map(l => { const i = make('img', l, parent); i.src = assetBase + (name ? name + '-' : '') + l + '.webp'; i.alt = ''; i.draggable = false; return i; });
+  const photo = (parent, name) => ['day', 'night'].map(l => { const i = make('img', l, parent); setPlate(i, assetBase + (name ? name + '-' : '') + l + '.webp', l); i.alt = ''; i.draggable = false; return i; });
   photo(make('div', 'geq-plate'), '');
   const frames = {};
   for (const [name, box] of Object.entries(FRAMES)) photo(frames[name] = seat(make('div', 'geq-frame'), ...box), name);
@@ -132,7 +133,7 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
   const levers = {}, keys = {};
   for (const [k, label] of Object.entries(LEVERS)) {
     const cx = SWITCH[k], l = levers[k] = seat(make('div', 'geq-lever'), cx + SWITCH_BOX[0], SWITCH_BOX[1], cx + SWITCH_BOX[2], SWITCH_BOX[3]);
-    for (const lit of ['day', 'night']) make('i', lit, l).style.backgroundImage = 'url("' + assetBase + 'sw-' + k + '-' + lit + '.webp")';
+    for (const lit of ['day', 'night']) setPlate(make('i', lit, l), assetBase + 'sw-' + k + '-' + lit + '.webp', lit);
     const hit = l.hit = seat(make('div', 'geq-throw'), cx - 56, 690, cx + 40, 902);
     hit.dataset.btn = k; hit.tabIndex = 0; hit.setAttribute('role', 'slider'); hit.setAttribute('aria-orientation', 'vertical'); hit.setAttribute('aria-label', label); hit.setAttribute('aria-valuemin', 0);
   }

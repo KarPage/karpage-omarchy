@@ -48,7 +48,6 @@ export const INDIA_MUSIC = [
   [35, 'https://mumbai-edge.smartplaytv.in/MastiMusic/index.m3u8', 'MASTIII MUSIC'],
   [36, 'https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01412-xiaomiasia-yrfmusic-xiaomi/playlist.m3u8', 'YRF MUSIC'],
   [37, 'https://cc-3cyxq80qusspd.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-3cyxq80qusspd/playlist.m3u8', 'EPIC MUSIC'],
-  [38, 'https://yuppnimrestreammum.akamaized.net/181224/smil:bogglebollywood.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b', 'BOOGLE BOLLYWOOD'],
   [39, 'https://cc-mgr91yrk4pehy.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-mgr91yrk4pehy/playlist.m3u8', 'DOCUBAY'],
   [40, 'oWnwUgxNdWc', 'HINDI DOCUMENTARY'],
   [41, '4BgNLFOohqM', 'DD URDU'],

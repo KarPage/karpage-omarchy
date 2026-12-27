@@ -1,11 +1,12 @@
 // KarPage Stack: mounts the decks above the VT-M5, one light, one scroll, one signal path.
-// Radio and proxied TV streams -> GE-M5 -> TA-M5 -> limiter -> speakers.
+// Radio and direct streams -> GE-M5 -> TA-M5 -> limiter -> speakers.
 // YouTube players (VT-M5 stations, TC-M5 tapes) never expose samples: the TA-M5 drives their player volume instead.
 import { mountAmpUnit } from './units/amp/amp-unit.js';
 import { mountGraphicEqUnit } from './units/eq/graphiceq-unit.js';
 import { mountWorldRadioUnit, STATIONS } from './units/radio/worldradio-unit.js';
 import { mountCassetteUnit } from './units/cassette/cassette-unit.js';
 import { mountTurntableUnit } from './units/turntable/turntable-unit.js';
+import { releasePlates, setPlate } from './plates.js';
 import './units/cassette/yt-player.js';
 
 const html = document.documentElement, $ = s => document.querySelector(s);
@@ -29,7 +30,20 @@ const SEATS = [
 let TOP = -2457; // top of the STACK BAY cap, recomputed whenever the rack changes
 // modest studio-wall air above the topmost unit actually on the rack (screen px), so scrolling to the top never hides the deck
 const headroom = () => Math.min(200, Math.max(96, innerHeight * 0.14));
-const pair = (host, base) => { for (const l of ['day', 'night']) { const i = el('img', 'seat ' + l); i.src = base + l + '.webp'; i.alt = ''; i.draggable = false; host.append(i); } };
+const pair = (host, base) => { for (const l of ['day', 'night']) { const i = el('img', 'seat ' + l); setPlate(i, base + l + '.webp', l); i.alt = ''; i.draggable = false; host.append(i); } };
+const UPPER = ['st-m5', 'ge-m5', 'ta-m5', 'tc-m5', 'sl-m5'];
+const ORDER_KEY = 'kpstack-order-v2'; // v2: fresh default is VT-M5 only; ignore earlier kpstack-order tests
+const DEFAULT_ORDER = [];
+function readOrder() {
+  try {
+    const v = JSON.parse(localStorage.getItem(ORDER_KEY));
+    if (Array.isArray(v)) return [...new Set(v.filter(id => UPPER.includes(id)))];
+  } catch { /* fall back to the full rack */ }
+  return [...DEFAULT_ORDER];
+}
+let activeUpperOrder = readOrder();
+const BAY_KEY = 'kpstack-bay-v2'; // v2: NEXT / STACK BAY starts off; ignore earlier kpstack-bay tests
+let bayOn = (() => { try { return localStorage.getItem(BAY_KEY) === '1'; } catch { return false; } })();
 {
   for (const l of ['day', 'night']) stage.insertBefore(el('div', 'stack-wall ' + l), stage.querySelector('.photo'));
   const s = el('div', 'stack-shadow'); s.style.top = TOP + 26 + 'px'; s.style.height = 200 - TOP + 'px'; stack.append(s);
@@ -39,6 +53,8 @@ for (const [id, dir, css, top, height, label, seam] of SEATS) {
   const host = hosts[id] = el('section', 'deck-unit');
   host.id = id; host.setAttribute('aria-label', label);
   host.style.top = top + 'px'; host.style.height = height + 'px'; host.style.zIndex = { 'stack-bay': 8, 'sl-m5': 7, 'tc-m5': 6, 'ta-m5': 5, 'ge-m5': 4, 'st-m5': 3 }[id]; // upper units paint over the feet seam of the unit beneath
+  const onRack = id === 'stack-bay' ? bayOn : activeUpperOrder.includes(id);
+  host.hidden = !onRack; host.style.display = onRack ? '' : 'none';
   if (seam) pair(host, '/stack/units/radio/plate/seam-');
   if (!css) pair(host, '/stack/units/' + dir + '/plate/');
   else {
@@ -121,6 +137,7 @@ function relight() {
   for (const b of Object.values(slots)) b.dataset.light = html.dataset.light;
   radio.setTheme(t); if (tape.getTheme() !== t) tape.setTheme(t); if (turntable.getTheme() !== t) turntable.setTheme(t);
   document.querySelectorAll('#skins [data-light-set]').forEach(b => b.setAttribute('aria-checked', b.dataset.lightSet === html.dataset.light));
+  releasePlates(t);
 }
 
 const menu = el('div'); menu.id = 'skins'; menu.hidden = true; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Finish');
@@ -267,23 +284,10 @@ api.goTo = goTo;
 
 /* ---------- stack toggles: VT-M5 stays the base; each upper unit switches on onto the top of the rack ---------- */
 // bottom-to-top activation order of the upper units that are switched on
-const UPPER = ['st-m5', 'ge-m5', 'ta-m5', 'tc-m5', 'sl-m5'];
 const UNIT = Object.fromEntries(SEATS.map(([id, , , , height]) => [id, { height }]));
 // how far each unit's photographed feet reach below the top edge of the unit it stands on (from the locked full-stack seats)
 const BITE = { 'st-m5': 3, 'ge-m5': 3, 'ta-m5': 1, 'tc-m5': 1, 'sl-m5': 17, 'stack-bay': 1.5 }; // SL-M5 feet end ~10.5 stage px above its plate bottom
 const VT_TOP = 168;
-const ORDER_KEY = 'kpstack-order-v2'; // v2: fresh default is VT-M5 only; ignore earlier kpstack-order tests
-const DEFAULT_ORDER = [];
-function readOrder() {
-  try {
-    const v = JSON.parse(localStorage.getItem(ORDER_KEY));
-    if (Array.isArray(v)) return [...new Set(v.filter(id => UPPER.includes(id)))];
-  } catch { /* fall back to the full rack */ }
-  return [...DEFAULT_ORDER];
-}
-let activeUpperOrder = readOrder();
-const BAY_KEY = 'kpstack-bay-v2'; // v2: NEXT / STACK BAY starts off; ignore earlier kpstack-bay tests
-let bayOn = (() => { try { return localStorage.getItem(BAY_KEY) === '1'; } catch { return false; } })();
 const shadow = stack.querySelector('.stack-shadow');
 function seatStack() {
   let below = VT_TOP; // top edge of the unit underneath
@@ -309,6 +313,7 @@ function seatStack() {
   menu.style.top = parseFloat(hosts['st-m5'].style.top) - 124 + 'px';
   if (!activeUpperOrder.includes('st-m5')) menu.hidden = true;
   paintKeys();
+  releasePlates();
 }
 const KEYS = { radio: 'st-m5', eq: 'ge-m5', amp: 'ta-m5', deck: 'tc-m5', vinyl: 'sl-m5' };
 const NAMES = { 'st-m5': 'ST-M5 WORLD RADIO', 'ge-m5': 'GE-M5 EQUALIZER', 'ta-m5': 'TA-M5 AMPLIFIER', 'tc-m5': 'TC-M5 CASSETTE DECK', 'sl-m5': 'SL-M5 DIRECT DRIVE TURNTABLE' };

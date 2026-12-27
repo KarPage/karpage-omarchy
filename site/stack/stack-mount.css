@@ -9,8 +9,8 @@ body{position:relative;height:var(--page,100%);overflow:clip}
 
 /* the wall carries on above the photographed room */
 .stack-wall{position:absolute;left:-480px;top:-4200px;width:2880px;height:2581px;background-size:2880px 4320px;transform:scaleY(-1);pointer-events:none}
-.stack-wall.day{background-image:url(plate/day-room.webp)}
-.stack-wall.night{background-image:url(plate/night-room.webp)}
+html[data-plates-day] .stack-wall.day{background-image:url(plate/day-room.webp)}
+html[data-plates-night] .stack-wall.night{background-image:url(plate/night-room.webp)}
 
 #stack{position:absolute;left:0;top:0}
 /* the tower's shadow falls to the right, joining the one the VT-M5 was photographed with */

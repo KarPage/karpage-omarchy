@@ -1382,7 +1382,7 @@
    "short": "Six KarPage Labs hi-fi units in the browser: TV, radio, EQ, amplifier, cassette and turntable.",
    "tag": "WEB APP · /stack",
    "tagline": "A hi-fi tower you operate by hand",
-   "lede": "KarPage Stack is six KarPage Labs units on one studio wall. Television, radio, equalizer, amplifier, cassette and turntable share one amplifier path, two lighting modes, and controls that click. It is built as a finished instrument, not a page of cards.",
+   "lede": "KarPage Stack is six KarPage Labs units on one studio wall. Radio and direct streams run through the equalizer and amplifier. YouTube and Twitch follow the amplifier's volume. Daylight and library night, and controls that click.",
    "seo": {
     "title": "KarPage Stack",
     "description": "KarPage Stack is a browser hi-fi tower from KarPage Labs: VT-M5 television, ST-M5 radio, GE-M5 equalizer, TA-M5 amplifier, TC-M5 cassette and SL-M5 turntable, in daylight and library night.",
@@ -1427,11 +1427,16 @@
     "/stack"
    ],
    "links": [],
+   "labs": [
+    "A FINISHED INSTRUMENT",
+    "KarPage Labs builds software that behaves like finished hi-fi hardware, with photographed metal, engraved lettering, machined controls, and a stack you operate by hand. KarPage Stack is that instrument."
+   ],
    "fine": [
-    "Screenshots are Playwright captures of /stack with the units powered on, the turntable playing, and the floating LIGHT and jump-back controls hidden. Country, flag and city labels on the radio glass are hidden in these captures.",
-    "Each crate record shows the real title and artist of its YouTube video, with a KARPAGE LABS imprint.",
-    "HLS channels play in the browser when the host allows it. BEIN SPORTS XTRA, CALIFORNIA MUSIC CHANNEL and FASHIONTV HD are left out because those hosts do not allow that. CH 80 plays a YouTube video, playlist or live id. Twitch channels use the official Twitch player.",
-    "No open stream proxy and no general URL resolver. Station directory, weather and YouTube titles go through allowlisted endpoints."
+    "Archivo is copyright The Archivo Project Authors and used under the SIL Open Font License 1.1.",
+    "IBM Plex Mono is copyright IBM Corp. and used under the SIL Open Font License 1.1.",
+    "DSEG is copyright keshikan and used under the SIL Open Font License 1.1.",
+    "hls.js is used under the Apache License 2.0.",
+    "Station names and stream addresses come from the public radio-browser.info directory. Console weather comes from Open-Meteo. Record and tape titles come from YouTube. Live channel status comes from Twitch."
    ],
    "shots": [
     {

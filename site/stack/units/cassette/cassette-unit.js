@@ -1,5 +1,6 @@
 import { clickEngage } from '../../click-engage.js';
 import { mech } from '../../sound.js';
+import { holdImage, setPlate } from '../../plates.js';
 // KarPage Labs TC-M5 Stereo Cassette Deck: favorites on cassette.
 // mountCassetteUnit(containerEl, { onThemeSync, onTrackChange, theme, base, storageKey })
 // One studio photograph per light (plate/day.webp, plate/night.webp). Pressed keys, lit jewels and switch positions are
@@ -115,12 +116,12 @@ export function mountCassetteUnit(containerEl, opts = {}) {
   const mk = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; (parent || root).append(e); return e; };
   const src = f => new URL(base + 'plate/' + f + '.webp', document.baseURI).href;
   for (const l of ['day', 'night']) {
-    const im = mk('img', 'plate ' + l); im.src = src(l); im.alt = l === 'day' ? 'KarPage Labs TC-M5 Stereo Cassette Deck' : ''; im.draggable = false;
+    const im = mk('img', 'plate ' + l); setPlate(im, src(l), l); im.alt = l === 'day' ? 'KarPage Labs TC-M5 Stereo Cassette Deck' : ''; im.draggable = false;
   }
   // a frame of the same photograph in both exposures
   const frame = (name, cls, parent) => {
     const e = mk('i', 'frame ' + (cls || ''), parent);
-    for (const l of ['day', 'night']) mk('i', l, e).style.backgroundImage = 'url("' + src(name + '-' + l) + '")';
+    for (const l of ['day', 'night']) setPlate(mk('i', l, e), src(name + '-' + l), l);
     return e;
   };
   const rect = ([x, y, w, h]) => [x, y, x + w, y + h];
@@ -139,8 +140,8 @@ export function mountCassetteUnit(containerEl, opts = {}) {
   side.textContent = 'A';
   const well = mk('div', 'well'); box(well, G.tape); well.tabIndex = 0; well.setAttribute('role', 'button');
   const art = {};
-  for (const l of ['day', 'night']) for (const k of ['pack', 'sheen', 'hub', 'hublight']) { const im = new Image(); im.onload = () => { dirty = true; kick(); }; im.src = src(k + '-' + l); art[k + l] = im; }
-  const shade = new Image(); shade.onload = () => { dirty = true; kick(); }; shade.src = src('glass');
+  for (const l of ['day', 'night']) for (const k of ['pack', 'sheen', 'hub', 'hublight']) { const im = new Image(); holdImage(im, src(k + '-' + l), l, containerEl, () => { dirty = true; kick(); }); art[k + l] = im; }
+  const shade = new Image(); holdImage(shade, src('glass'), '', containerEl, () => { dirty = true; kick(); });
 
   // ---------- glass read-outs ----------
   const glass = mk('canvas', 'glass'); box(glass, G.glass);

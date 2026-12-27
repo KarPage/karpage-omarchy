@@ -3,6 +3,7 @@ import { mech } from './sound.js';
 import { setPlugged } from './cables.js';
 import { drawGraticule, drawTrace, fill, setPatch } from './scope.js';
 import { clickEngage } from './click-engage.js';
+import { armLight, setPlate } from './plates.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -217,7 +218,7 @@ function loadEmbed(seq, src, title) {
   $('#video').replaceChildren(f);
   giveUp = setTimeout(() => { if (!playing && frame === f) { shown = true; tube.classList.add('pic'); setHiss(false); osd('NO PICTURE', 'THE STREAM PAGE DID NOT START', { warn: true, hold: 0 }); } }, 14000);
 }
-function hookScope(v) { // same-origin (proxied) media can feed the Audioscope and the SOUND TUNING meter directly
+function hookScope(v) { // HLS media can feed the Audioscope and the SOUND TUNING meter when the host allows the samples
   try {
     wake();
     if (!ac) return;
@@ -512,7 +513,7 @@ const FRAMES = 7, SWAP = 9; // every switch is a strip of seven photographed pos
 function lever(label, strip, [x, y, w, h], stops, get, set, voice = 'snap') {
   const l = el('div', 'lever');
   l.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px';
-  for (const lit of ['day', 'night']) { const f = el('i', lit); f.style.backgroundImage = 'url(/stack/plate/' + lit + '-' + strip + '.webp)'; l.append(f); }
+  for (const lit of ['day', 'night']) { const f = el('i', lit); setPlate(f, '/stack/plate/' + lit + '-' + strip + '.webp', lit); l.append(f); }
   let at = -1, timer;
   const show = n => { at = n; for (const f of l.children) f.style.backgroundPositionX = -n * w + 'px'; };
   const slide = to => { clearTimeout(timer); if (at < 0) return show(to); if (at === to) return; show(at + Math.sign(to - at)); timer = setTimeout(slide, SWAP, to); };
@@ -576,7 +577,9 @@ print(219, 598, 'LINE IN'); print(219, 616, 'TV SOUND', 's');
 const jack = el('button'); jack.id = 'jack'; jack.setAttribute('aria-label', 'Line in: patch the TV sound into the scope'); panel.append(jack);
 print(219, 706, 'PHONES'); print(219, 724, 'MONITOR', 's');
 const phones = el('button'); phones.id = 'phones'; phones.setAttribute('aria-label', 'Phones: plug in the headphone monitor'); phones.setAttribute('aria-pressed', 'false');
-phones.innerHTML = '<img class="day" src="/stack/plate/jack-day.webp" alt="" draggable="false"><img class="night" src="/stack/plate/jack-night.webp" alt="" draggable="false">';
+phones.innerHTML = '<img class="day" alt="" draggable="false"><img class="night" alt="" draggable="false">';
+setPlate(phones.querySelector('.day'), '/stack/plate/jack-day.webp', 'day');
+setPlate(phones.querySelector('.night'), '/stack/plate/jack-night.webp', 'night');
 panel.append(phones);
 let patched = null, asking = false, lineIn = false, phonesIn = false;
 function unplug() { patched?.getTracks().forEach(t => t.stop()); patched = null; setPatch(mediaScope); jack.classList.remove('in'); if (lineIn) { lineIn = false; setPlugged('line', false); } }
@@ -1006,6 +1009,7 @@ $('#tune').onsubmit = e => {
   dials.uhf.jump(11);
 };
 function lights(v) {
+  armLight(v);
   light = root.dataset.light = sessionStorage.worldtvLight = v;
   $('#light').textContent = 'LIGHT · ' + v.toUpperCase();
   levers.forEach(l => l.draw()); save();

@@ -1758,9 +1758,35 @@ svg.tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer
 .tile-shot.deck-shot { aspect-ratio: 1440 / 1180; }
 .tile-shot.deck-shot .rain-loop { width: 100%; height: auto; }
 .tile-shot.deck-shot .rain-video, .tile-shot.deck-shot .rain-poster { width: 100%; height: auto; object-fit: contain; object-position: center; }
-/* Full-stack hero keeps its proportions and stays within the first screen. The gallery below shows the capture at full width. */
-body.stack-page .hero-shot { display: flex; justify-content: center; background: #000; }
-body.stack-page .hero-shot img { width: auto; max-width: 100%; height: auto; max-height: min(82vh, 980px); }
+/* Stack builder: photographed units on the credenza, arranged from the side panel. */
+body.stack-page .stack-build { display: grid; grid-template-columns: max-content 228px; justify-content: center; width: 100%; margin-top: 30px; border: 1px solid var(--line); background: #020805; box-shadow: var(--glow); }
+body.stack-page .stack-build:focus { outline: none; }
+body.stack-page .stack-build:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
+body.stack-page .stack-build-stage { position: relative; width: min(72vw, 640px); min-height: min(82vh, 780px); overflow: hidden; background: radial-gradient(var(--grid) 1px, transparent 1px) 0 0 / 14px 14px, #06100b; }
+body.stack-page .stack-build-rack { position: absolute; left: 50%; bottom: 12px; width: calc(100% - 28px); transform: translateX(-50%); transform-origin: bottom center; }
+body.stack-page .stack-build-rack img { position: absolute; display: block; height: auto; pointer-events: none; }
+body.stack-page .stack-build-rack img.stack-build-shelf { left: 0; bottom: 0; width: 100%; z-index: 1; }
+body.stack-page .stack-build-panel { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px; border-left: 1px solid var(--line); }
+body.stack-page .stack-build-kicker { margin: 0; color: var(--jade-hi); font-size: 11px; letter-spacing: 0.16em; }
+body.stack-page .stack-build-keys { display: flex; flex-direction: column; gap: 6px; }
+body.stack-page .stack-build-panel button { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); font: 13px/1.2 var(--mono); text-align: left; cursor: pointer; }
+body.stack-page .stack-build-panel button kbd { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); color: var(--jade-hi); font: 13px var(--mono); }
+body.stack-page .stack-build-panel button span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+body.stack-page .stack-build-panel button small { color: var(--muted); font-size: 10px; letter-spacing: 0.12em; }
+body.stack-page .stack-build-panel button[aria-pressed="true"] { border-color: var(--jade-hi); color: var(--jade-hi); }
+body.stack-page .stack-build-panel button[aria-pressed="true"] small { color: var(--jade-hi); }
+body.stack-page .stack-build-reset { grid-template-columns: 1fr; justify-items: start; letter-spacing: 0.12em; }
+body.stack-page .stack-build-note, body.stack-page .stack-build-live { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+body.stack-page .stack-build-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 760px) {
+  body.stack-page .stack-build { grid-template-columns: 1fr; }
+  body.stack-page .stack-build-stage { width: 100%; min-height: min(68vh, 560px); }
+  body.stack-page .stack-build-panel { border-left: 0; border-top: 1px solid var(--line); }
+  body.stack-page .stack-build-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  body.stack-page .stack-build-panel button { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 8px 4px; }
+  body.stack-page .stack-build-panel button span { align-items: center; }
+  body.stack-page .stack-build-reset { grid-template-columns: 1fr; }
+}
 .rain-toggle { position: absolute; right: 10px; bottom: 10px; padding: 8px 10px; border: 1px solid var(--jade); background: var(--bg); color: var(--jade-hi); font: 12px var(--mono); cursor: pointer; }
 .rain-toggle:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {

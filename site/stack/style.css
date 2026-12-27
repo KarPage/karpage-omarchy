@@ -28,7 +28,7 @@ button,input{font:inherit;color:inherit}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transition:transform .32s cubic-bezier(.3,.8,.3,1)}
 .photo{position:absolute;left:0;top:0;width:1920px;height:1080px}
 .room{position:absolute;left:-480px;top:-1620px;width:2880px;height:4320px;background-size:100% 100%}
-.room.day{background-image:url(plate/day-room.webp)}.room.night{background-image:url(plate/night-room.webp)}
+html[data-plates-day] .room.day{background-image:url(plate/day-room.webp)}html[data-plates-night] .room.night{background-image:url(plate/night-room.webp)}
 #unit{position:absolute;left:42px;top:168px;width:1836px;height:664px}
 #face{position:absolute;left:-42px;top:-168px;width:1920px;height:1080px}
 
@@ -104,7 +104,7 @@ button,input{font:inherit;color:inherit}
 /* sound tuning meter: ink and needle behind the photographed glass; the unlit frame is a second exposure of the same window */
 #meter{position:absolute;left:970.5px;top:311px;width:262px;height:127px;color:#2b1a0c}
 #meter .off{position:absolute;left:-10.5px;top:-9.5px;width:282px;height:145.5px;background-size:100% 100%;transition:opacity .28s,visibility .3s}
-#meter .off.day{background-image:url(plate/day-meter-off.webp)}#meter .off.night{background-image:url(plate/night-meter-off.webp)}
+html[data-plates-day] #meter .off.day{background-image:url(plate/day-meter-off.webp)}html[data-plates-night] #meter .off.night{background-image:url(plate/night-meter-off.webp)}
 #face.on #meter .off{opacity:0;transition:opacity .9s .1s}
 #meter svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 #scale{opacity:.86}
@@ -141,7 +141,7 @@ html.kp-engaged,html.kp-engaged body{cursor:ns-resize}
 .lever:focus-visible{outline-offset:-6px}
 #run{position:absolute;left:1675.5px;top:615px;width:84px;height:82.5px;border:0;background:none;cursor:pointer}
 #run i{position:absolute;inset:0;background-size:300% 100%}
-#run .day{background-image:url(plate/day-run.webp)}#run .night{background-image:url(plate/night-run.webp)}
+html[data-plates-day] #run .day{background-image:url(plate/day-run.webp)}html[data-plates-night] #run .night{background-image:url(plate/night-run.webp)}
 #run:active i{background-position-x:100%}
 #run span{position:absolute;inset:0;display:grid;place-items:center}
 #run svg{width:21px;height:21px;margin:-1px 0 0 1px}
@@ -440,10 +440,11 @@ kbd{font:600 11px Plex,monospace;border:1px solid currentColor;padding:1px 5px;o
 
 
 /* ---------- photoreal machined stainless countersunk screws (sprite, supersampled) ---------- */
-#console .screw,#console .plate-screw{width:12px;height:12px;border-radius:0;background:url(plate/screw-day.png) center/100% 100% no-repeat;box-shadow:none}
-#console .screw.tr,#console .screw.bl,#console .plate-screw.bl{background:url(plate/screw-day.png) center/100% 100% no-repeat}
-[data-light=library] #console .screw,[data-light=library] #console .plate-screw,
-[data-light=library] #console .screw.tr,[data-light=library] #console .screw.bl,[data-light=library] #console .plate-screw.bl{background:url(plate/screw-night.png) center/100% 100% no-repeat}
+#console .screw,#console .plate-screw{width:12px;height:12px;border-radius:0;background:none;box-shadow:none}
+html[data-plates-day]:not([data-light=library]) #console .screw,html[data-plates-day]:not([data-light=library]) #console .plate-screw{background:url(plate/screw-day.png) center/100% 100% no-repeat}
+html[data-plates-day]:not([data-light=library]) #console .screw.tr,html[data-plates-day]:not([data-light=library]) #console .screw.bl,html[data-plates-day]:not([data-light=library]) #console .plate-screw.bl{background:url(plate/screw-day.png) center/100% 100% no-repeat}
+html[data-plates-night][data-light=library] #console .screw,html[data-plates-night][data-light=library] #console .plate-screw,
+html[data-plates-night][data-light=library] #console .screw.tr,html[data-plates-night][data-light=library] #console .screw.bl,html[data-plates-night][data-light=library] #console .plate-screw.bl{background:url(plate/screw-night.png) center/100% 100% no-repeat}
 /* centres stay at 9px from the padding edge */
 #console .screw.tl{left:3px;top:3px;transform:rotate(14deg)}
 #console .screw.tr{right:3px;top:3px;transform:rotate(-37deg)}
@@ -473,8 +474,8 @@ kbd{font:600 11px Plex,monospace;border:1px solid currentColor;padding:1px 5px;o
 /* ---------- under-shelf bay: vintage acoustic speaker grille cloth ---------- */
 #grille{position:absolute;left:-480px;top:1275px;width:2880px;height:2600px;z-index:0;pointer-events:none;overflow:hidden;background:#1c1714}
 #grille .cloth{position:absolute;inset:0;background-repeat:repeat;background-size:256px 256px}
-#grille .cloth.day{background-image:url(plate/grille-day.webp)}
-#grille .cloth.night{background-image:url(plate/grille-night.webp)}
+html[data-plates-day] #grille .cloth.day{background-image:url(plate/grille-day.webp)}
+html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-night.webp)}
 #grille .drv{position:absolute;top:24px;width:520px;height:520px;border-radius:50%;
   background:radial-gradient(circle at 50% 48%,
     rgba(0,0,0,.72) 0 11%,

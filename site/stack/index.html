@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KarPage Stack</title>
 <link rel="icon" href="/stack/karpage.svg">
+<script src="/stack/boot-light.js"></script>
 <link rel="stylesheet" href="/stack/style.css">
 <link rel="stylesheet" href="/stack/stack-mount.css">
 <link rel="stylesheet" href="/stack/speaker-grille.css">
@@ -38,9 +39,9 @@
 </filter></svg>
 <main id="stage">
   <div class="room day" aria-hidden="true"></div><div class="room night" aria-hidden="true"></div>
-  <img class="photo day" src="/stack/plate/day.webp" alt="" draggable="false"><img class="photo night" src="/stack/plate/night.webp" alt="" draggable="false">
+  <img class="photo day" data-plate="/stack/plate/day.webp" data-plate-light="day" alt="" draggable="false"><img class="photo night" data-plate="/stack/plate/night.webp" data-plate-light="night" alt="" draggable="false">
   <section id="bay" aria-label="World Radio stack bay, preview" inert>
-    <img class="day" src="/stack/plate/day-blank.webp" alt="" draggable="false"><img class="night" src="/stack/plate/night-blank.webp" alt="" draggable="false">
+    <img class="day" alt="" draggable="false"><img class="night" alt="" draggable="false">
     <b>WORLD RADIO</b><span>STACK BAY</span><span>NEXT UNIT</span>
   </section>
   <div id="stack"></div>
@@ -67,8 +68,9 @@
     </div>
   </section>
 
-  <div id="grille" aria-hidden="true"><i class="cloth day"></i><i class="cloth night"></i><i class="drv l"></i><i class="drv r"></i><i class="drv mid"></i><i class="shade"></i><i class="trim l"></i><i class="trim r"></i><div class="kp-badge"><img class="day" src="/stack/plate/plaque-day.webp" alt="" draggable="false"><img class="night" src="/stack/plate/plaque-night.webp" alt="" draggable="false"></div></div>
-  <div id="credenza" aria-hidden="true"><img class="day" src="/stack/plate/credenza-day.webp" alt="" draggable="false"><img class="night" src="/stack/plate/credenza-night.webp" alt="" draggable="false"><img class="wood-brand day" src="/stack/plate/wood-brand-day.png" alt="" draggable="false"><img class="wood-brand night" src="/stack/plate/wood-brand-night.png" alt="" draggable="false"></div>
+  <div id="grille" aria-hidden="true"><i class="cloth day"></i><i class="cloth night"></i><i class="drv l"></i><i class="drv r"></i><i class="drv mid"></i><i class="shade"></i><i class="trim l"></i><i class="trim r"></i><div class="kp-badge"><img class="day" data-plate="/stack/plate/plaque-day.webp" data-plate-light="day" alt="" draggable="false"><img class="night" data-plate="/stack/plate/plaque-night.webp" data-plate-light="night" alt="" draggable="false"></div></div>
+  <div id="credenza" aria-hidden="true"><img class="day" data-plate="/stack/plate/credenza-day.webp" data-plate-light="day" alt="" draggable="false"><img class="night" data-plate="/stack/plate/credenza-night.webp" data-plate-light="night" alt="" draggable="false"><img class="wood-brand day" data-plate="/stack/plate/wood-brand-day.png" data-plate-light="day" alt="" draggable="false"><img class="wood-brand night" data-plate="/stack/plate/wood-brand-night.png" data-plate-light="night" alt="" draggable="false"></div>
+  <script src="/stack/boot-plates.js"></script>
   <section id="console" aria-label="Stack and remote console"><i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
     <div class="deck">
       <div class="mark"><img src="/stack/karpage-light.svg" alt="KarPage"><span>STACK</span></div>

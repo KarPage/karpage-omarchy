@@ -496,6 +496,55 @@ def figs_html(shots):
                    % (e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in shots)
 
 
+def stack_hero(app):
+    units = (
+        ("1", "st-m5", "ST-M5", "RADIO", True),
+        ("2", "ge-m5", "GE-M5", "EQ", False),
+        ("3", "ta-m5", "TA-M5", "AMP", True),
+        ("4", "tc-m5", "TC-M5", "CASSETTE", False),
+        ("5", "sl-m5", "SL-M5", "TURNTABLE", True),
+    )
+    plates = (
+        ("vt-m5", 413, False),
+        ("st-m5", 261, False),
+        ("ge-m5", 317, True),
+        ("ta-m5", 512, False),
+        ("tc-m5", 388, True),
+        ("sl-m5", 511, False),
+    )
+    imgs = "".join(
+        '<img data-unit="%s" src="img/stack-build/%s.webp" alt="" width="1080" height="%d"%s>'
+        % (uid, uid, h, " hidden" if hidden else "")
+        for uid, h, hidden in plates
+    )
+    keys = "".join(
+        '<button type="button" data-unit="%s" aria-pressed="%s"><kbd>%s</kbd><span>%s<small>%s</small></span></button>'
+        % (uid, "true" if on else "false", key, name, role)
+        for key, uid, name, role, on in units
+    )
+    return (
+        '<div class="stack-build" id="stack-build" tabindex="0" data-start="st-m5 ta-m5 sl-m5" aria-label="Stack builder">'
+        '<div class="stack-build-stage"><div class="stack-build-rack">%s'
+        '<img class="stack-build-shelf" src="img/stack-build/credenza.webp" alt="" width="1400" height="265">'
+        '</div></div>'
+        '<div class="stack-build-panel"><p class="stack-build-kicker">BUILD THE STACK</p>'
+        '<div class="stack-build-keys">%s</div>'
+        '<button class="stack-build-reset" type="button">RESET</button>'
+        '<p class="stack-build-note">VT-M5 stays on the shelf. Add a unit on top, or press its key again to take it off. 1–5 work while this builder is on screen.</p>'
+        '<p class="stack-build-live" aria-live="polite"></p></div></div>'
+        % (imgs, keys)
+    )
+
+
+STACK_CREDITS = (
+    'Archivo is copyright The Archivo Project Authors and used under the <a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">SIL Open Font License 1.1</a>.',
+    'IBM Plex Mono is copyright IBM Corp. and used under the <a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">SIL Open Font License 1.1</a>.',
+    'DSEG is copyright keshikan and used under the <a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">SIL Open Font License 1.1</a>.',
+    'hls.js is used under the <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache License 2.0</a>.',
+    'Station names and stream addresses come from the public <a href="https://www.radio-browser.info" target="_blank" rel="noopener noreferrer">radio-browser.info</a> directory. Console weather comes from <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Record and tape titles come from YouTube. Live channel status comes from Twitch.',
+)
+
+
 def page(app, apps):
     sec = []
     n = 0
@@ -509,6 +558,8 @@ def page(app, apps):
     shots = app["shots"]
     if media_top(app):
         hero_media = reel(app)
+    elif app.get("slug") == "karpage-stack" and shots:
+        hero_media = stack_hero(app)
     elif shots:
         s = shots[0]
         cls = "frame hero-shot phone" if app.get("frame") == "phone" else "frame hero-shot"
@@ -522,6 +573,10 @@ def page(app, apps):
     section("features", "FEATURES", '<div class="grid">%s</div>' % "".join(
         '<div class="feat%s"><b>%s</b><p>%s</p></div>' % (feat_cls.get(t, " kpr-more" if feat_cls else ""), e(t), e(p)) for t, p in app["features"]))
     nav.append(("features", "FEATURES"))
+    if app.get("labs"):
+        title, text = app["labs"]
+        section("labs", "KARPAGE LABS", '<div class="feat"><b>%s</b><p>%s</p></div>' % (e(title), e(text)))
+        nav.append(("labs", "LABS"))
     if app.get("gallery"):
         figs = "".join('<figure class="frame"><a href="%s"><img src="img/%s.webp" srcset="img/%s.webp 1x, img/%s-2x.webp 2x" alt="%s" width="%d" height="%d" decoding="async" loading="lazy"></a><figcaption>%s</figcaption></figure>'
                        % (e(full_src(s)), s["id"], s["id"], s["id"], e(s["alt"]), s["w"], s["h"], e(s["cap"])) for s in app["gallery"])
@@ -605,7 +660,8 @@ def page(app, apps):
         if app.get("inspiration"):
             title, url, handle, profile = app["inspiration"]
             credit = '<p>Inspired by <a href="%s" rel="noopener">%s</a>. Credit: bjarneo (<a href="%s" rel="noopener">%s</a>).</p>' % (e(url), e(title), e(profile), e(handle))
-        section("credits", "CREDITS · NOTES", '<div class="fine">%s%s</div>' % (credit, "".join("<p>%s</p>" % e(f) for f in app.get("fine", []))))
+        notes = "".join("<p>%s</p>" % p for p in STACK_CREDITS) if app.get("slug") == "karpage-stack" else "".join("<p>%s</p>" % e(f) for f in app.get("fine", []))
+        section("credits", "CREDITS · NOTES", '<div class="fine">%s%s</div>' % (credit, notes))
         nav.append(("credits", "CREDITS"))
 
     # board "index" keeps a new app on the home board and its own page only.
@@ -646,7 +702,8 @@ def page(app, apps):
 %s
 <section class="more"><h2><span>›</span> MORE APPS</h2><ul class="others">%s</ul></section>
 </main>
-""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP
+""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP + (
+        '\n<script src="stack-builder.js"></script>' if app.get("slug") == "karpage-stack" else "")
 
 
 def seat_board(html):

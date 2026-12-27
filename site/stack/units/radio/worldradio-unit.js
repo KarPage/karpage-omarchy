@@ -1,4 +1,5 @@
 import { clickEngage } from '../../click-engage.js';
+import { setPlate } from '../../plates.js';
 // KarPage Labs ST-M5 World Radio Receiver. One studio photograph (day and night exposure);
 // everything here is laid on it in plate pixels. The knobs' rims, sheen and shadows never turn:
 // only the lit pointer slot in the cap moves, and its shading is worked out for each angle.
@@ -60,7 +61,7 @@ export function mountRadioUnit(host, opts = {}) {
 
   /* ---------- the photograph ---------- */
   const root = el('section', 'stm5'); root.setAttribute('aria-label', 'ST-M5 World Radio Receiver');
-  for (const t of ['day', 'night']) { const i = el('img', 'plate ' + t); i.src = base + 'plate/' + t + '.webp'; i.alt = ''; i.draggable = false; root.append(i); }
+  for (const t of ['day', 'night']) { const i = el('img', 'plate ' + t); setPlate(i, base + 'plate/' + t + '.webp', t); i.alt = ''; i.draggable = false; root.append(i); }
   const put = (e, b, grow = 0) => { e.style.left = pc(b.x - grow, W); e.style.top = pc(b.y - grow, H); e.style.width = pc(b.w + grow * 2, W); e.style.height = pc(b.h + grow * 2, H); root.append(e); return e; };
   const dim = {}; for (const m of ['vu']) dim[m] = put(el('i', 'dim'), GEO[m]);
 
@@ -86,7 +87,7 @@ export function mountRadioUnit(host, opts = {}) {
   const lamps = {};
   Object.entries(GEO.lamps).forEach(([n, l], i) => {
     const e = lamps[n] = put(el('i', 'lamp' + (n === 'onair' ? ' red' : n === 'lock' ? ' jade' : '')), { x: l.x - 30, y: l.y - 30, w: 60, h: 60 });
-    e.style.backgroundImage = 'url(' + base + 'plate/lamps.webp)'; e.style.backgroundPosition = i * 100 / 3 + '% 0';
+    setPlate(e, base + 'plate/lamps.webp', ''); e.style.backgroundPosition = i * 100 / 3 + '% 0';
   });
 
   /* ---------- keys: pressing one moves its own piece of the photograph ---------- */
@@ -97,7 +98,7 @@ export function mountRadioUnit(host, opts = {}) {
     k.setAttribute('aria-label', mem >= 0 ? 'Preset ' + (mem + 1) : LABEL[id]);
     if (id === 'skin') { k.dataset.control = 'country'; k.title = 'Country'; k.setAttribute('aria-haspopup', 'dialog'); k.setAttribute('aria-expanded', 'false'); }
     for (const t of ['day', 'night']) {
-      const f = el('i', 'cap ' + t); f.style.backgroundImage = 'url(' + base + 'plate/' + t + '.webp)';
+      const f = el('i', 'cap ' + t); setPlate(f, base + 'plate/' + t + '.webp', t);
       f.style.backgroundSize = pc(W, b.w) + ' ' + pc(H, b.h); f.style.backgroundPosition = pc(b.x, W - b.w) + ' ' + pc(b.y, H - b.h); k.append(f);
     }
     if (!['prev', 'next', 'station', 'skin'].includes(id)) { const s = el('i', 'slit'); s.style.width = pc(id === 'play' ? 60 : 32, b.w); s.style.top = pc(id === 'mute' ? b.h / 2 - 5 : 16, b.h); s.style.height = pc(10, b.h); k.append(s); }
