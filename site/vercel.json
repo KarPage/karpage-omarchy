@@ -198,6 +198,19 @@
       ]
     },
     {
+      "source": "/stack/sw.js",
+      "headers": [
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/stack"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
       "source": "/stack/(.*)",
       "headers": [
         {

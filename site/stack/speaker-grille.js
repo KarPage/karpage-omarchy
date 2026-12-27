@@ -7,6 +7,7 @@ const KEEP_TOP = 150;  // never push the VT-M5 faceplate top (stage y 168) off a
 let drop = 0;
 const px = v => parseFloat(v) || 0;
 function apply(scrollHome) {
+  if (html.dataset.layout === 'mobile') return; // a phone has no speaker cabinet: the shelf rests on the remote
   const m = new DOMMatrix(stage.style.transform); const scale = m.a || 1;
   const lift = px(html.style.getPropertyValue('--lift'));
   const baseBottom = (innerHeight - m.f) / scale;            // stage y at the bottom of the original home view

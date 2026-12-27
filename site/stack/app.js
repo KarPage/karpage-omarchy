@@ -49,6 +49,7 @@ const save = () => {
 let scale = 1;
 const open = { bay: false, drawer: false };
 const fit = () => { // the photograph is 1920 wide; opening a part re-frames it, the way a camera would
+  if (root.dataset.layout === 'mobile') return; // phone framing lives in mobile.js
   const top = open.bay ? 34 : 128, h = 1024 + (open.drawer ? 232 : 0) - top;
   scale = Math.min(innerWidth / 1920, innerHeight / h);
   $('#stage').style.transform = 'translate(' + (innerWidth - 1920 * scale) / 2 + 'px,' + ((innerHeight - h * scale) / 2 - top * scale) + 'px) scale(' + scale + ')';
@@ -266,6 +267,7 @@ function seatLift() {
   lift.style.visibility = tube.classList.contains('scope') ? 'hidden' : '';
   requestAnimationFrame(seatLift);
 }
+addEventListener('stack:closeup', () => setTimeout(() => { if (twitch && running && !playing) load(); }, 1200)); // phones: back in view at a size it accepts
 function loadTwitch(seq, login) { // Official Twitch embed. Parent must match this host.
   const quiet = S.muted || !navigator.userActivation.hasBeenActive;
   const f = frame = twitch = el('iframe');
