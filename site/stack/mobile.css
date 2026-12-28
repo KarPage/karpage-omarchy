@@ -3,7 +3,13 @@
 html[data-layout=mobile],
 html[data-layout=mobile] body{background:#1a1410}
 html[data-layout=mobile] body{height:var(--page,100%)}
-html[data-layout=mobile] #stage{transform-origin:0 0;transition:none}
+html[data-layout=mobile] #stage{
+  transform-origin:0 0;transition:none;
+  transform:translate(var(--phone-tx,0px),var(--phone-ty,0px)) scale(var(--phone-scale,1));
+}
+html[data-layout=mobile]:not([data-phone-ready]) #stage,
+html[data-layout=mobile]:not([data-phone-ready]) #console,
+html[data-layout=mobile]:not([data-phone-ready]) #util{visibility:hidden}
 html[data-layout=mobile] #grille,
 html[data-layout=mobile] .wood-brand{display:none}
 

@@ -345,3 +345,11 @@ if (phone()) enter();
 new ResizeObserver(() => fit()).observe(consoleEl);
 const nav = document.getElementById('kp-nav');
 if (nav) new MutationObserver(fit).observe(nav, { attributes: true, attributeFilter: ['class'] });
+function revealPhone() {
+  if (!phone()) return;
+  fit();
+  html.dataset.phoneReady = '1';
+}
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', revealPhone);
+else revealPhone();
+setTimeout(revealPhone, 1200);

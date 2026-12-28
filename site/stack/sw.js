@@ -1,9 +1,10 @@
-const CACHE = 'kp-stack-v10';
+const CACHE = 'kp-stack-v11';
 const SHELL = [
   '/stack',
   '/stack/index.html',
   '/stack/boot-light.js',
   '/stack/boot-phone.js',
+  '/stack/boot-frame.js',
   '/stack/boot-plates.js',
   '/stack/style.css',
   '/stack/stack-mount.css',

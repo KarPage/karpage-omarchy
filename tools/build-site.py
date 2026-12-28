@@ -799,7 +799,7 @@ def page(app, apps):
     return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app),
                 og_image_meta(app),
                 csp=STACK_CSP if stack_page else CSP,
-                apple_touch="/stack/icons/apple-touch-icon-180.png" if stack_page else "apple-touch-icon.png",
+                apple_touch="/stack/icons/apple-touch-icon-180.png?v=1101" if stack_page else "apple-touch-icon.png",
                 apple_touch_sizes="180x180" if stack_page else "",
                 manifest="/stack/manifest.webmanifest" if stack_page else "site.webmanifest",
                 install_meta=STACK_INSTALL_META if stack_page else "") + """<body class="%s">

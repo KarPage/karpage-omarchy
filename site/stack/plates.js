@@ -18,6 +18,9 @@ function unitReady(node) {
   const vtBase = document.documentElement.dataset.vtBase !== '0';
   if (node?.classList?.contains('photo')) return vtBase;
   if (node?.classList?.contains('shelf-empty')) return !vtBase;
+  // Hidden crops and phone-only omitted furniture should not decode a second 4K plate.
+  if (vtBase && node?.closest?.('.vt-plate')) return false;
+  if (document.documentElement.dataset.layout === 'mobile' && (node?.closest?.('#grille') || node?.closest?.('.wood-brand') || node?.classList?.contains('wood-brand'))) return false;
   const unit = unitOf(node);
   if (!unit) return true;
   return !unit.hidden && unit.style.display !== 'none';

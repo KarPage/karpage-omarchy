@@ -246,7 +246,8 @@ slots['ta-m5'].addEventListener('amp:change', level); level();
 let away = +sessionStorage.kpstackAway || 0; // distance above home, in stage px, so it survives a resize or reload
 let scale = 1;
 function layout() {
-  const m = new DOMMatrix(stage.style.transform); scale = m.a || 1;
+  const raw = stage.style.transform || getComputedStyle(stage).transform;
+  const m = new DOMMatrix(!raw || raw === 'none' ? undefined : raw); scale = m.a || 1;
   // The wall above follows the topmost visible unit (TOP), never a reserved empty full rack:
   // at scrollY = 0 that unit sits headroom() px below the top of the window, always on screen.
   let lift = Math.max(0, Math.round(headroom() - (m.f + TOP * scale)));
