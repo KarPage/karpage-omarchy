@@ -9,7 +9,7 @@
 .top-view{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:clip;overscroll-behavior:contain;touch-action:none;outline:none;color:inherit;background:none;opacity:0;transition:opacity .24s ease}
 .top-view.is-in{opacity:1}
 .top-view::backdrop{background:none}
-.backdrop{position:absolute;inset:0;background:#b9b0a2 center/cover no-repeat url(plate/backdrop-day.webp)}
+.backdrop{position:fixed;inset:0;background:#b9b0a2 center/cover no-repeat url(plate/backdrop-day.webp)}
 .backdrop.night{background-color:#120b07;background-image:url(plate/backdrop-night.webp);opacity:0;transition:opacity .28s ease}
 .slm5[data-theme=night] .backdrop.night{opacity:1}
 .deck-shadow{position:absolute;left:-600px;top:-420px;width:3036px;height:2121px;pointer-events:none;background:center/100% 100% no-repeat url(plate/deck-shadow.webp)}

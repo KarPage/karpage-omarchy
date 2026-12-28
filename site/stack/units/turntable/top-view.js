@@ -6,7 +6,13 @@ export function createTopView(dialog, stage, crate, { still, onEscape, onGone })
   let open = false, leaving = 0, lockedOverflow = null;
   const page = document.documentElement;
 
+  // showModal() focuses the pitch slider while the stage is still unscaled, and the browser used to scroll the dialog to it,
+  // which shifted the fitted deck and its backdrop. The dialog never scrolls: overflow: clip, and its scroll is kept at 0.
+  const unscroll = () => { if (dialog.scrollLeft) dialog.scrollLeft = 0; if (dialog.scrollTop) dialog.scrollTop = 0; };
+  dialog.addEventListener('scroll', unscroll);
+
   function fit() {
+    unscroll();
     const w = dialog.clientWidth, h = dialog.clientHeight;
     if (!w || !h) { if (open) onGone(); return; } // the unit was taken off the stack: a dialog nobody can see must not hold the page
     const air = Math.max(12, Math.min(w, h) * .035), k = Math.min((w - 2 * air) / W, (h - 2 * air) / H);
@@ -37,6 +43,7 @@ export function createTopView(dialog, stage, crate, { still, onEscape, onGone })
       if (lockedOverflow === null) { lockedOverflow = page.style.overflow; page.style.overflow = 'hidden'; }
       if (!dialog.open) dialog.showModal();
       dialog.focus({ preventScroll: true });
+      unscroll();
       fit();
       void dialog.offsetWidth; // start the fade from nothing
       dialog.classList.add('is-in');

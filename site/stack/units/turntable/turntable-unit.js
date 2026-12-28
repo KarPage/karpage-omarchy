@@ -409,10 +409,104 @@ export function mountTurntableUnit(host, opts = {}) {
     }
   }
 
+  /* Programme clock for the display. A normal video gives its own time and length. A live stream reports a clock of
+     millions of seconds (current time almost equal to duration), which pinned the progress bar at full, so for those
+     the display counts the time the record has been playing and reads LIVE instead of a remaining time. */
+  let progElapsed = 0, progDuration = 0, progLive = false, levelClock = 0, level = [0, 0];
+  const SIDE_S = 22 * 60;   // a live stream or a long mix plays as a record of 22-minute sides
+  const LONG_S = 30 * 60;   // a programme longer than this is split into sides
+  let wallAt = null;        // performance.now() of the last clock sample while the music was playing
+  let side = 0, sideFlip = false, sideFrom = 0, sideTo = 0, sideT = 0, sideSwung = false;
+  const SIDE_LIFT = .8, SIDE_SWING = 1.9, SIDE_LOWER = 1.3;
+  const sided = () => progLive || progDuration > LONG_S;
+  function resetClock() { progElapsed = 0; progDuration = 0; progLive = false; side = 0; sideFlip = false; wallAt = null; state.progress = 0; }
+  function sampleClock() {
+    if (!(musicOn && state.playing)) { wallAt = null; return; } // only time the music is actually playing counts
+    // real wall time, not the clamped frame step, so the clock stays right when frames are slow or parked off screen
+    const now = performance.now(), wall = wallAt === null ? 0 : Math.max(0, (now - wallAt) / 1000);
+    wallAt = now;
+    const dur = +(yt?.getDuration?.() ?? 0), cur = +(yt?.getCurrentTime?.() ?? 0);
+    const LIVE_S = 24 * 3600; // a live stream's clock reads in the millions of seconds
+    const liveClock = (Number.isFinite(cur) && cur > LIVE_S) || (Number.isFinite(dur) && dur > LIVE_S);
+    const timed = Number.isFinite(dur) && dur > 10 && dur < LIVE_S;
+    if (liveClock) {
+      progLive = true; progDuration = 0; progElapsed += wall;
+    } else {
+      progLive = false;
+      if (timed) progDuration = dur;
+      if (Number.isFinite(cur) && cur > 0.05 && cur < LIVE_S) progElapsed = timed ? Math.min(cur, dur) : cur;
+      else progElapsed += wall; // the player has not reported its time yet
+    }
+    levelClock = !liveClock && cur > 0 && cur < LIVE_S ? cur : levelClock + wall;
+    if (sided()) {
+      const k = Math.floor(progElapsed / SIDE_S);
+      if (k > side && !sideFlip) startSideFlip(k);
+      else if (k < side) side = k;
+      const within = Math.max(0, progElapsed - side * SIDE_S);
+      state.progress = sideFlip ? 1 : Math.min(1, within / SIDE_S);
+    } else {
+      side = 0;
+      state.progress = progDuration > 0 ? Math.min(1, progElapsed / progDuration) : Math.min(1, progElapsed / SIDE_S);
+    }
+  }
+  /* End of a side: the stylus lifts, the arm swings back out to the lead-in groove and sets down again for the next
+     side, while the music plays on. The arm is moved directly, so none of the cueing sounds or music stops run. */
+  function startSideFlip(k) {
+    sideTo = k;
+    if (still.matches || !motion.grounded) { side = k; return; }
+    sideFlip = true; sideSwung = false; sideT = 0; sideFrom = motion.u;
+  }
+  const easeSide = x => x * x * x * (x * (x * 6 - 15) + 10);
+  function stepSideFlip(dt) {
+    if (!sideFlip) return;
+    if (!state.playing || !state.power) { sideFlip = false; side = sideTo; return; }
+    if (!motion.grounded && motion.phase !== 'playing') return; // the arm is busy elsewhere; wait
+    sideT += dt;
+    const t1 = SIDE_LIFT, t2 = t1 + SIDE_SWING, t3 = t2 + SIDE_LOWER;
+    if (sideT < t1) { motion.pitch = 2.6 * easeSide(sideT / SIDE_LIFT); motion.u = sideFrom; }
+    else if (sideT < t2) {
+      motion.pitch = 2.6;
+      motion.u = sideFrom + (1 - sideFrom) * easeSide((sideT - t1) / SIDE_SWING);
+      if (!sideSwung && sideT - t1 > SIDE_SWING * .45) { sideSwung = true; side = sideTo; state.progress = 0; } // the side changes while the arm is in the air
+    } else if (sideT < t3) { motion.u = 1; motion.pitch = 2.6 * (1 - easeSide((sideT - t2) / SIDE_LOWER)); }
+    else { motion.u = 1; motion.pitch = 0; side = sideTo; sideFlip = false; state.progress = Math.min(1, Math.max(0, progElapsed - side * SIDE_S) / SIDE_S); }
+  }
+  function sampleLevel(dt) {
+    // the same beat-and-swell envelope the amp needles and the strobe lamp follow (YouTube gives no samples)
+    const on = musicOn && state.playing && state.power;
+    const t = levelClock;
+    const beat = (1 - t * 1.45 % 1) ** 2.4;
+    const m = ph => .5 + .22 * Math.sin(t * .9 + ph) * Math.sin(t * .37) + .4 * beat + .1 * Math.sin(t * 7.3 + ph * 2);
+    const goal = ph => on ? Math.max(0, Math.min(1, (m(ph) - .38) / .78)) : 0;
+    for (const [i, ph] of [[0, 0], [1, 1.3]]) {
+      const g = goal(ph);
+      level[i] += (g - level[i]) * Math.min(1, dt * (g > level[i] ? 14 : 5));
+    }
+  }
+  function displayMode() {
+    if (!state.power) return 'off';
+    const ph = motion.phase;
+    if (state.playing) return ((ph === 'playing' || ph === 'settle') && musicOn) || (sideFlip && musicOn) ? 'playing' : 'cueing';
+    if (ph !== 'rest') return 'returning';
+    return progElapsed > 0 ? 'paused' : 'ready';
+  }
+
   function renderVfd() {
     const rec = curRecord(), rpm = (state.rpm === 33 ? 33.333 : 45) * (1 + state.pitch / 100);
-    const s = { power: state.power, playing: state.playing, title: rec.title, artist: rec.artist, rpm, pitch: state.pitch, progress: state.progress };
+    const shown = speed > 0 ? rpmNow * speed : 0;
+    const needle = Math.max(0, Math.min(1, motion.u - 1));
+    const onSides = sided();
+    const sideElapsed = onSides ? Math.max(0, progElapsed - side * SIDE_S) : progElapsed;
+    const sideEnd = onSides ? Math.min(SIDE_S, progDuration > 0 ? progDuration - side * SIDE_S : SIDE_S) : 0;
+    const s = {
+      power: state.power, playing: state.playing, mode: displayMode(), recordId: rec.id,
+      title: rec.title, artist: rec.artist, rpm, pitch: state.pitch, progress: state.progress,
+      rpmShown: shown, locked: speed > .985 && state.playing, speed, angle,
+      needle, elapsed: sideElapsed, duration: onSides ? 0 : progDuration, live: progLive, level,
+      sides: onSides, side, sideLeft: onSides ? Math.max(0, sideEnd - sideElapsed) : 0, flipping: sideFlip,
+    };
     vfd.front.set(s); vfd.top.set(s);
+    root.dataset.display = [s.mode, shown.toFixed(1), progElapsed.toFixed(1), progDuration.toFixed(1), progLive ? 'live' : 'timed', state.progress.toFixed(3), needle.toFixed(3), level[0].toFixed(2), level[1].toFixed(2), 'S' + side + (sideFlip ? '*' : ''), sideElapsed.toFixed(1), onSides ? sideEnd.toFixed(0) : ''].join('|');
   }
 
   function renderReadouts() {
@@ -549,7 +643,7 @@ export function mountTurntableUnit(host, opts = {}) {
     state.playing = false;
     release();
     haltMusic(true);
-    state.progress = 0;
+    resetClock();
     renderReadouts();
     ensureAnim();
     if (notify) opts.onStateChange?.(getState());
@@ -560,7 +654,7 @@ export function mountTurntableUnit(host, opts = {}) {
     if (!rec) return;
     state.recordId = rec.id;
     state.rpm = rec.rpm === 45 ? 45 : 33;
-    state.progress = 0;
+    resetClock();
     loadedVideoId = null;
     persist();
     renderReadouts();
@@ -585,15 +679,13 @@ export function mountTurntableUnit(host, opts = {}) {
     beat += (dt - beat) * .1;
     step = rpmNow * Math.PI / 30 * speed * beat;
 
-    if (state.playing && motion.phase === 'playing' && musicOn) {
-      const dur = yt?.getDuration?.() || 0, cur = yt?.getCurrentTime?.() || 0;
-      if (dur > 10 && cur >= 0) state.progress = Math.min(1, cur / dur);
-      else state.progress = (state.progress + dt / 240) % 1;
-    }
+    sampleClock();
+    sampleLevel(dt);
     motion.hold = state.view in stages && !armStage().has(yawOf(state.view, grooveAt())) && holdFor > 0;
     if (motion.phase === 'swing') holdFor -= dt; else holdFor = 3;
-    motion.track(grooveAt());
+    if (!sideFlip) motion.track(grooveAt());
     motion.step(dt, angle * Math.PI / 180);
+    stepSideFlip(dt);
     if (musicIn > 0 && motion.grounded && state.playing && (musicIn -= dt) <= 0) startMusic();
   }
   let holdFor = 3;
@@ -614,7 +706,6 @@ export function mountTurntableUnit(host, opts = {}) {
       for (const i of qa('.spindle i')) i.style.backgroundPositionX = pin * 68 + 'px';
       q('.spindle-top i').style.backgroundPositionX = pin * 26 + 'px';
       platter.dirty = true;
-      if (state.playing) renderVfd();
     }
     const goal = state.theme === 'night' ? 1 : 0;
     if (nightMix !== goal) nightMix = goal > nightMix ? Math.min(goal, nightMix + dt / .28) : Math.max(goal, nightMix - dt / .28);
@@ -630,9 +721,10 @@ export function mountTurntableUnit(host, opts = {}) {
     }
     stylus.frame(dt, motion);
     lampStep(dt);
+    if (state.power) renderVfd();
   }
   let drawn = '', mixing = -1;
-  const restless = () => handsBusy || speed > 0 || motion.moving || state.playing || musicIn > 0 || stylus.visible || nightMix !== (state.theme === 'night' ? 1 : 0) || armStage().dirty || lampBusy();
+  const restless = () => handsBusy || speed > 0 || motion.moving || state.playing || musicIn > 0 || stylus.visible || nightMix !== (state.theme === 'night' ? 1 : 0) || armStage().dirty || lampBusy() || (state.power && (vfd.front?.animating || vfd.top?.animating));
 
   let run = 0; // the loop that is current; one parked by the stack must not come back beside it
   function tick(id, now) {

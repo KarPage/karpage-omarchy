@@ -37,6 +37,7 @@ class Player {
   loadPlaylist({ list, index = 0 }) { this.open('videoseries', { list, index }); }
   playVideo() { this.send('playVideo'); }
   pauseVideo() { this.send('pauseVideo'); }
+  stopVideo() { this.send('stopVideo'); }
   seekTo(t, ahead) { this.send('seekTo', t, ahead); }
   setVolume(v) { this.volume = v; this.sound(); }
   mute() { this.quiet = true; this.sound(); }
