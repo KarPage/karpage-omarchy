@@ -191,11 +191,26 @@ function run(act) {
 }
 
 /* ---------- framing ---------- */
+function collapsedExtent() { // stage px, including the feet that hang below the shelf junction
+  let top = Infinity, bottom = -Infinity;
+  for (const id of order()) {
+    const el = unitNode(id);
+    if (!el || el.hidden) continue;
+    const y = parseFloat(el.style.top);
+    if (!Number.isFinite(y)) continue;
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y + el.offsetHeight);
+    const junction = el.querySelector(':scope > .junction');
+    if (junction) bottom = Math.max(bottom, y + (parseFloat(junction.style.top) || 0) + junction.offsetHeight + 24);
+  }
+  if (order().at(-1) === 'sl-m5') top -= 8; // the platter and lid rise a little above the chassis
+  return Number.isFinite(top) ? { top, bottom } : null;
+}
 function fit() {
   if (!phone() || !handset) return;
   const box = insets(), side = wide();
   const w = innerWidth - box.l - box.r - (side ? SIDE_REMOTE : 0);
-  const scale = (w - 4) / UNIT_W;
+  let scale = (w - 4) / UNIT_W;
   html.style.setProperty('--safe-top', box.t + 'px');
   const base = unitNode(order()[0] || 'vt-m5');
   const baseH = ((base && base.offsetHeight) || 699) * scale;
@@ -205,7 +220,24 @@ function fit() {
   const tall = document.getElementById('kp-nav')?.classList.contains('open');
   const dock = side ? box.b : tall ? Math.floor(room) : Math.ceil(consoleEl.getBoundingClientRect().height);
   html.style.setProperty('--dock', (side ? 0 : dock) + 'px');
-  const frame = closeUp(box, w, dock) || drawing(box, w, dock) || 'translate(' + (box.l + 2 - UNIT_X * scale) + 'px,' + (innerHeight - dock - (SHELF_Y + LIP) * scale) + 'px) scale(' + scale + ')';
+  let frame = closeUp(box, w, dock) || drawing(box, w, dock);
+  // Collapsed, the strip stays under the lowest feet. If the tower is taller than that space, scale it down.
+  if (!frame && !side && consoleEl.classList.contains('hand-collapsed') && order().length) {
+    const ext = collapsedExtent();
+    if (ext) {
+      const gap = 8, topPad = box.t + 6, span = ext.bottom - ext.top;
+      const avail = innerHeight - dock - topPad - gap;
+      // A slight shrink keeps the six-unit tower on a tall phone. Shorter screens keep the width scale and scroll.
+      if (span > 0 && avail > 40 && span * scale > avail) {
+        const fitted = avail / span;
+        if (fitted >= scale * 0.88) scale = fitted;
+      }
+      const tx = box.l + (w - UNIT_W * scale) / 2 - UNIT_X * scale;
+      const ty = innerHeight - dock - gap - ext.bottom * scale;
+      frame = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+    }
+  }
+  if (!frame) frame = 'translate(' + (box.l + 2 - UNIT_X * scale) + 'px,' + (innerHeight - dock - (SHELF_Y + LIP) * scale) + 'px) scale(' + scale + ')';
   if (stage.style.transform !== frame) stage.style.transform = frame;
 }
 /* Twitch's player refuses to start in a frame as small as a phone's tube, so while a stream is tuned
