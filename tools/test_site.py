@@ -91,9 +91,12 @@ class SiteTests(unittest.TestCase):
         self.assertIn('loading="eager"', home[home.index('href="/mcholev"'):])
         self.assertNotIn("Mihail", home)
         self.assertNotIn("Cholev", home)
-        self.assertNotIn("Mi-17", page)
-        self.assertNotIn("Mi-17", home)
-        self.assertIn("Sunset Robinson R44 cover with the mil-spec HUD.", page)
+        self.assertIn("Mil Mi-17", page)
+        self.assertIn("Mil Mi-17", home)
+        self.assertIn("Mil Mi-17 cover with the mil-spec HUD.", page)
+        self.assertNotIn("Sunset Robinson R44", page)
+        self.assertNotIn("Sunset Robinson R44", home)
+        self.assertNotIn("COVER · SUNSET R44", page)
         self.assertIn('id="desktop"', page)
         self.assertIn('id="mobile"', page)
         self.assertIn('class="gallery g4 nat"', page)
@@ -280,6 +283,34 @@ class SiteTests(unittest.TestCase):
         js = (ROOT / "site/stack-builder.js").read_text()
         self.assertIn("prefers-reduced-motion: reduce", js)
         self.assertIn("teaser.autoplay = false", js)
+
+    def test_stack_cover_and_preview_are_independent_of_the_gallery(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        app = next(a for a in apps if a["slug"] == "karpage-stack")
+        self.assertEqual(app["shots"][0]["id"], "stack-full-day")
+        self.assertEqual(app["cover"]["id"], "stack-cover-vt-m5-on")
+        self.assertEqual(app["og"]["src"], "img/stack-og-vt-m5-1200x630.jpg")
+        self.assertTrue((ROOT / "site/img/stack-full-day.webp").is_file())
+        self.assertTrue((ROOT / "site/img/stack-cover-vt-m5-on.webp").is_file())
+        self.assertTrue((ROOT / "site/img/stack-og-vt-m5-1200x630.jpg").is_file())
+        home = (ROOT / "site/index.html").read_text()
+        self.assertIn("img/stack-cover-vt-m5-on.webp", home)
+        self.assertNotIn("img/stack-full-day.webp", home)
+        page = (ROOT / "site/karpage-stack.html").read_text()
+        self.assertIn("img/stack-full-day.webp", page)
+        self.assertIn('og:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', page)
+        self.assertIn('twitter:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', page)
+        self.assertNotIn("stack-full-day.webp", page[page.index("og:image"):page.index("twitter:card")])
+        live = (ROOT / "site/stack/index.html").read_text()
+        for tag in (
+            'rel="canonical" href="https://apps.karpage.com/stack"',
+            'property="og:title" content="KarPage Stack"',
+            'property="og:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"',
+            'name="twitter:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"',
+            'name="twitter:card" content="summary_large_image"',
+        ):
+            self.assertIn(tag, live)
+        self.assertIn('name="description"', live)
 
     def test_seven_segment_displays(self):
         """Stat chips and the hero clock render as seven-segment displays (self-hosted DSEG7, OFL)."""

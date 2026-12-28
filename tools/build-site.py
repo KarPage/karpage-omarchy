@@ -127,11 +127,39 @@ def full_src(shot):
 HOME_OG_ALT = "Kar Page Apps: a jade terminal window running ~/apps $ ls"
 
 
-def og_image(app):
+def og_src(app):
+    og = app.get("og")
+    if og:
+        src = og["src"] if isinstance(og, dict) else og
+        return src if str(src).startswith("img/") else "img/" + src
     if not app["shots"]:
         return ""
-    s = app["shots"][0]
-    return "%s/%s" % (BASE, full_src(s))
+    return full_src(app["shots"][0])
+
+
+def og_image(app):
+    src = og_src(app)
+    return "%s/%s" % (BASE, src) if src else ""
+
+
+def og_image_meta(app):
+    og = app.get("og")
+    if not isinstance(og, dict):
+        return ""
+    bits = []
+    if og.get("type"):
+        bits.append('<meta property="og:image:type" content="%s">\n' % e(og["type"]))
+    if og.get("w"):
+        bits.append('<meta property="og:image:width" content="%d">\n' % og["w"])
+    if og.get("h"):
+        bits.append('<meta property="og:image:height" content="%d">\n' % og["h"])
+    if og.get("alt"):
+        bits.append('<meta property="og:image:alt" content="%s">\n' % e(og["alt"]))
+    return "".join(bits)
+
+
+def tile_shot(app):
+    return app.get("cover") or (app["shots"][0] if app["shots"] else None)
 
 
 MANIFEST = {
@@ -423,8 +451,8 @@ def index(apps):
             media = '<div class="tile-shot winbox">%s</div>' % app_window(a, "tile")
         elif a.get("loop"):
             media = '<div class="tile-shot">%s</div>' % loop_media(a)
-        elif a["shots"]:
-            s = a["shots"][0]
+        elif tile_shot(a):
+            s = tile_shot(a)
             media = '<div class="tile-shot%s">%s</div>' % (" phone" if a.get("frame") == "phone" else "", picture(s, i == 0))
         else:
             media = '<div class="tile-shot">%s</div>' % placeholder(a, small=True)
@@ -700,6 +728,7 @@ def page(app, apps):
                  *((hero_media, actions(app)) if media_top(app) else (actions(app), hero_media)))
     body_cls = "app kpr-page" if app.get("slug") == "kp-radio" else "app stack-page" if app.get("slug") == "karpage-stack" else "app"
     return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app),
+                og_image_meta(app),
                 csp=STACK_CSP if app.get("slug") == "karpage-stack" else CSP) + """<body class="%s">
 <a class="skip" href="#top">Skip to content</a>
 <header class="bar">
