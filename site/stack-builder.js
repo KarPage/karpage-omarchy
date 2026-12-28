@@ -1,5 +1,28 @@
 /* KarPage Stack showcase: arrange the photographed units. The units themselves are not playable. */
 (function () {
+  var teaser = document.querySelector("video.reel");
+  if (teaser) {
+    var calm = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    var syncTeaser = function () {
+      if (calm && calm.matches) {
+        teaser.pause();
+        teaser.autoplay = false;
+        return;
+      }
+      teaser.playsInline = true;
+      teaser.autoplay = true;
+      if (!teaser.paused) return;
+      teaser.muted = true;
+      teaser.defaultMuted = true;
+      var play = teaser.play();
+      if (play && play.catch) play.catch(function () {});
+    };
+    if (calm && calm.addEventListener) calm.addEventListener("change", syncTeaser);
+    syncTeaser();
+  }
+})();
+
+(function () {
   var root = document.getElementById("stack-build");
   if (!root) return;
 

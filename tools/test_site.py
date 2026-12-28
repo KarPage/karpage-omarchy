@@ -266,6 +266,21 @@ class SiteTests(unittest.TestCase):
         self.assertIn('class="reel"', page)
         self.assertNotIn('data-rain-loop', page)
 
+    def test_stack_teaser_autoplays_muted_with_controls(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        app = next(a for a in apps if a["slug"] == "karpage-stack")
+        page = build.page(app, apps)
+        html = (ROOT / "site/karpage-stack.html").read_text()
+        for text in (page, html):
+            self.assertIn('autoplay muted loop controls playsinline', text)
+            self.assertIn('media/stack-teaser.mp4', text)
+            self.assertIn("unmute to hear the score", text)
+            self.assertNotIn("press play to hear the score", text)
+            self.assertIn("media-src 'self'", text)
+        js = (ROOT / "site/stack-builder.js").read_text()
+        self.assertIn("prefers-reduced-motion: reduce", js)
+        self.assertIn("teaser.autoplay = false", js)
+
     def test_seven_segment_displays(self):
         """Stat chips and the hero clock render as seven-segment displays (self-hosted DSEG7, OFL)."""
         site = ROOT / "site"
