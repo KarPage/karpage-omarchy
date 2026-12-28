@@ -52,6 +52,7 @@ body:not(.fb) #util.away:not(:hover):not(:focus-within){opacity:.3}
 #totv{position:fixed;left:18px;top:16px;bottom:auto;z-index:60;height:30px;padding:0 11px;border:1px solid var(--uiline);background:var(--uibg);color:var(--ui);cursor:pointer;font:600 12px Plex,monospace;letter-spacing:.06em}
 #totv:hover{border-color:var(--ui)}
 #sl-m5{transition:height .42s cubic-bezier(.22,.9,.28,1)}
+html[data-layout=mobile] #sl-m5{transition:none}
 
 #totv.totv-bottom{top:auto;bottom:16px}
 
