@@ -200,6 +200,9 @@ export function mountHardware(root, { src, favs, theme, anchor, onDirty, onLatch
   /* tape counter: 80 photographed positions of the wheels, seen through the window glass */
   const wheels = { day: load('hw-drums', 'day'), night: load('hw-drums', 'night') };
   const C = HARDWARE.counter, cv = place(make('canvas', 'drums', root), C.window), cq = cv.getContext('2d');
+  // backlight behind the counter drums: aqua light through the slits between the drums and at the window's inner sides, lit with the power
+  const counterLight = place(make('img', 'hw spill counter-light', root), C.window); setPlate(counterLight, src('hw-counter-spill'), ''); counterLight.alt = '';
+  spill.push(counterLight);
   new ResizeObserver(() => { counterDirty = true; onDirty(); }).observe(cv);
   const reel = [0, 1, 2].map(() => ({ from: 0, to: 0, at: 0, t0: 0 }));
   let counterDirty = true;

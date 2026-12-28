@@ -114,7 +114,7 @@ let gain = NOMINAL;
 const tvPlaying = () => !!$('#run.playing') && $('.lever[aria-label=MUTING]')?.getAttribute('aria-valuetext') === 'osc';
 const tvRouted = () => !!$('#video video');
 function programLevel(now) { // YouTube programme: needle motion follows playback and volume, not samples
-  const tv = source === 'tv' && tvPlaying() && !tvRouted(), tc = source === 'tape' && tape?.getState().playing, tt = source === 'aux' && turntable?.getState().playing;
+  const tv = source === 'tv' && tvPlaying() && !tvRouted(), tc = source === 'tape' && tape?.getState().playing, tt = source === 'aux' && turntable?.getState().audible;
   if (!tv && !tc && !tt) return null;
   const t = now / 1000, beat = (1 - t * 1.45 % 1) ** 2.4, vol = gain * (tc ? tape.getState().outputLevel / 10 : tt ? .85 : .8);
   const m = ph => .34 * vol * (.5 + .22 * Math.sin(t * .9 + ph) * Math.sin(t * .37) + .4 * beat + .1 * Math.sin(t * 7.3 + ph * 2));

@@ -73,11 +73,11 @@ export function createVfd(canvas, view, { wake, still }) {
   const ghost = make(W, H);
   {
     const c = ghost.getContext('2d');
-    c.fillStyle = 'rgba(255,196,132,.075)';
+    c.fillStyle = 'rgba(120,226,208,.075)'; // unlit phosphor: the TC-M5 ghost colour
     for (const p of paths) c.fill(p);
     c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.16)';
     for (let x = 0; x < W; x += 4) c.fillRect(x, 0, 1, H);
-    c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(255,170,110,.055)';
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(120,226,208,.055)';
     for (const k of view === 'front' ? [.23, .5, .77] : [.5]) c.fillRect(0, Math.round(H * k), W, 1);
   }
 
@@ -91,10 +91,12 @@ export function createVfd(canvas, view, { wake, still }) {
     const levels = new Map();
     lum.forEach((v, i) => { const k = Math.round(v * 12); if (k) (levels.get(k) || levels.set(k, []).get(k)).push(i); });
     for (const [k, ids] of levels) {
-      lg.fillStyle = `rgba(255,${Math.round(150 + 40 * k / 12)},${Math.round(62 + 44 * k / 12)},${(k / 12).toFixed(3)})`;
+      // lit phosphor in the TC-M5 aqua (#66efd8 body, paler #f2fffb core as it brightens)
+      const t = k / 12;
+      lg.fillStyle = `rgba(${Math.round(102 + 34 * t)},${Math.round(239 + 4 * t)},${Math.round(216 + 8 * t)},${t.toFixed(3)})`;
       for (const i of ids) lg.fill(paths[i]);
     }
-    halo(near, lit, 'rgb(255,132,38)'); halo(far, near, 'rgb(255,112,26)');
+    halo(near, lit, 'rgb(70,226,204)'); halo(far, near, 'rgb(50,206,186)');
     g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(ghost, 0, 0);
     g.globalCompositeOperation = 'lighter'; g.imageSmoothingQuality = 'high';
     g.globalAlpha = .62; g.drawImage(far, 0, 0, W, H);

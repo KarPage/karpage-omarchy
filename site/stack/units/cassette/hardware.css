@@ -5,6 +5,8 @@
 .tcm5[data-theme="night"] .photo .night { opacity: 1; }
 .tcm5 .spill { position: absolute; pointer-events: none; opacity: 0; transition: opacity 260ms ease; }
 .tcm5 .spill.on { opacity: 1; }
+.tcm5 .counter-light { mix-blend-mode: screen; }
+.tcm5[data-theme="day"] .counter-light.on { opacity: .92; }
 .tcm5 :is(.tube, .drums, .door) { position: absolute; pointer-events: none; }
 
 /* cassette and door */

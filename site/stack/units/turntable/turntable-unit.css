@@ -124,17 +124,14 @@
 .strobe{position:absolute;inset:0;pointer-events:none;opacity:1;transition:opacity .5s ease}
 .slm5.is-off .strobe{opacity:0;transition-duration:.9s}
 .strobe img{position:absolute;display:block}
-.strobe-pool{animation:slStrobe .6s linear infinite}
-.strobe-lamp{animation:slLamp .6s linear infinite}
-.slm5.is-45 .strobe-pool,.slm5.is-45 .strobe-lamp{animation-duration:.4444s}
-.tower-lamp{position:absolute;display:block;pointer-events:none;animation:slLamp .6s linear infinite}
-.slm5.is-45 .tower-lamp{animation-duration:.4444s}
-.slm5.is-off .tower-lamp{animation:none;opacity:0;transition:opacity .5s ease}
+/* the lamp's brightness is driven from turntable-unit.js: a few startup flashes, a dim steady idle, pulses with the music */
+.strobe-pool,.strobe-lamp,.tower-lamp{opacity:0}
+.tower-lamp{position:absolute;display:block;pointer-events:none}
+.slm5.is-off .tower-lamp{opacity:0}
 .strobe-front .strobe-pool{left:0;top:100px;width:1836px;height:400px}
 .strobe-front .strobe-lamp{left:100px;top:170px;width:300px;height:330px}
 .strobe-top .strobe-pool{left:0;top:600px;width:1000px;height:681px}
 .slm5[data-theme=night] .strobe-pool{filter:brightness(1.04)}
-.slm5.is-off .strobe-pool,.slm5.is-off .strobe-lamp{animation-play-state:paused}
 @keyframes slStrobe{0%{opacity:.36}7%{opacity:1}16%{opacity:.9}34%{opacity:.62}60%{opacity:.44}100%{opacity:.36}}
 @keyframes slLamp{0%{opacity:.56}7%{opacity:1}16%{opacity:.95}34%{opacity:.76}60%{opacity:.62}100%{opacity:.56}}
 
@@ -148,7 +145,7 @@
 
 @media (prefers-reduced-motion:reduce){
   .tower-lamp{animation:none;opacity:.8}
-  .strobe-pool,.strobe-lamp{animation:none;opacity:.78}
+  .strobe-pool,.strobe-lamp{opacity:.5}
   .top-view,.stylus-view{transition:none}
 }
 

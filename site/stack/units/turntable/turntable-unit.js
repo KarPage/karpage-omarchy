@@ -14,7 +14,7 @@ import { createVfd } from './vfd.js';
 
 const FRONT_H = 852.5;
 const TOP_H = 1281;
-const LEAD_IN_S = 2.1; // groove noise between touchdown and the first note
+const LEAD_IN_S = 0; // the music starts at touchdown, the same instant the stylus meets the groove in the close-up
 const ARM_REGION = { front: [1480, -12, 2192, 1012], top: [880, 40, 2540, 2400] }; // plate pixels covered by each arm canvas
 
 const IMPRINT = 'KARPAGE LABS';
@@ -267,6 +267,46 @@ export function mountTurntableUnit(host, opts = {}) {
   let lastT = performance.now();
   let runningRaf = false;
   let musicOn = false, musicIn = -1; // seconds of lead-in groove left before the programme starts
+
+  /* Strobe lamp. Power-on: three soft flashes, then a dim steady idle glow. While the music is audible it pulses with the
+     programme, the same beat-and-volume envelope the amp needles follow (the YouTube player gives no samples to read).
+     Stopped: back to the idle glow. Power off: out. */
+  const LAMP_IDLE = .42, LAMP_START = [[.10, 1], [.20, .30], [.10, 1], [.20, .30], [.10, 1], [.55, LAMP_IDLE]];
+  const lampEls = [...qa('.strobe-pool'), ...qa('.strobe-lamp'), ...qa('.tower-lamp')];
+  let lampWas = state.power, lampStart = -1, lampLevel = state.power ? LAMP_IDLE : 0, lampDance = 0, lampClock = 0, lampShown = '';
+  function lampStep(dt) {
+    if (state.power && !lampWas) lampStart = 0;
+    if (!state.power) lampStart = -1;
+    lampWas = state.power;
+    let goal;
+    if (!state.power) { goal = 0; lampDance = 0; }
+    else if (lampStart >= 0) {
+      lampStart += dt;
+      let t = lampStart, v = LAMP_IDLE, from = 0;
+      for (const [len, to] of LAMP_START) { if (t < len) { const x = t / len, e = x * x * (3 - 2 * x); v = from + (to - from) * e; break; } t -= len; from = to; }
+      if (lampStart >= LAMP_START.reduce((a, [len]) => a + len, 0)) lampStart = -1;
+      goal = v; lampDance = 0;
+    } else {
+      const dancing = musicOn && state.playing;
+      lampDance += ((dancing ? 1 : 0) - lampDance) * Math.min(1, dt * (dancing ? 3 : 2.2));
+      let pulse = 0;
+      if (lampDance > .002) {
+        const cur = yt?.getCurrentTime?.() || 0;
+        lampClock = cur > 0 ? cur : lampClock + dt;
+        const t = lampClock, beat = (1 - t * 1.45 % 1) ** 2.4; // about 87 beats a minute, a soft attack and decay
+        const swell = .5 + .22 * Math.sin(t * .9) * Math.sin(t * .37) + .4 * beat + .1 * Math.sin(t * 7.3);
+        pulse = Math.max(0, Math.min(1, (swell - .42) / .62));
+      }
+      goal = LAMP_IDLE + lampDance * (.16 + .42 * pulse);
+    }
+    lampLevel = lampStart >= 0 || !state.power ? goal : lampLevel + (goal - lampLevel) * Math.min(1, dt * 9);
+    const pool = lampLevel.toFixed(3), lamp = Math.min(1, .18 + .82 * lampLevel).toFixed(3);
+    if (pool + lamp + state.power !== lampShown) {
+      lampShown = pool + lamp + state.power;
+      for (const el of lampEls) el.style.opacity = !state.power ? '0' : el.classList.contains('strobe-pool') ? pool : lamp;
+    }
+  }
+  const lampBusy = () => state.power && (lampStart >= 0 || lampDance > .002 || (musicOn && state.playing) || Math.abs(lampLevel - LAMP_IDLE) > .004);
   let nightMix = state.theme === 'night' ? 1 : 0;
   let step = 0, beat = 1 / 60, fitT = 0, watchdog = 0; // step: how far the platter turns in one frame, in radians. beat: the usual time between frames, so one uneven frame doesn't change the blur
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -300,8 +340,8 @@ export function mountTurntableUnit(host, opts = {}) {
     onEvent(type, time) {
       if (type === 'cue') sound.cue(time);
       else if (type === 'swing') sound.swing(time);
-      else if (type === 'lower') { sound.lower(time); if (state.view === 'front') stylus.show(); }
-      else if (type === 'contact') { sound.contact(revs()); musicIn = LEAD_IN_S; }
+      else if (type === 'lower') { sound.lower(time); stylus.show(); }
+      else if (type === 'contact') { sound.contact(revs()); if (LEAD_IN_S > 0) musicIn = LEAD_IN_S; else if (state.playing) startMusic(); }
       else if (type === 'unground') { sound.unground(time); haltMusic(); stylus.hide(); }
       else if (type === 'parked') sound.park();
     },
@@ -483,7 +523,7 @@ export function mountTurntableUnit(host, opts = {}) {
 
   function cueRecord() {
     if (musicOn) haltMusic();
-    if (still.matches) { motion.jump(true, grooveAt()); sound.contact(revs()); musicIn = .8; return; }
+    if (still.matches) { motion.jump(true, grooveAt()); sound.contact(revs()); startMusic(); return; }
     sound.warm();
     stylus.load();
     armStage().need(yawOf(state.view, grooveAt()));
@@ -589,9 +629,10 @@ export function mountTurntableUnit(host, opts = {}) {
       if (st.dirty || pose !== st.pose) { st.pose = pose; st.draw(yawOf(view, motion.u) + motion.sway, motion.pitch); }
     }
     stylus.frame(dt, motion);
+    lampStep(dt);
   }
   let drawn = '', mixing = -1;
-  const restless = () => handsBusy || speed > 0 || motion.moving || state.playing || musicIn > 0 || stylus.visible || nightMix !== (state.theme === 'night' ? 1 : 0) || armStage().dirty;
+  const restless = () => handsBusy || speed > 0 || motion.moving || state.playing || musicIn > 0 || stylus.visible || nightMix !== (state.theme === 'night' ? 1 : 0) || armStage().dirty || lampBusy();
 
   let run = 0; // the loop that is current; one parked by the stack must not come back beside it
   function tick(id, now) {
