@@ -300,11 +300,18 @@ const placeBack = () => {
 };
 const syncBack = () => { back.hidden = away < 260; $('#util').classList.toggle('away', away >= 260); placeBack(); };
 new ResizeObserver(() => placeBack()).observe(document.querySelector('#sl-m5'));
-let lastScroll = -1e9;
+let lastScroll = -1e9, scrollUi = 0, scrollSave = 0;
 addEventListener('scroll', () => {
   lastScroll = performance.now();
-  away = Math.max(0, (home() - scrollY) / scale); sessionStorage.kpstackAway = away;
-  syncBack();
+  away = Math.max(0, (home() - scrollY) / scale);
+  if (phone()) {
+    // A finger drag fires scroll every frame. Saving and remeasuring the jump-back on each one stalls the stack.
+    if (!scrollSave) scrollSave = setTimeout(() => { scrollSave = 0; sessionStorage.kpstackAway = away; }, 180);
+    if (!scrollUi) scrollUi = requestAnimationFrame(() => { scrollUi = 0; syncBack(); });
+  } else {
+    sessionStorage.kpstackAway = away;
+    syncBack();
+  }
   if (document.body.classList.contains('fb')) dispatchEvent(new Event('resize')); // pins ride with the units
 }, { passive: true });
 // a scroll already under way glides over knobs and faders instead of turning them
@@ -576,7 +583,7 @@ addEventListener('DOMContentLoaded', () => {
   setTimeout(() => applyLanding(phone()), 480);
   setTimeout(() => applyLanding(true), 900);
   setTimeout(() => applyLanding(phone()), 1200);
-  new MutationObserver(layout).observe(stage, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(() => { if (html.dataset.handDrag !== '1') layout(); }).observe(stage, { attributes: true, attributeFilter: ['style'] });
   addEventListener('resize', layout);
   const l = muting();
   if (l) new MutationObserver(() => { if (l.getAttribute('aria-valuetext') === 'osc') select('tv'); }).observe(l, { attributes: true, attributeFilter: ['aria-valuetext'] });
