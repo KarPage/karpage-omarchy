@@ -1,0 +1,72 @@
+/* KarPage Labs TA-M5 Integrated Stereo Amplifier. Positions are percentages of the 3672 x 1742 plate. */
+.amp-unit{position:relative;width:100%;aspect-ratio:3672/1742;container-type:inline-size;user-select:none;-webkit-user-select:none;touch-action:none}
+.amp-unit img{display:block;pointer-events:none;-webkit-user-drag:none}
+.amp-plate{position:absolute;inset:0;width:100%;height:100%}
+.amp-unit .day,.amp-unit .night{transition:opacity .7s}
+.amp-unit .night{opacity:0}
+[data-light=library] .amp-unit .day{opacity:0}
+[data-light=library] .amp-unit .night{opacity:1}
+.amp-unit[data-theme=night] .day{opacity:0}
+.amp-unit[data-theme=night] .night{opacity:1}
+.amp-unit[data-theme=day] .day{opacity:1}
+.amp-unit[data-theme=day] .night{opacity:0}
+
+/* knobs: collar, sheen and shadow stay as photographed; only the milled pointer turns */
+.amp-knob{position:absolute;z-index:3;cursor:pointer;outline:none;border-radius:50%}
+.amp-knob::after{content:'';position:absolute;inset:0;border-radius:50%;opacity:0;pointer-events:none;transition:opacity .15s;box-shadow:0 0 .55cqw .1cqw rgba(255,160,50,.75),inset 0 0 .3cqw rgba(255,170,70,.55)}
+.amp-knob.is-engaged{cursor:ns-resize!important}
+.amp-knob.is-engaged::after,.amp-knob:focus-visible::after{opacity:1}
+.amp-rotor{position:absolute;inset:0;pointer-events:none}
+.amp-knob-speakers .amp-rotor{transition:transform .16s cubic-bezier(.3,1.35,.5,1)}
+/* under the finger the selector takes up its slack toward the other stop, pressed into its collar; letting go throws it */
+.amp-knob-speakers::before{content:'';position:absolute;inset:7%;border-radius:50%;pointer-events:none;opacity:0;box-shadow:inset 0 .22cqw .42cqw rgba(20,14,8,.62),inset 0 0 .2cqw rgba(20,14,8,.4)}
+.amp-knob-speakers:active::before{opacity:1}
+.amp-knob-speakers[aria-label^='Speakers A']:active .amp-rotor{rotate:9deg}
+.amp-knob-speakers[aria-label^='Speakers B']:active .amp-rotor{rotate:-9deg}
+.amp-ptr{position:absolute}
+.amp-ptr i{position:absolute;inset:0;background-repeat:no-repeat;background-size:6000% 100%;background-position:var(--f,0%) 0}
+
+.amp-btn{position:absolute;border:0;padding:0;background:none;cursor:pointer;z-index:3;border-radius:3px}
+.amp-btn:focus-visible{outline:none}
+.amp-press{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .06s}
+.amp-press img{position:absolute;inset:0;width:100%;height:100%}
+.amp-btn.pressed .amp-press,.amp-btn:active .amp-press{opacity:1}
+
+.amp-key{position:absolute;opacity:0;pointer-events:none;transition:opacity .07s}
+.amp-key img{position:absolute;inset:0;width:100%;height:100%}
+.amp-btn.latched .amp-key.in,.amp-btn.pressed .amp-key.down,.amp-btn:active .amp-key.down{opacity:1}
+
+.amp-led{position:absolute;pointer-events:none;opacity:0;transition:opacity .18s;z-index:4}
+.amp-led img{position:absolute;inset:0;width:100%;height:100%}
+.amp-led.lit{opacity:1}
+.amp-led.off{opacity:1}
+
+.amp-meter{position:absolute;pointer-events:none;z-index:2}
+/* lamp out: an unlit exposure of the dial fills the glass opening; on the bezel only the lamp's own glints go, the aluminium stays as photographed */
+.amp-meter-lamp,.amp-fix{position:absolute;pointer-events:none;z-index:1}
+.amp-meter-lamp{opacity:0;transition:opacity .45s ease}
+.amp-meter-lamp img,.amp-fix img{position:absolute;inset:0;width:100%;height:100%}
+.amp-lip{z-index:2;transition:opacity .45s ease}
+.amp-lip-off,.amp-unit.is-off .amp-lip{opacity:0}
+.amp-unit.is-off .amp-lip-off{opacity:1}
+.amp-unit.is-off .amp-meter-lamp{opacity:1}
+.amp-unit.is-off .amp-meter{opacity:1}
+
+/* readout: a fluorescent display behind smoked glass, in a well with the same land, chamfer and return as the meter bezels */
+.amp-tip{position:absolute;z-index:2;pointer-events:none;color:#ffb65a;text-shadow:0 0 .16cqw rgba(255,150,50,.75),0 0 .42cqw rgba(255,130,30,.4)}
+.amp-tip img{position:absolute;inset:0;width:100%;height:100%}
+.amp-tip :is(b,span,small){position:absolute;top:50%;transform:translateY(-50%)}
+.amp-tip :is(b,small,em){transition:opacity .3s}
+.amp-tip b{left:14.8%;font:600 .52cqw/1 "TAM5 Mono",monospace;letter-spacing:.05em}
+.amp-tip small{left:78.8%;top:61%;font:600 .54cqw/1 "TAM5 Mono",monospace}
+.amp-tip span{left:45.7%;font:400 1.2cqw/1 "TAM5 Seg",monospace;white-space:nowrap;display:flex;gap:.21em}
+.amp-tip span::before{content:attr(data-sign);position:absolute;right:101.5%;top:50%;transform:translateY(-52%);font:600 .76cqw/1 "TAM5 Mono",monospace}
+.amp-tip i{position:relative;width:.816em;height:1em;font-style:normal}
+.amp-tip i::before{content:'8';position:absolute;inset:0;color:rgba(255,182,90,.075);text-shadow:none;transition:opacity .3s}
+.amp-tip em{position:absolute;inset:0;font-style:normal}
+.amp-tip i:nth-child(2)::after{content:'';position:absolute;left:.825em;bottom:0;width:.19em;height:.19em;border-radius:22%;background:rgba(255,182,90,.075);transition:opacity .3s}
+.amp-tip i.pt:nth-child(2)::after{background:#ffc677;box-shadow:0 0 .14cqw rgba(255,150,50,.9),0 0 .36cqw rgba(255,130,30,.5)}
+.amp-unit.is-off .amp-tip :is(b,small,em){opacity:0}
+.amp-unit.is-off .amp-tip span::before{content:''}
+.amp-unit.is-off .amp-tip i::before,.amp-unit.is-off .amp-tip i::after{opacity:0}
+@media (prefers-reduced-motion:reduce){.amp-unit *{transition:none!important}}

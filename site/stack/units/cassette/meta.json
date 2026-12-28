@@ -1,0 +1,174 @@
+{
+ "unit": "TC-M5",
+ "name": "KarPage Labs Stereo Cassette Deck",
+ "plate": {
+  "width": 3672,
+  "height": 1320,
+  "faceHeight": 1247,
+  "day": "plate/day.webp",
+  "night": "plate/night.webp"
+ },
+ "stageHeight": 660,
+ "cassette": {
+  "box": [
+   598,
+   301,
+   1674,
+   981
+  ],
+  "window": [
+   735,
+   508,
+   1537,
+   781
+  ],
+  "label": [
+   655,
+   322,
+   1616,
+   486
+  ],
+  "hubs": [
+   [
+    919,
+    636
+   ],
+   [
+    1358,
+    636
+   ]
+  ],
+  "packRadius": [
+   118,
+   226
+  ]
+ },
+ "frames": {
+  "sw-power": [
+   216,
+   329,
+   380,
+   605
+  ],
+  "sw-repeat": [
+   216,
+   767,
+   380,
+   1043
+  ],
+  "key-fav1": [
+   1895,
+   731,
+   2160,
+   859
+  ],
+  "key-fav2": [
+   2168,
+   731,
+   2424,
+   859
+  ],
+  "key-fav3": [
+   2436,
+   731,
+   2692,
+   859
+  ],
+  "key-fav4": [
+   2702,
+   731,
+   2955,
+   859
+  ],
+  "key-fav5": [
+   2969,
+   731,
+   3225,
+   859
+  ],
+  "key-fav6": [
+   3238,
+   731,
+   3495,
+   859
+  ],
+  "key-rew": [
+   1895,
+   935,
+   2103,
+   1119
+  ],
+  "key-play": [
+   2111,
+   935,
+   2316,
+   1119
+  ],
+  "key-stop": [
+   2324,
+   935,
+   2528,
+   1119
+  ],
+  "key-ff": [
+   2537,
+   935,
+   2739,
+   1119
+  ],
+  "key-eject": [
+   2747,
+   935,
+   2951,
+   1119
+  ],
+  "key-reset": [
+   3387,
+   246,
+   3497,
+   355
+  ],
+  "key-playing": [
+   2111,
+   935,
+   2316,
+   1119
+  ],
+  "led-power": [
+   254,
+   262,
+   314,
+   322
+  ],
+  "led-repeat": [
+   254,
+   700,
+   314,
+   760
+  ]
+ },
+ "layers": "plate/{pack,sheen,hub,hublight}-{day,night}.webp, plate/glass.webp",
+ "hardware": {
+  "modules": "hardware.js + hardware.css (displays, counter, label, door), rack.js (tape rack), door-motion.js (generated)",
+  "bezels": "plate/hw-{meter,strip,counter}-{day,night}.webp, plate/hw-{meter,strip}-spill.webp",
+  "glass": "plate/hw-{meter,strip,door}-cover-{day,night}.webp",
+  "drums": "plate/hw-drums-{day,night}.webp (80 positions, 8 per digit, 8 columns)",
+  "label": "plate/hw-label-{day,night}.webp",
+  "door": "plate/door-{day,night}.webp (frames 1-23, 4 columns), plate/door-{day,night}-open.webp (frame 24)",
+  "rack": "plate/rack-{day,night}.webp, plate/rack-{down,tape,case}-{day,night}.webp, plate/rack-lamp.webp"
+ },
+ "controls": [
+  "power",
+  "repeat",
+  "rewind",
+  "play/pause",
+  "stop",
+  "fast forward",
+  "eject (opens the cassette door and the tape rack)",
+  "tape rack (6 slots, shelf, add a YouTube link)",
+  "counter reset",
+  "favorites 1-6 (tap plays, hold saves)",
+  "output level"
+ ],
+ "storageKey": "karpage-tc-m5"
+}

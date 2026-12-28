@@ -1,0 +1,282 @@
+/* ST-M5: everything sits on the photograph. --u is one stage pixel (the unit is 1836 wide on the stack). */
+.stm5{position:relative;width:100%;aspect-ratio:3672/890;user-select:none;-webkit-user-select:none;--jade:#6df0b4;--amber:#ffb13d}
+.stm5 *{box-sizing:border-box;margin:0}
+.stm5 .plate{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stm5 .day,.stm5 .night{transition:opacity .7s}
+.stm5 .night,.stm5[data-theme=night] .day{opacity:0}
+.stm5[data-theme=night] .night{opacity:1}
+.stm5 canvas,.stm5 .dim,.stm5 .lamp{position:absolute;pointer-events:none}
+
+/* power off: the dial lamp goes out, the frame keeps its finish */
+.stm5 .plate.face{height:78.652%} /* 700 of 890 plate rows */
+.stm5 .dim{opacity:0;transition:opacity .5s}
+.stm5 .dim img{position:absolute;inset:0;width:100%;height:100%}
+.stm5.off .dim{opacity:1}
+.stm5 .lamp{background-size:400% 100%;opacity:0;transition:opacity .12s;filter:brightness(1.25) drop-shadow(0 0 calc(var(--u)*5) rgba(255,160,50,.95))}
+.stm5 .lamp.red{filter:brightness(1.35) drop-shadow(0 0 calc(var(--u)*6) rgba(255,50,30,.9))}
+.stm5 .lamp.jade{filter:brightness(1.12) drop-shadow(0 0 calc(var(--u)*5) rgba(70,235,160,.85))}
+.stm5 .lamp.lit{opacity:1}
+
+.stm5 .key{position:absolute;padding:0;border:0;background:none;border-radius:calc(var(--u)*5);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stm5 .key .cap{position:absolute;inset:0;border-radius:inherit;visibility:hidden}
+.stm5 .key.down{background:#0e0a07}
+.stm5 .key.down .cap{visibility:visible;transform:translateY(calc(var(--u)*1.2)) scale(.965,.955);filter:brightness(.86)}
+.stm5 .slit{position:absolute;left:50%;transform:translateX(-50%);background:linear-gradient(#ffe9b8,#ffb13d 60%,#f08a22);box-shadow:0 0 calc(var(--u)*5) rgba(255,166,64,.85);opacity:0;transition:opacity .1s}
+.stm5 .lit .slit{opacity:1}
+.stm5 .glyph{position:absolute;left:0;right:0;top:63%;transform:translateY(-50%);display:flex;justify-content:center;color:#24211c;filter:drop-shadow(0 calc(var(--u)*.8) 0 rgba(255,255,255,.7))}
+.stm5[data-theme=night] .glyph{color:#120903;filter:drop-shadow(0 calc(var(--u)*.8) 0 rgba(255,214,164,.4))}
+.stm5 .glyph svg{width:calc(var(--u)*17);height:calc(var(--u)*17);fill:currentColor}
+.stm5 .key.down .glyph{transform:translateY(calc(-50% + var(--u)*1.2)) scale(.965)}
+.stm5 .hold,.stm5 .playing .go{display:none}
+.stm5 .playing .hold{display:block}
+
+.stm5 .knob{position:absolute;border-radius:50%;cursor:grab;touch-action:none;outline:0;margin:0;box-shadow:none} /* kp/deck.css .knob leaks margin:.55rem (shifts the hit box down-right) and a dark ring; keep the ST-M5 knob centered on its GEO body */
+.stm5 .knob.held{cursor:grabbing}
+.stm5 .knob.click-step{cursor:pointer}
+.stm5 .knob.click-step.pressed{filter:brightness(.9)}
+.stm5 .knob.click-step:focus-visible{box-shadow:0 0 0 calc(var(--u)*1.5) rgba(255,177,61,.55)}
+.stm5 .knob.armed{box-shadow:0 0 0 calc(var(--u)*1.5) rgba(255,177,61,.85)}
+/* click-to-engage */
+.stm5 .knob.is-engaged{cursor:ns-resize!important;box-shadow:0 0 0 calc(var(--u)*2.2) rgba(255,184,77,.9),0 0 calc(var(--u)*12) calc(var(--u)*2) rgba(255,150,48,.38)}
+.stm5 :focus-visible{outline:calc(var(--u)*2) solid #ffb547;outline-offset:calc(var(--u)*2)}
+.stm5 :is(button, .key, .knob, [role=slider]):focus-visible{outline:none}
+
+/* menus appear inside the display glass */
+.stm5 .panel{position:absolute;display:flex;flex-direction:column;padding:calc(var(--u)*14) calc(var(--u)*18);font:600 calc(var(--u)*13)/1 'STM5 Mono',Plex,monospace;letter-spacing:.06em;color:var(--jade)}
+.stm5 .panel[hidden]{display:none}
+.stm5 .panel header{display:flex;justify-content:space-between;align-items:center;color:var(--amber);padding-bottom:calc(var(--u)*8);border-bottom:1px solid rgba(255,177,61,.35)}
+.stm5 .panel button{border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;text-align:left}
+.stm5 .panel .x{padding:calc(var(--u)*4) calc(var(--u)*6);color:rgba(255,177,61,.75)}
+.stm5 .list{flex:1;display:grid;grid-auto-flow:column;grid-template:repeat(5,1fr)/repeat(3,auto);gap:0 calc(var(--u)*14);padding-top:calc(var(--u)*6)}
+.stm5 .panel nav{display:flex;gap:calc(var(--u)*4);margin:0 auto 0 calc(var(--u)*22);color:var(--jade)}
+.stm5 .panel nav button{padding:calc(var(--u)*4) calc(var(--u)*9);opacity:.7}
+.stm5 .panel nav button:hover{opacity:1}
+.stm5 .panel nav [aria-pressed=true]{opacity:1;background:rgba(109,240,180,.16);box-shadow:inset 0 0 0 1px rgba(109,240,180,.45)}
+.stm5 .list button{display:flex;align-items:center;gap:calc(var(--u)*9);padding:0 calc(var(--u)*7);white-space:nowrap;min-width:0}
+.stm5 .list b{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis}
+.stm5 .list i{font-style:normal;color:var(--amber)}
+.stm5 .list small{font-size:.85em;opacity:.65}
+.stm5 .list button:hover{background:rgba(109,240,180,.12)}
+.stm5 .list [aria-checked=true]{background:var(--jade);color:#04140d}
+.stm5 .list [aria-checked=true] i{color:inherit}
+.stm5 .skin .list{grid-template:1fr/1fr 1fr;padding:calc(var(--u)*18) 0 calc(var(--u)*6)}
+.stm5 .skin .list button{flex-direction:column;align-items:flex-start;justify-content:center;border:1px solid rgba(109,240,180,.4);padding:0 calc(var(--u)*18);gap:calc(var(--u)*10)}
+.stm5 .skin .list b{flex:none;font-size:1.35em}
+.stm5 .skin .list i{display:none}
+.stm5 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){.stm5 *{transition:none!important}}
+
+/* KP World Radio glass, the real deck screen, seated in the ST-M5 display window */
+.stm5 .kp-engine{position:absolute;left:0;top:0;width:1200px;height:400px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1}
+.stm5 .kpvfd{position:absolute;overflow:hidden;background:#050607;transition:opacity .4s}
+.stm5 .kpvfd.dark{opacity:0;pointer-events:none}
+.stm5 .kpvfd>.w-radio{position:absolute;inset:0;display:block;container:rd/inline-size}
+.stm5 .kpvfd .w-radio>.body{position:absolute;inset:0;padding:0;display:block}
+.stm5 .kpvfd .rd.hf{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;background:none;border:0;box-shadow:none;padding:0}
+.stm5 .kpvfd .hf-glass{position:absolute;inset:0;width:100%;height:100%;grid-area:auto}
+.stm5 .kpvfd .hf-vrow{container:vr/size}
+.stm5 .panel{z-index:3}
+
+/* Bigger KP World Radio glass: KP sizes are in rem (page root), so scale every piece to the window height (cqh). */
+.stm5 .kpvfd .hf-glass{grid-template-rows:minmax(0,25%) minmax(0,1fr);gap:calc(var(--gh) * 1.2 / 100);padding:calc(var(--gh) * 1.6 / 100) calc(var(--gh) * 2.2 / 100) calc(var(--gh) * 1.8 / 100)}
+.stm5 .kpvfd .rd-nums{height:calc(var(--gh) * 8 / 100);top:0}
+.stm5 .kpvfd .rd-nums span{font-size:calc(var(--gh) * 7.2 / 100)}
+.stm5 .kpvfd .rd-dlab,.stm5 .kpvfd .rd-dsrc{font-size:calc(var(--gh) * 5.6 / 100);bottom:0}
+.stm5 .kpvfd .rd-scale i{width:max(1px,calc(var(--gh) * .25 / 100))}
+.stm5 .kpvfd .rd-needle{width:max(2px,calc(var(--gh) * .7 / 100))}
+.stm5 .kpvfd .hf-vrow{grid-template-columns:minmax(0,35%) minmax(0,1fr);gap:calc(var(--gh) * 2.6 / 100)}
+.stm5 .kpvfd .hf-cnav{gap:calc(var(--gh) * 1.6 / 100);margin-right:calc(var(--gh) * 2.2 / 100)}
+.stm5 .kpvfd .hf-sq{width:calc(var(--gh) * 11.5 / 100);height:calc(var(--gh) * 11.5 / 100);font-size:calc(var(--gh) * 5.6 / 100)}
+.stm5 .kpvfd .hf-cbtn{grid-template-columns:auto minmax(0,1fr);column-gap:calc(var(--gh) * 2.2 / 100);align-content:space-between}
+.stm5 .kpvfd .hf-flag{width:calc(var(--gh) * 12 / 100);height:calc(var(--gh) * 8.8 / 100)}
+.stm5 .kpvfd .hf-cc{font-size:calc(var(--gh) * 11 / 100)}
+.stm5 .kpvfd .hf-cap{font-size:calc(var(--gh) * 6.4 / 100)}
+.stm5 .kpvfd .hf-time{font-size:calc(var(--gh) * 17 / 100)}
+.stm5 .kpvfd .hf-time .hpad{opacity:.55}
+.stm5 .kpvfd .hf-ap{font-size:calc(var(--gh) * 7 / 100)}
+.stm5 .kpvfd .hf-wx{font-size:calc(var(--gh) * 7.4 / 100);gap:calc(var(--gh) * 1 / 100)}
+.stm5 .kpvfd .hf-wx .wx-ic,.stm5 .kpvfd .rd-info .wx-ic{width:calc(var(--gh) * 7 / 100);height:calc(var(--gh) * 7 / 100)}
+.stm5 .kpvfd .rd-stat,.stm5 .kpvfd .rd-top{font-size:calc(var(--gh) * 6.6 / 100)}
+.stm5 .kpvfd .rd-lamp{width:calc(var(--gh) * 3.2 / 100);height:calc(var(--gh) * 3.2 / 100)}
+.stm5 .kpvfd .rd-shint{font-size:calc(var(--gh) * 6 / 100)}
+.stm5 .kpvfd .hf-ch small{font-size:calc(var(--gh) * 5.8 / 100)}
+.stm5 .kpvfd .hf-chn{font-size:calc(var(--gh) * 9.5 / 100)}
+.stm5 .kpvfd .hf-ch small:last-child{font-size:calc(var(--gh) * 6 / 100)}
+.stm5 .kpvfd .rd-mq{font-size:calc(var(--gh) * 19 / 100)}
+.stm5 .kpvfd .rd-meta{font-size:calc(var(--gh) * 7.2 / 100)}
+.stm5 .kpvfd .rd-info{font-size:calc(var(--gh) * 7.6 / 100)}
+
+/* No country arrow buttons; the whole left block is the big country / flag button. */
+.stm5 .kpvfd .hf-cnav{display:none}
+.stm5 .kpvfd .hf-cseg{padding-right:calc(var(--gh) * 2 / 100)}
+.stm5 .kpvfd .hf-cbtn{width:100%;cursor:pointer}
+.stm5 .kpvfd .hf-flag{width:calc(var(--gh) * 16 / 100);height:calc(var(--gh) * 11.5 / 100)}
+.stm5 .kpvfd .hf-cc{font-size:calc(var(--gh) * 14 / 100)}
+.stm5 .kpvfd .hf-cap{font-size:calc(var(--gh) * 8.2 / 100)}
+.stm5 .kpvfd .hf-c1{gap:calc(var(--gh) * 2.4 / 100)}
+.stm5 .kpvfd .hf-time{font-size:calc(var(--gh) * 21 / 100)}
+.stm5 .kpvfd .hf-ap{font-size:calc(var(--gh) * 8 / 100)}
+.stm5 .kpvfd .hf-wx{font-size:calc(var(--gh) * 8 / 100)}
+/* Capital gets its own full-width line under flag + code so names like WASHINGTON D.C. are not cut off. */
+.stm5 .kpvfd .hf-cbtn{grid-template-columns:minmax(0,1fr);grid-template-areas:'c1' 'cap' 'c2' 'wx';row-gap:calc(var(--gh) * 1 / 100)}
+.stm5 .kpvfd .hf-cap{font-size:calc(var(--gh) * 7.4 / 100);letter-spacing:.1em}
+.stm5 .kpvfd .hf-time{font-size:calc(var(--gh) * 19 / 100)}
+/* Frame the country / flag / clock / weather as one centered module in the left column. */
+.stm5 .kpvfd .hf-cseg{padding:0 calc(var(--gh) * 1.2 / 100) 0 0;justify-content:center}
+.stm5 .kpvfd .hf-cbtn{position:relative;justify-items:center;align-content:space-evenly;row-gap:0;padding:calc(var(--gh) * 1 / 100) calc(var(--gh) * 1.5 / 100);box-sizing:border-box}
+.stm5 .kpvfd .hf-c1{justify-content:center;justify-self:center}
+.stm5 .kpvfd .hf-cbtn>.hf-cap{justify-self:stretch;text-align:center}
+.stm5 .kpvfd .hf-c2{justify-content:center;justify-self:center}
+.stm5 .kpvfd .hf-wx{justify-content:center;justify-self:center}
+.stm5 .kpvfd .hf-cbtn::after{inset:0;border-radius:calc(var(--gh) * 1.5 / 100)}
+/* The tiny corner caret read as a stray speck; hide it. The whole block is the button. */
+.stm5 .kpvfd .hf-ctab{display:none !important}
+
+/* ST-M5 country + station pickers open as a framed extension of the VFD glass.
+   Outer box = VFD bezel outer edges (plate x 729..2332), top seam at the glass bottom (plate y 554). Bezel thickness ~12.5 stage px (--u). */
+.stm5 > .rd-pk.stm5-ext{
+  --bz:calc(var(--u) * 12.5);
+  --ext-glass:#040706;
+  position:absolute;z-index:40;display:flex;flex-direction:column;box-sizing:border-box;min-height:0;
+  padding:0 var(--bz) var(--bz);
+  border:0;border-radius:0 0 calc(var(--u) * 12) calc(var(--u) * 12);
+  font-family:'STM5 Mono',Plex,monospace;color:#bfe3d3;letter-spacing:.06em;
+  background:
+    /* bottom rail */
+    linear-gradient(to top,
+      rgba(250,248,244,.98) 0, rgba(214,209,202,.98) calc(var(--u) * .9),
+      rgba(96,91,84,.98) calc(var(--u) * 2), rgba(160,155,147,.98) calc(var(--u) * 3.4),
+      rgba(176,171,163,.98) calc(var(--u) * 7.6), rgba(150,145,137,.98) calc(var(--u) * 9.4),
+      rgba(236,232,226,.98) calc(var(--u) * 10.8), rgba(30,30,28,.98) calc(var(--u) * 11.8),
+      #000 calc(var(--u) * 12.5), transparent calc(var(--u) * 12.5), transparent 100%) bottom / 100% 100% no-repeat,
+    /* side rails + glass */
+    linear-gradient(to right,
+      rgba(252,250,246,.98) 0, rgba(214,209,202,.98) calc(var(--u) * .9),
+      rgba(80,75,68,.98) calc(var(--u) * 2.1), rgba(150,145,137,.98) calc(var(--u) * 3.6),
+      rgba(166,161,153,.98) calc(var(--u) * 8.4), rgba(236,232,226,.98) calc(var(--u) * 10.6),
+      rgba(24,24,22,.98) calc(var(--u) * 11.8), #000 calc(var(--u) * 12.5),
+      var(--ext-glass) calc(var(--u) * 12.5), var(--ext-glass) calc(100% - var(--u) * 12.5),
+      #000 calc(100% - var(--u) * 12.5), rgba(24,24,22,.98) calc(100% - var(--u) * 11.8),
+      rgba(236,232,226,.98) calc(100% - var(--u) * 10.6), rgba(166,161,153,.98) calc(100% - var(--u) * 8.4),
+      rgba(150,145,137,.98) calc(100% - var(--u) * 3.6), rgba(80,75,68,.98) calc(100% - var(--u) * 2.1),
+      rgba(214,209,202,.98) calc(100% - var(--u) * .9), rgba(252,250,246,.98) 100%);
+  box-shadow:
+    0 calc(var(--u) * 1) 0 rgba(255,255,255,.25),
+    0 calc(var(--u) * 26) calc(var(--u) * 44) rgba(0,0,0,.66),
+    0 calc(var(--u) * 8) calc(var(--u) * 18) rgba(0,0,0,.5),
+    calc(var(--u) * -6) calc(var(--u) * 10) calc(var(--u) * 22) rgba(0,0,0,.28),
+    calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 22) rgba(0,0,0,.28);
+  transform-origin:50% 0;
+  animation:stm5-ext-drop .18s cubic-bezier(.2,.75,.25,1) both;
+  isolation:isolate;
+}
+@keyframes stm5-ext-drop{from{clip-path:inset(0 0 100% 0);opacity:.35}to{clip-path:inset(0 0 0 0);opacity:1}}
+/* glass sheen + crisp hairline phosphor divider at the seam with the main VFD */
+.stm5 > .rd-pk.stm5-ext::before{
+  content:'';position:absolute;pointer-events:none;z-index:3;
+  left:var(--bz);right:var(--bz);top:0;bottom:var(--bz);
+  background:
+    linear-gradient(to bottom, rgba(109,240,180,.62) 0, rgba(109,240,180,.62) max(1px,calc(var(--u) * .8)), rgba(109,240,180,.10) max(1px,calc(var(--u) * .8)), transparent calc(var(--u) * 5)),
+    linear-gradient(160deg, rgba(255,255,255,.055) 0, rgba(255,255,255,.018) 22%, transparent 46%);
+  box-shadow:inset 0 0 calc(var(--u) * 22) rgba(0,0,0,.55);
+}
+.stm5 > .rd-pk.stm5-ext > *{position:relative;z-index:1}
+.stm5 > .rd-pk.stm5-ext[hidden]{display:none}
+
+.stm5 > .rd-pk.stm5-ext .rd-pk-h{display:flex;align-items:center;gap:calc(var(--u) * 10);padding:calc(var(--u) * 9) calc(var(--u) * 18) calc(var(--u) * 6);border:0;font-size:calc(var(--u) * 11);letter-spacing:.2em;color:#ffb13d;text-transform:uppercase}
+.stm5 > .rd-pk.stm5-ext .rd-pk-h .sp{flex:1}
+.stm5 > .rd-pk.stm5-ext .rd-pk-h > span:last-of-type{color:rgba(109,240,180,.8);font-variant-numeric:tabular-nums}
+.stm5 > .rd-pk.stm5-ext .rd-pk-x{display:grid;place-items:center;width:calc(var(--u) * 24);height:calc(var(--u) * 24);min-width:0;min-height:0;border:1px solid rgba(255,177,61,.35);background:rgba(255,177,61,.06);color:#ffb13d;font-size:calc(var(--u) * 12);cursor:pointer}
+.stm5 > .rd-pk.stm5-ext .rd-pk-s{display:flex;gap:calc(var(--u) * 8);padding:0 calc(var(--u) * 18) calc(var(--u) * 9);border-bottom:1px solid rgba(109,240,180,.16)}
+.stm5 > .rd-pk.stm5-ext .rd-q{flex:1;min-width:0;height:calc(var(--u) * 32);padding:0 calc(var(--u) * 12);font-family:inherit;font-size:calc(var(--u) * 14);letter-spacing:.12em;color:#e8fff4;border:1px solid rgba(109,240,180,.32);background:rgba(0,0,0,.55);outline:none;border-radius:calc(var(--u) * 2);box-shadow:inset 0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0,0,0,.7)}
+.stm5 > .rd-pk.stm5-ext .rd-q::placeholder{color:rgba(109,240,180,.42)}
+.stm5 > .rd-pk.stm5-ext .rd-q:focus{border-color:rgba(255,177,61,.8);box-shadow:inset 0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0,0,0,.7),0 0 calc(var(--u) * 6) rgba(255,177,61,.25)}
+.stm5 > .rd-pk.stm5-ext .rd-sorts{display:flex}
+.stm5 > .rd-pk.stm5-ext .rd-sort{height:calc(var(--u) * 32);min-width:calc(var(--u) * 62);padding:0 calc(var(--u) * 10);font-family:inherit;font-size:calc(var(--u) * 11.5);letter-spacing:.16em;color:rgba(109,240,180,.75);border:1px solid rgba(109,240,180,.32);background:rgba(0,0,0,.4);cursor:pointer}
+.stm5 > .rd-pk.stm5-ext .rd-sort + .rd-sort{border-left:0}
+.stm5 > .rd-pk.stm5-ext .rd-sort[aria-pressed=true]{background:#ffb13d;color:#1a1000;border-color:#ffb13d;font-weight:700}
+
+.stm5 > .rd-pk.stm5-ext .rd-lb{flex:1;min-height:0;list-style:none;margin:0;padding:calc(var(--u) * 4) calc(var(--u) * 8);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(109,240,180,.35) transparent}
+.stm5 > .rd-pk.stm5-ext:not(.rd-spk) .rd-lb{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:calc(var(--u) * 38);column-gap:calc(var(--u) * 10);align-content:start}
+.stm5 > .rd-pk.stm5-ext .rd-lb li{display:grid;grid-template-columns:calc(var(--u) * 40) calc(var(--u) * 34) minmax(0,1fr) auto;gap:calc(var(--u) * 12);align-items:center;min-height:calc(var(--u) * 38);padding:0 calc(var(--u) * 12);font-size:calc(var(--u) * 14.5);color:#c6ddd3;cursor:pointer;border-bottom:1px solid rgba(109,240,180,.07);border-left:calc(var(--u) * 3) solid transparent;border-radius:calc(var(--u) * 2)}
+.stm5 > .rd-pk.stm5-ext .rd-lb li b{color:#ffb13d;font-weight:600;letter-spacing:.1em}
+.stm5 > .rd-pk.stm5-ext .rd-lb li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.08em}
+.stm5 > .rd-pk.stm5-ext .rd-lb li small{color:rgba(109,240,180,.62);font-size:calc(var(--u) * 11.5);letter-spacing:.08em;text-align:right;min-width:calc(var(--u) * 90);font-variant-numeric:tabular-nums}
+.stm5 > .rd-pk.stm5-ext .rd-lf{width:calc(var(--u) * 38);height:calc(var(--u) * 27);object-fit:cover;border:1px solid rgba(255,255,255,.22);background:#16201c;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.stm5 > .rd-pk.stm5-ext .rd-lb li.cur{border-left-color:#ffb13d;background:rgba(255,177,61,.08);color:#fff}
+.stm5 > .rd-pk.stm5-ext .rd-lb li[aria-selected=true]{background:rgba(17,83,63,.92);color:#f2fff9;box-shadow:inset 0 0 0 1px rgba(109,240,180,.35)}
+.stm5 > .rd-pk.stm5-ext .rd-lb li[aria-selected=true] small{color:#c9efe0}
+.stm5 > .rd-pk.stm5-ext .rd-slb li{grid-template-columns:calc(var(--u) * 40) minmax(0,1fr) auto;min-height:calc(var(--u) * 36)}
+.stm5 > .rd-pk.stm5-ext .rd-slb li .rd-sn{color:rgba(255,177,61,.85)}
+.stm5 > .rd-pk.stm5-ext .rd-pk-f{padding:calc(var(--u) * 6) calc(var(--u) * 18) calc(var(--u) * 7);border-top:1px solid rgba(109,240,180,.14);font-size:calc(var(--u) * 10);letter-spacing:.16em;color:rgba(109,240,180,.45)}
+.stm5 > .rd-pk.stm5-ext :focus-visible{outline:max(1px,calc(var(--u) * 1.5)) solid #ffd27a;outline-offset:calc(var(--u) * -1.5)}
+
+/* Library Night: warm dimmed bronze-aluminum bezel, matching the night plate */
+.stm5[data-theme=night] > .rd-pk.stm5-ext{
+  --ext-glass:#050504;
+  background:
+    linear-gradient(to top,
+      rgba(150,138,120,.98) 0, rgba(122,111,95,.98) calc(var(--u) * .9),
+      rgba(40,35,28,.98) calc(var(--u) * 2), rgba(84,75,62,.98) calc(var(--u) * 3.4),
+      rgba(92,82,68,.98) calc(var(--u) * 7.6), rgba(74,66,54,.98) calc(var(--u) * 9.4),
+      rgba(128,116,98,.98) calc(var(--u) * 10.8), rgba(16,13,10,.98) calc(var(--u) * 11.8),
+      #000 calc(var(--u) * 12.5), transparent calc(var(--u) * 12.5), transparent 100%) bottom / 100% 100% no-repeat,
+    linear-gradient(to right,
+      rgba(156,144,126,.98) 0, rgba(120,109,93,.98) calc(var(--u) * .9),
+      rgba(36,31,25,.98) calc(var(--u) * 2.1), rgba(72,64,52,.98) calc(var(--u) * 3.6),
+      rgba(80,71,58,.98) calc(var(--u) * 8.4), rgba(124,112,94,.98) calc(var(--u) * 10.6),
+      rgba(14,12,9,.98) calc(var(--u) * 11.8), #000 calc(var(--u) * 12.5),
+      var(--ext-glass) calc(var(--u) * 12.5), var(--ext-glass) calc(100% - var(--u) * 12.5),
+      #000 calc(100% - var(--u) * 12.5), rgba(14,12,9,.98) calc(100% - var(--u) * 11.8),
+      rgba(124,112,94,.98) calc(100% - var(--u) * 10.6), rgba(80,71,58,.98) calc(100% - var(--u) * 8.4),
+      rgba(72,64,52,.98) calc(100% - var(--u) * 3.6), rgba(36,31,25,.98) calc(100% - var(--u) * 2.1),
+      rgba(120,109,93,.98) calc(100% - var(--u) * .9), rgba(156,144,126,.98) 100%);
+  box-shadow:
+    0 calc(var(--u) * 28) calc(var(--u) * 48) rgba(0,0,0,.8),
+    0 calc(var(--u) * 8) calc(var(--u) * 18) rgba(0,0,0,.6);
+}
+@media (prefers-reduced-motion:reduce){.stm5 > .rd-pk.stm5-ext{animation:none}}
+
+/* ---------- CCOS-301: ST-M5 powered-off display joins the KarPage smoked-glass family (matches the credenza VFD standby glass) ---------- */
+.stm5 .stm5-offglass{position:absolute;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .4s;container-type:size;
+  --og-ghost:rgba(125,255,208,.085);--og-ghost-soft:rgba(125,255,208,.06);
+  background:
+    radial-gradient(120% 140% at 50% 0%, rgba(40,70,62,.35), transparent 60%),
+    linear-gradient(180deg,#020504,#07100d 55%,#030706);
+  box-shadow:inset 0 0 0 1px #000, inset 0 calc(var(--u) * 5) calc(var(--u) * 14) rgba(0,0,0,.85), inset 0 -1px 0 rgba(180,255,220,.05)}
+.stm5.off .stm5-offglass{opacity:1}
+.stm5 .stm5-offglass::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(115deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.02) 22%, transparent 38%)}
+.stm5 .stm5-offglass::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(0,0,0,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.55) 1px,transparent 1px);
+  background-size:calc(var(--u) * 6) calc(var(--u) * 6)}
+.stm5 .stm5-offglass > *{position:absolute;z-index:1;color:var(--og-ghost);text-shadow:none}
+/* unlit dial scale: baseline + ticks + numerals row */
+.stm5 .og-scale{left:3.5%;right:3.5%;top:7%;height:17%;
+  background:
+    linear-gradient(var(--og-ghost-soft),var(--og-ghost-soft)) 0 100%/100% max(1px,calc(var(--u) * 1.5)) no-repeat,
+    repeating-linear-gradient(90deg, var(--og-ghost) 0 max(1px,calc(var(--u) * 1.6)), transparent max(1px,calc(var(--u) * 1.6)) 2.5%) 0 100%/100% 34% no-repeat,
+    repeating-linear-gradient(90deg, var(--og-ghost-soft) 0 2.2%, transparent 2.2% 10%) 0 0/100% 22% no-repeat}
+/* unlit station dot-matrix field */
+.stm5 .og-dots{left:37%;right:5%;top:36%;height:36%;opacity:.9;
+  background-image:radial-gradient(circle, var(--og-ghost-soft) 0 34%, transparent 40%);
+  background-size:calc(100% / 58) calc(100% / 7);background-position:0 0}
+.stm5 .og-cc,.stm5 .og-time{font-family:'STM5 Seg',DSEG7,monospace;font-weight:400;line-height:1;letter-spacing:.04em}
+.stm5 .og-cc{left:6%;top:40%;font-size:15cqh}
+.stm5 .og-time{left:6%;top:64%;font-size:17cqh}
+.stm5 .og-name,.stm5 .og-meta{font-family:DSEG14,'STM5 Mono',monospace;line-height:1;letter-spacing:.08em;white-space:nowrap;overflow:hidden}
+.stm5 .og-name{left:37%;top:76%;font-size:7.5cqh;color:var(--og-ghost-soft)}
+.stm5 .og-meta{left:37%;top:87%;font-size:6cqh;color:var(--og-ghost-soft)}
+/* Library Night: warmer, dimmer smoked glass, amber ghost phosphor like the credenza */
+.stm5[data-theme=night] .stm5-offglass{--og-ghost:rgba(255,190,98,.08);--og-ghost-soft:rgba(255,190,98,.055);
+  background:radial-gradient(120% 140% at 50% 0%, rgba(80,50,20,.35), transparent 60%),linear-gradient(180deg,#050301,#100a05 55%,#050301);
+  box-shadow:inset 0 0 0 1px #000, inset 0 calc(var(--u) * 5) calc(var(--u) * 14) rgba(0,0,0,.9)}
+.stm5[data-theme=night] .stm5-offglass::before{background:linear-gradient(115deg, rgba(255,220,170,.05) 0%, rgba(255,220,170,.015) 22%, transparent 38%)}
+
+/* controls-audit: active states for in-glass picker & VFD buttons */
+.stm5 > .rd-pk.stm5-ext .rd-pk-x{transition:transform .06s ease,background .08s ease,box-shadow .08s ease}
+.stm5 > .rd-pk.stm5-ext .rd-pk-x:active{transform:translateY(calc(var(--u) * 1.2)) scale(.94);background:rgba(255,177,61,.24);box-shadow:inset 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0,0,0,.65)}
+.stm5 > .rd-pk.stm5-ext .rd-sort{transition:transform .06s ease,filter .08s ease,box-shadow .08s ease}
+.stm5 > .rd-pk.stm5-ext .rd-sort:active{transform:translateY(calc(var(--u) * 1.2));filter:brightness(.82);box-shadow:inset 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0,0,0,.6)}
+.stm5 .kpvfd .hf-cbtn,.stm5 .kpvfd .rd-vfd{transition:transform .06s ease,filter .08s ease}
+.stm5 .kpvfd .hf-cbtn:active,.stm5 .kpvfd .rd-vfd:active{transform:translateY(calc(var(--u) * 1.2)) scale(.985);filter:brightness(.82)}

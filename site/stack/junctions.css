@@ -1,0 +1,29 @@
+/* KarPage Stack: feet and shadows between units. The .junction box runs from the chassis underside to the surface below;
+   both sprites are anchored to its bottom edge, where the front of the foot touches down. Nothing here takes the pointer. */
+.junction{position:absolute;left:0;width:1836px;z-index:-1;pointer-events:none;clip-path:inset(-.75px -200px -24px)}
+.junction *{position:absolute;pointer-events:none}
+.junction :is(.day,.night){inset:0;background-repeat:no-repeat;background-size:100% 100%}
+.junction .kp-foot{bottom:-20px;width:200px;height:64px;margin-left:-100px}
+.junction[data-on=unit] .shade{inset:-.75px 0 0}
+.junction[data-on=shelf] .shade{left:-182px;width:2200px;bottom:-20px;height:64px}
+
+.junction[data-on=unit] .kp-foot .day{background-image:url(plate/junction/foot-unit-day.webp)}
+.junction[data-on=unit] .kp-foot .night{background-image:url(plate/junction/foot-unit-night.webp)}
+.junction[data-on=shelf] .kp-foot .day{background-image:url(plate/junction/foot-shelf-day.webp)}
+.junction[data-on=shelf] .kp-foot .night{background-image:url(plate/junction/foot-shelf-night.webp)}
+.junction[data-on=unit] .shade .day{background-image:url(plate/junction/gap-day.webp)}
+.junction[data-on=unit] .shade .night{background-image:url(plate/junction/gap-night.webp)}
+.junction[data-on=shelf] .shade .day{background-image:url(plate/junction/shelf-day.webp)}
+.junction[data-on=shelf] .shade .night{background-image:url(plate/junction/shelf-night.webp)}
+/* the faceplates fall off to the right, away from the key light */
+.junction .kp-foot~.kp-foot{filter:brightness(.9)}
+/* with the VT-M5 as base the tower's wall shadow (.stack-shadow) starts 10 px inside the right cheek: ease into it, or it shows as an edge in the gap */
+html[data-vt-base="1"] .junction[data-on=unit] .shade::before{content:'';position:absolute;left:1620px;top:0;bottom:0;width:207px;background:linear-gradient(90deg,transparent,rgba(46,37,28,.1) 38%,rgba(46,37,28,.34) 74%,rgba(46,37,28,.62))}
+html[data-vt-base="1"][data-light=library] .junction[data-on=unit] .shade::before{background:linear-gradient(90deg,transparent,rgba(0,0,0,.8))}
+
+/* VT-M5 on the credenza is one photograph, feet included: its patch is bare walnut with the new shadow, feathered into that photograph */
+#unit>.junction[data-on=shelf]{clip-path:none}
+#unit>.junction[data-on=shelf] .shade{left:-42px;width:1920px;top:-6.5px;bottom:auto;height:62px}
+#unit>.junction[data-on=shelf] .shade .day{background-image:url(plate/junction/shelf-vt-day.webp)}
+#unit>.junction[data-on=shelf] .shade .night{background-image:url(plate/junction/shelf-vt-night.webp)}
+#unit>.junction[data-on=shelf] .kp-foot{clip-path:inset(calc(100% - 20px - 37px) 0 0)}

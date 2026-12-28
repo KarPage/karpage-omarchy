@@ -14,6 +14,8 @@ BASE = "https://apps.karpage.com"
 SUBTITLE = "open tools for people who drive computers"
 CSP = ("default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; "
        "font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src https://karpage.app")
+STACK_CSP = ("default-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; "
+             "font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src https://karpage.app")
 
 KP_D = "M1 4171C0 4170 0 2060 1 2036C9 1872 42 1727 107 1579C117 1556 144 1503 156 1481C235 1339 340 1215 466 1113C584 1017 719 944 864 897C956 867 1055 848 1154 840C1215 835 1289 835 1352 841C1601 861 1838 955 2034 1113C2136 1195 2228 1297 2299 1407C2347 1481 2387 1559 2418 1641C2459 1748 2486 1864 2495 1980C2499 2019 2499 2037 2499 2086C2499 2136 2499 2153 2495 2193C2468 2516 2317 2814 2071 3029C2031 3063 1989 3095 1942 3127C1707 3284 1427 3355 1144 3331C1006 3320 872 3286 745 3230L727 3222 L727 3107C727 3015 727 2993 728 2992C729 2992 737 2996 745 3001C765 3012 812 3035 832 3044C949 3094 1067 3122 1193 3129C1218 3130 1282 3130 1307 3129C1539 3116 1755 3029 1931 2878C2105 2728 2227 2522 2273 2298C2287 2228 2293 2174 2294 2101C2295 2029 2291 1980 2280 1915C2234 1631 2071 1379 1830 1217C1752 1165 1669 1125 1580 1095C1495 1067 1414 1051 1316 1044C1293 1042 1207 1042 1184 1044C1128 1048 1092 1053 1044 1063C910 1089 785 1141 671 1217C572 1283 483 1367 412 1463C329 1574 270 1699 237 1832C223 1888 214 1939 208 2006C207 2024 207 2090 206 3098L206 4172 L103 4172C47 4172 1 4172 1 4171ZM422 4171C422 4170 422 3691 422 3106C423 2113 423 2042 424 2024C427 1990 431 1963 436 1937C463 1785 532 1646 637 1530C661 1503 701 1466 731 1441C851 1345 994 1284 1146 1265C1185 1260 1196 1260 1250 1260C1304 1260 1315 1260 1354 1265C1483 1281 1607 1328 1714 1401C1832 1481 1927 1590 1991 1718C2095 1925 2106 2172 2021 2389C1990 2467 1949 2538 1896 2603C1853 2657 1802 2707 1746 2748C1583 2871 1378 2929 1174 2910C1015 2896 864 2836 740 2738L727 2728 L727 2578C727 2434 727 2429 729 2429C730 2429 732 2432 735 2436C757 2469 796 2514 827 2542C925 2632 1042 2687 1171 2703C1199 2707 1209 2708 1250 2708C1291 2708 1301 2707 1329 2703C1529 2678 1702 2558 1798 2380C1841 2302 1865 2217 1871 2125C1873 2103 1872 2048 1870 2027C1859 1921 1826 1829 1769 1742C1744 1706 1723 1680 1690 1647C1668 1625 1656 1614 1636 1598C1497 1488 1319 1443 1144 1473C952 1506 785 1629 696 1803C660 1873 640 1941 630 2026C629 2041 629 2104 628 3106L628 4172 L525 4172C444 4172 423 4172 422 4171ZM1333 2400L1130 2198 L1130 2300C1130 2356 1130 2409 1129 2419C1127 2447 1123 2465 1111 2488C1089 2532 1048 2565 998 2578C985 2582 970 2584 959 2584L950 2584 L950 2135L951 1686 L953 1674C965 1620 1000 1575 1047 1550C1059 1544 1075 1538 1087 1536C1095 1534 1126 1531 1129 1532C1130 1533 1130 1558 1130 1734L1130 1934 L1268 1793C1366 1693 1408 1650 1414 1645C1420 1640 1428 1636 1438 1631C1456 1622 1466 1618 1483 1614C1494 1612 1496 1612 1516 1612C1535 1612 1540 1612 1548 1614C1576 1620 1601 1631 1630 1651C1644 1660 1646 1663 1645 1664C1645 1666 1294 2026 1269 2051L1254 2067 L1401 2215C1482 2296 1550 2365 1553 2367C1563 2380 1574 2399 1580 2416C1594 2455 1593 2501 1579 2539C1573 2557 1561 2578 1550 2591C1547 2595 1537 2603 1536 2603C1536 2603 1444 2512 1333 2400ZM0 1621C0 1620 0 1255 0 810L0 0 L103 0L206 0 L206 632L206 1262 L196 1276C122 1371 59 1481 13 1598C4 1620 2 1624 0 1621ZM422 1042C422 1041 422 806 422 520L422 0 L525 0L628 0 L628 456L628 911 L610 921C555 951 500 986 447 1026C435 1035 425 1043 424 1043C423 1043 423 1042 422 1042Z"
 
@@ -32,6 +34,7 @@ MARKS = {
     "sky": '<svg aria-hidden="true" focusable="false" viewBox="0 0 46 46" fill="none"><path d="M0 0H46V46H0Z" fill="#040e0b"/><path d="M0 0H46V46H0ZM1.64 1.64H44.36V44.36H1.64Z" fill="#3fd8a4" fill-rule="evenodd"/><path fill="#3fd8a4" d="M22 2.64h1.64v3h-1.64zM22 40.36h1.64v3h-1.64zM2.64 22h3v1.64h-3zM40.36 22h3v1.64h-3zM25 2.64h0.82v1h-0.82zM25 42.36h0.82v1h-0.82zM2.64 25h1v0.82h-1zM42.36 25h1v0.82h-1zM20.18 2.64h0.82v1h-0.82zM20.18 42.36h0.82v1h-0.82zM2.64 20.18h1v0.82h-1zM42.36 20.18h1v0.82h-1zM28 2.64h0.82v1h-0.82zM28 42.36h0.82v1h-0.82zM2.64 28h1v0.82h-1zM42.36 28h1v0.82h-1zM17.18 2.64h0.82v1h-0.82zM17.18 42.36h0.82v1h-0.82zM2.64 17.18h1v0.82h-1zM42.36 17.18h1v0.82h-1zM31 2.64h0.82v2h-0.82zM31 41.36h0.82v2h-0.82zM2.64 31h2v0.82h-2zM41.36 31h2v0.82h-2zM14.18 2.64h0.82v2h-0.82zM14.18 41.36h0.82v2h-0.82zM2.64 14.18h2v0.82h-2zM41.36 14.18h2v0.82h-2zM34 2.64h0.82v1h-0.82zM34 42.36h0.82v1h-0.82zM2.64 34h1v0.82h-1zM42.36 34h1v0.82h-1zM11.18 2.64h0.82v1h-0.82zM11.18 42.36h0.82v1h-0.82zM2.64 11.18h1v0.82h-1zM42.36 11.18h1v0.82h-1zM36 2.64h0.82v1h-0.82zM36 42.36h0.82v1h-0.82zM2.64 36h1v0.82h-1zM42.36 36h1v0.82h-1zM9.18 2.64h0.82v1h-0.82zM9.18 42.36h0.82v1h-0.82zM2.64 9.18h1v0.82h-1zM42.36 9.18h1v0.82h-1z"/><circle cx="23" cy="23" r="4.59" fill="none" stroke="#3fd8a4" stroke-width="0.82" opacity="0.26"/><circle cx="23" cy="23" r="8.59" fill="none" stroke="#3fd8a4" stroke-width="0.82" opacity="0.36"/><circle cx="23" cy="23" r="12.59" fill="none" stroke="#3fd8a4" stroke-width="0.82" opacity="0.5"/><circle cx="23" cy="23" r="17.59" fill="none" stroke="#3fd8a4" stroke-width="0.82" opacity="0.88"/><path fill="#3fd8a4" fill-opacity="0.42" d="M6 22.59h35v0.82h-35zM22.59 6h0.82v35h-0.82z"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 13.35 8.7Z" fill="#3fd8a4" fill-opacity="0.02"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 17.67 6.59Z" fill="#3fd8a4" fill-opacity="0.028"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 21.8 5.79Z" fill="#3fd8a4" fill-opacity="0.04"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 25.4 5.92Z" fill="#3fd8a4" fill-opacity="0.055"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 28.33 6.59Z" fill="#3fd8a4" fill-opacity="0.07"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 30.56 7.5Z" fill="#3fd8a4" fill-opacity="0.09"/><path d="M23 23L33.62 9.41A17.25 17.25 0 0 0 32.14 8.37Z" fill="#3fd8a4" fill-opacity="0.11"/><path d="M23 23L33.62 9.41" stroke="#8ff5d2" stroke-width="0.82" stroke-linecap="butt" fill="none"/><circle cx="23" cy="23" r="1.4" fill="#8ff5d2"/><circle cx="27.64" cy="14.27" r="5.06" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="4.34" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="3.61" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="2.89" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="2.17" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="1.45" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="0.72" fill="#ffb52e" fill-opacity="0.075"/><circle cx="27.64" cy="14.27" r="1.7" fill="#ffc247"/><circle cx="27.64" cy="14.27" r="0.8" fill="#fff3c9"/></svg>',
     # Squared KP Radio web icon for apps.karpage.com. PWA/home-screen icons stay on the iOS squircle assets.
     "radio": '<img src="radio/icons/icon-square.svg" alt="" width="192" height="192" decoding="async">',
+    "stack": '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="3" width="16" height="3.4"/><rect x="7" y="7.4" width="18" height="3.6"/><rect x="6" y="12" width="20" height="3.8"/><rect x="5" y="16.8" width="22" height="4"/><rect x="3.5" y="21.8" width="25" height="7"/><rect x="6.2" y="23.6" width="3.2" height="3.2" fill="currentColor" stroke="none"/><rect x="10.6" y="23.6" width="3.2" height="3.2" fill="currentColor" stroke="none"/></svg>',
 }
 
 
@@ -52,7 +55,7 @@ e = lambda s: escape(str(s), quote=True)
 TIGHT = {"kp": "0 0 2500 4172", "raptor": "1.25 1.25 29.5 29.5", "car": "4.5 10.85 25 10.65",
          "rain": "3 2 26 28", "launch": "4.2 6.2 23.6 19.6", "year": "3.5 5 25.3 20.85",
          "heli": "0 0 28 28", "sky": "0 0 46 46", "deck": "4 5 24 22",
-         "radio": "0 0 192 192"}
+         "radio": "0 0 192 192", "stack": "3.5 3 25 25.8"}
 
 
 def mark(app, cls="mark"):
@@ -147,7 +150,7 @@ MANIFEST = {
 }
 
 
-def head(title, desc, keywords, path, image, image_meta=""):
+def head(title, desc, keywords, path, image, image_meta="", csp=CSP):
     card = "summary_large_image" if image else "summary"
     img = ('<meta property="og:image" content="%s">\n%s<meta name="twitter:image" content="%s">\n' % (e(image), image_meta, e(image))) if image else ""
     return """<!DOCTYPE html>
@@ -176,7 +179,7 @@ def head(title, desc, keywords, path, image, image_meta=""):
 <link rel="preload" href="fonts/ShareTechMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
-""" % (CSP, e(title), e(desc), e(keywords), e(BASE + path), e(title), e(desc), e(BASE + path), img, card)
+""" % (csp, e(title), e(desc), e(keywords), e(BASE + path), e(title), e(desc), e(BASE + path), img, card)
 
 
 def size(n):
@@ -309,7 +312,7 @@ FOOT = """<footer class="foot">
 </div>
 <blockquote class="foot-note"><p>Free and open, the way computers were meant to be. Fork it, fix it, make it yours.</p><cite>— Nik</cite></blockquote>
 </div>
-<div class="foot-legal"><span>© 2026 Kar Page</span><nav aria-label="Footer"><a href="https://github.com/KarPage" rel="noopener">Source</a>%CREDITS%<a href="mailto:support@karpage.com">support@karpage.com</a></nav></div>
+<div class="foot-legal"><span>© 2026 Kar Page</span><nav aria-label="Footer"><a href="https://github.com/KarPage" rel="noopener noreferrer" target="_blank">Source</a>%CREDITS%<a href="mailto:support@karpage.com">support@karpage.com</a></nav></div>
 </footer>
 <script src="site.js"></script>
 </body>
@@ -387,6 +390,7 @@ TW = {
     "launcher": "/launcher \u2014 kar page as a desktop app",
     "omakardeck": "/omakardeck \u2014 your home dashboard",
     "kp-radio": "/kp-radio \u2014 world radio for your phone",
+    "karpage-stack": "/karpage-stack \u2014 a hi-fi tower you operate by hand",
 }
 
 
@@ -494,6 +498,61 @@ def figs_html(shots):
                    % (e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in shots)
 
 
+def stack_hero(app):
+    units = (
+        ("1", "vt-m5", "TV", "VT-M5", True),
+        ("2", "st-m5", "RADIO", "ST-M5", True),
+        ("3", "ge-m5", "EQUALIZER", "GE-M5", False),
+        ("4", "ta-m5", "AMP", "TA-M5", True),
+        ("5", "tc-m5", "CASSETTE", "TC-M5", False),
+        ("6", "sl-m5", "RECORD PLAYER", "SL-M5", True),
+    )
+    plates = (
+        ("vt-m5", 409, False),
+        ("st-m5", 260, False),
+        ("ge-m5", 316, True),
+        ("ta-m5", 517, False),
+        ("tc-m5", 388, True),
+        ("sl-m5", 488, False),
+    )
+    imgs = "".join(
+        '<img data-unit="%s" src="img/stack-build/%s.webp" alt="" width="1080" height="%d"%s>'
+        % (uid, uid, h, " hidden" if hidden else "")
+        for uid, h, hidden in plates
+    )
+    keys = "".join(
+        '<button type="button" data-unit="%s" aria-pressed="%s"><kbd>%s</kbd><span>%s<small>%s</small></span></button>'
+        % (uid, "true" if on else "false", key, name, code)
+        for key, uid, name, code, on in units
+    )
+    return (
+        '<div class="stack-build" id="stack-build" tabindex="0" data-start="vt-m5 st-m5 ta-m5 sl-m5" aria-label="Stack builder">'
+        '<div class="stack-build-stage"><div class="stack-build-rack">%s'
+        '<img class="stack-build-shelf" src="img/stack-build/credenza.webp" alt="" width="1400" height="265">'
+        '</div></div>'
+        '<div class="stack-build-panel"><p class="stack-build-kicker">BUILD THE STACK</p>'
+        '<div class="stack-build-keys">%s</div>'
+        '<button class="stack-build-reset" type="button">RESET</button>'
+        '<p class="stack-build-note">Units stack in the order you add them. Any unit can sit in any slot, and the record player stays on top. Press a key again to take that unit off, down to an empty shelf. 1–6 work while this builder is on screen.</p>'
+        '<p class="stack-build-live" aria-live="polite"></p></div></div>'
+        '<figure class="frame reel-frame"><video class="reel" width="1280" height="720" poster="img/stack-teaser-poster.webp" '
+        'controls playsinline preload="metadata" disablepictureinpicture '
+        'aria-label="KarPage Stack teaser: the six-unit hi-fi tower, with its score.">'
+        '<source src="media/stack-teaser.mp4" type="video/mp4"></video>'
+        '<figcaption class="reel-cap">KarPage Stack teaser · 15 seconds · press play to hear the score</figcaption></figure>'
+        % (imgs, keys)
+    )
+
+
+STACK_CREDITS = (
+    'Archivo is copyright The Archivo Project Authors and used under the <a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">SIL Open Font License 1.1</a>.',
+    'IBM Plex Mono is copyright IBM Corp. and used under the <a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">SIL Open Font License 1.1</a>.',
+    'DSEG is copyright keshikan and used under the <a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">SIL Open Font License 1.1</a>.',
+    'hls.js is used under the <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache License 2.0</a>.',
+    'Station names and stream addresses come from the public <a href="https://www.radio-browser.info" target="_blank" rel="noopener noreferrer">radio-browser.info</a> directory. Console weather comes from <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Record and tape titles come from YouTube. Live channel status comes from Twitch.',
+)
+
+
 def page(app, apps):
     sec = []
     n = 0
@@ -507,6 +566,8 @@ def page(app, apps):
     shots = app["shots"]
     if media_top(app):
         hero_media = reel(app)
+    elif app.get("slug") == "karpage-stack" and shots:
+        hero_media = stack_hero(app)
     elif shots:
         s = shots[0]
         cls = "frame hero-shot phone" if app.get("frame") == "phone" else "frame hero-shot"
@@ -520,6 +581,10 @@ def page(app, apps):
     section("features", "FEATURES", '<div class="grid">%s</div>' % "".join(
         '<div class="feat%s"><b>%s</b><p>%s</p></div>' % (feat_cls.get(t, " kpr-more" if feat_cls else ""), e(t), e(p)) for t, p in app["features"]))
     nav.append(("features", "FEATURES"))
+    if app.get("labs"):
+        title, text = app["labs"]
+        section("labs", "KARPAGE LABS", '<div class="feat"><b>%s</b><p>%s</p></div>' % (e(title), e(text)))
+        nav.append(("labs", "LABS"))
     if app.get("gallery"):
         figs = "".join('<figure class="frame"><a href="%s"><img src="img/%s.webp" srcset="img/%s.webp 1x, img/%s-2x.webp 2x" alt="%s" width="%d" height="%d" decoding="async" loading="lazy"></a><figcaption>%s</figcaption></figure>'
                        % (e(full_src(s)), s["id"], s["id"], s["id"], e(s["alt"]), s["w"], s["h"], e(s["cap"])) for s in app["gallery"])
@@ -603,7 +668,8 @@ def page(app, apps):
         if app.get("inspiration"):
             title, url, handle, profile = app["inspiration"]
             credit = '<p>Inspired by <a href="%s" rel="noopener">%s</a>. Credit: bjarneo (<a href="%s" rel="noopener">%s</a>).</p>' % (e(url), e(title), e(profile), e(handle))
-        section("credits", "CREDITS · NOTES", '<div class="fine">%s%s</div>' % (credit, "".join("<p>%s</p>" % e(f) for f in app.get("fine", []))))
+        notes = "".join("<p>%s</p>" % p for p in STACK_CREDITS) if app.get("slug") == "karpage-stack" else "".join("<p>%s</p>" % e(f) for f in app.get("fine", []))
+        section("credits", "CREDITS" if app.get("slug") == "karpage-stack" else "CREDITS · NOTES", '<div class="fine">%s%s</div>' % (credit, notes))
         nav.append(("credits", "CREDITS"))
 
     # board "index" keeps a new app on the home board and its own page only.
@@ -632,8 +698,9 @@ def page(app, apps):
 %s
 </section>""" % (tag_html(app["tag"]), mark(app, "mark big"), e(app["name"]), status_badge(app), e(app["tagline"]), e(app["lede"]),
                  *((hero_media, actions(app)) if media_top(app) else (actions(app), hero_media)))
-    body_cls = "app kpr-page" if app.get("slug") == "kp-radio" else "app"
-    return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app)) + """<body class="%s">
+    body_cls = "app kpr-page" if app.get("slug") == "kp-radio" else "app stack-page" if app.get("slug") == "karpage-stack" else "app"
+    return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app),
+                csp=STACK_CSP if app.get("slug") == "karpage-stack" else CSP) + """<body class="%s">
 <a class="skip" href="#top">Skip to content</a>
 <header class="bar">
 <a class="brand" href="/"><span class="back" aria-hidden="true">←</span> KAR PAGE APPS</a>
@@ -644,7 +711,8 @@ def page(app, apps):
 %s
 <section class="more"><h2><span>›</span> MORE APPS</h2><ul class="others">%s</ul></section>
 </main>
-""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP
+""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP + (
+        '\n<script src="stack-builder.js"></script>' if app.get("slug") == "karpage-stack" else "")
 
 
 def seat_board(html):

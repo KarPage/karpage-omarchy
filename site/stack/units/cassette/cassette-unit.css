@@ -1,0 +1,46 @@
+/* KarPage Labs TC-M5 Stereo Cassette Deck: live layer on the studio photograph.
+   All geometry is plate pixels (3672 x 1320); --u converts plate px to CSS px. */
+@import url("hardware.css");
+
+.tcm5 { position: relative; width: 100%; aspect-ratio: 3672 / 1320; container-type: inline-size; font-family: 'TC Archivo', Archivo, 'Helvetica Neue', Arial, sans-serif; user-select: none; -webkit-user-select: none; color: #1d1b19; }
+.tcm5 > * { --u: calc(100cqw / 3672); }
+.tcm5 * { box-sizing: border-box; }
+.tcm5 .plate { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tcm5 .plate.night { opacity: 0; transition: opacity 420ms ease; }
+.tcm5[data-theme="night"] .plate.night { opacity: 1; }
+
+/* frames of the same photograph: pressed keys, lit jewels, switch positions */
+.tcm5 .frame { position: absolute; pointer-events: none; opacity: 0; }
+.tcm5 .frame i { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+.tcm5 .frame .night, .tcm5[data-theme="night"] .frame .day { opacity: 0; }
+.tcm5[data-theme="night"] .frame .night { opacity: 1; }
+.tcm5 .key { position: absolute; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.tcm5 .key .frame { inset: calc(1 * var(--u)); }
+.tcm5 .key:active .down, .tcm5 .key.held .down, .tcm5 .key.latched .down, .tcm5 .key.playing .on { opacity: 1; }
+.tcm5 .key.playing:not(:active, .held) .down { opacity: 0 !important; }
+.tcm5 .key.playing:is(:active, .held) .on { opacity: 0; }
+.tcm5 .led { transition: opacity 120ms ease; }
+.tcm5 .led.on { opacity: 1; }
+.tcm5 .lever { opacity: 1; }
+.tcm5 .lever i { background-size: 700% 100%; }
+.tcm5 .throw { position: absolute; cursor: ns-resize; touch-action: none; }
+.tcm5 :is(.key, .well, .knob, .throw):focus { outline: none; }
+.tcm5 :is(.key, .well, .throw):focus-visible { box-shadow: 0 0 0 1.5px rgba(255, 176, 74, .75); border-radius: calc(9 * var(--u)); }
+
+/* ---------- cassette ---------- */
+.tcm5 .well { position: absolute; cursor: pointer; z-index: 3; }
+/* the door glass gives a little under the finger, and the PLAY key it works goes down with it */
+.tcm5 .well:active { background: rgba(8, 5, 3, .16); box-shadow: inset 0 calc(9 * var(--u)) calc(16 * var(--u)) rgba(0, 0, 0, .55); }
+.tcm5 .reels { position: absolute; pointer-events: none; border-radius: calc(26 * var(--u)); }
+
+/* ---------- knob ---------- */
+.tcm5 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tcm5 .knob { position: absolute; border-radius: 50%; cursor: ns-resize; touch-action: none; filter: drop-shadow(0 .045cqw 0 rgba(255,255,255,.75)); }
+.tcm5[data-theme="night"] .knob { filter: drop-shadow(0 .045cqw 0 rgba(255,206,150,.42)); }
+.tcm5 .index { position: absolute; inset: 0; }
+.tcm5 .index i { position: absolute; left: 48.2%; top: 16.5%; width: 3.6%; height: 19%; background: linear-gradient(#0c0a08, #2a2622); }
+.tcm5 .knob::after { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0; transition: opacity .15s; box-shadow: 0 0 .55cqw .1cqw rgba(255,160,50,.75), inset 0 0 .3cqw rgba(255,170,70,.55); }
+.tcm5 .knob:is(.is-engaged, :focus-visible)::after { opacity: 1; }
+
+.tcm5 .yt-host { position: absolute; width: 2px; height: 2px; left: 0; bottom: 0; overflow: hidden; opacity: .01; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .tcm5 * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }

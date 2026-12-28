@@ -1,0 +1,209 @@
+/* KarPage Labs SL-M5 Direct Drive Turntable — 100% CSP-clean external stylesheet */
+:host{display:block;position:relative;width:1836px;user-select:none;-webkit-user-select:none}
+.slm5{position:relative;width:1836px;height:852.5px;font-family:'TC Archivo',Archivo,system-ui,sans-serif}
+
+/* ---- Views: the front view stays in the stack; the top view is a full-screen dialog over the page (top-view.js) ---- */
+.sl-view{position:absolute;left:0;top:0;width:1836px}
+.sl-front{height:852.5px}
+.sl-top{left:50%;top:50%;height:1281px;transform:translate(-50%,-50%)}
+.top-view{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:clip;overscroll-behavior:contain;touch-action:none;outline:none;color:inherit;background:none;opacity:0;transition:opacity .24s ease}
+.top-view.is-in{opacity:1}
+.top-view::backdrop{background:none}
+.backdrop{position:fixed;inset:0;background:#b9b0a2 center/cover no-repeat url(plate/backdrop-day.webp)}
+.backdrop.night{background-color:#120b07;background-image:url(plate/backdrop-night.webp);opacity:0;transition:opacity .28s ease}
+.slm5[data-theme=night] .backdrop.night{opacity:1}
+.deck-shadow{position:absolute;left:-600px;top:-420px;width:3036px;height:2121px;pointer-events:none;background:center/100% 100% no-repeat url(plate/deck-shadow.webp)}
+
+/* ---- Master studio plates (Day / Night) ---- */
+.plate{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+.plate.night{opacity:0;transition:opacity .28s ease}
+.slm5[data-theme=night] .plate.day{opacity:0}
+.slm5[data-theme=night] .plate.night{opacity:1}
+
+/* ---- Controls. The buttons are bare hit areas; what is seen moving is the path-traced strip in .ctl-layer (controls.js) ---- */
+.hw-btn{position:absolute;border:0;padding:0;margin:0;background:transparent;cursor:pointer;border-radius:5px;-webkit-tap-highlight-color:transparent}
+.hw-btn:focus{outline:none}
+.hw-btn:focus-visible{outline:2px solid rgba(255,186,92,.85);outline-offset:2px}
+.f-power,.t-power{touch-action:none}
+.ctl-layer{position:absolute;inset:0;pointer-events:none}
+.ctl{position:absolute;display:block}
+.ctl b{position:absolute;inset:0;background-repeat:no-repeat;transition:opacity .28s ease}
+.ctl b.night,.slm5[data-theme=night] .ctl b.day{opacity:0}
+.slm5[data-theme=night] .ctl b.night{opacity:1}
+.ctl[data-ctl=fader]{will-change:transform}
+.ctl.is-gliding{transition:transform .22s cubic-bezier(.3,.7,.3,1)}
+
+/* Front View exact geometry (stage px) */
+.f-power{left:150px;top:638px;width:70px;height:112px}
+.f-start{left:286px;top:611px;width:154px;height:114px}
+.f-rpm33{left:489px;top:636px;width:114px;height:63px}
+.f-rpm45{left:618px;top:636px;width:114px;height:63px}
+.f-prev{left:1057.5px;top:707px;width:131.5px;height:61px}
+.f-next{left:1204px;top:707px;width:131.5px;height:61px}
+.f-crate{left:1350.5px;top:707px;width:131.5px;height:61px}
+.f-top{left:1497px;top:707px;width:131.5px;height:61px}
+
+/* LEDs: the unlit lens is part of the plate; this is only the light. left/top is the lens' centre, and rides on its key (controls.js) */
+.led{position:absolute;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .18s}
+.led.on{opacity:1}
+.led.amber{width:4.6px;height:4.6px;margin:-2.3px 0 0 -2.3px;background:radial-gradient(circle,#fff2cf 0,#ffb340 52%,#d87800 100%);box-shadow:0 0 7px 2.5px rgba(255,164,40,.66)}
+.led.green{width:8px;height:8px;margin:-4px 0 0 -4px;background:radial-gradient(circle at 38% 35%,#d8ffe6,#36e88a 55%,#0e8f4b);box-shadow:0 0 9px 2px rgba(54,232,138,.68)}
+.slm5.is-off .led{opacity:0}
+/* the power jewel is path-traced lit, like the GE-M5's: its lens, its bezel and the panel round it */
+.led-f-power{left:160px;top:590px;width:50px;height:46px;border-radius:0}
+.led-f-power b{position:absolute;inset:0;background:url(plate/jewel-day.webp) 0 0/100% 100% no-repeat;transition:opacity .28s ease}
+.led-f-power b.night{background-image:url(plate/jewel-night.webp)}
+.led-f-power b.night,.slm5[data-theme=night] .led-f-power b.day{opacity:0}
+.slm5[data-theme=night] .led-f-power b.night{opacity:1}
+.led-t-zero{left:1590.4px;top:854.1px}
+
+/* ---- Tube displays: the frame and its recess are in the plate; over them the phosphor (vfd.js), its light on the frame, the cover glass ---- */
+.disp{position:absolute;pointer-events:none}
+.disp canvas{position:absolute;display:block}
+.disp img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.disp-spill{transition:opacity .16s ease}
+.slm5[data-theme=day] .disp-spill{opacity:.8}
+.slm5.is-off .disp-spill{opacity:0;transition-duration:.3s}
+.disp-glass.night{opacity:0}
+.disp-glass{transition:opacity .28s ease}
+.slm5[data-theme=night] .disp-glass.day{opacity:0}
+.slm5[data-theme=night] .disp-glass.night{opacity:1}
+
+/* ---- Top-Down Overhead View exact geometry (stage px) ---- */
+.platter-stage{position:absolute;left:190px;top:52.4px;width:1126.8px;height:1126.8px;pointer-events:none;border-radius:50%}
+.platter-ring{position:absolute;inset:0;width:100%;height:100%;will-change:transform}
+.platter-ring img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.platter-ring img.night{opacity:0;transition:opacity .28s}
+.slm5[data-theme=night] .platter-ring img.day{opacity:0}
+.slm5[data-theme=night] .platter-ring img.night{opacity:1}
+.ring-spin{position:absolute;inset:0;opacity:0} /* the same ring as the eye sees it at speed, faded in by turntable-unit.js */
+
+/* The room's light stays put while the dots run through it.
+   Conic centres sit off the pixel grid: exactly on it, Chrome draws a hairline up the middle column. */
+.platter-stage::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg at calc(50% + .37px) calc(50% + .23px),rgba(255,255,255,.05),rgba(0,0,0,.1) 40deg,rgba(255,255,255,.16) 72deg,rgba(0,0,0,.16) 128deg,rgba(0,0,0,.06) 200deg,rgba(255,255,255,.24) 262deg,rgba(255,255,255,.16) 318deg,rgba(255,255,255,.05));-webkit-mask-image:radial-gradient(closest-side,transparent 87.5%,#000 88%,#000 99.6%,transparent);mask-image:radial-gradient(closest-side,transparent 87.5%,#000 88%,#000 99.6%,transparent)}
+
+.record-shadow{position:absolute;left:257.5px;top:119.9px;width:991.8px;height:991.8px;border-radius:50%;box-shadow:0 4px 18px rgba(0,0,0,.55);pointer-events:none}
+.vinyl-wrap{position:absolute;left:257.5px;top:119.9px;width:991.8px;height:991.8px;border-radius:50%;overflow:hidden;will-change:transform}
+.vinyl-wrap img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vinyl-wrap img.night{opacity:0;transition:opacity .28s}
+.slm5[data-theme=night] .vinyl-wrap img.day{opacity:0}
+.slm5[data-theme=night] .vinyl-wrap img.night{opacity:1}
+
+/* Custom vintage record labels (CSS-only themes for CSP) */
+.vinyl-label{position:absolute;left:50%;top:50%;width:32.9%;height:32.9%;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;text-align:center;box-shadow:inset 0 0 0 2px rgba(0,0,0,.22),inset 0 0 24px rgba(0,0,0,.14);overflow:hidden;background:radial-gradient(circle,#2856a8,#163570);color:#f6eedc}
+.vinyl-label[data-rec=r1]{background:radial-gradient(circle,#2856a8,#163570);color:#f6eedc}
+.vinyl-label[data-rec=r2]{background:radial-gradient(circle,#e66c1a,#a83c08);color:#151210}
+.vinyl-label[data-rec=r3]{background:radial-gradient(circle,#c94a3d,#802119);color:#fbf2e4}
+.vinyl-label[data-rec=r4]{background:radial-gradient(circle,#1d7a5b,#0d4533);color:#f2f7f0}
+.vinyl-label[data-rec=r5]{background:radial-gradient(circle,#d8b56c,#967432);color:#171410}
+.vinyl-label[data-rec=r6]{background:radial-gradient(circle,#e8e1d3,#bdb4a3);color:#1f1d19}
+.vinyl-label[data-rec=custom]{background:radial-gradient(circle,#409e78,#1b5940);color:#f4f8f2}
+.vinyl-label::before{content:'';position:absolute;inset:9px;border-radius:50%;border:1px solid currentColor;opacity:.34}
+.vinyl-label>div{position:absolute;left:0;right:0} /* set clear of the spindle, the way a pressing plant lays out a label */
+.vinyl-label::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);border-radius:50%;background:#0b0a09;box-shadow:0 0 0 1.5px rgba(0,0,0,.3)}
+.slm5[data-theme=night] .vinyl-label{filter:brightness(.62) sepia(.26)}
+.vl-imprint{top:20.5%;font:800 14px/1 'TC Archivo',Archivo,sans-serif;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase}
+.vl-work{top:61%}
+.vl-title{font:800 19px/1.1 'TC Archivo',Archivo,sans-serif;letter-spacing:.045em;text-transform:uppercase;white-space:nowrap}
+.vl-artist{font:600 12px/1.1 'TC Archivo',Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin-top:7px;opacity:.88;white-space:nowrap}
+.vl-meta{top:82.5%;font:600 9px/1 'IBM Plex Mono',Plex,monospace;letter-spacing:.12em;opacity:.8}
+
+/* Stationary room-light specular reflection over the spinning vinyl */
+.vinyl-sheen{position:absolute;left:257.5px;top:119.9px;width:991.8px;height:991.8px;border-radius:50%;pointer-events:none;background:conic-gradient(from -38deg at calc(50% + .37px) calc(50% + .23px),rgba(255,250,240,.13) 0deg,transparent 24deg,transparent 156deg,rgba(255,248,236,.10) 180deg,transparent 208deg,transparent 338deg,rgba(255,250,240,.13) 360deg);mix-blend-mode:screen}
+.slm5[data-theme=night] .vinyl-sheen{opacity:.55}
+/* Groove modulation and the rim's uneven polish: turns with the platter, over the light, and only dims it */
+.platter-sheen{position:absolute;left:190px;top:52.4px;width:1126.8px;height:1126.8px;display:block;pointer-events:none;will-change:transform}
+.spindle-top{position:absolute;left:740.4px;top:602.8px;width:26px;height:26px;border-radius:50%;pointer-events:none;box-shadow:2px 5px 7px rgba(0,0,0,.5),0 0 3px rgba(0,0,0,.7)}
+.spindle-top i{position:absolute;inset:0;background:url(plate/spindle-top.webp) 0 0/624px 26px no-repeat}
+.slm5[data-theme=night] .spindle-top i{filter:brightness(.6) sepia(.42)}
+
+/* ---- Path-traced tonearm, drawn by arm-stage.js over the bare chassis plate ---- */
+.arm-canvas{position:absolute;pointer-events:none;display:block}
+
+/* ---- Strobe lamp: three soft flashes per turn of the record (1.7 a second at 33, 2.3 at 45), never fully dark, small in area ---- */
+.strobe{position:absolute;inset:0;pointer-events:none;opacity:1;transition:opacity .5s ease}
+.slm5.is-off .strobe{opacity:0;transition-duration:.9s}
+.strobe img{position:absolute;display:block}
+/* the lamp's brightness is driven from turntable-unit.js: a few startup flashes, a dim steady idle, pulses with the music */
+.strobe-pool,.strobe-lamp,.tower-lamp{opacity:0}
+.tower-lamp{position:absolute;display:block;pointer-events:none}
+.slm5.is-off .tower-lamp{opacity:0}
+.strobe-front .strobe-pool{left:0;top:100px;width:1836px;height:400px}
+.strobe-front .strobe-lamp{left:100px;top:170px;width:300px;height:330px}
+.strobe-top .strobe-pool{left:0;top:600px;width:1000px;height:681px}
+.slm5[data-theme=night] .strobe-pool{filter:brightness(1.04)}
+@keyframes slStrobe{0%{opacity:.36}7%{opacity:1}16%{opacity:.9}34%{opacity:.62}60%{opacity:.44}100%{opacity:.36}}
+@keyframes slLamp{0%{opacity:.56}7%{opacity:1}16%{opacity:.95}34%{opacity:.76}60%{opacity:.62}100%{opacity:.56}}
+
+/* ---- Stylus close-up: hangs on the wall above the deck for the landing, then leaves ---- */
+.stylus-view{position:absolute;left:18px;top:8px;width:352px;height:182px;border-radius:6px;overflow:hidden;pointer-events:none;opacity:0;transform:translateY(10px) scale(.975);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1);background:#0b0a09;box-shadow:0 0 0 1px #171411,0 0 0 4px #a9a297,0 0 0 5px #4a443c,0 14px 30px rgba(20,14,8,.42)}
+.stylus-view.is-open{opacity:1;transform:none}
+.stylus-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stylus-view::after{content:'';position:absolute;inset:0;border-radius:7px;box-shadow:inset 0 0 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,244,224,.14)}
+.slm5[data-theme=night] .stylus-view{box-shadow:0 0 0 1px #0d0a07,0 0 0 4px #6f5f4a,0 0 0 5px #241c14,0 14px 34px rgba(0,0,0,.62)}
+.slm5[data-theme=night] .stylus-view canvas{filter:sepia(.34) brightness(.86)}
+
+@media (prefers-reduced-motion:reduce){
+  .tower-lamp{animation:none;opacity:.8}
+  .strobe-pool,.strobe-lamp{opacity:.5}
+  .top-view,.stylus-view{transition:none}
+}
+
+/* Pitch fader: the slot takes the hand, the cap is a strip like the other controls */
+.pitch-hit{position:absolute;left:1601.8px;top:619.1px;width:98.3px;height:470.1px;cursor:ns-resize;touch-action:none}
+.pitch-hit.is-engaged{outline:2px solid rgba(255,186,92,.85);outline-offset:4px;border-radius:4px}
+
+/* Top View interactive control hotspots */
+.t-power{left:106px;top:919px;width:140px;height:140px;border-radius:50%}
+.t-start{left:109px;top:1096px;width:144px;height:122px}
+.t-rpm33{left:291px;top:1162px;width:93px;height:56px}
+.t-rpm45{left:398px;top:1162px;width:93px;height:56px}
+.t-crate{left:1085px;top:1175px;width:132px;height:66px}
+.t-front{left:1231px;top:1175px;width:132px;height:66px}
+
+/* ---- Record Crate picker popover ---- */
+.crate{position:absolute;right:96px;bottom:156px;width:540px;z-index:20;background:linear-gradient(180deg,#1d1b18,#12110f);border:1px solid #080706;box-shadow:0 0 0 1px rgba(255,226,184,.16),0 18px 42px rgba(0,0,0,.72);padding:14px;box-sizing:border-box;color:#e8dfd0}
+.crate[hidden]{display:none}
+.sl-top .crate{bottom:124px;transform-origin:100% 100%}
+.crate-hd{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid rgba(255,220,170,.14)}
+.crate-hd b{font:700 12px/1 'IBM Plex Mono',Plex,monospace;letter-spacing:.16em;color:#ffb454}
+.crate-close{border:1px solid rgba(255,220,170,.24);background:#25221e;color:#e8dfd0;font:700 11px/1 'IBM Plex Mono',Plex,monospace;letter-spacing:.12em;padding:6px 10px;cursor:pointer}
+.crate-close:hover{border-color:#ffb454;color:#ffd89b}
+.crate-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.crate-item{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,220,170,.14);background:#181613;padding:8px 10px;cursor:pointer;text-align:left;color:#e8dfd0;transition:border-color .14s,background .14s}
+.crate-item:hover{border-color:rgba(255,180,84,.55);background:#221f1a}
+.crate-item.is-cur{border-color:#ffb454;background:#272118}
+.crate-disc{width:28px;height:28px;border-radius:50%;flex:none;background:radial-gradient(circle,#111 32%,#222 65%,#0a0a0a);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.crate-disc i{width:11px;height:11px;border-radius:50%;display:block;background:#2856a8}
+.crate-disc i[data-rec=r1]{background:#2856a8}
+.crate-disc i[data-rec=r2]{background:#e66c1a}
+.crate-disc i[data-rec=r3]{background:#c94a3d}
+.crate-disc i[data-rec=r4]{background:#1d7a5b}
+.crate-disc i[data-rec=r5]{background:#d8b56c}
+.crate-disc i[data-rec=r6]{background:#e8e1d3}
+.crate-disc i[data-rec=custom]{background:#409e78}
+.crate-meta{min-width:0;flex:1}
+.crate-meta strong{display:block;font:700 12px/1.15 'TC Archivo',Archivo,sans-serif;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff0d4}
+.crate-meta small{display:block;font:600 10px/1.2 'IBM Plex Mono',Plex,monospace;letter-spacing:.08em;color:#b5a48b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.crate-form{display:flex;gap:8px;padding-top:10px;border-top:1px solid rgba(255,220,170,.14)}
+.crate-form input{flex:1;height:32px;padding:0 10px;border:1px solid rgba(255,220,170,.2);background:#0d0c0a;color:#ffe6bc;font:600 12px 'IBM Plex Mono',Plex,monospace}
+.crate-form button{height:32px;padding:0 12px;border:1px solid rgba(255,180,84,.5);background:#2b2318;color:#ffd89b;font:700 11px 'IBM Plex Mono',Plex,monospace;letter-spacing:.12em;cursor:pointer}
+.crate-form button:hover{background:#3a2e1e}
+
+/* Hidden YouTube audio host */
+.yt-host{position:absolute;left:-9999px;top:0;width:200px;height:120px;overflow:hidden;pointer-events:none;opacity:0}
+
+/* Front-view record label: laid on the record by an exact projection (set in turntable-unit.js) and spun with the platter */
+.front-label-slot{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.front-label-persp{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.front-label.vinyl-label{left:-163.75px;top:-163.75px;width:327.5px;height:327.5px;transform:none;will-change:transform}
+.front-label-light{position:absolute;left:-163.75px;top:-163.75px;width:327.5px;height:327.5px;border-radius:50%;background:conic-gradient(from 24deg at calc(50% + .37px) calc(50% + .23px),rgba(255,250,240,.20),transparent 34deg,rgba(0,0,0,.16) 96deg,transparent 150deg,rgba(255,250,240,.16) 180deg,transparent 214deg,rgba(0,0,0,.18) 276deg,transparent 326deg,rgba(255,250,240,.20))}
+.slm5[data-theme=night] .front-label.vinyl-label{filter:brightness(.52) sepia(.24)}
+.slm5[data-theme=night] .front-label-light{opacity:.55}
+.has-platter .front-label{visibility:hidden} /* platter-front.js draws it, in perspective and unbroken */
+.platter-front{position:absolute;display:block;pointer-events:none}
+.spindle{position:absolute;left:800px;top:175px;width:68px;height:60px;pointer-events:none}
+.spindle i{position:absolute;inset:0;background:url(plate/spindle-turn-day.webp) 0 0/1632px 60px no-repeat}
+.spindle i.night{background-image:url(plate/spindle-turn-night.webp);opacity:0;transition:opacity .28s ease}
+.slm5[data-theme=night] .spindle i.day{opacity:0}
+.slm5[data-theme=night] .spindle i.night{opacity:1}

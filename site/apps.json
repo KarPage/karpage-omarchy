@@ -1372,6 +1372,238 @@
      ]
     }
    ]
+  },
+  {
+   "slug": "karpage-stack",
+   "name": "KarPage Stack",
+   "mark": "stack",
+   "status": "web app",
+   "board": "index",
+   "short": "Six hi-fi units in the browser: TV, radio, equalizer, amp, cassette and record player. Stack them in any order.",
+   "tag": "WEB APP · /stack",
+   "tagline": "A hi-fi tower you operate by hand",
+   "lede": "KarPage Stack is six hi-fi units on one walnut shelf. Stack them in any order, or clear the shelf. One source plays at a time. Radio and direct streams run through the equalizer and amp. YouTube and Twitch follow the amp's volume. Daylight and library night, and controls that click.",
+   "seo": {
+    "title": "KarPage Stack",
+    "description": "KarPage Stack is a browser hi-fi tower from KarPage Labs: VT-M5 television, ST-M5 radio, GE-M5 equalizer, TA-M5 amplifier, TC-M5 cassette and SL-M5 turntable, in daylight and library night.",
+    "keywords": "KarPage Stack, KarPage Labs, hi-fi, turntable, cassette deck, graphic equalizer, world radio, TV tuner"
+   },
+   "features": [
+    [
+     "THE STACK",
+     "Open /stack to a TV on a walnut shelf. Add, remove and reorder all six units from the remote or the side menu, down to an empty shelf. Any unit can sit in any slot, and the record player stays on top. A unit put back on the stack starts powered off."
+    ],
+    [
+     "SIDE MENU AND KEYS",
+     "The menu on the left lists the stack with power, mute and play. Keys 1 to 4 switch between TV, radio, cassette and record player, S is standby, M mutes, and U goes back to the last source."
+    ],
+    [
+     "VT-M5",
+     "Audioscope TV tuner. Power, channel banks, UHF and VHF dials, and a CRT for YouTube channels, live Twitch streams, and HLS streams the browser can open. CH 80 takes your own YouTube link."
+    ],
+    [
+     "ST-M5",
+     "World radio receiver. Tuning, presets, station and country keys, and a glass that shows the station. Streams play directly, the same way KP Radio plays them."
+    ],
+    [
+     "GE-M5",
+     "Ten-band graphic equalizer, 31 Hz to 16 kHz, ±12 dB, with a spectrum display, signal lights in the fader slots, and the presets FLAT, WARM, LOUDNESS and LATE NIGHT."
+    ],
+    [
+     "TA-M5",
+     "Integrated amplifier. Left and right power meters, volume, bass, treble, balance, and source keys for TV, radio, tape and AUX."
+    ],
+    [
+     "TC-M5",
+     "Cassette deck. Transport, counter, output level, and six favorite keys. EJECT opens the door and a rack that holds six tapes. Make your own tape from a YouTube link."
+    ],
+    [
+     "SL-M5",
+     "Direct-drive turntable. The platter turns, the tonearm swings to the record, and a close-up shows the needle. The aqua display shows status, elapsed and remaining time, and the tonearm track. TOP VIEW fills the screen. 33 and 45 RPM, pitch, and a crate that shows the real title and artist of each record."
+    ],
+    [
+     "THE HI-FI LOOK",
+     "Photographed metal, engraved lettering and machined controls that press in and click. Daylight and library night. Knobs click to engage, and an unclicked wheel scrolls the page."
+    ]
+   ],
+   "open": [
+    "OPEN KARPAGE STACK",
+    "/stack"
+   ],
+   "links": [],
+   "labs": [
+    "A FINISHED INSTRUMENT",
+    "KarPage Stack is built to look and behave like finished hi-fi hardware, with photographed metal, engraved lettering, machined controls, and a stack you operate by hand. It is one of the apps from KarPage Labs."
+   ],
+   "fine": [
+    "Archivo is copyright The Archivo Project Authors and used under the SIL Open Font License 1.1.",
+    "IBM Plex Mono is copyright IBM Corp. and used under the SIL Open Font License 1.1.",
+    "DSEG is copyright keshikan and used under the SIL Open Font License 1.1.",
+    "hls.js is used under the Apache License 2.0.",
+    "Station names and stream addresses come from the public radio-browser.info directory. Console weather comes from Open-Meteo. Record and tape titles come from YouTube. Live channel status comes from Twitch."
+   ],
+   "shots": [
+    {
+     "id": "stack-full-day",
+     "alt": "KarPage Stack in daylight, top to bottom: SL-M5 turntable playing, TC-M5, TA-M5 with its meters lit, GE-M5 with the spectrum running, ST-M5 and VT-M5 on its scope, on the walnut shelf.",
+     "w": 1600,
+     "h": 3925,
+     "format": "webp",
+     "cap": "DAYLIGHT · FULL STACK"
+    },
+    {
+     "id": "stack-full-night",
+     "alt": "KarPage Stack in library night: the same six units by lamplight, with the turntable playing.",
+     "w": 1600,
+     "h": 3925,
+     "format": "webp",
+     "cap": "LIBRARY NIGHT · FULL STACK"
+    },
+    {
+     "id": "stack-turntable-top-day",
+     "alt": "SL-M5 full-screen top view: the platter turning, the needle in the groove, the pitch slider, and the START, 33, 45, CRATE and FRONT VIEW keys.",
+     "w": 1600,
+     "h": 1000,
+     "format": "webp",
+     "cap": "SL-M5 · TOP VIEW"
+    },
+    {
+     "id": "stack-sl-m5-day",
+     "alt": "SL-M5 front view playing a record: platter, tonearm, strobe lamp, START, 33 and 45 keys, and the aqua display.",
+     "w": 1530,
+     "h": 702,
+     "format": "webp",
+     "cap": "SL-M5 · TURNTABLE"
+    },
+    {
+     "id": "stack-tc-m5-day",
+     "alt": "TC-M5 cassette deck powered on, with a tape behind the glass, six favorite keys, and the REWIND, PLAY, STOP, FAST FORWARD and EJECT keys.",
+     "w": 1530,
+     "h": 549,
+     "format": "webp",
+     "cap": "TC-M5 · CASSETTE"
+    },
+    {
+     "id": "stack-ta-m5-day",
+     "alt": "TA-M5 amplifier powered on, both power meters lit and moving, with source keys, tone knobs, volume and the speaker selector.",
+     "w": 1530,
+     "h": 732,
+     "format": "webp",
+     "cap": "TA-M5 · AMPLIFIER"
+    },
+    {
+     "id": "stack-ge-m5-day",
+     "alt": "GE-M5 graphic equalizer powered on, with the spectrum display running and signal lights in the ten fader slots.",
+     "w": 1530,
+     "h": 447,
+     "format": "webp",
+     "cap": "GE-M5 · EQUALIZER"
+    },
+    {
+     "id": "stack-st-m5-day",
+     "alt": "ST-M5 world radio receiver tuned to Classic Vinyl HD, with the dial, presets and VU meter.",
+     "w": 1530,
+     "h": 368,
+     "format": "webp",
+     "cap": "ST-M5 · RADIO"
+    },
+    {
+     "id": "stack-vt-m5-day",
+     "alt": "VT-M5 television tuner powered on with the audio scope on its screen, the sound tuning meter, and the UHF and VHF dials.",
+     "w": 1530,
+     "h": 560,
+     "format": "webp",
+     "cap": "VT-M5 · TV TUNER"
+    }
+   ],
+   "shotGroups": [
+    {
+     "id": "stack",
+     "title": "THE STACK",
+     "layout": "stack",
+     "shots": [
+      {
+       "id": "stack-full-day",
+       "alt": "KarPage Stack in daylight, top to bottom: SL-M5 turntable playing, TC-M5, TA-M5 with its meters lit, GE-M5 with the spectrum running, ST-M5 and VT-M5 on its scope, on the walnut shelf.",
+       "w": 1600,
+       "h": 3925,
+       "format": "webp",
+       "cap": "DAYLIGHT · FULL STACK"
+      },
+      {
+       "id": "stack-full-night",
+       "alt": "KarPage Stack in library night: the same six units by lamplight, with the turntable playing.",
+       "w": 1600,
+       "h": 3925,
+       "format": "webp",
+       "cap": "LIBRARY NIGHT · FULL STACK"
+      }
+     ]
+    },
+    {
+     "id": "units",
+     "title": "UNITS",
+     "layout": "stack",
+     "shots": [
+      {
+       "id": "stack-turntable-top-day",
+       "alt": "SL-M5 full-screen top view: the platter turning, the needle in the groove, the pitch slider, and the START, 33, 45, CRATE and FRONT VIEW keys.",
+       "w": 1600,
+       "h": 1000,
+       "format": "webp",
+       "cap": "SL-M5 · TOP VIEW"
+      },
+      {
+       "id": "stack-sl-m5-day",
+       "alt": "SL-M5 front view playing a record: platter, tonearm, strobe lamp, START, 33 and 45 keys, and the aqua display.",
+       "w": 1530,
+       "h": 702,
+       "format": "webp",
+       "cap": "SL-M5 · TURNTABLE"
+      },
+      {
+       "id": "stack-tc-m5-day",
+       "alt": "TC-M5 cassette deck powered on, with a tape behind the glass, six favorite keys, and the REWIND, PLAY, STOP, FAST FORWARD and EJECT keys.",
+       "w": 1530,
+       "h": 549,
+       "format": "webp",
+       "cap": "TC-M5 · CASSETTE"
+      },
+      {
+       "id": "stack-ta-m5-day",
+       "alt": "TA-M5 amplifier powered on, both power meters lit and moving, with source keys, tone knobs, volume and the speaker selector.",
+       "w": 1530,
+       "h": 732,
+       "format": "webp",
+       "cap": "TA-M5 · AMPLIFIER"
+      },
+      {
+       "id": "stack-ge-m5-day",
+       "alt": "GE-M5 graphic equalizer powered on, with the spectrum display running and signal lights in the ten fader slots.",
+       "w": 1530,
+       "h": 447,
+       "format": "webp",
+       "cap": "GE-M5 · EQUALIZER"
+      },
+      {
+       "id": "stack-st-m5-day",
+       "alt": "ST-M5 world radio receiver tuned to Classic Vinyl HD, with the dial, presets and VU meter.",
+       "w": 1530,
+       "h": 368,
+       "format": "webp",
+       "cap": "ST-M5 · RADIO"
+      },
+      {
+       "id": "stack-vt-m5-day",
+       "alt": "VT-M5 television tuner powered on with the audio scope on its screen, the sound tuning meter, and the UHF and VHF dials.",
+       "w": 1530,
+       "h": 560,
+       "format": "webp",
+       "cap": "VT-M5 · TV TUNER"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

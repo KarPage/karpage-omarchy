@@ -1,0 +1,178 @@
+{
+ "unit": "GE-M5",
+ "name": "KarPage Labs Stereo Graphic Equalizer",
+ "plate": {
+  "width": 3672,
+  "height": 1080,
+  "day": "plate/day.webp",
+  "night": "plate/night.webp"
+ },
+ "stageHeight": 540,
+ "frames": {
+  "key-flat": [
+   400,
+   757,
+   588,
+   877
+  ],
+  "key-warm": [
+   598,
+   757,
+   786,
+   877
+  ],
+  "key-loudness": [
+   796,
+   757,
+   984,
+   877
+  ],
+  "key-latenight": [
+   994,
+   757,
+   1182,
+   877
+  ],
+  "led-power": [
+   232,
+   610,
+   292,
+   670
+  ],
+  "led-eq": [
+   2832,
+   610,
+   2892,
+   670
+  ],
+  "led-range": [
+   3006,
+   610,
+   3066,
+   670
+  ],
+  "led-display": [
+   3180,
+   610,
+   3240,
+   670
+  ],
+  "led-subsonic": [
+   3390,
+   610,
+   3450,
+   670
+  ],
+  "led-flat": [
+   464,
+   686,
+   524,
+   746
+  ],
+  "led-warm": [
+   662,
+   686,
+   722,
+   746
+  ],
+  "led-loudness": [
+   860,
+   686,
+   920,
+   746
+  ],
+  "led-latenight": [
+   1058,
+   686,
+   1118,
+   746
+  ]
+ },
+ "caps": {
+  "off": "cap-off",
+  "boost": "cap-amber",
+  "cut": "cap-green",
+  "body": [
+   96,
+   67
+  ],
+  "margins": [
+   18,
+   10,
+   44,
+   40
+  ]
+ },
+ "glass": [
+  216,
+  218,
+  1135,
+  557
+ ],
+ "faders": {
+  "x": [
+   1391,
+   1525,
+   1659,
+   1793,
+   1927,
+   2061,
+   2195,
+   2329,
+   2463,
+   2597
+  ],
+  "travel": [
+   294,
+   792
+  ]
+ },
+ "knobs": {
+  "input": [
+   2966,
+   330,
+   118
+  ],
+  "analyzerGain": [
+   3324,
+   330,
+   118
+  ]
+ },
+ "switches": {
+  "source": "VT-M5 plate/{day,night}-{power,row0,row1,row2,row3}.webp",
+  "frames": 7,
+  "boxes": {
+   "power": [
+    194,
+    672,
+    358,
+    948
+   ],
+   "display": [
+    3142,
+    672,
+    3306,
+    948
+   ],
+   "eq": [
+    2794,
+    672,
+    2958,
+    948
+   ],
+   "range": [
+    2968,
+    672,
+    3132,
+    948
+   ],
+   "subsonic": [
+    3352,
+    672,
+    3516,
+    948
+   ]
+  }
+ }
+}

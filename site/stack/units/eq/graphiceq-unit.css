@@ -1,0 +1,59 @@
+/* KarPage Labs GE-M5 Graphic Equalizer. Everything sits on the 3672 x 1080 photograph in percent of the plate. */
+.geq-unit{position:relative;width:100%;aspect-ratio:3672/1080;container-type:inline-size;user-select:none;-webkit-user-select:none}
+.geq-unit :is(div,img,canvas,button,i){position:absolute}
+.geq-unit img{display:block;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;transition:opacity .7s}
+.geq-unit .night{opacity:0}
+[data-light=library] .geq-unit .day{opacity:0}
+[data-light=library] .geq-unit .night{opacity:1}
+.geq-plate{inset:0}
+
+/* other positions of the same photograph: levers, pressed keys, lit jewels */
+.geq-frame{opacity:0;pointer-events:none;transition:opacity .09s}
+.geq-frame.on{opacity:1}
+
+/* the VT-M5's switches: seven-frame strips of the same photograph */
+.geq-lever{pointer-events:none}
+.geq-lever i{inset:0;background-size:700% 100%;transition:opacity .7s}
+.geq-throw{z-index:4;cursor:ns-resize;touch-action:none}
+
+.geq-btn{border:0;padding:0;background:none;cursor:pointer;z-index:4}
+.geq-fader{z-index:4;cursor:ns-resize;touch-action:none}
+.geq-knob{z-index:4;cursor:ns-resize;touch-action:none;border-radius:50%}
+.geq-unit :is(.geq-btn,.geq-throw,.geq-fader,.geq-knob):focus{outline:none}
+
+/* LED strips on the floor of the fader slots, under the caps and their shadows */
+.geq-strip{pointer-events:none;z-index:2;opacity:.94;transition:opacity .25s}
+[data-light=library] .geq-strip{opacity:.8}
+.geq-unit.is-off .geq-strip{opacity:0}
+
+/* fader caps: photographed metal, with the LED behind the slit answering the setting */
+.geq-cap{z-index:3;pointer-events:none}
+.glide .geq-cap{transition:top .28s cubic-bezier(.3,.8,.35,1)}
+.geq-lit{inset:0;opacity:0;transition:opacity .22s}
+.geq-lit.amber,.geq-cap.cut .geq-lit.green{opacity:var(--lit)}
+.geq-cap.cut .geq-lit.amber{opacity:0}
+.geq-halo{left:-4%;top:-14%;width:92%;height:114%;opacity:calc((var(--lit) - .2)*.55);transition:opacity .22s;background:radial-gradient(closest-side,rgba(255,142,24,.72),rgba(255,120,10,.26) 48%,transparent)}
+.geq-cap.cut .geq-halo{background:radial-gradient(closest-side,rgba(20,226,100,.6),rgba(10,200,84,.22) 48%,transparent)}
+.geq-cap:is(.moving,.held){--lit:1!important}
+.geq-cap:is(.moving,.held) .geq-halo{opacity:1;transition-duration:.05s}
+.geq-cap:is(.moving,.held) .geq-lit{transition-duration:.05s;filter:brightness(1.5) saturate(1.1)}
+[data-light=library] .geq-halo{mix-blend-mode:screen}
+.geq-cap.held .geq-halo{animation:geq-breathe 1.1s ease-in-out infinite alternate}
+@keyframes geq-breathe{from{opacity:.62}to{opacity:1}}
+.is-defeat .geq-cap:not(.moving,.held) :is(.geq-lit,.geq-halo){opacity:.1}
+.is-defeat .geq-cap.cut:not(.moving,.held) .geq-lit.amber{opacity:0}
+.is-defeat .geq-cap:not(.cut,.moving,.held) .geq-lit.green,.geq-cap:not(.cut) .geq-lit.green{opacity:0}
+.is-off .geq-cap .geq-lit,.is-off .geq-cap .geq-halo{opacity:0!important;animation:none}
+
+/* knobs: rim, sheen and shadow stay as photographed; only the milled index line turns, lit from the same side at every angle */
+.geq-knob{filter:drop-shadow(0 .045cqw 0 rgba(255,255,255,.75))}
+[data-light=library] .geq-knob{filter:drop-shadow(0 .045cqw 0 rgba(255,206,150,.42))}
+.geq-index{inset:0}
+.geq-index i{left:46.6%;top:15.6%;width:6.8%;height:20.4%;background-repeat:no-repeat;background-size:6000% 100%;background-position:var(--f,0%) 0;transition:opacity .7s}
+.geq-index .day{filter:brightness(.72)}
+.geq-knob::after{content:'';position:absolute;inset:0;border-radius:50%;opacity:0;transition:opacity .15s;box-shadow:0 0 .55cqw .1cqw rgba(255,160,50,.75),inset 0 0 .3cqw rgba(255,170,70,.55)}
+.geq-knob.is-engaged::after{opacity:1}
+
+.geq-glass{pointer-events:none;z-index:2;transition:opacity .25s}
+.is-off .geq-glass{opacity:0}
+@media (prefers-reduced-motion:reduce){.geq-unit *{transition:none!important;animation:none!important}}

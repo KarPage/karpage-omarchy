@@ -1,0 +1,4 @@
+/* Dead-level hot-iron factory cabinet stamp, burned into the credenza mahogany.
+   Lives on the credenza layer (z-index 1), so the console (z-index 2) covers it completely
+   once the remote drawer opens. */
+#credenza img.wood-brand{position:absolute;inset:auto;left:229px;top:218.7px;width:202px;height:101px;pointer-events:none;user-select:none}
