@@ -21,7 +21,7 @@ const S = () => window.KPStackSources;
 const order = () => K()?.activeOrder || [];
 const unitNode = id => document.getElementById(id === 'vt-m5' ? 'unit' : id);
 let focus = 'vt-m5';
-let handset = null, foot = null, more = null;
+let handset = null, foot = null, more = null, fold = null;
 
 function insets() {
   const probe = document.createElement('div');
@@ -60,6 +60,20 @@ function ensureChrome() {
   });
   consoleEl.insertBefore(handset, drawer);
 
+  fold = button('');
+  fold.id = 'hand-fold';
+  fold.setAttribute('aria-expanded', 'true');
+  fold.setAttribute('aria-controls', 'console');
+  fold.setAttribute('aria-label', 'Collapse remote');
+  fold.textContent = '▾';
+  fold.onclick = () => setCollapsed(!consoleEl.classList.contains('hand-collapsed'));
+  consoleEl.querySelector('.deck').prepend(fold);
+  consoleEl.addEventListener('click', e => {
+    if (!consoleEl.classList.contains('hand-collapsed')) return;
+    if (e.target.closest('#tab, .vfd, #hand-fold, button, a, input')) return;
+    setCollapsed(false);
+  });
+
   foot = document.createElement('div');
   foot.id = 'phone-foot';
   const menu = button('MENU');
@@ -80,8 +94,20 @@ function ensureChrome() {
   drawer.append(install);
   tab.addEventListener('click', () => { if (phone() && tab.getAttribute('aria-expanded') !== 'true') setMore(false); });
 }
+function setCollapsed(on) {
+  if (on && consoleEl.classList.contains('more-open')) setMore(false);
+  consoleEl.classList.toggle('hand-collapsed', on);
+  if (fold) {
+    fold.setAttribute('aria-expanded', String(!on));
+    fold.setAttribute('aria-label', on ? 'Expand remote' : 'Collapse remote');
+    fold.textContent = on ? '▴' : '▾';
+  }
+  fit();
+  setTimeout(fit, 180);
+}
 function setMore(on) {
   if (on && tab.getAttribute('aria-expanded') !== 'true') tab.click(); // channels need the remote on
+  if (on && consoleEl.classList.contains('hand-collapsed')) setCollapsed(false);
   consoleEl.classList.toggle('more-open', on);
   more.setAttribute('aria-expanded', String(on));
   more.textContent = on ? 'CLOSE' : 'MORE';
@@ -235,6 +261,7 @@ function enter() {
   fit();
 }
 function leave() {
+  setCollapsed(false);
   setMore(false);
   html.dataset.layout = 'standard';
   if (tab.getAttribute('aria-expanded') === 'true') tab.click();

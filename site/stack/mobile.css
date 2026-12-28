@@ -16,20 +16,55 @@ html[data-layout=mobile] #console{
   display:flex;flex-direction:column;gap:7px;
   padding:6px calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));
   border-width:6px;border-image-width:6px;
+  transition:padding .16s ease, gap .16s ease;
+}
+html[data-layout=mobile] #hand-fold{
+  display:flex;align-items:center;justify-content:center;width:100%;height:18px;margin:0;padding:0;
+  border:0;border-radius:0;background:transparent;cursor:pointer;
+  color:var(--alu-ink);font:700 12px/1 Archivo,sans-serif;letter-spacing:0;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+html[data-layout=mobile] #console.hand-collapsed{
+  gap:0;padding-top:4px;
+  padding-bottom:calc(4px + env(safe-area-inset-bottom,0px));
+}
+html[data-layout=mobile] #console.hand-collapsed :is(.mark,.unitbank,#handset,#phone-foot,#drawer,#tape-panel){display:none}
+html[data-layout=mobile] #console.hand-collapsed .deck{
+  grid-template-columns:minmax(0,1fr) 54px 28px;gap:4px;
+}
+html[data-layout=mobile] #console.hand-collapsed .vfd{
+  grid-column:1;grid-row:1;min-height:32px;height:32px;padding:2px 8px;
+}
+html[data-layout=mobile] #console.hand-collapsed .vfd-ch .seg{font-size:18px}
+html[data-layout=mobile] #console.hand-collapsed .vfd-name span,
+html[data-layout=mobile] #console.hand-collapsed.standby .vfd-name::before{font-size:12px}
+html[data-layout=mobile] #console.hand-collapsed #tab.powerkey{grid-column:2;grid-row:1;height:32px}
+html[data-layout=mobile] #console.hand-collapsed #tab .pwr-ico{width:12px;height:12px}
+html[data-layout=mobile] #console.hand-collapsed #tab .pwr-cap b{font-size:8px;letter-spacing:.1em}
+html[data-layout=mobile] #console.hand-collapsed .deck #hand-fold{
+  grid-column:3;grid-row:1;width:28px;height:32px;
+  border:1px solid rgba(0,0,0,.45);
+  background:linear-gradient(#d8d2c6,#b7b1a6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
+  color:#2a2722;font-size:14px;
+}
+html[data-layout=mobile][data-light=library] #console.hand-collapsed .deck #hand-fold{
+  background:linear-gradient(#5a4a3a,#3a2e24);color:#f6ead6;border-color:#1a120c;
 }
 html[data-layout=mobile] #console>*{flex:none}
 html[data-layout=mobile] #console .screw{display:none}
 html[data-layout=mobile] #console .deck{
   display:grid;grid-template-columns:minmax(0,1fr) 92px;grid-auto-rows:auto;gap:7px;height:auto;
 }
+html[data-layout=mobile] #console .deck #hand-fold{grid-column:1/-1;grid-row:1}
 /* engraved name, cut into the plate like the desktop remote */
 html[data-layout=mobile] #console .mark{
-  grid-column:1;grid-row:1;width:auto;min-width:0;height:46px;padding:0;border:0;box-shadow:none;
+  grid-column:1;grid-row:2;width:auto;min-width:0;height:46px;padding:0;border:0;box-shadow:none;
   background:url(plate/phone/mark-day.webp) 2px 50%/auto 36px no-repeat;
 }
 html[data-layout=mobile][data-light=library] #console .mark{background-image:url(plate/phone/mark-night.webp)}
 html[data-layout=mobile] #console .mark>*{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-html[data-layout=mobile] #console #tab.powerkey{grid-column:2;grid-row:1;width:auto;min-width:0;height:46px;margin:0}
+html[data-layout=mobile] #console #tab.powerkey{grid-column:2;grid-row:2;width:auto;min-width:0;height:46px;margin:0}
 html[data-layout=mobile] #console #tab .pwr-ico{width:15px;height:15px}
 html[data-layout=mobile] #console #tab .pwr-cap{gap:2px}
 html[data-layout=mobile] #console #tab .pwr-cap b{font-size:9.5px;letter-spacing:.16em}
@@ -37,7 +72,7 @@ html[data-layout=mobile] #console #tab .pwr-cap small{display:none}
 
 /* display: one row, and a second one for clock, weather and lamps with MORE open */
 html[data-layout=mobile] #console .vfd{
-  grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px 10px;
+  grid-column:1/-1;grid-row:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px 10px;
   height:auto;min-height:44px;min-width:0;padding:7px 12px;
 }
 html[data-layout=mobile] #console .vfd-left{flex:1 1 100%;min-width:0;padding:0;border:0;gap:12px}
@@ -88,7 +123,7 @@ html[data-layout=mobile] #console :is(.key.lit,.key[aria-current=true],.key.bank
 html[data-layout=mobile][data-light=library] #console :is(.key.lit,.key[aria-current=true],.key.bank[aria-pressed=true],#handset button.lit,#tape-panel button.lit) i{background:#f7ad4c;box-shadow:0 0 0 1px #1a0c02,0 0 6px 1px rgba(240,138,34,.6)}
 
 html[data-layout=mobile] #console .unitbank{
-  grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;gap:4px;
+  grid-column:1/-1;grid-row:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;gap:4px;
   width:auto;height:auto;padding:0;background:none;box-shadow:none;
 }
 html[data-layout=mobile] #console .unitbank .slot b{font-size:14px;letter-spacing:.06em}
