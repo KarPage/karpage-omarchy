@@ -536,10 +536,10 @@ def stack_hero(app):
         '<p class="stack-build-note">Units stack in the order you add them. Any unit can sit in any slot, and the record player stays on top. Press a key again to take that unit off, down to an empty shelf. 1–6 work while this builder is on screen.</p>'
         '<p class="stack-build-live" aria-live="polite"></p></div></div>'
         '<figure class="frame reel-frame"><video class="reel" width="1280" height="720" poster="img/stack-teaser-poster.webp" '
-        'controls playsinline preload="metadata" disablepictureinpicture '
+        'autoplay muted loop controls playsinline preload="metadata" disablepictureinpicture '
         'aria-label="KarPage Stack teaser: the six-unit hi-fi tower, with its score.">'
         '<source src="media/stack-teaser.mp4" type="video/mp4"></video>'
-        '<figcaption class="reel-cap">KarPage Stack teaser · 15 seconds · press play to hear the score</figcaption></figure>'
+        '<figcaption class="reel-cap">KarPage Stack teaser · 15 seconds · unmute to hear the score</figcaption></figure>'
         % (imgs, keys)
     )
 
