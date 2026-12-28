@@ -14,7 +14,9 @@ html[data-layout=mobile] #grille,
 html[data-layout=mobile] .wood-brand{display:none}
 
 /* Phone drags are handled in mobile.js so the stack follows the finger. The remote operates the unit. */
-html[data-layout=mobile] :is(#stage,#unit,.deck-unit,.knob,.lever,.dial){touch-action:none}
+html[data-layout=mobile] #stage{touch-action:pan-x pan-y}
+html[data-layout=mobile] :is(#unit,.deck-unit,.knob,.lever,.dial){touch-action:none}
+html[data-layout=mobile] #stage :is(input,textarea,select,[contenteditable],.rd-pk,.rd-lb,.rd-q){touch-action:pan-x pan-y}
 html[data-layout=mobile],
 html[data-layout=mobile] body{overscroll-behavior:none}
 
@@ -28,7 +30,8 @@ html[data-layout=mobile] #console{
   transition:transform .28s cubic-bezier(.22,.82,.24,1), padding .16s ease, gap .16s ease;
   touch-action:none;
 }
-html[data-layout=mobile] #console.hand-dragging{transition:none}
+html[data-layout=mobile] #console.hand-dragging,
+html[data-layout=mobile] #console.hand-snapping{transition:none}
 html[data-layout=mobile] #console :is(#drawer,.tape-more){touch-action:pan-y}
 html[data-layout=mobile] #hand-fold{
   display:flex;align-items:center;justify-content:center;width:100%;height:18px;margin:0;padding:0;

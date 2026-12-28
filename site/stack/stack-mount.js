@@ -583,7 +583,7 @@ addEventListener('DOMContentLoaded', () => {
   setTimeout(() => applyLanding(phone()), 480);
   setTimeout(() => applyLanding(true), 900);
   setTimeout(() => applyLanding(phone()), 1200);
-  new MutationObserver(layout).observe(stage, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(() => { if (html.dataset.handDrag !== '1') layout(); }).observe(stage, { attributes: true, attributeFilter: ['style'] });
   addEventListener('resize', layout);
   const l = muting();
   if (l) new MutationObserver(() => { if (l.getAttribute('aria-valuetext') === 'osc') select('tv'); }).observe(l, { attributes: true, attributeFilter: ['aria-valuetext'] });

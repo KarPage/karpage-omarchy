@@ -103,10 +103,17 @@ function ensureChrome() {
 }
 function setCollapsed(on) {
   if (on && consoleEl.classList.contains('more-open')) setMore(false);
+  // Drop the snap offset with the transform transition still off. Turning it back on
+  // while the old translate is painted slides the shorter strip off the screen.
+  consoleEl.classList.add('hand-snapping');
   handY = 0;
   consoleEl.style.setProperty('--hand-y', '0px');
   consoleEl.classList.remove('hand-dragging');
+  delete html.dataset.handDrag;
+  dragSeat = null;
   consoleEl.classList.toggle('hand-collapsed', on);
+  void consoleEl.offsetHeight;
+  requestAnimationFrame(() => consoleEl.classList.remove('hand-snapping'));
   if (fold) {
     fold.setAttribute('aria-expanded', String(!on));
     fold.setAttribute('aria-label', on ? 'Expand remote' : 'Collapse remote');
@@ -218,7 +225,10 @@ function collapsedExtent() { // stage px, including the feet that hang below the
 }
 function remoteDock() {
   const r = consoleEl.getBoundingClientRect();
-  return Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top));
+  const visible = Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top));
+  // A transform still easing back can park the remote below the screen. Keep its settled height.
+  if (!visible && r.top >= innerHeight) return Math.max(0, Math.min(r.height, innerHeight));
+  return visible;
 }
 function fit() {
   if (!phone() || !handset) return;
@@ -287,9 +297,10 @@ function show(id) { // bring a unit into the clear, above the remote
 }
 
 /* ---------- phone sheet and stack drag ---------- */
-const HAND_SLOP = 8, STACK_SLOP = 4, FLICK = 0.42;
+const HAND_SLOP = 8, STACK_SLOP = 12, FLICK = 0.42;
 let handGesture = null, stackGesture = null, stackGlide = 0, muteClick = false;
 let handFrame = 0, handPending = 0, stackFrame = 0, stackPending = 0;
+let dragSeat = null, collapsedH = 0, snapFrame = 0;
 function queueHand(y) {
   handPending = y;
   if (handFrame) return;
@@ -315,27 +326,58 @@ function handMax() {
   if (wide() || consoleEl.classList.contains('hand-collapsed')) return 0;
   return Math.max(0, consoleEl.offsetHeight - 48);
 }
+function collapsedHeight() {
+  if (collapsedH) return collapsedH;
+  const open = !consoleEl.classList.contains('hand-collapsed');
+  if (open) consoleEl.classList.add('hand-collapsed');
+  collapsedH = consoleEl.offsetHeight;
+  if (open) consoleEl.classList.remove('hand-collapsed');
+  return collapsedH;
+}
+function beginHandDrag() {
+  const m = new DOMMatrix(stage.style.transform || 'none');
+  dragSeat = {
+    tx: m.e, ty: m.f, scale: m.a || 1,
+    dock: parseFloat(html.style.getPropertyValue('--dock')) || consoleEl.offsetHeight,
+    height: consoleEl.offsetHeight,
+  };
+  html.dataset.handDrag = '1';
+  consoleEl.classList.add('hand-dragging');
+}
+function seatHand() {
+  if (!dragSeat) return;
+  const dock = Math.max(0, dragSeat.height - handY);
+  html.style.setProperty('--dock', Math.ceil(dock) + 'px');
+  const ty = dragSeat.ty + (dragSeat.dock - dock);
+  stage.style.transform = 'translate(' + dragSeat.tx + 'px,' + ty + 'px) scale(' + dragSeat.scale + ')';
+}
 function setHandY(y, dragging) {
-  handY = Math.max(0, Math.min(handMax(), y));
+  const max = consoleEl.classList.contains('hand-snapping') ? Math.max(0, consoleEl.offsetHeight - collapsedHeight()) : handMax();
+  handY = Math.max(0, Math.min(max || handMax(), y));
   consoleEl.style.setProperty('--hand-y', handY + 'px');
-  consoleEl.classList.toggle('hand-dragging', !!dragging);
-  fit();
+  if (dragging) consoleEl.classList.add('hand-dragging');
+  else if (!consoleEl.classList.contains('hand-snapping')) consoleEl.classList.remove('hand-dragging');
+  if (dragSeat) seatHand();
+  else fit();
 }
 function sample(list, y) {
+  const last = list[list.length - 1];
+  // Stillness, including finger jitter, must not refresh the flick clock.
+  if (last && Math.abs(y - last.y) < 1.5) return;
   list.push({ y, t: performance.now() });
   if (list.length > 8) list.shift();
 }
-function velocity(list, endY, startY, startT) {
+function velocity(list, endY) {
   const now = performance.now();
+  const lastMove = list[list.length - 1];
+  // A finger that stops before release is never a flick, including a hold past 160ms.
+  if (!lastMove || now - lastMove.t > 160) return 0;
   if (endY != null) sample(list, endY);
-  const recent = list.filter(s => now - s.t <= 160);
-  const b = recent[recent.length - 1];
-  // A finger that has already stopped is a slow release, even if the drag before it was long.
-  if (b && recent.length > 1 && now - b.t > 70 && Math.abs((endY ?? b.y) - b.y) < 2) return 0;
-  const a = recent.find(s => b && b.t - s.t >= 24) || recent[0] || list[0];
-  if (a && b && b.t - a.t >= 16) return (b.y - a.y) / (b.t - a.t);
-  const dt = Math.max(16, now - (startT || now));
-  return ((endY ?? b?.y ?? startY) - startY) / dt;
+  const recent = list.filter(s => now - s.t <= 120);
+  if (recent.length < 2) return 0;
+  const b = recent[recent.length - 1], a = recent[0];
+  if (Math.abs(b.y - a.y) < 3) return 0;
+  return (b.y - a.y) / Math.max(16, b.t - a.t);
 }
 function stopStackGlide() { if (stackGlide) { cancelAnimationFrame(stackGlide); stackGlide = 0; } }
 function glideStack(v) {
@@ -357,15 +399,25 @@ function glideStack(v) {
   if (Math.abs(v) >= 0.015) stackGlide = requestAnimationFrame(step);
 }
 function animateHand(to, done) {
-  consoleEl.classList.remove('hand-dragging');
+  if (snapFrame) cancelAnimationFrame(snapFrame);
+  consoleEl.classList.add('hand-snapping');
+  if (!dragSeat) beginHandDrag();
   const from = handY, t0 = performance.now();
   const step = now => {
     const k = Math.min(1, (now - t0) / 220);
-    setHandY(from + (to - from) * (1 - (1 - k) ** 3), false);
-    if (k < 1) requestAnimationFrame(step);
-    else { setHandY(to, false); done?.(); }
+    setHandY(from + (to - from) * (1 - (1 - k) ** 3), true);
+    if (k < 1) snapFrame = requestAnimationFrame(step);
+    else {
+      snapFrame = 0;
+      setHandY(to, true);
+      done?.();
+    }
   };
-  requestAnimationFrame(step);
+  snapFrame = requestAnimationFrame(step);
+}
+function snapCollapsed() {
+  const to = Math.max(0, consoleEl.offsetHeight - collapsedHeight());
+  animateHand(to, () => setCollapsed(true));
 }
 let cancellingControl = false;
 function cancelControl(g) {
@@ -383,14 +435,22 @@ function cancelControl(g) {
 function onRemote(e) {
   return phone() && !wide() && handset && pathHas(e, '#console') && !document.getElementById('kp-nav')?.classList.contains('open');
 }
+function stageScrollPort(e) {
+  for (const n of e.composedPath()) {
+    if (n.nodeType !== 1 || n === document.body || n === html) continue;
+    const oy = getComputedStyle(n).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n;
+  }
+  return null;
+}
 function onStack(e) {
-  if (!phone() || !handset || pathHas(e, '#console, #kp-nav, #kp-notice, #totv, dialog, .top-view')) return false;
+  if (!phone() || !handset || pathHas(e, '#console, #kp-nav, #kp-notice, #totv, dialog, [role=dialog], .top-view, .rd-pk, .rd-pk-shade, .crate, input, textarea, select, [contenteditable]')) return false;
+  if (stageScrollPort(e)) return false;
   return true;
 }
 
 addEventListener('pointerdown', e => {
   if (e.button !== 0 || !phone()) return;
-  if (handMute === 'collapse') setCollapsed(true);
   handMute = false;
   stopStackGlide();
   if (onRemote(e)) {
@@ -429,8 +489,12 @@ addEventListener('pointermove', e => {
         setCollapsed(false);
         handGesture.y0 = Math.max(0, consoleEl.offsetHeight - keep);
         handGesture.y = e.clientY;
+        beginHandDrag();
         setHandY(handGesture.y0, true);
-      } else setHandY(handGesture.y0, true);
+      } else {
+        beginHandDrag();
+        setHandY(handGesture.y0, true);
+      }
     }
     e.preventDefault();
     queueHand(handGesture.y0 + (e.clientY - handGesture.y));
@@ -456,15 +520,23 @@ function endHand(e) {
   if (handFrame) { cancelAnimationFrame(handFrame); handFrame = 0; setHandY(handPending, true); }
   if (g.scroll && !g.moved) return;
   if (!g.moved) {
-    // Collapse on the click, not here: collapsing now moves the remote out from under the finger,
-    // and the click would land on whatever slid into that spot.
-    if (!g.collapsed && !g.control) handMute = 'collapse';
+    // Collapse on release. iOS Safari does not always follow with a click, and waiting for one
+    // leaves the remote open until the next touch. The click, if it comes, is swallowed.
+    if (g.control) return;
+    handMute = true;
+    setCollapsed(!g.collapsed);
+    setTimeout(() => { handMute = false; }, 450);
     return;
   }
-  const v = velocity(g.samples, e.clientY, g.y, g.t);
-  if (v > FLICK && e.clientY - g.y > 24) animateHand(handMax(), () => setCollapsed(true));
-  else if (v < -FLICK && g.y - e.clientY > 24) animateHand(0);
-  else setHandY(handY, false);
+  const v = velocity(g.samples, e.clientY);
+  if (v > FLICK && e.clientY - g.y > 24) snapCollapsed();
+  else if (v < -FLICK && g.y - e.clientY > 24) animateHand(0, () => { delete html.dataset.handDrag; dragSeat = null; consoleEl.classList.remove('hand-dragging', 'hand-snapping'); fit(); });
+  else {
+    delete html.dataset.handDrag;
+    dragSeat = null;
+    consoleEl.classList.remove('hand-dragging', 'hand-snapping');
+    fit();
+  }
 }
 function endStack(e) {
   const g = stackGesture;
@@ -474,22 +546,21 @@ function endStack(e) {
   if (!g.moved) return;
   muteClick = true;
   setTimeout(() => { muteClick = false; }, 350);
-  glideStack(-velocity(g.samples, e.clientY, g.y, g.t));
+  glideStack(-velocity(g.samples, e.clientY));
 }
 addEventListener('pointerup', e => { endHand(e); endStack(e); }, true);
 addEventListener('pointercancel', e => {
   if (cancellingControl) return;
-  if (handGesture && e.pointerId === handGesture.id) { handGesture = null; setHandY(handY, false); }
+  if (handGesture && e.pointerId === handGesture.id) {
+    handGesture = null;
+    delete html.dataset.handDrag;
+    dragSeat = null;
+    consoleEl.classList.remove('hand-dragging', 'hand-snapping');
+    fit();
+  }
   if (stackGesture && e.pointerId === stackGesture.id) stackGesture = null;
 }, true);
 addEventListener('click', e => {
-  if (handMute === 'collapse') {
-    handMute = false;
-    setCollapsed(true);
-    e.preventDefault();
-    e.stopPropagation();
-    return;
-  }
   if (handMute) { handMute = false; e.preventDefault(); e.stopPropagation(); return; }
   if (!muteClick) return;
   muteClick = false;
@@ -540,6 +611,7 @@ function leave() {
 
 addEventListener('resize', () => {
   insetBox = null;
+  collapsedH = 0;
   if (phone()) { if (html.dataset.layout === 'mobile' && handset) fit(); else enter(); }
   else if (html.dataset.layout === 'mobile') leave();
 });
@@ -583,6 +655,7 @@ if (nav) new MutationObserver(fit).observe(nav, { attributes: true, attributeFil
 function revealPhone() {
   if (!phone()) return;
   fit();
+  collapsedHeight();
   html.dataset.phoneReady = '1';
 }
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', revealPhone);
