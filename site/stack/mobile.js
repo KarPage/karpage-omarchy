@@ -293,7 +293,8 @@ function enter() {
   if (tab.getAttribute('aria-expanded') !== 'true') tab.click();
   paintHandset();
   fit();
-  html.dataset.phoneReady = '1'; // a later switch into the phone layout is visible at once
+  // Initial phone boot stays hidden until DOMContentLoaded, after mobile-decks.js has run.
+  if (html.dataset.phoneBoot !== '1' || html.dataset.phoneReady === '1') html.dataset.phoneReady = '1';
 }
 function leave() {
   setCollapsed(false);
