@@ -1,5 +1,5 @@
 import { clickEngage } from '../../click-engage.js';
-import { setPlate } from '../../plates.js';
+import { fitPlateCanvas, setPlate } from '../../plates.js';
 /* KarPage Labs TA-M5 · Integrated Stereo Amplifier
    Self-contained deck module. The chassis, meters, knobs, buttons and jewels are studio-rendered plates;
    this file maps live VU needles, rotary controls, source buttons and jewel LEDs onto the photographed plate.
@@ -267,7 +267,7 @@ export function mountAmpUnit(containerEl, opts = {}) {
     rim.append(img('day', 'meter-rim-' + ch.toLowerCase() + '-day.webp'), img('night', 'meter-rim-' + ch.toLowerCase() + '-night.webp'));
     root.append(rim, lamp);
     root.append(c);
-    meters[ch] = { canvas: c, ctx: c.getContext('2d'), ox: x0, oy: y0, pos: 0, vel: 0 };
+    meters[ch] = { canvas: c, ctx: c.getContext('2d'), ox: x0, oy: y0, bw: x1 - x0, bh: y1 - y0, pos: 0, vel: 0 };
   }
   const tip = seat(document.createElement('output'), READOUT);
   tip.className = 'amp-tip'; tip.setAttribute('aria-hidden', 'true'); // the knobs announce their own values
@@ -484,7 +484,8 @@ export function mountAmpUnit(containerEl, opts = {}) {
   function drawNeedle(ch, t) {
     const m = meters[ch];
     const g = m.ctx;
-    const w = m.canvas.width, h = m.canvas.height;
+    fitPlateCanvas(m.canvas, m.bw, m.bh);
+    const w = m.bw, h = m.bh;
     g.clearRect(0, 0, w, h);
     const px = METERS[ch].pivot[0] - m.ox;
     const py = METERS[ch].pivot[1] - m.oy;

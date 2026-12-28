@@ -6,11 +6,12 @@ import { SHEET, DIAL, WX, PLACE, NAMES, IDS, BOX, BOM, unitArt, text, gear } fro
 import { draw as drawSky, siteTime } from './sky.js';
 import { createMiniRadio } from './mini-radio.js';
 import { wxKind, wxGet, wxNeed, WX_TEXT } from '../radio/kp/js/wx.js';
+import { plateUrl } from '../../plates.js';
 
 const BASE = new URL('.', import.meta.url).href;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
-const pic = (cls, src) => { const i = new Image(); i.className = cls; i.alt = ''; i.draggable = false; i.src = BASE + 'plate/' + src; return i; };
+const pic = (cls, src) => { const i = new Image(); i.className = cls; i.alt = ''; i.draggable = false; i.src = plateUrl(BASE + 'plate/' + src); return i; };
 const svg = (cls, body, box = `0 0 ${SHEET.w} ${SHEET.h}`) => `<svg class="kp-draft ${cls}" viewBox="${box}" aria-hidden="true">${body}</svg>`;
 const put = (e, x, y, w, h) => { Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); return e; };
 const two = n => +n.toFixed(2);

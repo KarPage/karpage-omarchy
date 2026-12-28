@@ -1,14 +1,18 @@
 // A small macro view of the stylus. It opens as the arm descends and follows the diamond down, reaching the touchdown
 // frame at the instant the stylus meets the groove (the arm's contact, when the music starts); then it leaves. It hangs over the wall above the deck, takes no pointer events and covers no control.
+import { plateUrl } from '../../plates.js';
+
 const COLS = 8, W = 576, H = 298, LAND = 40, UP = 2.6; // UP: the arm's lifted pitch, as in arm-motion.js
+const ROWS = Math.ceil(LAND / COLS);
 
 export function createStylusView(host, canvas, plateBase) {
   const g = canvas.getContext('2d');
   let land = null, wait = null, on = false, last = -1;
-  const sheet = async () => { const im = new Image(); im.src = `${plateBase}stylus-land.webp`; await im.decode(); land = await createImageBitmap(im); };
+  const sheet = async () => { const im = new Image(); im.src = plateUrl(`${plateBase}stylus-land.webp`); await im.decode(); land = await createImageBitmap(im); };
   const paint = i => {
     if (i === last) return; last = i;
-    g.drawImage(land, i % COLS * W, Math.floor(i / COLS) * H, W, H, 0, 0, W, H);
+    const fw = land.width / COLS, fh = land.height / ROWS;
+    g.drawImage(land, i % COLS * fw, Math.floor(i / COLS) * fh, fw, fh, 0, 0, canvas.width, canvas.height);
   };
   return {
     get visible() { return on; },

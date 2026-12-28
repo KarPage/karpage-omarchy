@@ -1,4 +1,4 @@
-const CACHE = 'kp-stack-v19';
+const CACHE = 'kp-stack-v20';
 const SHELL = [
   '/stack',
   '/stack/index.html',
@@ -25,6 +25,7 @@ const SHELL = [
   '/stack/mobile-decks.js',
   '/stack/pwa.js',
   '/stack/plates.js',
+  '/stack/phone-plates.js',
   '/stack/manifest.webmanifest'
 ];
 

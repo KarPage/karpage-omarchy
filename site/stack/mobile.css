@@ -12,6 +12,35 @@ html[data-layout=mobile][data-phone-boot]:not([data-phone-ready]) #console,
 html[data-layout=mobile][data-phone-boot]:not([data-phone-ready]) #util{visibility:hidden}
 html[data-layout=mobile] #grille,
 html[data-layout=mobile] .wood-brand{display:none}
+html[data-layout=mobile][data-plates-day] .room.day{background-image:url(plate/phone/day-room.webp)}
+html[data-layout=mobile][data-plates-night] .room.night{background-image:url(plate/phone/night-room.webp)}
+html[data-layout=mobile][data-plates-day] .stack-wall.day{background-image:url(plate/phone/day-wall-above.webp)}
+html[data-layout=mobile][data-plates-night] .stack-wall.night{background-image:url(plate/phone/night-wall-above.webp)}
+html[data-layout=mobile] .junction[data-on=unit] .shade .day{background-image:url(plate/phone/junction/gap-day.webp)}
+html[data-layout=mobile][data-plates-night] .junction[data-on=unit] .shade .night{background-image:url(plate/phone/junction/gap-night.webp)}
+html[data-layout=mobile] .junction[data-on=shelf] .shade .day{background-image:url(plate/phone/junction/shelf-day.webp)}
+html[data-layout=mobile][data-plates-night] .junction[data-on=shelf] .shade .night{background-image:url(plate/phone/junction/shelf-night.webp)}
+html[data-layout=mobile] #unit>.junction[data-on=shelf] .shade .day{background-image:url(plate/phone/junction/shelf-vt-day.webp)}
+html[data-layout=mobile][data-plates-night] #unit>.junction[data-on=shelf] .shade .night{background-image:url(plate/phone/junction/shelf-vt-night.webp)}
+html[data-layout=mobile]:not([data-plates-night]) :is(.junction .night, .room.night, .stack-wall.night, #meter .off.night, #run .night){background-image:none}
+html[data-layout=mobile] .junction[data-on=unit] .kp-foot .day{background-image:url(plate/phone/junction/foot-unit-day.webp)}
+html[data-layout=mobile][data-plates-night] .junction[data-on=unit] .kp-foot .night{background-image:url(plate/phone/junction/foot-unit-night.webp)}
+html[data-layout=mobile] .junction[data-on=shelf] .kp-foot .day{background-image:url(plate/phone/junction/foot-shelf-day.webp)}
+html[data-layout=mobile][data-plates-night] .junction[data-on=shelf] .kp-foot .night{background-image:url(plate/phone/junction/foot-shelf-night.webp)}
+html[data-layout=mobile][data-plates-day] #meter .off.day{background-image:url(plate/phone/day-meter-off.webp)}
+html[data-layout=mobile][data-plates-night] #meter .off.night{background-image:url(plate/phone/night-meter-off.webp)}
+html[data-layout=mobile][data-plates-day] #run .day{background-image:url(plate/phone/day-run.webp)}
+html[data-layout=mobile][data-plates-night] #run .night{background-image:url(plate/phone/night-run.webp)}
+html[data-layout=mobile] #console{--f-vfd:url(plate/phone/hw/f-vfd-day.webp);--f-url:url(plate/phone/hw/f-url-day.webp);--f-log:url(plate/phone/hw/f-log-day.webp)}
+html[data-layout=mobile][data-light=library] #console{--f-vfd:url(plate/phone/hw/f-vfd-night.webp);--f-url:url(plate/phone/hw/f-url-night.webp);--f-log:url(plate/phone/hw/f-log-night.webp)}
+html[data-layout=mobile] .mini-mast .day{background-image:url(units/empty-shelf/plate/phone/mini-mast-day.webp)}
+html[data-layout=mobile] .mini-mast .night{background-image:url(units/empty-shelf/plate/phone/mini-mast-night.webp)}
+html[data-layout=mobile] .mini-shadow .day{background-image:url(units/empty-shelf/plate/phone/mini-shadow-day.webp)}
+html[data-layout=mobile] .mini-shadow .night{background-image:url(units/empty-shelf/plate/phone/mini-shadow-night.webp)}
+html[data-layout=mobile] .mini-skin.day .body.off{background-image:url(units/empty-shelf/plate/phone/mini-off-day.webp)}
+html[data-layout=mobile] .mini-skin.day .body.lit{background-image:url(units/empty-shelf/plate/phone/mini-on-day.webp)}
+html[data-layout=mobile] .mini-skin.night .body.off{background-image:url(units/empty-shelf/plate/phone/mini-off-night.webp)}
+html[data-layout=mobile] .mini-skin.night .body.lit{background-image:url(units/empty-shelf/plate/phone/mini-on-night.webp)}
 
 /* Phone drags are handled in mobile.js so the stack follows the finger. The remote operates the unit. */
 html[data-layout=mobile] #stage{touch-action:pan-x pan-y}

@@ -2,7 +2,7 @@ import { clickEngage } from '../../click-engage.js';
 import { mech } from '../../sound.js';
 import { mountHardware } from './hardware.js';
 import { mountRack } from './rack.js';
-import { holdImage, setPlate } from '../../plates.js';
+import { holdImage, phoneDeviceRatio, setPlate } from '../../plates.js';
 // KarPage Labs TC-M5 Stereo Cassette Deck: favorites on cassette.
 // mountCassetteUnit(containerEl, { onThemeSync, onTrackChange, theme, base, storageKey })
 // One studio photograph per light (plate/day.webp, plate/night.webp). Pressed keys, lit jewels and switch positions are
@@ -292,7 +292,8 @@ export function mountCassetteUnit(containerEl, opts = {}) {
   const bars = [{ v: 0, pk: 0, hold: 0 }, { v: 0, pk: 0, hold: 0 }], ang = [.35, 1.1];
   let raf = 0, lastTs = 0, speed = 0, wind = 0, windUntil = 0, slackAt = 0, buffering = false, dirty = true, glassAt = 0;
   const fit = (cv, q, [x0, y0, x1, y1]) => {
-    const w = Math.round(cv.clientWidth * devicePixelRatio), h = Math.round(cv.clientHeight * devicePixelRatio);
+    const dpr = phoneDeviceRatio(cv); if (!dpr) return 0;
+    const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (!w || !h) return 0;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const u = w / (x1 - x0); q.setTransform(u, 0, 0, u, -x0 * u, -y0 * u); q.clearRect(x0, y0, x1 - x0, y1 - y0); return u;

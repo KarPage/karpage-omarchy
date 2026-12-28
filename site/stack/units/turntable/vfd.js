@@ -3,6 +3,7 @@
 // The SL-M5 display is live: status follows the arm, the platter speed spins up and winds down, elapsed and remaining
 // time run with the record, the progress bar fills, and a strobe ring, a tonearm track and a level meter move with it.
 import data from './controls-data.js';
+import { fitPlateCanvas } from '../../plates.js';
 
 // 5 x 7 characters, space to Z, one byte a column, lowest bit at the top
 const GLYPHS = '0000000000' + '00005F0000' + '0007000700' + '147F147F14' + '242A7F2A12' + '2313086462' + '3649562050' + '0008070300' + '001C224100' + '0041221C00'
@@ -134,6 +135,7 @@ export function createVfd(canvas, view, { wake, still }) {
     c.globalCompositeOperation = 'source-in'; c.fillStyle = colour; c.fillRect(0, 0, to.width, to.height);
   }
   function draw() {
+    fitPlateCanvas(canvas, W, H);
     lg.clearRect(0, 0, W, H);
     const levels = new Map();
     lum.forEach((v, i) => { const k = Math.round(v * 12); if (k) (levels.get(k) || levels.set(k, []).get(k)).push(i); });
@@ -144,11 +146,11 @@ export function createVfd(canvas, view, { wake, still }) {
       for (const i of ids) lg.fill(paths[i]);
     }
     halo(near, lit, 'rgb(70,226,204)'); halo(far, near, 'rgb(50,206,186)');
-    g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(ghost, 0, 0);
+    g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(ghost, 0, 0, W, H);
     g.globalCompositeOperation = 'lighter'; g.imageSmoothingQuality = 'high';
     g.globalAlpha = .62; g.drawImage(far, 0, 0, W, H);
     g.globalAlpha = .50; g.drawImage(near, 0, 0, W, H);
-    g.globalAlpha = 1; g.drawImage(lit, 0, 0);
+    g.globalAlpha = 1; g.drawImage(lit, 0, 0, W, H);
   }
 
   const lightText = (cs, s, v = 1) => cs.forEach((cell, c) => cell.forEach((col, i) => { const b = column(s[c] || ' ', i); col.forEach((id, j) => { want[id] = b >> j & 1 ? v : 0; }); }));
