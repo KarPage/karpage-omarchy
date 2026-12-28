@@ -263,7 +263,11 @@ function layout() {
   }
   scrollTo({ top: home() - away * scale, behavior: 'instant' }); // home is the bottom of the page, so the VT-M5 view stays put when the rack above changes height
 }
-const home = () => html.scrollHeight - innerHeight;
+const home = () => {
+  // --page is the laid-out document height. Reading it avoids a forced scrollHeight reflow on every stack change.
+  const page = parseFloat(html.style.getPropertyValue('--page'));
+  return Math.max(0, (Number.isFinite(page) ? page : html.scrollHeight) - innerHeight);
+};
 const back = el('button', '', '↓ VT-M5'); back.id = 'totv'; back.hidden = true; document.body.append(back); // stays on screen while the LIGHT key scrolls with the page
 const placeBack = () => {
   if (back.hidden) { back.classList.remove('totv-blocked'); return; }
@@ -321,7 +325,11 @@ const goTo = id => {
   const ok = h && !h.hidden && getComputedStyle(h).display !== 'none';
   const b = ok ? h.getBoundingClientRect() : null;
   const view = innerHeight - (phone() ? parseFloat(html.style.getPropertyValue('--dock')) || 0 : 0); // a phone keeps its remote over the bottom of the screen
-  scrollTo({ top: b ? scrollY + b.top + b.height / 2 - view / 2 : home(), behavior: still.matches ? 'instant' : 'smooth' });
+  const top = b ? scrollY + b.top + b.height / 2 - view / 2 : home();
+  const max = home();
+  // A phone stacks and unstacks by snapping. Smooth scrolling made a newly seated unit crawl into view.
+  const instant = still.matches || phone();
+  scrollTo({ top: Math.max(0, Math.min(max, top)), behavior: instant ? 'instant' : 'smooth' });
 };
 back.onclick = () => goTo();
 api.goTo = goTo;

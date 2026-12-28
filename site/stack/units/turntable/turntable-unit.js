@@ -328,7 +328,8 @@ export function mountTurntableUnit(host, opts = {}) {
   });
 
   const sound = createArmSound(ctx, inputNode);
-  const platter = createPlatterFront(q('[data-el=platter-front]'), plateBase, onShelf(host));
+  const afterPaint = promise => promise.then(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+  const platter = createPlatterFront(q('[data-el=platter-front]'), plateBase, afterPaint(onShelf(host)));
   const relabel = again => { platter.label(q('[data-el=front-label]'), again); if (platter.dirty) ensureAnim(); };
   platter.ready.then(() => { root.classList.toggle('has-platter', platter.live); relabel(); ensureAnim(); });
   new ResizeObserver(() => relabel()).observe(q('[data-el=front-label]')); // once the stylesheet is in
@@ -355,7 +356,7 @@ export function mountTurntableUnit(host, opts = {}) {
     const [x, y, w, h] = ARM_REGION[view], cv = q(`[data-el=arm-${view}]`);
     Object.assign(cv.style, { left: x / 2 + 'px', top: y / 2 + 'px', width: w / 2 + 'px', height: h / 2 + 'px' });
     const st = stages[view] = createArmStage(cv, { view, base, region: ARM_REGION[view] });
-    onShelf(host).then(() => st.need(yawOf(view, motion.u))).then(ensureAnim).then(() => inUse).then(() => st.rest()).then(ensureAnim);
+    afterPaint(onShelf(host)).then(() => st.need(yawOf(view, motion.u))).then(ensureAnim).then(() => inUse).then(() => st.rest()).then(ensureAnim);
     return st;
   }
 

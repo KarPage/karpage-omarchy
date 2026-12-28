@@ -587,6 +587,7 @@ function enter() {
   if (tab.getAttribute('aria-expanded') !== 'true') tab.click();
   paintHandset();
   fit();
+  warmShelfPlates();
   // Initial phone boot stays hidden until DOMContentLoaded, after mobile-decks.js has run.
   if (html.dataset.phoneBoot !== '1' || html.dataset.phoneReady === '1') html.dataset.phoneReady = '1';
 }
@@ -621,7 +622,9 @@ addEventListener('stack:order', e => {
   if (added) focus = added;
   paintHandset();
   fit();
-  if (added) setTimeout(() => show(added), 0);
+  // fit() can rewrite the stage transform, which queues layout() on the next microtask.
+  // Reveal after that layout so the new unit is seated, then snap it into view in the same frame.
+  if (added) queueMicrotask(() => show(added));
 });
 addEventListener('stack:state', () => { if (phone()) paintLights(); });
 setInterval(() => { if (phone() && !document.hidden) paintLights(); }, 700); // a unit's own buttons change its state too
@@ -652,11 +655,24 @@ if (phone()) enter();
 new ResizeObserver(() => fit()).observe(consoleEl);
 const nav = document.getElementById('kp-nav');
 if (nav) new MutationObserver(fit).observe(nav, { attributes: true, attributeFilter: ['class'] });
+function warmShelfPlates() {
+  // Hidden units keep their plates back until they join the rack. Warm the day plates while the phone is idle
+  // so the first add paints a finished chassis instead of decoding piece by piece.
+  const warm = () => {
+    for (const id of ['st-m5', 'ge-m5', 'ta-m5', 'tc-m5', 'sl-m5']) {
+      const host = document.getElementById(id);
+      if (host) releasePlates(undefined, host); // warmHost: fetch chassis plates while the unit is still hidden
+    }
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 900 });
+  else setTimeout(warm, 200);
+}
 function revealPhone() {
   if (!phone()) return;
   fit();
   collapsedHeight();
   html.dataset.phoneReady = '1';
+  warmShelfPlates();
 }
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', revealPhone);
 else revealPhone();
