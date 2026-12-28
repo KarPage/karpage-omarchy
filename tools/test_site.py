@@ -300,14 +300,37 @@ class SiteTests(unittest.TestCase):
             self.assertIn("stack-full-day.webp", text)
             self.assertIn("stack-full-night.webp", text)
             self.assertIn("media/stack-teaser.mp4", text)
-            self.assertIn('property="og:image" content="https://apps.karpage.com/img/stack-full-day.webp"', text)
-            self.assertIn('name="twitter:image" content="https://apps.karpage.com/img/stack-full-day.webp"', text)
+            self.assertIn('property="og:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', text)
+            self.assertIn('name="twitter:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', text)
         css = (ROOT / "site/styles.css").read_text()
         self.assertIn(".feat-unit { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);", css)
         self.assertIn(".feat-unit .feat-shot img { width: 100%; height: auto; object-fit: contain; }", css)
         self.assertIn('figure.frame > a[href]', (ROOT / "site/site.js").read_text())
         self.assertIn(".feat-unit { grid-template-columns: minmax(0, 1fr); }", css)
         self.assertIn("body.stack-page #features .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }", css)
+
+    def test_stack_page_leads_with_the_tv_hero_and_closes_with_the_builder(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        app = next(a for a in apps if a["slug"] == "karpage-stack")
+        page = build.page(app, apps)
+        html = (ROOT / "site/karpage-stack.html").read_text()
+        for text in (page, html):
+            hero = text.split('<section class="hero">', 1)[1].split("</section>", 1)[0]
+            self.assertIn("img/stack-cover-vt-m5-on.webp", hero)
+            self.assertIn('width="1600"', hero)
+            self.assertIn('height="900"', hero)
+            self.assertIn("media/stack-teaser.mp4", hero)
+            self.assertNotIn('id="stack-build"', hero)
+            self.assertLess(hero.index("stack-cover-vt-m5-on.webp"), hero.index("media/stack-teaser.mp4"))
+            self.assertLess(text.index("media/stack-teaser.mp4"), text.index('id="features"'))
+            self.assertLess(text.index('id="units"'), text.index('id="stack-build"'))
+            self.assertLess(text.index('class="more"'), text.index('id="stack-build"'))
+            self.assertIn('id="build"', text)
+            self.assertIn('href="#build"', text)
+            self.assertIn('rel="manifest" href="site.webmanifest"', text)
+            self.assertIn('og:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', text)
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertIn("body.stack-page .stack-hero img { width: 100%; height: auto; aspect-ratio: 1600 / 900; object-fit: contain;", css)
 
     def test_stack_teaser_autoplays_muted_with_controls(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
