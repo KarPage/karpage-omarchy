@@ -583,6 +583,21 @@ def features_html(app, feat_cls):
 
 
 def stack_hero(app):
+    """Page-only VT-M5 still, then the muted teaser. The apps-list cover stays the taller shelf shot."""
+    hero = app["hero"]
+    return (
+        '<figure class="frame hero-shot hero-still stack-hero"><a href="%s">%s</a>'
+        '<figcaption>VT-M5 · DEFAULT VIEW</figcaption></figure>'
+        '<figure class="frame reel-frame"><video class="reel" width="1280" height="720" poster="img/stack-teaser-poster.webp" '
+        'autoplay muted loop controls playsinline preload="metadata" disablepictureinpicture '
+        'aria-label="KarPage Stack teaser: the six-unit hi-fi tower, with its score.">'
+        '<source src="media/stack-teaser.mp4" type="video/mp4"></video>'
+        '<figcaption class="reel-cap">KarPage Stack teaser · 15 seconds · unmute to hear the score</figcaption></figure>'
+        % (e(full_src(hero)), picture(hero, True))
+    )
+
+
+def stack_builder():
     units = (
         ("1", "vt-m5", "TV", "VT-M5", True),
         ("2", "st-m5", "RADIO", "ST-M5", True),
@@ -614,16 +629,11 @@ def stack_hero(app):
         '<div class="stack-build-stage"><div class="stack-build-rack">%s'
         '<img class="stack-build-shelf" src="img/stack-build/credenza.webp" alt="" width="1400" height="265">'
         '</div></div>'
-        '<div class="stack-build-panel"><p class="stack-build-kicker">BUILD THE STACK</p>'
+        '<div class="stack-build-panel">'
         '<div class="stack-build-keys">%s</div>'
         '<button class="stack-build-reset" type="button">RESET</button>'
         '<p class="stack-build-note">Units stack in the order you add them. Any unit can sit in any slot, and the record player stays on top. Press a key again to take that unit off, down to an empty shelf. 1–6 work while this builder is on screen.</p>'
         '<p class="stack-build-live" aria-live="polite"></p></div></div>'
-        '<figure class="frame reel-frame"><video class="reel" width="1280" height="720" poster="img/stack-teaser-poster.webp" '
-        'autoplay muted loop controls playsinline preload="metadata" disablepictureinpicture '
-        'aria-label="KarPage Stack teaser: the six-unit hi-fi tower, with its score.">'
-        '<source src="media/stack-teaser.mp4" type="video/mp4"></video>'
-        '<figcaption class="reel-cap">KarPage Stack teaser · 15 seconds · unmute to hear the score</figcaption></figure>'
         % (imgs, keys)
     )
 
@@ -746,6 +756,9 @@ def page(app, apps):
     elif app.get("soon"):
         section("status", "STATUS", '<div class="feat soon"><b>COMING SOON</b><p>%s</p></div>' % e(app["soon"]))
         nav.append(("status", "STATUS"))
+    if app.get("slug") == "karpage-stack":
+        section("build", "BUILD THE STACK", stack_builder())
+        nav.append(("build", "BUILD"))
     if app.get("fine") or app.get("inspiration"):
         credit = ""
         if app.get("inspiration"):
