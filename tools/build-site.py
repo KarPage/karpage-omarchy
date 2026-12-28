@@ -178,9 +178,23 @@ MANIFEST = {
 }
 
 
-def head(title, desc, keywords, path, image, image_meta="", csp=CSP):
+# Showcase pages stay on the site manifest. KarPage Stack's page installs the /stack app.
+STACK_SHOWCASE_INSTALL = (
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+    '<meta name="apple-mobile-web-app-title" content="KP Stack">\n'
+    '<meta name="mobile-web-app-capable" content="yes">\n'
+)
+STACK_SHOWCASE_APPLE = '<link rel="apple-touch-icon" sizes="180x180" href="/stack/icons/apple-touch-icon-180.png">'
+STACK_SHOWCASE_MANIFEST = '<link rel="manifest" href="/stack/manifest.webmanifest">'
+
+
+def head(title, desc, keywords, path, image, image_meta="", csp=CSP, install=None):
     card = "summary_large_image" if image else "summary"
     img = ('<meta property="og:image" content="%s">\n%s<meta name="twitter:image" content="%s">\n' % (e(image), image_meta, e(image))) if image else ""
+    install_meta = STACK_SHOWCASE_INSTALL if install == "stack" else ""
+    apple = STACK_SHOWCASE_APPLE if install == "stack" else '<link rel="apple-touch-icon" href="apple-touch-icon.png">'
+    manifest = STACK_SHOWCASE_MANIFEST if install == "stack" else '<link rel="manifest" href="site.webmanifest">'
     return """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -188,7 +202,7 @@ def head(title, desc, keywords, path, image, image_meta="", csp=CSP):
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
-<meta name="referrer" content="no-referrer">
+%s<meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="%s">
 <title>%s</title>
 <meta name="description" content="%s">
@@ -202,12 +216,12 @@ def head(title, desc, keywords, path, image, image_meta="", csp=CSP):
 %s<meta name="twitter:card" content="%s">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
+%s
+%s
 <link rel="preload" href="fonts/ShareTechMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
-""" % (csp, e(title), e(desc), e(keywords), e(BASE + path), e(title), e(desc), e(BASE + path), img, card)
+""" % (install_meta, csp, e(title), e(desc), e(keywords), e(BASE + path), e(title), e(desc), e(BASE + path), img, card, apple, manifest)
 
 
 def size(n):
@@ -774,7 +788,8 @@ def page(app, apps):
     body_cls = "app kpr-page" if app.get("slug") == "kp-radio" else "app stack-page" if app.get("slug") == "karpage-stack" else "app"
     return head(seo["title"], seo["description"], seo["keywords"], "/" + app["slug"], og_image(app),
                 og_image_meta(app),
-                csp=STACK_CSP if app.get("slug") == "karpage-stack" else CSP) + """<body class="%s">
+                csp=STACK_CSP if app.get("slug") == "karpage-stack" else CSP,
+                install="stack" if app.get("slug") == "karpage-stack" else None) + """<body class="%s">
 <a class="skip" href="#top">Skip to content</a>
 <header class="bar">
 <a class="brand" href="/"><span class="back" aria-hidden="true">←</span> KAR PAGE APPS</a>

@@ -309,6 +309,33 @@ class SiteTests(unittest.TestCase):
         self.assertIn(".feat-unit { grid-template-columns: minmax(0, 1fr); }", css)
         self.assertIn("body.stack-page #features .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }", css)
 
+    def test_stack_showcase_installs_the_stack_app(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        app = next(a for a in apps if a["slug"] == "karpage-stack")
+        page = build.page(app, apps)
+        html = (ROOT / "site/karpage-stack.html").read_text()
+        live = (ROOT / "site/stack/index.html").read_text()
+        manifest = json.loads((ROOT / "site/stack/manifest.webmanifest").read_text())
+        self.assertEqual(manifest["start_url"], "/stack")
+        self.assertEqual(manifest["id"], "/stack")
+        self.assertEqual(manifest["display"], "standalone")
+        for text in (page, html):
+            self.assertIn('rel="manifest" href="/stack/manifest.webmanifest"', text)
+            self.assertIn('href="/stack/icons/apple-touch-icon-180.png"', text)
+            self.assertIn('name="apple-mobile-web-app-title" content="KP Stack"', text)
+            self.assertNotIn('href="site.webmanifest"', text)
+            self.assertNotIn('href="apple-touch-icon.png"', text)
+            self.assertIn('og:url" content="https://apps.karpage.com/karpage-stack"', text)
+            self.assertIn('og:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', text)
+        self.assertIn('rel="manifest" href="/stack/manifest.webmanifest"', live)
+        self.assertIn('name="apple-mobile-web-app-title" content="KP Stack"', live)
+        self.assertTrue((ROOT / "site/stack/icons/apple-touch-icon-180.png").is_file())
+        for slug in ("kp-radio", "omaraptor", "omakardeck"):
+            other = (ROOT / "site" / (slug + ".html")).read_text()
+            self.assertIn('href="site.webmanifest"', other)
+            self.assertIn('href="apple-touch-icon.png"', other)
+            self.assertNotIn("/stack/manifest.webmanifest", other)
+
     def test_stack_teaser_autoplays_muted_with_controls(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
         app = next(a for a in apps if a["slug"] == "karpage-stack")
