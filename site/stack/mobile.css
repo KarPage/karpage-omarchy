@@ -7,9 +7,9 @@ html[data-layout=mobile] #stage{
   transform-origin:0 0;transition:none;
   transform:translate(var(--phone-tx,0px),var(--phone-ty,0px)) scale(var(--phone-scale,1));
 }
-html[data-layout=mobile]:not([data-phone-ready]) #stage,
-html[data-layout=mobile]:not([data-phone-ready]) #console,
-html[data-layout=mobile]:not([data-phone-ready]) #util{visibility:hidden}
+html[data-layout=mobile][data-phone-boot]:not([data-phone-ready]) #stage,
+html[data-layout=mobile][data-phone-boot]:not([data-phone-ready]) #console,
+html[data-layout=mobile][data-phone-boot]:not([data-phone-ready]) #util{visibility:hidden}
 html[data-layout=mobile] #grille,
 html[data-layout=mobile] .wood-brand{display:none}
 

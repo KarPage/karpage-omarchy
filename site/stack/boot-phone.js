@@ -3,7 +3,10 @@
   if (Math.min(innerWidth, innerHeight) > 520) return;
   const html = document.documentElement;
   html.dataset.layout = 'mobile';
+  html.dataset.phoneBoot = '1';
   html.style.background = '#1a1410';
+  // Reveal even if mobile.js never runs. Later resizes into the phone layout skip this boot hide.
+  setTimeout(function () { html.dataset.phoneReady = '1'; }, 1200);
   const UNIT_X = 42, UNIT_W = 1836, SHELF_Y = 870, LIP = 92, SIDE_REMOTE = 320;
   const landscape = innerWidth > innerHeight;
   const w = innerWidth - (landscape ? SIDE_REMOTE : 0);
