@@ -506,12 +506,12 @@ def stack_hero(app):
         ("6", "sl-m5", "RECORD PLAYER", "SL-M5", True),
     )
     plates = (
-        ("vt-m5", 413, False),
-        ("st-m5", 261, False),
-        ("ge-m5", 317, True),
-        ("ta-m5", 512, False),
+        ("vt-m5", 409, False),
+        ("st-m5", 260, False),
+        ("ge-m5", 316, True),
+        ("ta-m5", 517, False),
         ("tc-m5", 388, True),
-        ("sl-m5", 511, False),
+        ("sl-m5", 488, False),
     )
     imgs = "".join(
         '<img data-unit="%s" src="img/stack-build/%s.webp" alt="" width="1080" height="%d"%s>'

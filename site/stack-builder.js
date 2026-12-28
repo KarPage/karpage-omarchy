@@ -40,13 +40,9 @@
     if (top) order.push("sl-m5");
   }
 
-  // How far a unit sinks into the one below it. SL-M5 stands on tall open feet: it sinks to its chassis,
-  // behind the unit below, so no backdrop shows between them.
-  function sink(id, unitW) { return unitW * (id === "sl-m5" ? 0.041 : 0.012); }
-
   function stackHeight(ids, unitW, shelfH) {
-    return ids.reduce(function (seat, id, i) {
-      return seat - (i ? sink(id, unitW) : 0) + unitHeight(img(id), unitW);
+    return ids.reduce(function (seat, id) {
+      return seat + unitHeight(img(id), unitW);
     }, shelfH * 0.9);
   }
 
@@ -63,7 +59,7 @@
       node.style.width = unitW + "px";
       node.style.left = ((rackW - unitW) / 2) + "px";
       node.style.bottom = stackHeight(order.slice(0, i + 1), unitW, shelfH) - unitHeight(node, unitW) + "px";
-      node.style.zIndex = String(id === "sl-m5" && i ? i : 2 + i);
+      node.style.zIndex = String(2 + i);
     });
     UNITS.forEach(function (u) {
       var node = img(u.id);
