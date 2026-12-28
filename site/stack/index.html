@@ -2,16 +2,25 @@
 <html lang="en" data-light="daylight">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1410">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KP Stack">
+<meta name="mobile-web-app-capable" content="yes">
 <title>KarPage Stack</title>
+<link rel="manifest" href="/stack/manifest.webmanifest">
 <link rel="icon" href="/stack/karpage.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/stack/icons/apple-touch-icon-180.png">
 <script src="/stack/boot-light.js"></script>
+<script src="/stack/boot-phone.js"></script>
 <link rel="stylesheet" href="/stack/style.css">
 <link rel="stylesheet" href="/stack/stack-mount.css">
 <link rel="stylesheet" href="/stack/junctions.css">
 <link rel="stylesheet" href="/stack/stack-nav.css">
 <link rel="stylesheet" href="/stack/speaker-grille.css">
 <link rel="stylesheet" href="/stack/wood-brand.css">
+<link rel="stylesheet" href="/stack/mobile.css">
 </head>
 <body>
 <svg width="0" height="0" id="defs" aria-hidden="true"><filter id="milled" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
@@ -130,5 +139,8 @@
 <script type="module" src="/stack/stack-sources.js"></script>
 <script type="module" src="/stack/stack-nav.js"></script>
 <script type="module" src="/stack/units/empty-shelf/empty-shelf.js"></script>
+<script type="module" src="/stack/mobile.js"></script>
+<script type="module" src="/stack/mobile-decks.js"></script>
+<script type="module" src="/stack/pwa.js"></script>
 </body>
 </html>

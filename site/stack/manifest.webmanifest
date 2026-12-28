@@ -1,0 +1,16 @@
+{
+  "id": "/stack",
+  "name": "KarPage Stack",
+  "short_name": "KP Stack",
+  "description": "Six hi-fi units you stack in any order, with a remote.",
+  "start_url": "/stack",
+  "scope": "/stack",
+  "display": "standalone",
+  "background_color": "#1a1410",
+  "theme_color": "#1a1410",
+  "icons": [
+    { "src": "/stack/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/stack/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/stack/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

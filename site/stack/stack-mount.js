@@ -29,7 +29,8 @@ const SEATS = [
 ];
 let TOP = -2457; // top of the highest unit, recomputed whenever the rack changes
 // modest studio-wall air above the topmost unit actually on the rack (screen px), so scrolling to the top never hides the deck
-const headroom = () => Math.min(200, Math.max(96, innerHeight * 0.14));
+const phone = () => html.dataset.layout === 'mobile';
+const headroom = () => phone() ? Math.max(8, (parseFloat(getComputedStyle(html).getPropertyValue('--safe-top')) || 0) + 8) : Math.min(200, Math.max(96, innerHeight * 0.14));
 const pair = (host, base) => { for (const l of ['day', 'night']) { const i = el('img', 'seat ' + l); setPlate(i, base + l + '.webp', l); i.alt = ''; i.draggable = false; host.append(i); } };
 const ALL_UNITS = ['vt-m5', 'st-m5', 'ge-m5', 'ta-m5', 'tc-m5', 'sl-m5'];
 const UPPER = ALL_UNITS.slice(1);
@@ -252,7 +253,7 @@ function layout() {
   html.style.setProperty('--lift', lift + 'px'); html.style.setProperty('--page', lift + innerHeight + 'px');
   // VT-M5 only: the default landing (thin grille peek, KP-S1 plaque below the fold) can sit a little
   // below the top of the page. Keep just enough wall above so that landing is reachable, never a blank wall.
-  if (TOP >= VT_TOP && activeOrder.length <= 1) {
+  if (!phone() && TOP >= VT_TOP && activeOrder.length <= 1) {
     const short = -landingTarget();
     if (short > 0.5) {
       lift += Math.ceil(short);
@@ -311,7 +312,8 @@ const goTo = id => {
   const h = id ? hosts[id] : null;
   const ok = h && !h.hidden && getComputedStyle(h).display !== 'none';
   const b = ok ? h.getBoundingClientRect() : null;
-  scrollTo({ top: b ? scrollY + b.top + b.height / 2 - innerHeight / 2 : home(), behavior: still.matches ? 'instant' : 'smooth' });
+  const view = innerHeight - (phone() ? parseFloat(html.style.getPropertyValue('--dock')) || 0 : 0); // a phone keeps its remote over the bottom of the screen
+  scrollTo({ top: b ? scrollY + b.top + b.height / 2 - view / 2 : home(), behavior: still.matches ? 'instant' : 'smooth' });
 };
 back.onclick = () => goTo();
 api.goTo = goTo;
@@ -405,7 +407,7 @@ function paintKeys() {
 }
 
 function anchorScreenTop() {
-  const c = document.getElementById('console') || document.getElementById('credenza');
+  const c = (!phone() && document.getElementById('console')) || document.getElementById('credenza'); // the phone remote is fixed to the screen
   return c ? c.getBoundingClientRect().top : 0;
 }
 function lockVt(before) {
@@ -527,6 +529,7 @@ function landingTarget() { // unclamped scroll position of the default landing (
   return scrollY + (g.top - (innerHeight - peek));
 }
 function landingScroll() {
+  if (phone()) return home(); // the shelf rests on the remote
   if (!document.getElementById('grille')) return home();
   const target = landingTarget();
   const max = Math.max(0, html.scrollHeight - innerHeight);
@@ -549,6 +552,7 @@ function applyLanding(force) {
   landingY = scrollY;
   holdLanding = true;
 }
+api.land = () => applyLanding(true);
 function relandIfHeld() {
   if (!holdLanding) return;
   applyLanding(true);
@@ -568,8 +572,9 @@ new MutationObserver(relight).observe(html, { attributes: true, attributeFilter:
 addEventListener('DOMContentLoaded', () => {
   relight(); layout();
   // speaker-grille.js scrolls back to the woofer home on load; land after that settles
-  setTimeout(applyLanding, 480);
-  setTimeout(applyLanding, 900);
+  setTimeout(() => applyLanding(phone()), 480);
+  setTimeout(() => applyLanding(true), 900);
+  setTimeout(() => applyLanding(phone()), 1200);
   new MutationObserver(layout).observe(stage, { attributes: true, attributeFilter: ['style'] });
   addEventListener('resize', layout);
   const l = muting();

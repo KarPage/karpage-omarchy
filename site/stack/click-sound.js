@@ -64,8 +64,10 @@ function play(kind) {
 /* ---------- helpers ---------- */
 const mechCount = () => window.__kpMech || 0;
 const path = e => e.composedPath ? e.composedPath() : [e.target];
-function find(e, sel) { for (const n of path(e)) { if (n.nodeType !== 1) continue; if (n.matches?.(EXCLUDE_SEL)) return null; if (n.matches?.(sel)) return n; } return null; }
-const excluded = e => path(e).some(n => n.nodeType === 1 && n.matches?.(EXCLUDE_SEL));
+// Desktop leaves the light switch silent. On the phone it sits on the remote, so it clicks there.
+const excludedNode = n => n.matches?.(EXCLUDE_SEL) && !(n.id === 'util' && document.documentElement.dataset.layout === 'mobile');
+function find(e, sel) { for (const n of path(e)) { if (n.nodeType !== 1) continue; if (excludedNode(n)) return null; if (n.matches?.(sel)) return n; } return null; }
+const excluded = e => path(e).some(n => n.nodeType === 1 && excludedNode(n));
 const isSwitch = el => el.matches(SWITCH_SEL);
 
 /* ---------- buttons and keys: click on press ---------- */
@@ -88,8 +90,8 @@ addEventListener('click', e => {
   const base0 = d ? d.mech : (keyClick && performance.now() - keyClick.t < 1500 ? keyClick.mech : mechCount());
   keyClick = null;
   const nodes = path(e); // composedPath() is emptied once dispatch ends, so keep it now
-  const findIn = sel => { for (const n of nodes) { if (n.nodeType !== 1) continue; if (n.matches?.(EXCLUDE_SEL)) return null; if (n.matches?.(sel)) return n; } return null; };
-  const excludedNow = nodes.some(n => n.nodeType === 1 && n.matches?.(EXCLUDE_SEL));
+  const findIn = sel => { for (const n of nodes) { if (n.nodeType !== 1) continue; if (excludedNode(n)) return null; if (n.matches?.(sel)) return n; } return null; };
+  const excludedNow = nodes.some(n => n.nodeType === 1 && excludedNode(n));
   setTimeout(() => {
   if (e.kpSwallowed) return; // swallowed by click-engage (other handlers may preventDefault legitimately)
   if (excludedNow) return;
