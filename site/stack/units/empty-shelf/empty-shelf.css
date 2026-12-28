@@ -1,0 +1,113 @@
+/* The empty shelf: framed drawing, its live ink, the brass screw and the mini radio. Everything is placed in stage px.
+   The section never takes the pointer; only the six units, the screw and the radio's two controls do. */
+.kpes{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .5s ease;-webkit-user-select:none;user-select:none;
+  --ink:#d3dad9;--hot:#fff;--halo:rgba(170,214,255,.85);--wash:rgba(150,200,255,.13);--paper:#1d3b69;--vfd:#7dffd0;--vfd-glow:rgba(80,255,190,.55)}
+[data-light=library] .kpes{--ink:#b09a7e;--hot:#ffe2b4;--halo:rgba(255,176,92,.75);--wash:rgba(255,186,110,.11);--paper:#16283b;--vfd:#ffbe62;--vfd-glow:rgba(255,160,60,.55)}
+.kpes.is-up{opacity:1}
+.kpes.is-leaving{opacity:0;transition-duration:.38s}
+.kpes :is(img,i,canvas,svg){pointer-events:none}
+.kpes button{appearance:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.kpes-frame{position:absolute;left:405px;top:140px;width:1180px;height:660px}
+
+/* ---------- pens ---------- */
+.kp-draft{fill:none;stroke:currentColor;stroke-width:.95;stroke-linejoin:round;font-family:Plex,monospace}
+.kp-draft .f{stroke-width:.55;opacity:.72}.kp-draft .h{stroke-width:1.35}.kp-draft .c{stroke-width:.5;stroke-dasharray:9 2.5 2 2.5;opacity:.6}.kp-draft .d{stroke-dasharray:3 2}
+.kp-draft .art *{vector-effect:non-scaling-stroke}.kp-draft .art .c{stroke-dasharray:6 2 1.5 2}
+.kp-draft text{fill:currentColor;stroke:none}.kp-draft .a{fill:currentColor;stroke:none}.kp-draft .dim{opacity:.72}
+.kp-draft .brand{font-family:Archivo,sans-serif;font-stretch:114%}
+
+/* ---------- live ink on the print ---------- */
+.kpes-sheet{position:absolute;color:var(--ink);transition:color .7s}
+.kpes-sheet svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.kpes-sky{position:absolute}
+.kpes .turn{transition:transform .24s cubic-bezier(.3,2.1,.5,1)}
+.kpes .gear{opacity:.42}
+.kpes [data-hand=s]{opacity:.95}
+.kpes .needle{transition:transform .9s cubic-bezier(.3,1.5,.5,1)}
+.kpes .no-reading .needle{opacity:.25}
+.kpes .row rect{fill:var(--hot);opacity:0;transition:opacity .16s}
+.kpes .row.is-lit rect{opacity:.17}
+
+/* ---------- the six units ---------- */
+.kpes .kpes-unit{position:absolute;outline:0}
+.kpes-hot{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:var(--hot);opacity:0;clip-path:inset(-8px 100% -8px -8px);background:var(--wash);
+  filter:drop-shadow(0 0 1.5px var(--halo)) drop-shadow(0 0 7px var(--halo));transition:opacity .22s,clip-path 0s .22s}
+.kpes-hot .art *{stroke-width:1.25}
+.kpes-tag{position:absolute;left:50%;top:50%;display:grid;justify-items:center;gap:3px;padding:6px 14px 5px;transform:translate(-50%,-50%) scale(.94);opacity:0;white-space:nowrap;
+  color:var(--hot);background:var(--paper);border:1px solid currentColor;outline:.5px solid currentColor;outline-offset:2px;box-shadow:0 0 0 4px var(--paper),0 3px 14px rgba(0,8,24,.5);transition:opacity .16s,transform .2s cubic-bezier(.3,1.6,.5,1)}
+.kpes-tag b{font:600 16.5px/1 Plex,monospace;letter-spacing:.02em}
+.kpes-tag small{font:400 8.4px/1 Plex,monospace;letter-spacing:.13em;opacity:.85}
+.kpes-unit:is(:hover,:focus-visible) .kpes-hot{opacity:1;clip-path:inset(-8px -8px -8px -8px);transition:opacity .08s,clip-path .3s cubic-bezier(.4,0,.2,1)}
+.kpes-unit:is(:hover,:focus-visible) .kpes-tag{opacity:1;transform:translate(-50%,-50%)}
+.kpes-unit:active .kpes-tag{transform:translate(-50%,-50%) scale(.95);transition-duration:.05s}
+
+/* ---------- the screw ---------- */
+.kpes .kpes-screw{position:absolute;left:938px;top:738px;width:44px;height:44px;border-radius:50%;--f:0}
+.kpes-screw i{position:absolute;left:-2px;top:2px;width:52px;height:48px;background-size:260px 48px;background-position:calc(var(--f)*-52px) 0}
+.kpes-screw .day{background-image:url(plate/screw-day.webp)}
+.kpes-screw .night{background-image:url(plate/screw-night.webp)}
+.kpes-screw:focus-visible{outline:2px solid rgba(255,184,77,.9);outline-offset:-6px}
+
+/* ---------- the mini radio ---------- */
+.kpes-mini{position:absolute;left:1470px;top:510px;width:390px;height:390px;visibility:hidden;--mast:0;--col:0;--row:0}
+.kpes-mini.is-here{visibility:visible}
+.kpes-mini i{position:absolute;background-repeat:no-repeat}
+.mini-travel{position:absolute;inset:0;transform-origin:194px 360px;will-change:transform}
+.mini-lean{position:absolute;inset:0}
+.mini-shadow{position:absolute;left:-50px;top:270px;width:500px;height:130px;transform-origin:244px 92px}
+.mini-shadow i{inset:0;background-size:100% 100%}
+.mini-shadow .day{background-image:url(plate/mini-shadow-day.webp)}
+.mini-shadow .night{background-image:url(plate/mini-shadow-night.webp)}
+.mini-mast{position:absolute;left:300px;top:0;width:90px;height:180px;transform-origin:11px 164px}
+.mini-mast i{inset:0;background-size:720px 180px;background-position:calc(var(--mast)*-90px) 0}
+.mini-mast .day{background-image:url(plate/mini-mast-day.webp)}
+.mini-mast .night{background-image:url(plate/mini-mast-night.webp)}
+.mini-skin{position:absolute;inset:0;pointer-events:none}
+.mini-skin .body{left:0;top:130px;width:390px;height:250px;background-size:100% 100%}
+.mini-skin .cap{left:287px;top:267px;width:46px;height:46px;background-size:368px 184px;background-position:calc(var(--col)*-46px) calc(var(--row)*-46px)}
+.mini-skin .dip{left:184px;top:270px;width:64px;height:52px;background-size:128px 52px;opacity:0}
+.mini-skin .dip.lit{background-position:-64px 0}
+.mini-skin .lit{opacity:0;transition:opacity .16s}
+.is-on .mini-skin :is(.body,.cap).lit{opacity:1}
+.mini-skin .dip,.mini-skin .dip.lit{transition:none}
+.is-down:not(.is-on) .dip.off,.is-down.is-on .dip.lit{opacity:1}
+.mini-skin.day .body.off{background-image:url(plate/mini-off-day.webp)}
+.mini-skin.day .body.lit{background-image:url(plate/mini-on-day.webp)}
+.mini-skin.night .body.off{background-image:url(plate/mini-off-night.webp)}
+.mini-skin.night .body.lit{background-image:url(plate/mini-on-night.webp)}
+.mini-skin.day .cap.off{background-image:url(plate/mini-knob-off-day.webp)}
+.mini-skin.day .cap.lit{background-image:url(plate/mini-knob-on-day.webp)}
+.mini-skin.night .cap.off{background-image:url(plate/mini-knob-off-night.webp)}
+.mini-skin.night .cap.lit{background-image:url(plate/mini-knob-on-night.webp)}
+.mini-skin.day .dip{background-image:url(plate/mini-key-day.webp)}
+.mini-skin.night .dip{background-image:url(plate/mini-key-night.webp)}
+
+/* the tube behind the smoked glass: light added over the render, so the glass keeps its reflections */
+.mini-glass{position:absolute;left:200px;top:206px;width:132px;height:42px;overflow:hidden;color:var(--vfd);mix-blend-mode:screen;opacity:.5;transition:opacity .25s,color .7s;pointer-events:none;text-shadow:0 0 4px var(--vfd-glow),0 0 11px var(--vfd-glow)}
+.is-on .mini-glass{opacity:1}
+.mini-glass::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 120% at 45% 45%,var(--vfd-glow),transparent 75%);opacity:0;transition:opacity .25s}
+.is-on .mini-glass::before{opacity:.16}
+.mini-glass .clock{position:absolute;left:7px;top:5px;font:400 19px/1 DSEG7,monospace;white-space:pre}
+.mini-glass .clock s{position:absolute;left:0;top:0;opacity:.07;text-decoration:none;text-shadow:none}
+.mini-glass .clock span{position:relative}
+.mini-glass .ampm{position:absolute;left:77px;top:5px;font:600 7px/1 Plex,monospace;letter-spacing:.04em}
+.mini-glass .bars{position:absolute;right:7px;top:5px;width:32px;height:19px;opacity:0}
+.is-on .mini-glass .bars{opacity:.95}
+.mini-glass .line{position:absolute;left:7px;right:0;bottom:4px;height:11px;margin:0;font:400 8.9px/11px DSEG14,monospace;white-space:pre}
+
+.kpes .mini-power{position:absolute;left:195px;top:282px;width:44px;height:26px;border-radius:2px}
+.mini-power::before{content:"";position:absolute;inset:-7px -5px}
+.mini-power::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.1);box-shadow:inset 2px 4px 5px rgba(0,0,0,.5);opacity:0} /* the faceplate's shadow in the opening while the key is held in */
+.is-down .mini-power::after{opacity:1}
+.mini-power:focus-visible{outline:2px solid rgba(255,184,77,.9);outline-offset:2px}
+.mini-knob{position:absolute;left:282px;top:262px;width:56px;height:56px;border-radius:50%;cursor:grab;pointer-events:auto;outline:0;touch-action:none}
+.mini-knob::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px rgba(255,184,77,.9),0 0 10px 2px rgba(255,150,48,.38);opacity:0;transition:opacity .15s}
+.mini-knob:is(.is-engaged,:focus-visible)::after{opacity:1}
+.mini-knob.is-engaged{cursor:ns-resize!important}
+
+@media (prefers-reduced-motion:reduce){
+  .kpes,.kpes *{transition-duration:.01s!important}
+  .kpes .turn,.kpes .needle{transition:none!important}
+  .kpes-mini{opacity:0;transition:opacity .15s!important}
+  .kpes-mini.is-here{opacity:1}
+}
