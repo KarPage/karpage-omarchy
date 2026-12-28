@@ -94,8 +94,8 @@ const ACTIONS = {
   'st-m5': [['power', 'POWER'], ['radio-prev', 'PREV'], ['play', 'PLAY'], ['radio-next', 'NEXT']],
   'ge-m5': [['power', 'POWER'], ['eq-flat', 'FLAT'], ['eq-warm', 'WARM'], ['eq-latenight', 'NIGHT']],
   'ta-m5': [['power', 'POWER'], ['vol-down', 'VOL −'], ['vol-up', 'VOL +'], ['sound', 'MUTE']],
-  'tc-m5': [['power', 'POWER'], ['tape-prev', 'PREV'], ['play', 'PLAY'], ['tape-next', 'NEXT']],
-  'sl-m5': [['power', 'POWER'], ['play', 'PLAY'], ['rpm33', '33'], ['rpm45', '45']],
+  'tc-m5': [['power', 'POWER'], ['tape-prev', 'PREV'], ['play', 'PLAY'], ['tape-next', 'NEXT'], ['eject', 'EJECT']],
+  'sl-m5': [['power', 'POWER'], ['play', 'PLAY'], ['rpm33', '33'], ['rpm45', '45'], ['view-top', 'TOP']],
 };
 function lit(act) {
   const st = S()?.getUnitState(focus);
@@ -157,7 +157,8 @@ function run(act) {
     case 'tape-next': api.tape.next(); break;
     case 'vol-down': volume(-0.08); break;
     case 'vol-up': volume(0.08); break;
-    case 'rpm33': case 'rpm45': api.slots['sl-m5'].querySelector('[data-control="' + act + '"]')?.click(); break;
+    case 'eject': api.slots['tc-m5'].querySelector('[aria-label^=Eject]')?.click(); break;
+    case 'rpm33': case 'rpm45': case 'view-top': api.slots['sl-m5'].querySelector('[data-control="' + act + '"]')?.click(); break;
     default: if (act?.startsWith('eq-')) api.eq.applyPreset(act.slice(3));
   }
   paintLights();
@@ -178,12 +179,13 @@ function fit() {
   const tall = document.getElementById('kp-nav')?.classList.contains('open');
   const dock = side ? box.b : tall ? Math.floor(room) : Math.ceil(consoleEl.getBoundingClientRect().height);
   html.style.setProperty('--dock', (side ? 0 : dock) + 'px');
-  const frame = closeUp(box, w, dock) || 'translate(' + (box.l + 2 - UNIT_X * scale) + 'px,' + (innerHeight - dock - (SHELF_Y + LIP) * scale) + 'px) scale(' + scale + ')';
+  const frame = closeUp(box, w, dock) || drawing(box, w, dock) || 'translate(' + (box.l + 2 - UNIT_X * scale) + 'px,' + (innerHeight - dock - (SHELF_Y + LIP) * scale) + 'px) scale(' + scale + ')';
   if (stage.style.transform !== frame) stage.style.transform = frame;
 }
 /* Twitch's player refuses to start in a frame as small as a phone's tube, so while a stream is tuned
    and the TV has the remote, the view moves in until the tube fills the space above it. */
-const watching = () => !!html.dataset.twitch && focus === 'vt-m5' && !consoleEl.classList.contains('more-open') && !document.getElementById('kp-nav')?.classList.contains('open');
+const tallOpen = () => consoleEl.classList.contains('more-open') || !!document.getElementById('kp-nav')?.classList.contains('open');
+const watching = () => !!html.dataset.twitch && focus === 'vt-m5' && !tallOpen();
 let near = false, framed = null; // the stream frame last shown close up
 function closeUp(box, w, dock) {
   const was = near;
@@ -197,6 +199,14 @@ function closeUp(box, w, dock) {
   const pane = innerHeight - box.t - dock, k = Math.min((w - 12) / rw, (pane - 16) / rh);
   return 'translate(' + (box.l + w / 2 - (x + rw / 2) * k) + 'px,' + (box.t + pane / 2 - (y + rh / 2) * k) + 'px) scale(' + k + ')';
 }
+/* An empty shelf: the drawing fills the width, and the mini radio does once the screw has let it out. */
+function drawing(box, w, dock) {
+  if (order().length || tallOpen()) return '';
+  const radio = !!stage.querySelector('.kpes-screw[aria-expanded=true]'), [x, y, rw] = radio ? [900, 440, 980] : [396, 130, 1198];
+  const k = Math.min((w - 8) / rw, (innerHeight - box.t - dock - 8) / (SHELF_Y + LIP - y));
+  return 'translate(' + (box.l + w / 2 - (x + rw / 2) * k) + 'px,' + (innerHeight - dock - (SHELF_Y + LIP) * k) + 'px) scale(' + k + ')';
+}
+stage.addEventListener('click', e => { if (e.target.closest?.('.kpes-screw')) setTimeout(fit, 0); });
 function show(id) { // bring a unit into the clear, above the remote
   const node = unitNode(id);
   if (!node || node.hidden) return;
@@ -251,14 +261,16 @@ addEventListener('stack:state', () => { if (phone()) paintLights(); });
 setInterval(() => { if (phone() && !document.hidden) paintLights(); }, 700); // a unit's own buttons change its state too
 
 /* a key stays down long enough to see, even on a quick tap */
+let pressed = null;
 addEventListener('pointerdown', e => {
   if (!phone() || e.button !== 0) return;
-  const b = e.target.closest?.('#console button');
-  if (b && !b.disabled) b.classList.add('is-press');
+  const b = e.composedPath()[0].closest?.('#console button,.phone-keys button'); // the turntable's keys are in its shadow root
+  if (b && !b.disabled) (pressed = b).classList.add('is-press');
 }, true);
 const release = () => {
-  const down = document.querySelectorAll('#console button.is-press');
-  if (down.length) setTimeout(() => down.forEach(b => b.classList.remove('is-press')), 140);
+  if (!pressed) return;
+  const b = pressed; pressed = null;
+  setTimeout(() => b.classList.remove('is-press'), 140);
 };
 addEventListener('pointerup', release, true);
 addEventListener('pointercancel', release, true);

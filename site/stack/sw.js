@@ -1,4 +1,4 @@
-const CACHE = 'kp-stack-v5';
+const CACHE = 'kp-stack-v6';
 const SHELL = [
   '/stack',
   '/stack/index.html',
@@ -7,6 +7,7 @@ const SHELL = [
   '/stack/boot-plates.js',
   '/stack/style.css',
   '/stack/stack-mount.css',
+  '/stack/junctions.css',
   '/stack/stack-nav.css',
   '/stack/speaker-grille.css',
   '/stack/wood-brand.css',
@@ -14,11 +15,13 @@ const SHELL = [
   '/stack/click-sound.js',
   '/stack/click-engage.js',
   '/stack/stack-mount.js',
+  '/stack/junctions.js',
   '/stack/speaker-grille.js',
   '/stack/app.js',
   '/stack/stack-sources.js',
   '/stack/stack-nav.js',
   '/stack/mobile.js',
+  '/stack/mobile-decks.js',
   '/stack/pwa.js',
   '/stack/plates.js',
   '/stack/manifest.webmanifest'

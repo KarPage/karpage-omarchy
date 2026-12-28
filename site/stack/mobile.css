@@ -61,19 +61,19 @@ html[data-layout=mobile] #console .vfd-deg{align-self:auto;margin:0;font-size:11
 html[data-layout=mobile] #console .vfd-pills b{font-size:8.5px;letter-spacing:.08em;padding:1px 4px}
 
 /* photographed keycaps, sunk in their openings. A pressed key drops and loses the light. */
-html[data-layout=mobile] #console :is(button.key,#handset button,#phone-foot button,#util button,#stack-install){
+html[data-layout=mobile] #console :is(button.key,#handset button,#tape-panel button,#phone-foot button,#util button,#stack-install){
   position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:auto;height:44px;margin:0;padding:0 2px 2px;
   border:6px solid transparent;border-image:url(plate/phone/key-up-day.webp) 24 fill/8px/0 stretch;border-radius:0;
   background:none;box-shadow:none;filter:none;transform:none;overflow:hidden;cursor:pointer;
   color:#f4f2ec;font:750 13px Archivo,sans-serif;letter-spacing:.07em;text-shadow:0 1px 0 rgba(0,0,0,.75);
   -webkit-tap-highlight-color:transparent;touch-action:manipulation;
 }
-html[data-layout=mobile][data-light=library] #console :is(button.key,#handset button,#phone-foot button,#util button,#stack-install){border-image-source:url(plate/phone/key-up-night.webp);color:#f6ead6}
-html[data-layout=mobile] #console :is(button.key,#handset button,#phone-foot button,#util button,#stack-install):is(:active,.is-press),
+html[data-layout=mobile][data-light=library] #console :is(button.key,#handset button,#tape-panel button,#phone-foot button,#util button,#stack-install){border-image-source:url(plate/phone/key-up-night.webp);color:#f6ead6}
+html[data-layout=mobile] #console :is(button.key,#handset button,#tape-panel button,#phone-foot button,#util button,#stack-install):is(:active,.is-press),
 html[data-layout=mobile] #console :is(#handset .hand-pick button[aria-pressed=true],#log .key[aria-current=true],#log .key.bank[aria-pressed=true]){
   border-image-source:url(plate/phone/key-down-day.webp);padding:3px 2px 0;transform:none;box-shadow:none;background:none;
 }
-html[data-layout=mobile][data-light=library] #console :is(button.key,#handset button,#phone-foot button,#util button,#stack-install):is(:active,.is-press),
+html[data-layout=mobile][data-light=library] #console :is(button.key,#handset button,#tape-panel button,#phone-foot button,#util button,#stack-install):is(:active,.is-press),
 html[data-layout=mobile][data-light=library] #console :is(#handset .hand-pick button[aria-pressed=true],#log .key[aria-current=true],#log .key.bank[aria-pressed=true]){
   border-image-source:url(plate/phone/key-down-night.webp);
 }
@@ -83,9 +83,9 @@ html[data-layout=mobile] #console #tab.powerkey:is(:active,.is-press) .pwr-cap{
   transform:translateY(1.6px);box-shadow:inset 0 3px 5px rgba(0,0,0,.75),inset 0 -1px 0 rgba(255,255,255,.08),0 0 0 1px #050505;
 }
 /* lamp slot beside the legend */
-html[data-layout=mobile] #console :is(.key:not(.powerkey),#handset button) i{position:static;flex:none;display:block;width:3px;height:14px;transform:none;opacity:1;background:#0c0d0e;box-shadow:inset 0 1px 1px #000,0 0 0 1px #000,1px 0 0 1px rgba(255,255,255,.12)}
-html[data-layout=mobile] #console :is(.key.lit,.key[aria-current=true],.key.bank[aria-pressed=true],#handset button.lit) i{background:#3fd8a4;box-shadow:0 0 0 1px #04120d,0 0 6px 1px rgba(63,216,164,.6)}
-html[data-layout=mobile][data-light=library] #console :is(.key.lit,.key[aria-current=true],.key.bank[aria-pressed=true],#handset button.lit) i{background:#f7ad4c;box-shadow:0 0 0 1px #1a0c02,0 0 6px 1px rgba(240,138,34,.6)}
+html[data-layout=mobile] #console :is(.key:not(.powerkey),#handset button,#tape-panel button) i{position:static;flex:none;display:block;width:3px;height:14px;transform:none;opacity:1;background:#0c0d0e;box-shadow:inset 0 1px 1px #000,0 0 0 1px #000,1px 0 0 1px rgba(255,255,255,.12)}
+html[data-layout=mobile] #console :is(.key.lit,.key[aria-current=true],.key.bank[aria-pressed=true],#handset button.lit,#tape-panel button.lit) i{background:#3fd8a4;box-shadow:0 0 0 1px #04120d,0 0 6px 1px rgba(63,216,164,.6)}
+html[data-layout=mobile][data-light=library] #console :is(.key.lit,.key[aria-current=true],.key.bank[aria-pressed=true],#handset button.lit,#tape-panel button.lit) i{background:#f7ad4c;box-shadow:0 0 0 1px #1a0c02,0 0 6px 1px rgba(240,138,34,.6)}
 
 html[data-layout=mobile] #console .unitbank{
   grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;gap:4px;
@@ -102,6 +102,29 @@ html[data-layout=mobile] #console #handset .hand-pick button{height:34px;font-si
 html[data-layout=mobile] #console #handset .hand-pick button[aria-pressed=false]{color:#b7b4ac}
 html[data-layout=mobile] #phone-foot{display:grid;grid-template-columns:1fr 1fr;gap:4px;order:9}
 html[data-layout=mobile] #console #phone-foot button{height:38px;letter-spacing:.14em}
+
+/* tapes: the open cassette door puts the rack's keys here, at finger size */
+html[data-layout=mobile] #tape-panel{display:none;min-height:0;gap:4px;grid-template-rows:auto auto minmax(0,auto) auto auto}
+html[data-layout=mobile] #console.tapes-open:not(.more-open) #tape-panel{display:grid}
+html[data-layout=mobile] #console.tapes-open :is(.unitbank,#handset){display:none}
+html[data-layout=mobile] .tape-say{margin:0;padding:6px 8px;min-height:14px;font:600 11px/14px Plex,monospace;letter-spacing:.06em;color:#63e6b4;background:#050908;box-shadow:inset 0 2px 5px #000,0 1px 0 rgba(255,255,255,.35)}
+html[data-layout=mobile][data-light=library] .tape-say{color:#ffb454}
+html[data-layout=mobile] :is(.tape-slots,.tape-more){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+html[data-layout=mobile] .tape-more{overflow:hidden auto;max-height:86px;scrollbar-width:none}
+html[data-layout=mobile] .tape-more:empty{display:none}
+html[data-layout=mobile] #console #tape-panel :is(.tape-slots,.tape-more) button{height:42px;font-size:11px;letter-spacing:.03em;justify-content:flex-start;padding-left:4px}
+html[data-layout=mobile] #tape-panel button b{font:750 13px Archivo,sans-serif;order:-1;color:inherit}
+html[data-layout=mobile] #tape-panel :is(.tape-slots,.tape-more) span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-align:left;line-height:1.1;min-width:0}
+html[data-layout=mobile] .tape-form{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:4px}
+html[data-layout=mobile] .tape-form input{min-width:0;height:42px;box-sizing:border-box;border:0;border-radius:0;padding:0 10px;font:600 16px Plex,monospace;color:#8df5e2;background:#050908;box-shadow:inset 0 2px 5px #000,0 1px 0 rgba(255,255,255,.35);outline:none}
+html[data-layout=mobile] .tape-form input::placeholder{font-size:12px;color:rgba(120,226,208,.6)}
+html[data-layout=mobile] .tape-foot{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+html[data-layout=mobile] #handset .hand-keys:has(>:nth-child(5)) button{font-size:11px;gap:5px;letter-spacing:.03em}
+
+/* the empty shelf's small keys keep their drawn size and take a finger-sized touch */
+html[data-layout=mobile] .kpes-screw::after{content:"";position:absolute;inset:-26px}
+html[data-layout=mobile] .kpes .mini-power::before{inset:-26px -16px -26px -60px}
+html[data-layout=mobile] .kpes .mini-knob::before{content:"";position:absolute;inset:-24px -30px -24px -10px;border-radius:0}
 
 /* MORE: channels, memory, link input and light take the place of the unit keys */
 html[data-layout=mobile] #console.more-open :is(.unitbank,#handset){display:none}
@@ -141,7 +164,7 @@ html[data-layout=mobile] #console #stack-install{width:100%;margin-top:4px}
 html[data-layout=mobile] #console #stack-install[hidden]{display:none}
 html[data-layout=mobile] .kp-ios{margin:9px 2px 0;font:600 12px/1.4 Plex,monospace;letter-spacing:0}
 html[data-layout=mobile] .kp-ios[hidden],
-html:not([data-layout=mobile]) :is(.kp-ios,#handset,#phone-foot,#stack-install){display:none}
+html:not([data-layout=mobile]) :is(.kp-ios,#handset,#tape-panel,#phone-foot,#stack-install){display:none}
 
 /* ---------- side menu: opens in the remote's place, so the stack stays in view ---------- */
 html[data-layout=mobile] #kp-nav{inset:auto 0 0;transform:none}
@@ -182,7 +205,14 @@ html[data-layout=mobile] #kp-notice .kpn-btn{min-height:36px}
 html[data-layout=mobile] #kp-notice .kpn-close{width:32px;height:32px}
 
 @media (max-width:374px),(orientation:landscape){
+  html[data-layout=mobile] #console #handset .hand-keys:has(>:nth-child(5)) button{font-size:10px;gap:3px;letter-spacing:0;border-left-width:4px;border-right-width:4px;padding-inline:0}
   html[data-layout=mobile] #console #log .key:not(.mem,.bank,.last){grid-column:span 3}
+}
+@media (max-height:700px),(orientation:landscape){
+  html[data-layout=mobile] #console #tape-panel button,html[data-layout=mobile] #console #tape-panel :is(.tape-slots,.tape-more) button{height:36px}
+  html[data-layout=mobile] #tape-panel .tape-form input{height:36px}
+  html[data-layout=mobile] .tape-more{max-height:36px}
+  html[data-layout=mobile] #console.tapes-open:not(.more-open) #phone-foot{display:none}
 }
 @media (max-height:700px) and (orientation:portrait){
   html[data-layout=mobile] #console{gap:5px;padding-top:4px}
