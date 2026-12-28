@@ -266,6 +266,46 @@ class SiteTests(unittest.TestCase):
         self.assertIn('class="reel"', page)
         self.assertNotIn('data-rain-loop', page)
 
+    def test_stack_unit_photos_sit_in_the_feature_boxes(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        app = next(a for a in apps if a["slug"] == "karpage-stack")
+        page = build.page(app, apps)
+        html = (ROOT / "site/karpage-stack.html").read_text()
+        units = {
+            "VT-M5": "stack-vt-m5-day",
+            "ST-M5": "stack-st-m5-day",
+            "GE-M5": "stack-ge-m5-day",
+            "TA-M5": "stack-ta-m5-day",
+            "TC-M5": "stack-tc-m5-day",
+            "SL-M5": "stack-sl-m5-day",
+        }
+        for feat in app["features"]:
+            if feat[0] in units:
+                self.assertEqual(feat[2], units[feat[0]])
+        for text in (page, html):
+            features = text.split('id="features"', 1)[1].split("</section>", 1)[0]
+            gallery = text.split('id="units"', 1)[1].split("</section>", 1)[0]
+            for name, shot_id in units.items():
+                card = features.split("<b>%s</b>" % name, 1)[0].rsplit('class="feat feat-unit"', 1)[1]
+                self.assertIn("img/%s.webp" % shot_id, card)
+                self.assertIn('loading="lazy"', card)
+                self.assertIn('width="1530"', card)
+                self.assertIn('figure class="frame feat-shot"', card)
+                self.assertNotIn(shot_id, gallery)
+                self.assertTrue((ROOT / "site/img" / (shot_id + ".webp")).is_file())
+            self.assertIn("stack-turntable-top-day.webp", gallery)
+            self.assertIn("stack-full-day.webp", text)
+            self.assertIn("stack-full-night.webp", text)
+            self.assertIn("media/stack-teaser.mp4", text)
+            self.assertIn('property="og:image" content="https://apps.karpage.com/img/stack-full-day.webp"', text)
+            self.assertIn('name="twitter:image" content="https://apps.karpage.com/img/stack-full-day.webp"', text)
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertIn(".feat-unit { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);", css)
+        self.assertIn(".feat-unit .feat-shot img { width: 100%; height: auto; object-fit: contain; }", css)
+        self.assertIn('figure.frame > a[href]', (ROOT / "site/site.js").read_text())
+        self.assertIn(".feat-unit { grid-template-columns: minmax(0, 1fr); }", css)
+        self.assertIn("body.stack-page #features .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }", css)
+
     def test_stack_teaser_autoplays_muted_with_controls(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
         app = next(a for a in apps if a["slug"] == "karpage-stack")

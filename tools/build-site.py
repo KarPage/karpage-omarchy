@@ -498,6 +498,52 @@ def figs_html(shots):
                    % (e(full_src(s)), picture(s), e(s.get("cap", ""))) for s in shots)
 
 
+def shot_index(app):
+    """Shot metadata by id, from the app's catalog and any shot groups."""
+    found = {}
+    for shot in app.get("shots") or []:
+        found[shot["id"]] = shot
+    for group in app.get("shotGroups") or []:
+        for shot in group.get("shots") or []:
+            found.setdefault(shot["id"], shot)
+    return found
+
+
+def features_html(app, feat_cls):
+    """Feature cards. A third feature value names a shot to show in that card.
+    Consecutive pictured cards share one stack so the photo can sit beside the copy."""
+    shots = shot_index(app)
+    chunks, grid, units = [], [], []
+
+    def flush_grid():
+        if grid:
+            chunks.append('<div class="grid">%s</div>' % "".join(grid))
+            grid.clear()
+
+    def flush_units():
+        if units:
+            chunks.append('<div class="unit-feats">%s</div>' % "".join(units))
+            units.clear()
+
+    for feat in app["features"]:
+        title, text = feat[0], feat[1]
+        shot_id = feat[2] if len(feat) > 2 else None
+        extra = feat_cls.get(title, " kpr-more" if feat_cls else "")
+        if shot_id:
+            flush_grid()
+            shot = shots[shot_id]
+            units.append(
+                '<div class="feat feat-unit%s"><figure class="frame feat-shot"><a href="%s">%s</a></figure>'
+                '<div class="feat-copy"><b>%s</b><p>%s</p></div></div>'
+                % (extra, e(full_src(shot)), picture(shot), e(title), e(text)))
+        else:
+            flush_units()
+            grid.append('<div class="feat%s"><b>%s</b><p>%s</p></div>' % (extra, e(title), e(text)))
+    flush_grid()
+    flush_units()
+    return "".join(chunks)
+
+
 def stack_hero(app):
     units = (
         ("1", "vt-m5", "TV", "VT-M5", True),
@@ -578,8 +624,7 @@ def page(app, apps):
         hero_media = '<figure class="frame hero-shot">%s</figure>' % placeholder(app)
 
     feat_cls = {"UNIT-07 OLIVE": " kpr-u07", "UNIT-08 TITANIUM": " kpr-u08", "MODE TOGGLE": " kpr-mode"} if app.get("slug") == "kp-radio" else {}
-    section("features", "FEATURES", '<div class="grid">%s</div>' % "".join(
-        '<div class="feat%s"><b>%s</b><p>%s</p></div>' % (feat_cls.get(t, " kpr-more" if feat_cls else ""), e(t), e(p)) for t, p in app["features"]))
+    section("features", "FEATURES", features_html(app, feat_cls))
     nav.append(("features", "FEATURES"))
     if app.get("labs"):
         title, text = app["labs"]

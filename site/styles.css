@@ -431,6 +431,13 @@ section h2 span { margin-right: 10px; color: var(--jade-hi); }
 .feat p { margin: 0; font-size: 15px; }
 .feat.link:hover { border-color: var(--jade-hi); box-shadow: var(--glow); color: var(--fg); }
 .feat.soon { border-style: dashed; }
+/* Pictured unit cards: photo beside the copy on a wide screen, photo above the copy on a phone. */
+.unit-feats { display: grid; gap: 12px; }
+.grid + .unit-feats, .unit-feats + .grid { margin-top: 12px; }
+.feat-unit { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px; }
+.feat-unit .feat-shot { margin: 0; min-width: 0; }
+.feat-unit .feat-shot img { width: 100%; height: auto; object-fit: contain; }
+.feat-copy { min-width: 0; }
 
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .gallery.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -616,6 +623,7 @@ body.home .foot-legal nav { display: none; }
   .rows li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
   .row-ext { grid-column: 1 / -1; }
   .tiles, .grid, .gallery, .others { grid-template-columns: minmax(0, 1fr); }
+  .feat-unit { grid-template-columns: minmax(0, 1fr); }
   .gallery.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .gallery.g3 { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .foot-top { grid-template-columns: minmax(0, 1fr); }
@@ -899,6 +907,10 @@ a.act:hover { color: var(--fg); border-color: var(--jade-hi); box-shadow: var(--
 .hero-still figcaption, .shots figcaption { padding: 8px 10px; border-top: 1px solid var(--line-dim); background: var(--well); color: var(--muted); font-size: 12px; letter-spacing: 0.14em; }
 .reel-frame { padding: 0; margin-top: 22px; }
 body.stack-page .reel-frame { margin-top: 22px; }
+body.stack-page #features .unit-feats + .grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 761px) {
+  body.stack-page #features .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .reel { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; object-fit: cover; }
 .reel-cap { padding: 7px 10px; border-top: 1px solid var(--line-dim); background: var(--well); color: var(--muted); font-size: 11px; letter-spacing: 0.08em; line-height: 1.5; }
 .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 22px; align-items: start; }
