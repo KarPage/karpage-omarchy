@@ -15,14 +15,15 @@ export const STATIONS = [
   { id: 'bbc-ws', name: 'BBC WORLD SERVICE', city: 'LONDON', cc: 'GB', tz: 'Europe/London', bands: [], tag: 'NEWS', codec: 'MP3', kbps: 56, url: 'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service' },
   { id: 'rp-mellow', name: 'RADIO PARADISE MELLOW', city: 'PARADISE, CA', cc: 'US', tz: 'America/Los_Angeles', bands: ['folk', 'pop'], codec: 'AAC', kbps: 320, url: 'https://stream.radioparadise.com/mellow-320' },
   { id: 'fip-groove', name: 'FIP GROOVE', city: 'PARIS', cc: 'FR', tz: 'Europe/Paris', bands: ['elec', 'pop'], codec: 'MP3', kbps: 128, url: 'https://icecast.radiofrance.fr/fipgroove-midfi.mp3' },
-  { id: 'rsj', name: 'RADIO SWISS JAZZ', city: 'BASEL', cc: 'CH', tz: 'Europe/Zurich', bands: ['jazz'], codec: 'MP3', kbps: 128, url: 'https://stream.srg-ssr.ch/m/rsj/mp3_128' },
+  { id: 'rsj', name: 'RADIO SWISS JAZZ', city: 'BASEL', cc: 'CH', tz: 'Europe/Zurich', bands: ['jazz'], codec: 'MP3', kbps: 128, url: 'https://stream.srg-ssr.ch/srgssr/rsj/mp3/128' },
   { id: 'nts2', name: 'NTS RADIO 2', city: 'LONDON', cc: 'GB', tz: 'Europe/London', bands: ['elec'], codec: 'MP3', kbps: 256, url: 'https://streams.radiomast.io/nts2' },
   { id: 'fip-world', name: 'FIP WORLD', city: 'PARIS', cc: 'FR', tz: 'Europe/Paris', bands: ['folk'], codec: 'MP3', kbps: 128, url: 'https://icecast.radiofrance.fr/fipworld-midfi.mp3' },
-  { id: 'rsc', name: 'RADIO SWISS CLASSIC', city: 'BASEL', cc: 'CH', tz: 'Europe/Zurich', bands: [], tag: 'CLASSICAL', codec: 'MP3', kbps: 128, url: 'https://stream.srg-ssr.ch/m/rsc_de/mp3_128' },
+  { id: 'rsc', name: 'RADIO SWISS CLASSIC', city: 'BASEL', cc: 'CH', tz: 'Europe/Zurich', bands: [], tag: 'CLASSICAL', codec: 'MP3', kbps: 128, url: 'https://stream.srg-ssr.ch/srgssr/rsc_de/mp3/128' },
 ];
 
 const GEO = {"W":3672,"H":890,"keys":{"power":{"x":190,"y":624,"w":142,"h":79},"m1":{"x":732,"y":630,"w":138,"h":79},"m2":{"x":885,"y":630,"w":139,"h":79},"m3":{"x":1038,"y":630,"w":140,"h":79},"m4":{"x":1193,"y":630,"w":138,"h":79},"m5":{"x":1346,"y":630,"w":138,"h":79},"m6":{"x":1499,"y":630,"w":141,"h":79},"prev":{"x":1731,"y":630,"w":163,"h":79},"play":{"x":1908,"y":630,"w":210,"h":79},"next":{"x":2133,"y":630,"w":165,"h":79},"station":{"x":2392,"y":630,"w":190,"h":79},"mute":{"x":2595,"y":630,"w":173,"h":79},"skin":{"x":2781,"y":630,"w":170,"h":79}},"tuning":{"cap":{"cx":410.6,"cy":371.6,"r":158},"body":{"cx":410.6,"cy":371.6,"r":181}},"volume":{"cap":{"cx":3261.5,"cy":371.6,"r":157},"body":{"cx":3261.5,"cy":371.6,"r":181}},"vu":{"x":2390,"y":259,"w":530,"h":288},"display":{"x":754,"y":147,"w":1554,"h":408},"lamps":{"onair":{"x":422,"y":668},"stereo":{"x":2395,"y":156},"tuned":{"x":2627,"y":156},"lock":{"x":2843,"y":156}},"dial":{"arcDeg":38,"r":330,"top":98},"tuningArc":144,"volumeArc":140};
 const { W, H } = GEO;
+const VU_OFF = { x: 2372, y: 246, w: 576, h: 322 }; // the meter frame inside its outer groove: flat, stepped bevel and dial
 const COUNTRY = { US: 'UNITED STATES', FR: 'FRANCE', GB: 'UNITED KINGDOM', CH: 'SWITZERLAND' };
 const SKINS = [['day', 'DAYLIGHT', 'BRUSHED ALUMINIUM'], ['night', 'LIBRARY NIGHT', 'AMBER LAMPLIGHT']];
 const LABEL = { prev: 'Previous station', next: 'Next station', play: 'Play', station: 'Station list', mute: 'Mute', skin: 'Country: choose a country', power: 'Power' };
@@ -62,8 +63,11 @@ export function mountRadioUnit(host, opts = {}) {
   /* ---------- the photograph ---------- */
   const root = el('section', 'stm5'); root.setAttribute('aria-label', 'ST-M5 World Radio Receiver');
   for (const t of ['day', 'night']) { const i = el('img', 'plate ' + t); setPlate(i, base + 'plate/' + t + '.webp', t); i.alt = ''; i.draggable = false; root.append(i); }
+  // the faceplate around the knobs and along its edges, re-laid in clean metal on the same pixel grid
+  for (const t of ['day', 'night']) { const i = el('img', 'plate face ' + t); setPlate(i, base + 'plate/face-' + t + '.webp', t); i.alt = ''; i.draggable = false; root.append(i); }
   const put = (e, b, grow = 0) => { e.style.left = pc(b.x - grow, W); e.style.top = pc(b.y - grow, H); e.style.width = pc(b.w + grow * 2, W); e.style.height = pc(b.h + grow * 2, H); root.append(e); return e; };
-  const dim = {}; for (const m of ['vu']) dim[m] = put(el('i', 'dim'), GEO[m]);
+  // lamp out: the same frame, bevel and dial under room light only, on the same pixel grid, below the needle
+  const dim = {}; for (const m of ['vu']) { dim[m] = put(el('i', 'dim'), VU_OFF); for (const t of ['day', 'night']) { const i = el('img', t); setPlate(i, base + 'plate/vu-off-' + t + '.webp', t); i.alt = ''; i.draggable = false; dim[m].append(i); } }
 
   // one canvas per live surface, each drawn in plate pixels
   const layers = [];
@@ -236,10 +240,10 @@ export function mountRadioUnit(host, opts = {}) {
     opts.onAudioSource?.({ audio, source: kpIn, gain, context: ctx, station: cur() });
   }
   // stack-mount listens on radio.audio for 'playing' / 'error' and reads its src
-  const audioHooks = [];
+  let audioHooks = [];
   const audio = {
     addEventListener(t, f, o) { audioHooks.push([t, f, o]); kpAudio.forEach(a => a.addEventListener(t, f, o)); },
-    removeEventListener(t, f, o) { audioHooks = audioHooks.filter(h => h[1] !== f); kpAudio.forEach(a => a.removeEventListener(t, f, o)); },
+    removeEventListener(t, f, o) { audioHooks = audioHooks.filter(h => h[0] !== t || h[1] !== f); kpAudio.forEach(a => a.removeEventListener(t, f, o)); },
     getAttribute(n) { for (const a of kpAudio) { const v = a.getAttribute(n); if (v) return v; } return null; },
     get src() { return this.getAttribute('src') || ''; },
   };

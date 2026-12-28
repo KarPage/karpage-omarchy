@@ -930,3 +930,94 @@ html[data-plates-night] #grille .cloth.night{background-image:url(plate/grille-n
   font:500 10px Archivo,sans-serif;font-stretch:106%;letter-spacing:.4em;padding-left:.4em;line-height:1.1;
   color:rgba(40,36,30,.72);text-shadow:0 1px 0 rgba(255,255,255,.66),0 -1px 0 rgba(0,0,0,.32)}
 [data-light=library] #console .mark span.remote{color:rgba(24,13,6,.84);text-shadow:0 1px 0 rgba(255,214,164,.26),0 -1px 0 rgba(0,0,0,.55)}
+
+
+/* ---------- remote console hardware: every key, well, window frame and lamp is a Blender render at its exact size ----------
+   both exposures of a key are always layered, so a press never waits for an image; the pressed one simply comes to the front */
+#console{
+  --unit-up:url(plate/hw/k-unit-up-day.webp);--unit-dn:url(plate/hw/k-unit-down-day.webp);
+  --bank-up:url(plate/hw/k-bank-up-day.webp);--bank-dn:url(plate/hw/k-bank-down-day.webp);
+  --chan-up:url(plate/hw/k-chan-up-day.webp);--chan-dn:url(plate/hw/k-chan-down-day.webp);
+  --mem-up:url(plate/hw/k-mem-up-day.webp);--mem-dn:url(plate/hw/k-mem-down-day.webp);
+  --last-up:url(plate/hw/k-last-up-day.webp);--last-dn:url(plate/hw/k-last-down-day.webp);
+  --tune-up:url(plate/hw/k-tune-up-day.webp);--tune-dn:url(plate/hw/k-tune-down-day.webp);
+  --power-up:url(plate/hw/k-power-up-day.webp);--power-dn:url(plate/hw/k-power-down-day.webp);
+  --stream-up:url(plate/hw/k-stream-up-day.webp);--stream-dn:url(plate/hw/k-stream-down-day.webp);
+  --f-vfd:url(plate/hw/f-vfd-day.webp);
+  --f-url:url(plate/hw/f-url-day.webp);
+  --f-tray:url(plate/hw/f-tray-day.webp);
+  --f-log:url(plate/hw/f-log-day.webp);
+  --off-28:url(plate/hw/l-28-off.webp);--off-14:url(plate/hw/l-14-off.webp);--off-11:url(plate/hw/l-11-off.webp);
+  --led-28:url(plate/hw/l-28-jade.webp);
+  --led-14:url(plate/hw/l-14-jade.webp);
+  --led-11:url(plate/hw/l-11-jade.webp);
+  --lamp-glow:rgba(63,216,164,.62)}
+[data-light=library] #console{
+  --unit-up:url(plate/hw/k-unit-up-night.webp);--unit-dn:url(plate/hw/k-unit-down-night.webp);
+  --bank-up:url(plate/hw/k-bank-up-night.webp);--bank-dn:url(plate/hw/k-bank-down-night.webp);
+  --chan-up:url(plate/hw/k-chan-up-night.webp);--chan-dn:url(plate/hw/k-chan-down-night.webp);
+  --mem-up:url(plate/hw/k-mem-up-night.webp);--mem-dn:url(plate/hw/k-mem-down-night.webp);
+  --last-up:url(plate/hw/k-last-up-night.webp);--last-dn:url(plate/hw/k-last-down-night.webp);
+  --tune-up:url(plate/hw/k-tune-up-night.webp);--tune-dn:url(plate/hw/k-tune-down-night.webp);
+  --power-up:url(plate/hw/k-power-up-night.webp);--power-dn:url(plate/hw/k-power-down-night.webp);
+  --stream-up:url(plate/hw/k-stream-up-night.webp);--stream-dn:url(plate/hw/k-stream-down-night.webp);
+  --f-vfd:url(plate/hw/f-vfd-night.webp);
+  --f-url:url(plate/hw/f-url-night.webp);
+  --f-tray:url(plate/hw/f-tray-night.webp);
+  --f-log:url(plate/hw/f-log-night.webp);
+  --off-28:url(plate/hw/l-28-off-night.webp);--off-14:url(plate/hw/l-14-off-night.webp);--off-11:url(plate/hw/l-11-off-night.webp);
+  --led-28:url(plate/hw/l-28-amber.webp);
+  --led-14:url(plate/hw/l-14-amber.webp);
+  --led-11:url(plate/hw/l-11-amber.webp);
+  --lamp-glow:rgba(240,138,34,.62)}
+#console #drawer .key,#console .unitbank .key.slot{background:var(--up) center/100% 100% no-repeat,var(--dn) center/100% 100% no-repeat;box-shadow:none;border-radius:2px;transform:none;transition:filter .12s ease}
+#console #drawer .key:is(:active,[aria-current=true],[aria-pressed=true]):not(:disabled),#console .unitbank .key.slot:is(:active,[aria-expanded=true]):not(:disabled){background:var(--dn) center/100% 100% no-repeat,var(--up) center/100% 100% no-repeat;box-shadow:none;transform:none}
+#console .key.slot>*,#console #drawer .key>*{transition:translate .05s ease}
+#console #drawer .key:is(:active,[aria-current=true],[aria-pressed=true]):not(:disabled)>*,#console .unitbank .key.slot:active:not(:disabled)>*{translate:.5px 1px}
+#console .unitbank .key.slot{--up:var(--unit-up);--dn:var(--unit-dn)}
+#console #log .key{--up:var(--chan-up);--dn:var(--chan-dn)}
+#console #log .key.bank{--up:var(--bank-up);--dn:var(--bank-dn)}
+#console #log .key.mem{--up:var(--mem-up);--dn:var(--mem-dn)}
+#console #log .key.last{--up:var(--last-up);--dn:var(--last-dn)}
+#console #log .key.stream{--up:var(--stream-up);--dn:var(--stream-dn)}
+#console #tune .key{--up:var(--tune-up);--dn:var(--tune-dn)}
+/* the selected key stays latched down with its lamp lit; the light spills into the gap around the cap */
+#console #log .key:is([aria-current=true],[aria-pressed=true]){box-shadow:0 0 6px 0 var(--lamp-glow),inset 0 0 3px 0 var(--lamp-glow)}
+
+#console #log .key span.long{font-stretch:62%;font-size:10.3px;letter-spacing:0}
+#console #log .key span.xlong{font-size:8.7px;letter-spacing:-.02em}
+#console #log .key.stream.offline .scwho,#console #log .key.stream.offline .scbot{opacity:.62}
+
+/* a blank is a whole character cell on a tube; the face's own space is a sliver */
+#console .vfd-name span{word-spacing:.5em}
+#console .vfd-date{word-spacing:.3em}
+
+/* lamps: moulded jewels in their own cut-outs */
+#console .key>i:not(.pwr-led){width:4px;border-radius:1px;box-shadow:none;background:var(--jewel) center/100% 100% no-repeat}
+#console #log .key>i{--jewel:var(--off-28);--lit:var(--led-28);width:4px;height:28px;border-radius:1px;box-shadow:none;background:var(--jewel) center/100% 100% no-repeat}
+#console #log .key.bank>i,#console .unitbank .key.slot>i{--jewel:var(--off-14);--lit:var(--led-14);height:14px;opacity:1}
+#console #log .key.mem>i{--jewel:var(--off-11);--lit:var(--led-11);width:3px;height:11px;opacity:1}
+#console #log .key.mem.stored>i{background:var(--lit) center/100% 100% no-repeat;filter:brightness(.5)}
+#console #log .key:is([aria-current=true],[aria-pressed=true])>i,#console .unitbank .key.slot.lit>i{background:var(--lit) center/100% 100% no-repeat;box-shadow:0 0 7px 1px var(--lamp-glow);filter:none}
+
+/* key tray, channel plate and input window; the deck rides a little higher so its frames clear the channel plate */
+#console .deck{position:relative;top:-4px}
+#console .unitbank{background:var(--f-tray) center/100% 100% no-repeat}
+#console #log{isolation:isolate;background:none;box-shadow:none}
+#console #log::before{content:"";position:absolute;inset:-1px -4px -4px;z-index:-1;pointer-events:none;background:var(--f-log) center/100% 100% no-repeat}
+#console #url{background:var(--f-url) center/100% 100% no-repeat;box-shadow:none;border-radius:3px;padding:0 18px;text-shadow:0 0 7px var(--lamp-glow)}
+[data-light=library] #console #url{color:#ffbe62}
+[data-light=library] #console #url::placeholder{color:#9c7c50}
+#console #url:focus{outline:none}
+
+/* VFD window: a machined frame stands around the glass */
+#console .vfd{overflow:visible;border-radius:4px;box-shadow:inset 0 5px 10px 2px rgba(0,0,0,.85)}
+#console .vfd::after{content:"";position:absolute;inset:-4px;z-index:4;pointer-events:none;background:var(--f-vfd) center/100% 100% no-repeat}
+
+/* power key */
+#console #tab .pwr-well{padding:0;box-shadow:none;background:var(--power-up) center/100% 100% no-repeat,var(--power-dn) center/100% 100% no-repeat}
+#console #tab .pwr-cap,#console #tab.powerkey:active .pwr-cap{background:none;box-shadow:none}
+#console #tab .pwr-cap::before{display:none}
+#console #tab.powerkey:active .pwr-well{background:var(--power-dn) center/100% 100% no-repeat,var(--power-up) center/100% 100% no-repeat}
+#console #tab .pwr-led{height:4px;background:url(plate/hw/l-w-amber.webp) center/100% 100% no-repeat;filter:brightness(.6);box-shadow:0 0 5px 1px rgba(196,92,28,.4)}
+#console #tab[aria-pressed=true] .pwr-led{background:url(plate/hw/l-w-jade.webp) center/100% 100% no-repeat;filter:none;box-shadow:0 0 8px 1px rgba(63,216,164,.7)}

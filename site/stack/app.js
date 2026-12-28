@@ -733,10 +733,12 @@ function step(now) {
 }
 
 /* ---------- tuning tray and lights ---------- */
+// a word too long for the cap is set in the condensed cut instead of running off the edge
+const nameTag = name => { const long = Math.max(...name.split(' ').map(w => w.length)); return el('span', long > 12 ? 'long xlong' : long > 9 ? 'long' : '', name.replace(' \u00b7 ', ' ')); };
 const cells = [], heads = [];
 for (const bank of ['vhf', 'uhf']) BANKS[bank].forEach(([n, , name], i) => {
   if (bank === 'uhf' && !i) { const h = el('h2', '', 'UHF'); h.dataset.region = 'world'; heads.push(h); $('#log').append(h); }
-  const b = el('button', 'key'); b.dataset.region = 'world'; b.append(el('i'), el('b', '', pad(n)), el('span', '', name.replace(' · ', ' ')));
+  const b = el('button', 'key'); b.dataset.region = 'world'; b.append(el('i'), el('b', '', pad(n)), nameTag(name));
   b.onclick = () => { click('press'); dials[bank].jump(i); if (!BANKS[bank][i][1] && !S.user) $('#url').focus({ preventScroll: true }); };
   cells.push([b, bank, i]); $('#log').append(b);
 });
@@ -746,7 +748,7 @@ for (const bank of ['in1', 'in2']) dials[bank] = { jump: i => tune(bank, i, 200)
 for (const bank of ['in1', 'in2']) {
   const h = el('h2', '', bank === 'in1' ? 'TV' : 'MUSIC'); h.dataset.region = 'india'; h.title = bank === 'in1' ? 'INDIA · PUBLIC TV, NEWS & DOCUMENTARY' : 'INDIA · MUSIC, CULTURE & DOCUMENTARY'; heads.push(h); $('#log').append(h);
   BANKS[bank].forEach(([n, id, name], i) => {
-    const b = el('button', 'key'); b.dataset.region = 'india'; b.append(el('i'), el('b', '', pad(n)), el('span', '', name.replace(' · ', ' ')));
+    const b = el('button', 'key'); b.dataset.region = 'india'; b.append(el('i'), el('b', '', pad(n)), nameTag(name));
     b.onclick = () => {
       click('press');
       if (n === 80) { dials.uhf.jump(11); if (!S.user) $('#url').focus({ preventScroll: true }); return; } // CH 80 YOUR LINK is shared by both banks
@@ -760,7 +762,7 @@ for (const bank of ['sp1', 'sp2']) dials[bank] = { jump: i => tune(bank, i, 200)
 for (const bank of ['sp1', 'sp2']) {
   const h = el('h2', '', bank === 'sp1' ? 'RACING' : 'SPORTS'); h.dataset.region = 'sports'; h.title = bank === 'sp1' ? 'SPORTS · RACING, MOTORSPORT & DRIFT' : 'SPORTS · LIVE SPORTS & SURF'; heads.push(h); $('#log').append(h);
   BANKS[bank].forEach(([n, id, name], i) => {
-    const b = el('button', 'key'); b.dataset.region = 'sports'; b.append(el('i'), el('b', '', pad(n)), el('span', '', name.replace(' · ', ' ')));
+    const b = el('button', 'key'); b.dataset.region = 'sports'; b.append(el('i'), el('b', '', pad(n)), nameTag(name));
     b.onclick = () => {
       click('press');
       if (n === 80) { S.region = 'sports'; dials.uhf.jump(11); if (!S.user) $('#url').focus({ preventScroll: true }); return; } // CH 80 YOUR LINK is shared by every bank
@@ -781,7 +783,7 @@ for (const [, rows] of EXTRA_BANKS) for (const [bank] of rows) dials[bank] = { j
 for (const [region, rows] of EXTRA_BANKS) for (const [bank, label, title] of rows) {
   const h = el('h2', '', label); h.dataset.region = region; h.title = title; heads.push(h); $('#log').append(h);
   BANKS[bank].forEach(([n, id, name], i) => {
-    const b = el('button', 'key'); b.dataset.region = region; b.append(el('i'), el('b', '', pad(n)), el('span', '', name.replace(' · ', ' ')));
+    const b = el('button', 'key'); b.dataset.region = region; b.append(el('i'), el('b', '', pad(n)), nameTag(name));
     b.onclick = () => {
       click('press');
       if (n === 80) { S.region = region; dials.uhf.jump(11); if (!S.user) $('#url').focus({ preventScroll: true }); return; } // CH 80 YOUR LINK is shared by every bank

@@ -21,6 +21,11 @@
 .geq-knob{z-index:4;cursor:ns-resize;touch-action:none;border-radius:50%}
 .geq-unit :is(.geq-btn,.geq-throw,.geq-fader,.geq-knob):focus{outline:none}
 
+/* LED strips on the floor of the fader slots, under the caps and their shadows */
+.geq-strip{pointer-events:none;z-index:2;opacity:.94;transition:opacity .25s}
+[data-light=library] .geq-strip{opacity:.8}
+.geq-unit.is-off .geq-strip{opacity:0}
+
 /* fader caps: photographed metal, with the LED behind the slit answering the setting */
 .geq-cap{z-index:3;pointer-events:none}
 .glide .geq-cap{transition:top .28s cubic-bezier(.3,.8,.35,1)}
@@ -44,7 +49,8 @@
 .geq-knob{filter:drop-shadow(0 .045cqw 0 rgba(255,255,255,.75))}
 [data-light=library] .geq-knob{filter:drop-shadow(0 .045cqw 0 rgba(255,206,150,.42))}
 .geq-index{inset:0}
-.geq-index i{left:48.3%;top:16.5%;width:3.4%;height:19%;background:linear-gradient(#0c0a08,#2a2622)}
+.geq-index i{left:46.6%;top:15.6%;width:6.8%;height:20.4%;background-repeat:no-repeat;background-size:6000% 100%;background-position:var(--f,0%) 0;transition:opacity .7s}
+.geq-index .day{filter:brightness(.72)}
 .geq-knob::after{content:'';position:absolute;inset:0;border-radius:50%;opacity:0;transition:opacity .15s;box-shadow:0 0 .55cqw .1cqw rgba(255,160,50,.75),inset 0 0 .3cqw rgba(255,170,70,.55)}
 .geq-knob.is-engaged::after{opacity:1}
 

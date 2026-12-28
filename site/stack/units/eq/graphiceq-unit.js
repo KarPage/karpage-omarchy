@@ -3,7 +3,7 @@ import { mech } from '../../sound.js';
 import { setPlate } from '../../plates.js';
 /* KarPage Labs GE-M5 · 10-Band Stereo Graphic Equalizer
    One studio photograph (day and night exposure). Lever positions, pressed keys and lit jewels are frames of the
-   same photograph, laid back on it in plate pixels; only the fader caps, the knob index lines and the FL glass move.
+   same photograph, laid back on it in plate pixels; only the fader caps, the slots' LED strips, the knob index lines and the FL glass move.
 
      const eq = mountGraphicEqUnit(containerEl, { audioContext, inputNode, outputNode, analyserNode, assetBase: './plate/' });
      eq.setBand(i, position)  eq.getBands()   fader positions on the printed +/-12 scale
@@ -27,6 +27,8 @@ const FX = GE_BANDS.map((_, i) => 1391 + i * 134);
 const TRAVEL = [294, 792];
 const CAP = { w: 96, h: 67, l: 18, t: 10, r: 44, b: 40 }; // body, then the margins that carry its contact shadow
 const HIT = { x: 56, y: 40 };
+const SLOT_DX = [-1, -1, -1, -1.5, -2.5, -3, -3.5, -3, -3, -1]; // where each slot was photographed, off the nominal line
+const STRIP = { w: 46, y0: 270, y1: 814, n: 40, seg: 11 }; // LED strip on the slot floor; its glow dies out before the printed scale
 // faceplate light at each slot, so a cap is never brighter than the metal around it
 const LIGHT_DAY = [.968, .945, .92, .891, .864, .842, .822, .808, .799, .8], LIGHT_NIGHT = [1.141, 1.099, 1.059, 1.023, 1.001, 1.001, 1.008, 1.035, 1.061, 1.067];
 const GLASS = [216, 218, 1135, 557];
@@ -116,6 +118,11 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
   for (const [name, box] of Object.entries(FRAMES)) photo(frames[name] = seat(make('div', 'geq-frame'), ...box), name);
   const show = (name, on) => frames[name].classList.toggle('on', on);
 
+  const strips = FX.map((fx, i) => {
+    const x = fx + SLOT_DX[i], c = seat(make('canvas', 'geq-strip'), x - STRIP.w / 2, STRIP.y0, x + STRIP.w / 2, STRIP.y1);
+    c.width = STRIP.w; c.height = STRIP.y1 - STRIP.y0;
+    return { g: c.getContext('2d'), v: 0, drawn: -1 };
+  });
   const caps = FX.map((x, i) => {
     const hit = seat(make('div', 'geq-fader'), x - HIT.x, TRAVEL[0] - HIT.y, x + HIT.x, TRAVEL[1] + HIT.y);
     const f = GE_BANDS[i];
@@ -159,7 +166,8 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
     e.dataset.knob = k; e.tabIndex = 0; e.setAttribute('role', 'slider');
     e.setAttribute('aria-label', k === 'input' ? 'Input level' : 'Analyzer gain');
     e.setAttribute('aria-valuemin', k === 'input' ? -12 : 0); e.setAttribute('aria-valuemax', k === 'input' ? 12 : 10);
-    const index = make('div', 'geq-index', e); make('i', '', index);
+    const index = make('div', 'geq-index', e);
+    for (const t of ['day', 'night']) setPlate(make('i', t, index), assetBase + 'ptr-' + t + '.webp', t);
     return [k, { e, index }];
   }));
 
@@ -180,7 +188,7 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
     for (const k in throws) throws[k].draw();
     for (const [k, on] of Object.entries({ power: true, eq: !state.bypass, range: state.range === 12, display: true, subsonic: state.subsonic })) show('led-' + k, state.power && on);
     for (const k of Object.keys(PRESET_NAMES)) { const on = state.preset === k; show('led-' + k, state.power && on); keys[k].setAttribute('aria-pressed', on); }
-    const turn = (k, f, text) => { knobs[k].index.style.transform = 'rotate(' + (f * 270 - 135) + 'deg)'; knobs[k].e.setAttribute('aria-valuetext', text); };
+    const turn = (k, f, text) => { const a = f * 270 - 135, at = ((Math.round(a / 6) % 60) + 60) % 60; knobs[k].index.style.transform = 'rotate(' + a + 'deg)'; knobs[k].index.style.setProperty('--f', (at / 59 * 100).toFixed(4) + '%'); knobs[k].e.setAttribute('aria-valuetext', text); };
     turn('input', (state.inputLevel + 12) / 24, signed(state.inputLevel) + ' dB'); knobs.input.e.setAttribute('aria-valuenow', state.inputLevel);
     turn('disp', state.displayGain / 10, state.displayGain.toFixed(1)); knobs.disp.e.setAttribute('aria-valuenow', state.displayGain);
     dirty = true;
@@ -344,6 +352,17 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
   const LAMPS = { aqua: lamp(AQUA), amber: lamp(AMBER), red: lamp(RED) };
   const lampOf = r => r >= 21 ? LAMPS.red : r >= 18 ? LAMPS.amber : LAMPS.aqua; // 0 dB sits at row 18
   const text = (q, s, x, y, font, colour, align = 'left', glow = 6) => { q.font = font; q.textAlign = align; q.fillStyle = colour; q.shadowColor = colour; q.shadowBlur = glow; q.fillText(s, x, y); q.shadowBlur = 0; return q.measureText(s).width; };
+  // a numeral on the glass: unlit eights behind lit seven-segment digits; sign and unit are their own phosphors
+  const numeral = (q, s, x, y, size, colour, align, glow) => {
+    const [, sign, digits, unit] = /^([+\u2212\u00b1]?)([\d.:]+)(.*)$/.exec(s), seg = size + 'px ' + SEG, mono = '600 ' + Math.round(size * 1.12) + 'px ' + MONO, gap = size * .16;
+    q.font = seg; const dw = q.measureText(digits).width; q.font = mono; const sw = sign ? q.measureText(sign).width + gap : 0, uw = unit ? q.measureText(unit).width + gap : 0, w = sw + dw + uw;
+    const x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+    if (sign) text(q, sign, x0, y, mono, colour, 'left', glow);
+    text(q, digits.replace(/\d/g, '8'), x0 + sw, y, seg, 'rgba(125,243,225,.06)', 'left', 0);
+    text(q, digits, x0 + sw, y, seg, colour, 'left', glow);
+    if (unit) text(q, unit, x0 + sw + dw + gap, y, mono, colour, 'left', glow);
+    return w;
+  };
   const bed = document.createElement('canvas'); bed.width = W; bed.height = H;
   let bedMode = '';
   function layBed(curve) { // unlit segments, scale and legends
@@ -351,12 +370,12 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
     if ('letterSpacing' in q) q.letterSpacing = '1px';
     GE_BANDS.forEach((f, i) => {
       if (!curve) { q.fillStyle = 'rgba(125,243,225,.075)'; for (let r = 0; r < ROWS; r++) q.fillRect(colX(i) - BARW / 2, rowY(r) + 1, BARW, ROW - 2.6); }
-      text(q, f >= 1000 ? f / 1000 + 'k' : String(f), colX(i), H - 17, '600 21px ' + MONO, 'rgba(125,243,225,.8)', 'center', 4);
+      numeral(q, f >= 1000 ? f / 1000 + 'k' : String(f), colX(i), H - 17, 18, 'rgba(125,243,225,.85)', 'center', 4);
     });
     const marks = curve ? [12, 6, 0, -6, -12] : [12, 0, -12, -24, -36];
     marks.forEach((m, k) => {
       const y = curve ? curveY(m) : BOT - (m + 36) / 48 * (BOT - TOP);
-      text(q, (m > 0 ? '+' : m < 0 ? '\u2212' : '') + Math.abs(m), X0 - 16, y + (k === 4 && !curve ? 2 : 7), '600 19px ' + MONO, m > 0 && !curve ? 'rgba(255,150,90,.8)' : 'rgba(125,243,225,.65)', 'right', 3);
+      numeral(q, (m > 0 ? '+' : m < 0 ? '\u2212' : '') + Math.abs(m), X0 - 14, y + (k === 4 && !curve ? 2 : 7), 16, m > 0 && !curve ? 'rgba(255,150,90,.85)' : 'rgba(125,243,225,.72)', 'right', 3);
       if (curve) { q.fillStyle = m ? 'rgba(125,243,225,.13)' : 'rgba(125,243,225,.36)'; q.fillRect(X0, y - .75, X1 - X0, 1.5); }
     });
     if (curve) GE_BANDS.forEach((_, i) => { q.fillStyle = 'rgba(125,243,225,.09)'; q.fillRect(colX(i) - .75, TOP, 1.5, BOT - TOP); });
@@ -367,12 +386,9 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
   function readout() {
     // DSEG numerals for values, the plain face for words
     const part = (s, x, align, colour, big) => {
-      const num = /\d/.test(s), sign = num && /^[+\u2212\u00b1]/.test(s) ? s[0] : '', body = sign ? s.slice(1) : s, y = 47;
-      g.font = (num ? '30px ' + SEG : '600 25px ' + MONO); const w = g.measureText(body).width; g.font = '600 32px ' + MONO; const sw = sign ? g.measureText(sign).width + 5 : 0;
-      const x0 = align === 'right' ? x - w - sw : x;
-      if (sign) text(g, sign, x0, y, '600 32px ' + MONO, colour);
-      text(g, body, x0 + sw, y, num ? '30px ' + SEG : '600 25px ' + MONO, colour, 'left', big ? 10 : 6);
-      return w + sw;
+      const y = 47, glow = big ? 10 : 6;
+      if (/^[+\u2212\u00b1]?[\d.:]+/.test(s)) return numeral(g, s, x, y, 30, colour, align, glow);
+      return text(g, s, x, y, '600 25px ' + MONO, colour, align, glow);
     };
     const pair = ([v, u], x, right, colour) => {
       if (right) { const uw = u ? text(g, u, x, 47, '600 23px ' + MONO, colour, 'right') + 12 : 0; part(v, x - uw, 'right', colour, true); }
@@ -406,6 +422,39 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
     }
     return live;
   }
+  /* ---------- the LED strips in the fader slots: the same ten levels, on a slower needle ---------- */
+  const SH = STRIP.y1 - STRIP.y0, SP = SH / STRIP.n, SM = SP * 1.2; // SM: how far one LED's light reaches past its own cell
+  const HUES = [[70, 222, 190], [255, 172, 62], [255, 84, 54]], hueOf = r => r >= STRIP.n * .875 ? 2 : r >= STRIP.n * .75 ? 1 : 0; // amber from 0 dB, red from +6, as on the glass
+  const led = (rgb, lit) => { // one LED behind its diffuser, with the light it throws on the slot walls
+    const c = document.createElement('canvas'), q = c.getContext('2d'), h = SP - 4.4, cx = STRIP.w / 2; c.width = STRIP.w; c.height = Math.ceil(SP + SM * 2);
+    const cy = SM + SP / 2, ink = a => 'rgba(' + rgb + ',' + a + ')', x = cx - STRIP.seg / 2, y = cy - h / 2;
+    if (lit) {
+      const s = q.createRadialGradient(0, 0, 0, 0, 0, 1); s.addColorStop(0, ink(.3)); s.addColorStop(.45, ink(.11)); s.addColorStop(1, ink(0));
+      q.save(); q.translate(cx, cy); q.scale(cx - 1, cy - 1); q.fillStyle = s; q.fillRect(-1, -1, 2, 2); q.restore();
+    }
+    const f = q.createRadialGradient(cx, cy, 0, cx, cy, STRIP.seg * .7);
+    if (lit) { f.addColorStop(0, 'rgba(' + rgb.map(v => Math.round(v + (255 - v) * .5)) + ',.98)'); f.addColorStop(.5, ink(.95)); f.addColorStop(1, ink(.6)); } else { f.addColorStop(0, ink(.2)); f.addColorStop(1, ink(.1)); }
+    q.fillStyle = f; q.beginPath(); q.roundRect(x, y, STRIP.seg, h, 1.8); q.fill();
+    if (!lit) { q.fillStyle = 'rgba(255,255,255,.07)'; q.fillRect(x + 1.5, y + .6, STRIP.seg - 3, 1); }
+    return c;
+  };
+  const LEDS = HUES.map(c => led(c, true)), ledY = r => SH - (r + 1) * SP - SM;
+  const stripBed = document.createElement('canvas'); stripBed.width = STRIP.w; stripBed.height = SH;
+  { const q = stripBed.getContext('2d'), dark = HUES.map(c => led(c, false)); for (let r = 0; r < STRIP.n; r++) q.drawImage(dark[hueOf(r)], 0, ledY(r)); }
+  function drawStrips(dt) {
+    strips.forEach((s, i) => {
+      const to = levels[i] * STRIP.n;
+      s.v += (to - s.v) * (1 - Math.exp(-dt / (to > s.v ? .045 : .3)));
+      if (s.v < .03 && !to) s.v = 0;
+      const at = Math.round(s.v * 12) / 12; // the top LED fades in and out instead of snapping
+      if (at === s.drawn) return;
+      s.drawn = at;
+      const q = s.g;
+      q.clearRect(0, 0, STRIP.w, SH); q.drawImage(stripBed, 0, 0);
+      for (let r = 0; r < at; r++) { q.globalAlpha = Math.min(1, at - r); q.drawImage(LEDS[hueOf(r)], 0, ledY(r)); }
+      q.globalAlpha = 1;
+    });
+  }
   const CURVE_N = 160, curveHz = Float32Array.from({ length: CURVE_N }, (_, k) => GE_BANDS[0] * 2 ** (k / (CURVE_N - 1) * 10 - .5));
   function drawCurve() {
     const total = new Float32Array(CURVE_N);
@@ -421,8 +470,9 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
   let rafId = 0, visible = true, was = false;
   function frame(now) {
     rafId = visible ? requestAnimationFrame(frame) : 0;
-    if (!state.power) { if (dirty) { g.clearRect(0, 0, W, H); dirty = false; levels.fill(0); peaks.fill(0); } return; }
-    const live = listen(now);
+    if (!state.power) { if (dirty) { g.clearRect(0, 0, W, H); dirty = false; levels.fill(0); peaks.fill(0); for (const s of strips) s.v = 0; } return; }
+    const dt = Math.min(.1, (now - last) / 1000 || .016), live = listen(now);
+    drawStrips(dt);
     if (note && now > note.until && !root.querySelector('.is-engaged')) { note = null; dirty = true; }
     if (!live && !was && !dirty) return; // a quiet display costs nothing
     was = live; dirty = false;

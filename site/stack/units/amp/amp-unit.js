@@ -63,6 +63,13 @@ const METERS = {
   L: { pivot: [906.47, 930.90], box: [339, 283, 1428, 971] },
   R: { pivot: [2086.76, 930.90], box: [1570, 283, 2627, 973] },
 };
+// the glass opening inside each bezel: the unlit dial covers only this, so the aluminium frame is the same photograph on and off
+const GLASS = { L: [409, 339, 1384, 923], R: [1636, 340, 2583, 923] };
+// the bezel's inner slope, with the two lamp glints per side levelled to the metal around them
+const RIM = { L: [341, 281, 1441, 982], R: [1571, 282, 2640, 983] };
+const PATCHES = { 'meter-fix-boss': [1996, 862, 2080, 922], 'meter-fix-corner': [2540, 342, 2580, 364], 'meter-fix-lip-l': [800, 920, 1016, 928], 'meter-fix-lip-r': [1974, 920, 2232, 928], 'meter-off-lip-l': [800, 920, 1016, 930], 'meter-off-lip-r': [1974, 920, 2232, 930] };
+// the readout: a small fluorescent display in a machined well above the volume scale, cut to the meter bezels' own profile
+const READOUT = [2918, 170, 3338, 318];
 const ARC = { a0: -47, a1: 49, tip: 424, root: 46 };
 // dB marks on the printed scale, used to place the needle
 const DB_MARKS = [[-20, 0.10], [-10, 0.36], [-5, 0.50], [-3, 0.62], [0, 0.76], [3, 0.92]];
@@ -237,6 +244,12 @@ export function mountAmpUnit(containerEl, opts = {}) {
   powerOff.append(img('day', 'led-power-off-day.webp'), img('night', 'led-power-off-night.webp'));
   root.append(powerOff);
 
+  const seat = (e, [x0, y0, x1, y1]) => { e.style.left = pct(x0, PLATE.w); e.style.top = pct(y0, PLATE.h); e.style.width = pct(x1 - x0, PLATE.w); e.style.height = pct(y1 - y0, PLATE.h); return e; };
+  for (const [name, box] of Object.entries(PATCHES)) {
+    const f = seat(document.createElement('i'), box); f.className = 'amp-fix' + (name.includes('lip') ? name.includes('off') ? ' amp-lip amp-lip-off' : ' amp-lip' : '');
+    f.append(img('day', name + '-day.webp'), img('night', name + '-night.webp'));
+    root.append(f);
+  }
   const meters = {};
   for (const ch of ['L', 'R']) {
     const [x0, y0, x1, y1] = METERS[ch].box;
@@ -245,19 +258,28 @@ export function mountAmpUnit(containerEl, opts = {}) {
     c.width = x1 - x0; c.height = y1 - y0;
     c.style.left = pct(x0, PLATE.w); c.style.top = pct(y0, PLATE.h);
     c.style.width = pct(x1 - x0, PLATE.w); c.style.height = pct(y1 - y0, PLATE.h);
-    // meter backlight: lit while the amp is on, dimmed (not dark) when it is off; sits under the needle canvas
-    const lamp = document.createElement('i');
+    // lamp out: the same dial photographed under room light only, seated in the glass opening below the needle
+    const lamp = seat(document.createElement('i'), GLASS[ch]);
     lamp.className = 'amp-meter-lamp amp-meter-lamp-' + ch.toLowerCase();
-    lamp.style.left = pct(x0, PLATE.w); lamp.style.top = pct(y0, PLATE.h);
-    lamp.style.width = pct(x1 - x0, PLATE.w); lamp.style.height = pct(y1 - y0, PLATE.h);
-    root.append(lamp);
+    lamp.append(img('day', 'meter-off-' + ch.toLowerCase() + '-day.webp'), img('night', 'meter-off-' + ch.toLowerCase() + '-night.webp'));
+    const rim = seat(document.createElement('i'), RIM[ch]);
+    rim.className = 'amp-meter-lamp amp-meter-rim';
+    rim.append(img('day', 'meter-rim-' + ch.toLowerCase() + '-day.webp'), img('night', 'meter-rim-' + ch.toLowerCase() + '-night.webp'));
+    root.append(rim, lamp);
     root.append(c);
     meters[ch] = { canvas: c, ctx: c.getContext('2d'), ox: x0, oy: y0, pos: 0, vel: 0 };
   }
-  const tip = document.createElement('output');
-  tip.className = 'amp-tip';
+  const tip = seat(document.createElement('output'), READOUT);
+  tip.className = 'amp-tip'; tip.setAttribute('aria-hidden', 'true'); // the knobs announce their own values
+  const tipName = document.createElement('b'), tipValue = document.createElement('span'), tipUnit = document.createElement('small');
+  // three tubes; the middle one carries its own decimal point at the lower right, as on a real seven-segment part
+  const tipCells = [0, 1, 2].map(() => { const c = document.createElement('i'), d = document.createElement('em'); c.append(d); tipValue.append(c); return { c, d }; });
+  tip.append(img('day', 'readout-day.webp'), img('night', 'readout-night.webp'), tipName, tipValue, tipUnit);
   root.append(tip);
   containerEl.append(root);
+  // registered on the document: a shadow root ignores @font-face
+  const fonts = new URL(assetBase + '../../radio/fonts/', document.baseURI).href;
+  for (const f of [new FontFace('TAM5 Seg', 'url(' + fonts + 'DSEG7Classic-Regular.woff2)'), new FontFace('TAM5 Mono', 'url(' + fonts + 'IBMPlexMono-SemiBold.woff2)', { weight: '600' })]) { document.fonts.add(f); f.load().catch(() => {}); }
 
   // ---------- render ----------
   function knobRotation(name) {
@@ -317,35 +339,30 @@ export function mountAmpUnit(containerEl, opts = {}) {
   function snapshot() {
     return { volume: state.volume, volumeDb: volDb(state.volume), bass: state.bass, treble: state.treble, balance: state.balance, source: state.source, mute: state.mute, loudness: state.loudness, speakers: state.speakers, power: state.power };
   }
-  function refresh() { renderKnobs(); renderSwitches(); applyAudio(); emit(); }
+  function refresh() { renderKnobs(); renderSwitches(); if (!tipTimer) drawTip(tipText('volume')); applyAudio(); emit(); }
 
+  // the readout shows the knob in hand, then settles back to the volume
   let tipTimer = 0;
-  function showTip(el, text) {
-    const rr = root.getBoundingClientRect();
-    const er = el.getBoundingClientRect();
-    tip.textContent = text;
-    tip.style.left = ((er.left + er.width / 2 - rr.left) / rr.width * 100) + '%';
-    tip.style.top = ((er.top - rr.top) / rr.height * 100) + '%';
-    tip.classList.toggle('vol', el.dataset.knob === 'volume');
-    if (el.dataset.knob === 'volume') {
-      // sit above the printed "20" so the readout never covers the scale
-      tip.style.left = (3128 / PLATE.w * 100) + '%';
-      tip.style.top = (292 / PLATE.h * 100) + '%';
-    }
-    tip.classList.add('show');
+  function drawTip([label, sign, value, unit]) {
+    tipName.textContent = label;
+    tipValue.dataset.sign = sign;
+    const digits = value.replace('.', '').padStart(3), point = value.includes('.') ? 1 : -1; // one decimal place
+    tipCells.forEach(({ c, d }, i) => { d.textContent = digits[i].trim(); c.classList.toggle('pt', i === point); });
+    tipUnit.textContent = unit;
+  }
+  function showTip(el, reading) {
+    drawTip(reading);
     clearTimeout(tipTimer);
-    tipTimer = setTimeout(() => tip.classList.remove('show'), 900);
+    tipTimer = setTimeout(() => { tipTimer = 0; drawTip(tipText('volume')); }, 1400);
   }
   function tipText(name) {
-    if (name === 'volume') { const db = volDb(state.volume); return 'VOL ' + (Number.isFinite(db) ? db.toFixed(1) + ' dB' : '-∞ dB'); }
-    if (name === 'bass') return 'BASS ' + (state.bass > 0 ? '+' : '') + state.bass.toFixed(1) + ' dB';
-    if (name === 'treble') return 'TREBLE ' + (state.treble > 0 ? '+' : '') + state.treble.toFixed(1) + ' dB';
-    if (name === 'balance') {
-      const b = Math.round(state.balance * 100);
-      return b === 0 ? 'BALANCE CENTER' : 'BALANCE ' + (b < 0 ? 'L ' : 'R ') + Math.abs(b);
-    }
-    if (name === 'speakers') return 'SPEAKERS ' + state.speakers;
-    return '';
+    const tone = v => [v > 0 ? '+' : v < 0 ? '\u2212' : '', Math.abs(v).toFixed(1), 'dB'];
+    if (name === 'bass') return ['BASS', ...tone(state.bass)];
+    if (name === 'treble') return ['TREBLE', ...tone(state.treble)];
+    if (name === 'balance') { const b = Math.round(state.balance * 100); return ['BALANCE', '', String(Math.abs(b)), b < 0 ? 'L' : b > 0 ? 'R' : 'C']; }
+    if (name === 'speakers') return ['SPEAKERS', '', state.speakers, ''];
+    const db = volDb(state.volume);
+    return Number.isFinite(db) ? ['VOLUME', ...tone(Math.round(db * 10) / 10)] : ['VOLUME', '', '--.-', 'dB'];
   }
 
   // ---------- knob interaction ----------

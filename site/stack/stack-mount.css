@@ -17,9 +17,7 @@ html[data-plates-night] .stack-wall.night{background-image:url(plate/night-wall-
 .stack-shadow{position:absolute;left:1868px;width:150px;pointer-events:none;background:linear-gradient(90deg,rgba(46,37,28,.62),rgba(46,37,28,.34) 26%,rgba(46,37,28,.1) 62%,transparent);mask:linear-gradient(transparent,#000 150px,#000 calc(100% - 120px),transparent)}
 [data-light=library] .stack-shadow{background:linear-gradient(90deg,rgba(0,0,0,.8),transparent)}
 .deck-unit{position:absolute;left:42px;width:1836px}
-.foot-strip{position:absolute;left:0;width:100%;pointer-events:none}
-.foot-strip[hidden]{display:none}
-.deck-unit>.seat,.foot-strip>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.deck-unit>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 /* finish picker for the ST-M5 SKIN key */
 #skins{position:absolute;left:1262px;width:274px;z-index:9;padding:6px;background:linear-gradient(#24221f,#141311);border:1px solid #060504;box-shadow:0 0 0 1px rgba(255,235,205,.16),0 10px 26px rgba(10,6,3,.6);font:600 12px Plex,monospace;letter-spacing:.1em;color:#d9d2c4}
@@ -66,17 +64,6 @@ body:not(.fb) #util.away:not(:hover):not(:focus-within){opacity:.3}
    Do NOT clip #stage: overflow-x:clip forces overflow-y to auto, and the tower is drawn above the stage box,
    so every stacked control above the VT-M5 stopped receiving clicks. html/body already clip horizontal overflow. */
 #stage{overflow:visible}
-
-/* SL-M5 seating: dark recessed foot gap under the turntable, same shadow language as the GE-M5 / ST-M5 junctions, behind the turntable, never in the way of the pointer */
-#sl-seat{position:absolute;left:42px;width:1836px;pointer-events:none}
-#sl-seat>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#sl-seat[hidden]{display:none!important}
-
-/* TA-M5 foot completion: finishes the cropped feet and extends the dark gap to the reference height */
-#ta-foot{position:absolute;left:42px;width:1836px;pointer-events:none}
-#ta-foot>.seat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#ta-foot[hidden]{display:none!important}
-
 
 /* ---------- Free ordering & 6-button titanium bezel unitbank ---------- */
 #console .unitbank{
@@ -128,9 +115,8 @@ html[data-vt-base="0"] .photo{display:none}
 #unit[hidden]{display:none!important}
 /* the VT-M5 above another unit is the room photograph cropped to the chassis, plus a strip for the feet it stands on */
 #unit .vt-plate{position:absolute;left:0;top:0;width:1836px;height:699px;pointer-events:none;z-index:0}
-.vt-crop{position:absolute;left:0;top:0;width:100%;height:661px;overflow:hidden;z-index:1}
+.vt-crop{position:absolute;left:0;top:0;width:100%;height:663px;overflow:hidden;z-index:1}
 .vt-crop img{position:absolute;left:-42px;top:-168px;width:1920px;height:1080px}
-.vt-strip{position:absolute;left:0;top:659px;width:100%;height:40px}
 html[data-vt-base="1"] #unit .vt-plate{display:none}
 #unit #face{z-index:1}
 /* #face is a full 1920x1080 layer inside #unit. Free ordering gives #unit z-index >= 3,
@@ -139,16 +125,6 @@ html[data-vt-base="1"] #unit .vt-plate{display:none}
 #unit #face{pointer-events:none}
 #face #tube,#face #meter{pointer-events:auto}
 
-/* Soft shelf contact shadow beneath whichever non-VT unit rests directly on the walnut shelf */
-.shelf-contact{
-  position:absolute;left:130px;top:856px;width:1660px;height:24px;pointer-events:none;z-index:2;
-  background:radial-gradient(ellipse at 50% 45%, rgba(16,8,2,.72) 0%, rgba(16,8,2,.42) 55%, transparent 82%);
-  filter:blur(4px);
-}
-[data-light=library] .shelf-contact{
-  background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.88) 0%, rgba(0,0,0,.52) 58%, transparent 84%);
-}
-.shelf-contact[hidden]{display:none!important}
 
 /* Non-TV bottom unit: the tower shadow reads as a hard vertical edge on the plain wall. */
 html[data-vt-base="0"] .stack-shadow{display:none!important}

@@ -7,8 +7,10 @@
 .stm5[data-theme=night] .night{opacity:1}
 .stm5 canvas,.stm5 .dim,.stm5 .lamp{position:absolute;pointer-events:none}
 
-/* power off: the dial lamps go out */
-.stm5 .dim{background:linear-gradient(#4b443c,#7d746a 45%,#8a8176);mix-blend-mode:multiply;opacity:0;transition:opacity .5s}
+/* power off: the dial lamp goes out, the frame keeps its finish */
+.stm5 .plate.face{height:78.652%} /* 700 of 890 plate rows */
+.stm5 .dim{opacity:0;transition:opacity .5s}
+.stm5 .dim img{position:absolute;inset:0;width:100%;height:100%}
 .stm5.off .dim{opacity:1}
 .stm5 .lamp{background-size:400% 100%;opacity:0;transition:opacity .12s;filter:brightness(1.25) drop-shadow(0 0 calc(var(--u)*5) rgba(255,160,50,.95))}
 .stm5 .lamp.red{filter:brightness(1.35) drop-shadow(0 0 calc(var(--u)*6) rgba(255,50,30,.9))}

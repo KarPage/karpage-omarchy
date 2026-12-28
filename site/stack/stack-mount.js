@@ -7,6 +7,7 @@ import { mountWorldRadioUnit, STATIONS } from './units/radio/worldradio-unit.js'
 import { mountCassetteUnit } from './units/cassette/cassette-unit.js';
 import { mountTurntableUnit } from './units/turntable/turntable-unit.js';
 import { releasePlates, setPlate } from './plates.js';
+import { mountJunctions } from './junctions.js';
 import './units/cassette/yt-player.js';
 
 const html = document.documentElement, $ = s => document.querySelector(s);
@@ -20,7 +21,7 @@ sessionStorage.removeItem('worldtv-bay'); // the old single preview bay is now t
 const SEATS = [
   // id, folder, css, top, plate height, label, seam plate behind the unit
   // default top to bottom: SL-M5, TC-M5, TA-M5, GE-M5, ST-M5, then the VT-M5 base
-  ['sl-m5', 'turntable', 'turntable-unit.css', -3232, 893.5, 'SL-M5 direct drive turntable'],
+  ['sl-m5', 'turntable', 'turntable-unit.css', -3232, 852.5, 'SL-M5 direct drive turntable'],
   ['tc-m5', 'cassette', 'cassette-unit.css', -2340, 660, 'TC-M5 stereo cassette deck'],
   ['ta-m5', 'amp', 'amp-unit.css', -1681, 871, 'TA-M5 integrated amplifier'],
   ['ge-m5', 'eq', 'graphiceq-unit.css', -811, 540, 'GE-M5 graphic equalizer'],
@@ -68,8 +69,6 @@ let activeUpperOrder = activeOrder.filter(id => id !== 'vt-m5');
   const s = el('div', 'stack-shadow'); s.style.top = TOP + 26 + 'px'; s.style.height = 200 - TOP + 'px'; stack.append(s);
 }
 const slots = {}, hosts = {};
-let seatPanel = null;
-let taFoot = null;
 for (const [id, dir, css, top, height, label, seam] of SEATS) {
   const host = hosts[id] = el('section', 'deck-unit');
   host.id = id; host.setAttribute('aria-label', label);
@@ -87,18 +86,8 @@ for (const [id, dir, css, top, height, label, seam] of SEATS) {
     // typing a tape link must not reach the page's T / P shortcuts
     shadow.addEventListener('keydown', e => { if (e.target.matches('input,textarea')) e.stopPropagation(); });
   }
-  if (id === 'sl-m5') {
-    // photoreal top panel of whichever unit the SL-M5 stands on, seen under its raised chassis; never catches the pointer
-    seatPanel = el('div'); seatPanel.id = 'sl-seat'; seatPanel.setAttribute('aria-hidden', 'true');
-    pair(seatPanel, '/stack/plate/seating/sl-seat-'); // seating plates live outside units/turntable, which gets replaced
-  }
   stack.append(host);
 }
-// TA-M5 feet are cut off at the bottom of its plate; this strip finishes them and carries the dark foot gap
-// down to the same height as the GE-M5 / ST-M5 junctions. Behind the TA-M5, above the unit below, never catches the pointer.
-taFoot = el('div'); taFoot.id = 'ta-foot'; taFoot.setAttribute('aria-hidden', 'true');
-pair(taFoot, '/stack/plate/seating/ta-foot-');
-stack.append(seatPanel, taFoot); // last in the stack, so an equal z-index still paints above the unit underneath
 
 /* ---------- frames: a unit off screen draws nothing ---------- */
 const shown = new Set(), parked = new Map();
@@ -332,71 +321,14 @@ const UNIT = {
   ...Object.fromEntries(SEATS.map(([id, , , , height]) => [id, { height }])),
   'vt-m5': { height: 699 },
 };
-// how far each unit's photographed feet reach below the top edge of the unit it stands on
-const BITE = { 'vt-m5': 3, 'st-m5': 3, 'ge-m5': 3, 'ta-m5': 1, 'tc-m5': 1, 'sl-m5': 17 };
+// how far each unit's box reaches below the top edge of the unit it stands on; leaves the same 34-35 px gap under every chassis
+const BITE = { 'vt-m5': 3, 'st-m5': 3, 'ge-m5': 3, 'ta-m5': -8.5, 'tc-m5': 1, 'sl-m5': 9.5 };
 const VT_TOP = 168;
 const SHELF_Y = 870; // stage y of the walnut shelf top where bottommost unit's feet rest
 const shadow = stack.querySelector('.stack-shadow');
-const shelfContact = el('div', 'shelf-contact');
-shelfContact.setAttribute('aria-hidden', 'true');
-shelfContact.hidden = true;
-stack.append(shelfContact);
-
 const vtHost = document.getElementById('unit');
 hosts['vt-m5'] = vtHost;
-
-// SL-M5 seating: dark recessed foot gap when SL-M5 sits on another unit (not when alone on shelf)
-const SEAT_PT = 1608, SEAT_PB = 1768;
-function seatTopPanel() {
-  if (!seatPanel) return;
-  const i = activeOrder.indexOf('sl-m5');
-  if (i <= 0) { seatPanel.hidden = true; seatPanel.style.display = 'none'; return; }
-  const sl = hosts['sl-m5'], slTop = parseFloat(sl.style.top);
-  seatPanel.hidden = false; seatPanel.style.display = '';
-  seatPanel.style.top = slTop + SEAT_PT / 2 + 'px';
-  seatPanel.style.height = (SEAT_PB - SEAT_PT) / 2 + 'px';
-  seatPanel.style.zIndex = String(parseFloat(sl.style.zIndex) - 1);
-}
-const TA_FOOT_H = 23 / 2;
-function seatTaFoot() {
-  if (!taFoot) return;
-  const on = activeOrder.includes('ta-m5');
-  taFoot.hidden = !on; taFoot.style.display = on ? '' : 'none';
-  if (!on) return;
-  const ta = hosts['ta-m5'];
-  const bottom = parseFloat(ta.style.top) + UNIT['ta-m5'].height;
-  taFoot.style.top = bottom + 'px';
-  taFoot.style.height = TA_FOOT_H + 'px';
-  taFoot.style.zIndex = String(parseFloat(ta.style.zIndex) - 1);
-}
-
-/* Raised units (second floor and up): the foot gap baked into each unit plate is a flat opaque black
-   rectangle. When a unit stands on another unit, the bottom of its plate is clipped and a strip takes over,
-   where that black is a soft contact shadow the wall and the unit below show through. Everything above the
-   strip is the same photograph, so only the strip ships. The bottom unit keeps its whole plate. */
-const FOOT = { // plate selector, plate rows, first strip row (photo px); a strip starts 4 rows higher, tucked under the clip edge
-  'st-m5': ['st', '.plate', 890, 816],
-  'ge-m5': ['ge', '.geq-plate', 1080, 1006],
-  'ta-m5': ['ta', '.amp-plate', 1742, 1690],
-  'tc-m5': ['tc', '.plate', 1320, 1246],
-};
-const footStrips = {};
-for (const [id, [, , rows, cut]] of Object.entries(FOOT)) {
-  const strip = footStrips[id] = el('div', 'foot-strip');
-  strip.hidden = true;
-  strip.style.top = (cut - 4) / 2 + 'px'; strip.style.height = (rows - cut + 4) / 2 + 'px';
-  hosts[id].prepend(strip); // beneath the unit's own artwork and controls
-}
-function syncRaisedPlates() {
-  for (const [id, [key, sel, rows, cut]] of Object.entries(FOOT)) {
-    const raised = activeOrder.indexOf(id) > 0, strip = footStrips[id];
-    if (raised && !strip.firstChild) pair(strip, '/stack/plate/seating/' + key + '-strip-raised-');
-    strip.hidden = !raised;
-    for (const plate of slots[id].getRootNode().querySelectorAll(sel)) plate.style.clipPath = raised ? 'inset(0 0 ' + (rows - cut) / rows * 100 + '% 0)' : '';
-  }
-  const foot = '/stack/plate/seating/ta-foot-' + (activeOrder.indexOf('ta-m5') > 0 ? 'raised-' : '');
-  for (const img of taFoot.querySelectorAll('img')) setPlate(img, foot + img.dataset.plateLight + '.webp', img.dataset.plateLight);
-}
+const seatJunctions = mountJunctions(hosts); // shared feet and gap shadows under every chassis, SL-M5 included
 
 function seatStack() {
   const vtIsBase = activeOrder[0] === 'vt-m5';
@@ -417,11 +349,11 @@ function seatStack() {
     if (i === 0) {
       // Bottommost unit sits directly on the walnut shelf
       if (id === 'vt-m5') top = VT_TOP;
-      else if (id === 'ta-m5') top = SHELF_Y - TA_FOOT_H - UNIT['ta-m5'].height;
+      else if (id === 'ta-m5') top = SHELF_Y - 11.5 - UNIT['ta-m5'].height; // its plate ends short of the shelf
       else if (id === 'sl-m5') top = SHELF_Y + 10.5 - UNIT['sl-m5'].height;
       else top = SHELF_Y - UNIT[id].height;
     } else {
-      const bottom = (below === SHELF_Y && id === 'ta-m5' ? SHELF_Y - TA_FOOT_H : below) + BITE[id];
+      const bottom = below + BITE[id];
       top = bottom - UNIT[id].height;
     }
     h.style.top = top + 'px';
@@ -430,15 +362,14 @@ function seatStack() {
   });
 
   TOP = activeOrder.length ? below : VT_TOP;
-  seatTopPanel();
-  seatTaFoot();
-  syncRaisedPlates();
-  shelfContact.hidden = activeOrder.length === 0 || vtIsBase;
+  seatJunctions(activeOrder, SHELF_Y);
   if (shadow) {
     shadow.hidden = activeOrder.length === 0;
     shadow.style.display = activeOrder.length === 0 ? 'none' : '';
-    shadow.style.top = TOP + 26 + 'px';
-    shadow.style.height = Math.max(0, SHELF_Y - (TOP + 26)) + 'px';
+    // the SL-M5's sides slope away from the wall's edge, so its shadow starts at the front corner of the cheek
+    const from = TOP + (activeOrder.at(-1) === 'sl-m5' ? 490 : 26);
+    shadow.style.top = from + 'px';
+    shadow.style.height = Math.max(0, SHELF_Y - from) + 'px';
   }
   if (hosts['st-m5'] && activeOrder.includes('st-m5')) {
     menu.style.top = parseFloat(hosts['st-m5'].style.top) - 124 + 'px';
