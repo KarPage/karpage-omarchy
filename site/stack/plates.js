@@ -30,19 +30,8 @@ function applyNode(node) {
   const url = node.dataset.plate;
   if (!url || node.dataset.plateOn === url) return;
   node.dataset.plateOn = url;
-  if (node.tagName === 'IMG') {
-    node.src = url;
-    node.style.visibility = '';
-    if (node.decode) node.decode().catch(() => {});
-  } else node.style.backgroundImage = 'url("' + url + '")';
-}
-
-function belongsTo(host, node) {
-  if (!host || !node) return false;
-  if (host === node || host.contains(node)) return true;
-  const root = node.getRootNode?.();
-  const owner = root && root.host;
-  return !!(owner && (owner === host || host.contains(owner)));
+  if (node.tagName === 'IMG') { node.src = url; node.style.visibility = ''; }
+  else node.style.backgroundImage = 'url("' + url + '")';
 }
 
 function wanted(kind, light) {
@@ -88,27 +77,18 @@ export function armLight(mode) {
   releasePlates(light);
 }
 
-export function releasePlates(light = plateKind(), warmHost = null) {
-  const allow = node => {
-    if (node?.closest?.('[data-plates-wait]')) return false;
-    // Warming a hidden unit fetches its chassis plates without putting it on the rack.
-    if (warmHost && belongsTo(warmHost, node) && unitOf(node) === warmHost) return true;
-    return unitReady(node);
-  };
+export function releasePlates(light = plateKind()) {
   const visit = root => {
     root.querySelectorAll('[data-plate]').forEach(node => {
       if (node.closest && node.closest('#bay')) return;
-      if (wanted(node.dataset.plateLight, light) && allow(node)) applyNode(node);
+      if (wanted(node.dataset.plateLight, light) && unitReady(node)) applyNode(node);
     });
     root.querySelectorAll('*').forEach(el => { if (el.shadowRoot) visit(el.shadowRoot); });
   };
-  if (warmHost) visit(warmHost);
-  else visit(document);
+  visit(document);
   for (const item of held) {
     if (item.img.src) continue;
-    if (!wanted(item.kind, light)) continue;
-    if (unitReady(item.anchor) || (warmHost && belongsTo(warmHost, item.anchor))) item.img.src = item.url;
+    if (wanted(item.kind, light) && unitReady(item.anchor)) item.img.src = item.url;
   }
-  if (warmHost) return; // onShelf waiters stay parked until the unit is actually stacked
   for (let i = waiting.length; i--;) if (unitReady(waiting[i].node)) waiting.splice(i, 1)[0].done();
 }
