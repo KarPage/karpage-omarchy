@@ -24,9 +24,9 @@
   ],
   "label": [
    655,
-   344,
-   1594,
-   469
+   322,
+   1616,
+   486
   ],
   "hubs": [
    [
@@ -148,6 +148,15 @@
   ]
  },
  "layers": "plate/{pack,sheen,hub,hublight}-{day,night}.webp, plate/glass.webp",
+ "hardware": {
+  "modules": "hardware.js + hardware.css (displays, counter, label, door), rack.js (tape rack), door-motion.js (generated)",
+  "bezels": "plate/hw-{meter,strip,counter}-{day,night}.webp, plate/hw-{meter,strip}-spill.webp",
+  "glass": "plate/hw-{meter,strip,door}-cover-{day,night}.webp",
+  "drums": "plate/hw-drums-{day,night}.webp (80 positions, 8 per digit, 8 columns)",
+  "label": "plate/hw-label-{day,night}.webp",
+  "door": "plate/door-{day,night}.webp (frames 1-23, 4 columns), plate/door-{day,night}-open.webp (frame 24)",
+  "rack": "plate/rack-{day,night}.webp, plate/rack-{down,tape,case}-{day,night}.webp, plate/rack-lamp.webp"
+ },
  "controls": [
   "power",
   "repeat",
@@ -155,7 +164,8 @@
   "play/pause",
   "stop",
   "fast forward",
-  "eject",
+  "eject (opens the cassette door and the tape rack)",
+  "tape rack (6 slots, shelf, add a YouTube link)",
   "counter reset",
   "favorites 1-6 (tap plays, hold saves)",
   "output level"
