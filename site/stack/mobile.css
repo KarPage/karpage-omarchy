@@ -13,8 +13,10 @@ html[data-layout=mobile][data-phone-boot]:not([data-phone-ready]) #util{visibili
 html[data-layout=mobile] #grille,
 html[data-layout=mobile] .wood-brand{display:none}
 
-/* Swipes that start on a photographed control scroll the page. The remote operates the unit. */
-html[data-layout=mobile] :is(#stage,#unit,.deck-unit,.knob,.lever,.dial){touch-action:pan-y}
+/* Phone drags are handled in mobile.js so the stack follows the finger. The remote operates the unit. */
+html[data-layout=mobile] :is(#stage,#unit,.deck-unit,.knob,.lever,.dial){touch-action:none}
+html[data-layout=mobile],
+html[data-layout=mobile] body{overscroll-behavior:none}
 
 /* ---------- remote ---------- */
 html[data-layout=mobile] #console{
@@ -22,8 +24,12 @@ html[data-layout=mobile] #console{
   display:flex;flex-direction:column;gap:7px;
   padding:6px calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));
   border-width:6px;border-image-width:6px;
-  transition:padding .16s ease, gap .16s ease;
+  transform:translateY(var(--hand-y,0px));
+  transition:transform .28s cubic-bezier(.22,.82,.24,1), padding .16s ease, gap .16s ease;
+  touch-action:none;
 }
+html[data-layout=mobile] #console.hand-dragging{transition:none}
+html[data-layout=mobile] #console :is(#drawer,.tape-more){touch-action:pan-y}
 html[data-layout=mobile] #hand-fold{
   display:flex;align-items:center;justify-content:center;width:100%;height:18px;margin:0;padding:0;
   border:0;border-radius:0;background:transparent;cursor:pointer;

@@ -3,7 +3,7 @@
 @font-face{font-family:BSS;src:url(../fonts/BigShouldersStencil-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"IBM Plex Mono";src:url(../fonts/IBMPlexMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Mono";src:url(../fonts/IBMPlexMono-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:Archivo;src:url(../fonts/Archivo-var.woff2) format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:Archivo;src:url(../../../fonts/Archivo-var.woff2) format("woff2");font-weight:300 800;font-display:swap}
 :root{--bg:#060a0c;--panel:#0a1311;--panel2:#0d1816;--line:#1c3a30;--line2:#2c4038;--acc:#3fd8a4;--acc-d:#1c6e56;--acc-dd:#0f3a2e;--acc-ink:#06241a;--acc-glow:rgba(63,216,164,.35);
 --ink:#e7f2ec;--mut:#8da39a;--mut2:#5f756c;--amber:#f5b544;--amber-d:#6b4f1a;--gold:#e8c478;--rust:#e07a62;--rose:#ff6f91;--lime:#c8f23a;--lime-d:#3c5a14;--lime-m:#7d8f5a;--trace:#14352b;--via:#1d5444;
 --mono:"JetBrains Mono","JetBrainsMono Nerd Font Mono",ui-monospace,"DejaVu Sans Mono",monospace;--sans:Archivo,system-ui,sans-serif;--rad:0}
