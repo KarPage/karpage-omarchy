@@ -2,10 +2,15 @@
 // Verlet points swing around a curved rest drape, then settle. Idle once still.
 const cv = document.querySelector('#cables');
 const g = cv.getContext('2d');
-const DPR = Math.min(2, window.devicePixelRatio || 1);
 const W = 1920, H = 1320;
-cv.width = W * DPR; cv.height = H * DPR;
-g.setTransform(DPR, 0, 0, DPR, 0, 0);
+const phone = document.documentElement.dataset.layout === 'mobile';
+// Desktop keeps the 2x 3840×2640 backing store. Phone sizes the canvas to the
+// pixels actually on screen, capped at 960×660 so iOS does not keep a 40 MB buffer.
+const DPR = phone
+  ? Math.min(960 / W, Math.max(0.35, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-scale')) || 0.22) * Math.min(3, window.devicePixelRatio || 1)))
+  : Math.min(2, window.devicePixelRatio || 1);
+cv.width = Math.max(1, Math.round(W * DPR)); cv.height = Math.max(1, Math.round(H * DPR));
+g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
 
 const N = 32;
 

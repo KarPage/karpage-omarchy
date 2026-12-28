@@ -11,8 +11,12 @@
 .top-view::backdrop{background:none}
 .backdrop{position:fixed;inset:0;background:#b9b0a2 center/cover no-repeat url(plate/backdrop-day.webp)}
 .backdrop.night{background-color:#120b07;background-image:url(plate/backdrop-night.webp);opacity:0;transition:opacity .28s ease}
+:host-context(html[data-layout=mobile]) .backdrop{background-image:url(plate/phone/backdrop-day.webp)}
+:host-context(html[data-layout=mobile]) .backdrop.night{background-image:none}
+:host-context(html[data-layout=mobile][data-light=library]) .backdrop.night{background-image:url(plate/phone/backdrop-night.webp)}
 .slm5[data-theme=night] .backdrop.night{opacity:1}
 .deck-shadow{position:absolute;left:-600px;top:-420px;width:3036px;height:2121px;pointer-events:none;background:center/100% 100% no-repeat url(plate/deck-shadow.webp)}
+:host-context(html[data-layout=mobile]) .deck-shadow{background-image:url(plate/phone/deck-shadow.webp)}
 
 /* ---- Master studio plates (Day / Night) ---- */
 .plate{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
@@ -53,6 +57,8 @@
 .led-f-power{left:160px;top:590px;width:50px;height:46px;border-radius:0}
 .led-f-power b{position:absolute;inset:0;background:url(plate/jewel-day.webp) 0 0/100% 100% no-repeat;transition:opacity .28s ease}
 .led-f-power b.night{background-image:url(plate/jewel-night.webp)}
+:host-context(html[data-layout=mobile]) .led-f-power b.night{background-image:none}
+:host-context(html[data-layout=mobile][data-light=library]) .led-f-power b.night{background-image:url(plate/jewel-night.webp)}
 .led-f-power b.night,.slm5[data-theme=night] .led-f-power b.day{opacity:0}
 .slm5[data-theme=night] .led-f-power b.night{opacity:1}
 .led-t-zero{left:1590.4px;top:854.1px}
@@ -115,6 +121,7 @@
 .platter-sheen{position:absolute;left:190px;top:52.4px;width:1126.8px;height:1126.8px;display:block;pointer-events:none;will-change:transform}
 .spindle-top{position:absolute;left:740.4px;top:602.8px;width:26px;height:26px;border-radius:50%;pointer-events:none;box-shadow:2px 5px 7px rgba(0,0,0,.5),0 0 3px rgba(0,0,0,.7)}
 .spindle-top i{position:absolute;inset:0;background:url(plate/spindle-top.webp) 0 0/624px 26px no-repeat}
+:host-context(html[data-layout=mobile]) .spindle-top i{background-image:url(plate/phone/spindle-top.webp)}
 .slm5[data-theme=night] .spindle-top i{filter:brightness(.6) sepia(.42)}
 
 /* ---- Path-traced tonearm, drawn by arm-stage.js over the bare chassis plate ---- */
@@ -205,5 +212,8 @@
 .spindle{position:absolute;left:800px;top:175px;width:68px;height:60px;pointer-events:none}
 .spindle i{position:absolute;inset:0;background:url(plate/spindle-turn-day.webp) 0 0/1632px 60px no-repeat}
 .spindle i.night{background-image:url(plate/spindle-turn-night.webp);opacity:0;transition:opacity .28s ease}
+:host-context(html[data-layout=mobile]) .spindle i{background-image:url(plate/phone/spindle-turn-day.webp)}
+:host-context(html[data-layout=mobile]) .spindle i.night{background-image:none}
+:host-context(html[data-layout=mobile][data-light=library]) .spindle i.night{background-image:url(plate/phone/spindle-turn-night.webp)}
 .slm5[data-theme=night] .spindle i.day{opacity:0}
 .slm5[data-theme=night] .spindle i.night{opacity:1}

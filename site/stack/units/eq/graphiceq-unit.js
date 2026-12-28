@@ -1,6 +1,6 @@
 import { clickEngage } from '../../click-engage.js';
 import { mech } from '../../sound.js';
-import { setPlate } from '../../plates.js';
+import { fitPlateCanvas, setPlate } from '../../plates.js';
 /* KarPage Labs GE-M5 · 10-Band Stereo Graphic Equalizer
    One studio photograph (day and night exposure). Lever positions, pressed keys and lit jewels are frames of the
    same photograph, laid back on it in plate pixels; only the fader caps, the slots' LED strips, the knob index lines and the FL glass move.
@@ -449,7 +449,9 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
       const at = Math.round(s.v * 12) / 12; // the top LED fades in and out instead of snapping
       if (at === s.drawn) return;
       s.drawn = at;
-      const q = s.g;
+      const q = s.g, before = q.canvas.width;
+      fitPlateCanvas(q.canvas, STRIP.w, SH);
+      if (q.canvas.width !== before) s.drawn = -1;
       q.clearRect(0, 0, STRIP.w, SH); q.drawImage(stripBed, 0, 0);
       for (let r = 0; r < at; r++) { q.globalAlpha = Math.min(1, at - r); q.drawImage(LEDS[hueOf(r)], 0, ledY(r)); }
       q.globalAlpha = 1;
@@ -470,6 +472,7 @@ export function mountGraphicEqUnit(containerEl, opts = {}) {
   let rafId = 0, visible = true, was = false;
   function frame(now) {
     rafId = visible ? requestAnimationFrame(frame) : 0;
+    fitPlateCanvas(canvas, W, H);
     if (!state.power) { if (dirty) { g.clearRect(0, 0, W, H); dirty = false; levels.fill(0); peaks.fill(0); for (const s of strips) s.v = 0; } return; }
     const dt = Math.min(.1, (now - last) / 1000 || .016), live = listen(now);
     drawStrips(dt);

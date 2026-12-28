@@ -1,6 +1,7 @@
 // Draws the SL-M5 tonearm. The arm was path traced at a series of yaw angles; each texture is laid over a mesh
 // that knows how far away every part of it is, so any pose in between is a true reprojection, not a crossfade.
 import data from './arm-data.js';
+import { plateUrl } from '../../plates.js';
 
 const P = data.proj, RAD = Math.PI / 180;
 const MESH = Int16Array.from(new Int16Array(Uint8Array.from(atob(data.mesh), c => c.charCodeAt(0)).buffer));
@@ -121,7 +122,7 @@ export function createArmStage(canvas, { view, base, region }) {
   }
   function load(it) {
     return it.wait ||= (async () => {
-      const im = new Image(); im.src = `${base}plate/arm/${it.n}.webp`;
+      const im = new Image(); im.src = plateUrl(`${base}plate/arm/${it.n}.webp`);
       await im.decode();
       it.img = im;
       try { if (gl) it.img = await createImageBitmap(im, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { /* the element itself uploads fine */ }

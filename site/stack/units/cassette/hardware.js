@@ -3,7 +3,7 @@
 // Everything is registered to the studio plate (3672 x 1320 plate pixels), like the rest of the unit.
 // Self-contained: cassette-unit.js mounts it, passes state in, and calls draw() from its own loop.
 import { DOOR_H } from './door-motion.js';
-import { holdImage, setPlate } from '../../plates.js';
+import { holdImage, phoneDeviceRatio, plateUrl, setPlate } from '../../plates.js';
 
 export const HARDWARE = {
   meter: { patch: [1880, 150, 3010, 525], glass: [1950, 220, 2940, 455] },
@@ -68,7 +68,8 @@ function mountTube(host, box, onResize) {
     reset() { restKey = ''; },
     // rest(ctx): segments that are not lit; paint(ctx): lit segments. rest is only redrawn when key changes.
     draw(key, paintRest, paint) {
-      const w = Math.round(cv.clientWidth * devicePixelRatio), h = Math.round(cv.clientHeight * devicePixelRatio);
+      const dpr = phoneDeviceRatio(cv); if (!dpr) return;
+      const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
       if (!w || !h) return;
       if (cv.width !== w || cv.height !== h) { for (const c of [cv, lit, rest]) { c.width = w; c.height = h; } for (const g of halo) { g.c.width = Math.ceil(w / g.k); g.c.height = Math.ceil(h / g.k); } restKey = ''; }
       u = w / (x1 - x0);
@@ -217,7 +218,8 @@ export function mountHardware(root, { src, favs, theme, anchor, onDirty, onLatch
     let moving = false;
     for (const w of reel) { const t = Math.min(1, (ts - w.t0) / 380), k = t < 0 ? 0 : 1 - (1 - t) ** 3; const at = w.from + (w.to - w.from) * k; if (at !== w.at) { w.at = at; counterDirty = true; } if (t < 1) moving = true; }
     const im = wheels[theme()]; if (!counterDirty || !im.naturalWidth) return moving;
-    const w = Math.round(cv.clientWidth * devicePixelRatio), h = Math.round(cv.clientHeight * devicePixelRatio); if (!w) return moving;
+    const dpr = phoneDeviceRatio(cv); if (!dpr) return moving;
+    const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (!w) return moving;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     counterDirty = false; cq.imageSmoothingQuality = 'high';
     const n = 10 * C.steps, fw = im.naturalWidth / C.cols, fh = im.naturalHeight / (n / C.cols), W = C.window[2] - C.window[0];
@@ -235,7 +237,7 @@ export function mountHardware(root, { src, favs, theme, anchor, onDirty, onLatch
   /* door: 24 photographed positions between closed and open */
   const D = HARDWARE.door, dv = place(make('canvas', 'door', root), D.region), dq = dv.getContext('2d'), sheets = {};
   let at = 0, from = 0, goal = 0, began = 0, shown = -1;
-  const decode = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(createImageBitmap);
+  const decode = url => fetch(plateUrl(url)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(createImageBitmap);
   function loadDoor() {
     const l = theme();
     return sheets[l] ||= Promise.all([decode(src('door-' + l)), decode(src('door-' + l + '-open'))]).then(([swing, open]) => sheets[l] = { swing, open }, () => { sheets[l] = null; });
@@ -246,14 +248,15 @@ export function mountHardware(root, { src, favs, theme, anchor, onDirty, onLatch
     const was = at; at = goal === from ? goal : from + (goal - from) * profile(t, !!goal); if (t >= 1) at = goal;
     if (was > 0 && at === 0) { from = 0; onLatch?.(); }
     const f = at > 0 ? Math.max(1, Math.min(D.frames, Math.round(at))) : 0, sheet = sheets[theme()], ready = sheet && !(sheet instanceof Promise);
-    const use = f && ready ? f : 0, w = Math.round(dv.clientWidth * devicePixelRatio), key = use + theme() + w;
+    const use = f && ready ? f : 0, dpr = phoneDeviceRatio(dv); if (!dpr) return t < 1 && goal !== from;
+    const w = Math.round(dv.clientWidth * dpr), key = use + theme() + w;
     if (key !== shown) {
       shown = key; root.classList.toggle('door-out', !!use);
       if (!use) carriage.style.transform = '';
       else {
         const u = root.clientWidth / 3672, [a, b, c, d, e, g, h, i] = DOOR_H[use];
         carriage.style.transform = `matrix3d(${a},${d},0,${h / u},${b},${e},0,${i / u},0,0,1,0,${c * u},${g * u},0,1)`;
-        const hgt = Math.round(dv.clientHeight * devicePixelRatio); if (dv.width !== w || dv.height !== hgt) { dv.width = w; dv.height = hgt; }
+        const hgt = Math.round(dv.clientHeight * dpr); if (dv.width !== w || dv.height !== hgt) { dv.width = w; dv.height = hgt; }
         dq.imageSmoothingQuality = 'high'; dq.clearRect(0, 0, w, hgt);
         if (use === D.frames) dq.drawImage(sheet.open, 0, 0, w, hgt);
         else { const n = use - 1, fw = sheet.swing.width / D.cols, fh = sheet.swing.height / Math.ceil((D.frames - 1) / D.cols); dq.drawImage(sheet.swing, (n % D.cols) * fw, Math.floor(n / D.cols) * fh, fw, fh, 0, 0, w, hgt); }

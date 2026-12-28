@@ -2,9 +2,24 @@
 const CX = [118, 382], HALF = 88, TOP = 34, BOT = 344, N = 168; // tube units, 504 x 378
 const DB = [[-1, '3'], [-.71, '0'], [-.5, '3'], [-.355, '6'], [-.178, '12'], [.178, '12'], [.355, '6'], [.5, '3'], [.71, '0'], [1, '3']];
 
+function fitScope(cv) {
+  if (document.documentElement.dataset.layout !== 'mobile') {
+    if (cv.width !== 1008 || cv.height !== 756) { cv.width = 1008; cv.height = 756; }
+    return;
+  }
+  const box = cv.getBoundingClientRect();
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round((box.width || 504) * dpr));
+  const h = Math.max(1, Math.round((box.height || 378) * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+
 export function drawGraticule(cv) {
+  fitScope(cv);
+  const trace = document.getElementById('trace');
+  if (trace && trace !== cv) fitScope(trace);
   const g = cv.getContext('2d');
-  g.setTransform(2, 0, 0, 2, 0, 0);
+  g.setTransform(cv.width / 504, 0, 0, cv.height / 378, 0, 0);
   g.strokeStyle = g.fillStyle = 'rgba(240,206,192,.82)';
   g.font = '500 10.5px Archivo, sans-serif';
   g.textAlign = 'center';
@@ -80,8 +95,9 @@ export function fill(kind, t) {
 }
 
 export function drawTrace(cv, gain, pos, jitter, vpos = [0, 0]) {
+  fitScope(cv);
   const g = cv.getContext('2d');
-  g.setTransform(2, 0, 0, 2, 0, 0);
+  g.setTransform(cv.width / 504, 0, 0, cv.height / 378, 0, 0);
   g.globalCompositeOperation = 'destination-out'; // phosphor persistence
   g.fillStyle = 'rgba(0,0,0,.5)';
   g.fillRect(0, 0, 504, 378);

@@ -3,6 +3,7 @@
 import { clickEngage } from '../../click-engage.js';
 import { STATIONS } from '../radio/worldradio-unit.js';
 import { siteTime } from './sky.js';
+import { plateUrl } from '../../plates.js';
 
 const STATION = STATIONS.find(s => s.id === 'rsj');
 const STEPS = 31, MAST = 8, KEEP = 'kpstack-mini';
@@ -54,7 +55,7 @@ export function createMiniRadio(root, base) {
   /* ---------- the hardware ---------- */
   const files = ['day', 'night'].flatMap(t => ['off', 'on', 'shadow', 'mast', 'key', 'knob-off', 'knob-on'].map(n => `mini-${n}-${t}.webp`));
   let warmed = null;
-  const warm = () => (warmed ||= Promise.all(files.map(f => { const i = new Image(); i.src = base + 'plate/' + f; return i.decode().catch(() => {}); })));
+  const warm = () => (warmed ||= Promise.all(files.map(f => { const i = new Image(); i.src = plateUrl(base + 'plate/' + f); return i.decode().catch(() => {}); })));
   function build() {
     el = document.createElement('div'); el.className = 'kpes-mini'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Mini desk radio');
     el.innerHTML = `<div class="mini-shadow">${both(t => `<i class="${t}"></i>`)}</div><div class="mini-travel"><div class="mini-lean">

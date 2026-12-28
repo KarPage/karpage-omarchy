@@ -2,6 +2,7 @@
 // room's light is looked up where that place is, the surface detail where it was before the platter turned. So reflections
 // stand still, and brushed metal, strobe dots and grooves run through them in true perspective.
 import data from './arm-data.js';
+import { plateUrl } from '../../plates.js';
 
 const { f, cx, cy, h } = data.proj, REGION = [640, 236, 2044, 672]; // plate pixels
 const PITCH = 2 * Math.PI / 180; // one strobe dot
@@ -134,7 +135,7 @@ export function createPlatterFront(canvas, plateBase, shown = Promise.resolve())
       artNew = api.dirty = true;
     },
     /** Resolves once it can draw; without WebGL the photographed rim underneath simply stays. */
-    ready: !gl ? Promise.resolve() : shown.then(() => Promise.all(names.map(async n => { const im = new Image(); im.src = `${plateBase}${n}.webp`; await im.decode(); return im; })))
+    ready: !gl ? Promise.resolve() : shown.then(() => Promise.all(names.map(async n => { const im = new Image(); im.src = plateUrl(`${plateBase}${n}.webp`); await im.decode(); return im; })))
       .then(l => { images = l; if (!gl.isContextLost()) init(); api.dirty = true; }).catch(() => { /* a missing image leaves the plate as it is */ }),
     fit() {
       const r = canvas.getBoundingClientRect(); if (!r.width) return;
