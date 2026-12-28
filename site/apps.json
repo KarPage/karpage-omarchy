@@ -831,7 +831,7 @@
    "features": [
     [
      "MIL-SPEC HUD",
-     "Sunset Robinson R44 cover with the mil-spec HUD."
+     "Mil Mi-17 cover with the mil-spec HUD."
     ],
     [
      "LOGBOOK GAUGES",
@@ -868,11 +868,11 @@
    "shots": [
     {
      "id": "mcholev-cover",
-     "alt": "Site cover: a Robinson R44 parked at sunset on the ramp, over a mil-spec HUD with commercial helicopter and CFI tags.",
+     "alt": "Site cover: a camouflaged Mil Mi-17 on a dry field, over a mil-spec HUD with commercial helicopter and CFI tags.",
      "w": 1440,
      "h": 900,
      "avif": true,
-     "cap": "COVER · SUNSET R44"
+     "cap": "COVER · MI-17"
     }
    ],
    "shotGroups": [
@@ -1442,6 +1442,20 @@
     "hls.js is used under the Apache License 2.0.",
     "Station names and stream addresses come from the public radio-browser.info directory. Console weather comes from Open-Meteo. Record and tape titles come from YouTube. Live channel status comes from Twitch."
    ],
+   "cover": {
+    "id": "stack-cover-vt-m5-on",
+    "alt": "VT-M5 television tuner powered on, with a live picture on the CRT, the sound tuning meter, and the UHF and VHF dials.",
+    "w": 1600,
+    "h": 900,
+    "format": "webp"
+   },
+   "og": {
+    "src": "img/stack-og-vt-m5-1200x630.jpg",
+    "type": "image/jpeg",
+    "w": 1200,
+    "h": 630,
+    "alt": "KarPage Stack VT-M5 television tuner powered on, with a live picture on the CRT."
+   },
    "shots": [
     {
      "id": "stack-full-day",
