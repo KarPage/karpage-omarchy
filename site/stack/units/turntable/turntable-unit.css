@@ -6,7 +6,7 @@
 .sl-view{position:absolute;left:0;top:0;width:1836px}
 .sl-front{height:852.5px}
 .sl-top{left:50%;top:50%;height:1281px;transform:translate(-50%,-50%)}
-.top-view{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;overscroll-behavior:contain;touch-action:none;outline:none;color:inherit;background:none;opacity:0;transition:opacity .24s ease}
+.top-view{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:clip;overscroll-behavior:contain;touch-action:none;outline:none;color:inherit;background:none;opacity:0;transition:opacity .24s ease}
 .top-view.is-in{opacity:1}
 .top-view::backdrop{background:none}
 .backdrop{position:absolute;inset:0;background:#b9b0a2 center/cover no-repeat url(plate/backdrop-day.webp)}
