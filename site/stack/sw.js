@@ -1,4 +1,4 @@
-const CACHE = 'kp-stack-v6';
+const CACHE = 'kp-stack-v7';
 const SHELL = [
   '/stack',
   '/stack/index.html',
