@@ -1,5 +1,7 @@
 // Phone layout for KarPage Stack. Desktop framing stays in app.js.
 // The bottom unit's shelf rests on the remote, and the rest of the stack rises above it, so home is the bottom of the page here too.
+import { releasePlates } from './plates.js';
+
 const html = document.documentElement;
 const stage = document.querySelector('#stage');
 const consoleEl = document.querySelector('#console');
@@ -291,15 +293,20 @@ function enter() {
   if (tab.getAttribute('aria-expanded') !== 'true') tab.click();
   paintHandset();
   fit();
+  // Initial phone boot stays hidden until DOMContentLoaded, after mobile-decks.js has run.
+  if (html.dataset.phoneBoot !== '1' || html.dataset.phoneReady === '1') html.dataset.phoneReady = '1';
 }
 function leave() {
   setCollapsed(false);
   setMore(false);
   html.dataset.layout = 'standard';
+  html.style.removeProperty('background');
+  html.dataset.phoneReady = '1';
   if (tab.getAttribute('aria-expanded') === 'true') tab.click();
   document.body.append(util);
   home.parent.insertBefore(consoleEl, home.next);
   for (const v of ['--dock', '--safe-top', '--sheet']) html.style.removeProperty(v);
+  releasePlates(); // grille and wood-brand plates were held back on the phone
   dispatchEvent(new Event('resize')); // app.js frames the stage again
   setTimeout(() => { if (!phone()) K()?.land(); }, 500);
 }
@@ -345,3 +352,10 @@ if (phone()) enter();
 new ResizeObserver(() => fit()).observe(consoleEl);
 const nav = document.getElementById('kp-nav');
 if (nav) new MutationObserver(fit).observe(nav, { attributes: true, attributeFilter: ['class'] });
+function revealPhone() {
+  if (!phone()) return;
+  fit();
+  html.dataset.phoneReady = '1';
+}
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', revealPhone);
+else revealPhone();
