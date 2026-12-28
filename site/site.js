@@ -772,7 +772,7 @@
 
   /* Existing OmaRaptor screen recording. */
   var reel = document.querySelector("video.reel");
-  if (reel) {
+  if (reel && !reel.controls) {
     var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     var seen = !("IntersectionObserver" in window), want = null;
     var sync = function () {

@@ -898,6 +898,7 @@ a.act:hover { color: var(--fg); border-color: var(--jade-hi); box-shadow: var(--
 .hero-still img { display: block; height: auto; aspect-ratio: 16 / 9; }
 .hero-still figcaption, .shots figcaption { padding: 8px 10px; border-top: 1px solid var(--line-dim); background: var(--well); color: var(--muted); font-size: 12px; letter-spacing: 0.14em; }
 .reel-frame { padding: 0; margin-top: 22px; }
+body.stack-page .reel-frame { margin-top: 22px; }
 .reel { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; object-fit: cover; }
 .reel-cap { padding: 7px 10px; border-top: 1px solid var(--line-dim); background: var(--well); color: var(--muted); font-size: 11px; letter-spacing: 0.08em; line-height: 1.5; }
 .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 22px; align-items: start; }
