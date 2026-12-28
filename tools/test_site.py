@@ -353,6 +353,37 @@ class SiteTests(unittest.TestCase):
         self.assertIn("prefers-reduced-motion: reduce", js)
         self.assertIn("teaser.autoplay = false", js)
 
+    def test_stack_showcase_installs_the_stack_pwa(self):
+        apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
+        app = next(a for a in apps if a["slug"] == "karpage-stack")
+        page = build.page(app, apps)
+        html = (ROOT / "site/karpage-stack.html").read_text()
+        stack = (ROOT / "site/stack/index.html").read_text()
+        manifest = json.loads((ROOT / "site/stack/manifest.webmanifest").read_text())
+        self.assertEqual(manifest["start_url"], "/stack")
+        self.assertEqual(manifest["id"], "/stack")
+        self.assertEqual(manifest["scope"], "/stack")
+        self.assertEqual(manifest["display"], "standalone")
+        for text in (page, html):
+            self.assertIn('href="/stack/manifest.webmanifest"', text)
+            self.assertIn('rel="apple-touch-icon" sizes="180x180" href="/stack/icons/apple-touch-icon-180.png"', text)
+            self.assertIn('name="apple-mobile-web-app-title" content="KP Stack"', text)
+            self.assertIn('name="apple-mobile-web-app-capable" content="yes"', text)
+            self.assertNotIn('href="site.webmanifest"', text)
+            self.assertNotIn('href="apple-touch-icon.png"', text)
+            self.assertIn('property="og:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', text)
+            self.assertIn('name="twitter:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', text)
+            self.assertIn('rel="canonical" href="https://apps.karpage.com/karpage-stack"', text)
+        self.assertIn('href="/stack/manifest.webmanifest"', stack)
+        self.assertIn("/stack/icons/apple-touch-icon-180.png", stack)
+        self.assertIn('content="KP Stack"', stack)
+        for other in (ROOT / "site").glob("*.html"):
+            if other.name == "karpage-stack.html":
+                continue
+            text = other.read_text()
+            self.assertIn('href="site.webmanifest"', text)
+            self.assertNotIn("/stack/manifest.webmanifest", text)
+
     def test_stack_cover_and_preview_are_independent_of_the_gallery(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
         app = next(a for a in apps if a["slug"] == "karpage-stack")
