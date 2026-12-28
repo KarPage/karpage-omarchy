@@ -1455,6 +1455,13 @@
     "h": 900,
     "format": "webp"
    },
+   "hero": {
+    "id": "stack-hero-vt-m5-on",
+    "alt": "VT-M5 television tuner powered on, with a live picture on the CRT, the sound tuning meter, and the UHF and VHF dials.",
+    "w": 1600,
+    "h": 730,
+    "format": "webp"
+   },
    "og": {
     "src": "img/stack-og-vt-m5-1200x630.jpg",
     "type": "image/jpeg",

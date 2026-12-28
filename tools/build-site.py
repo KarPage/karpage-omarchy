@@ -573,8 +573,8 @@ def features_html(app, feat_cls):
 
 
 def stack_hero(app):
-    """Default VT-M5 still, then the muted teaser. The interactive builder sits at the end of the page."""
-    cover = app["cover"]
+    """Page-only VT-M5 still, then the muted teaser. The apps-list cover stays the taller shelf shot."""
+    hero = app["hero"]
     return (
         '<figure class="frame hero-shot hero-still stack-hero"><a href="%s">%s</a>'
         '<figcaption>VT-M5 · DEFAULT VIEW</figcaption></figure>'
@@ -583,7 +583,7 @@ def stack_hero(app):
         'aria-label="KarPage Stack teaser: the six-unit hi-fi tower, with its score.">'
         '<source src="media/stack-teaser.mp4" type="video/mp4"></video>'
         '<figcaption class="reel-cap">KarPage Stack teaser · 15 seconds · unmute to hear the score</figcaption></figure>'
-        % (e(full_src(cover)), picture(cover, True))
+        % (e(full_src(hero)), picture(hero, True))
     )
 
 
@@ -615,16 +615,15 @@ def stack_builder():
         for key, uid, name, code, on in units
     )
     return (
-        '<section id="build"><h2><span>06</span> BUILD THE STACK</h2>'
         '<div class="stack-build" id="stack-build" tabindex="0" data-start="vt-m5 st-m5 ta-m5 sl-m5" aria-label="Stack builder">'
         '<div class="stack-build-stage"><div class="stack-build-rack">%s'
         '<img class="stack-build-shelf" src="img/stack-build/credenza.webp" alt="" width="1400" height="265">'
         '</div></div>'
-        '<div class="stack-build-panel"><p class="stack-build-kicker">BUILD THE STACK</p>'
+        '<div class="stack-build-panel">'
         '<div class="stack-build-keys">%s</div>'
         '<button class="stack-build-reset" type="button">RESET</button>'
         '<p class="stack-build-note">Units stack in the order you add them. Any unit can sit in any slot, and the record player stays on top. Press a key again to take that unit off, down to an empty shelf. 1–6 work while this builder is on screen.</p>'
-        '<p class="stack-build-live" aria-live="polite"></p></div></div></section>'
+        '<p class="stack-build-live" aria-live="polite"></p></div></div>'
         % (imgs, keys)
     )
 
@@ -747,6 +746,9 @@ def page(app, apps):
     elif app.get("soon"):
         section("status", "STATUS", '<div class="feat soon"><b>COMING SOON</b><p>%s</p></div>' % e(app["soon"]))
         nav.append(("status", "STATUS"))
+    if app.get("slug") == "karpage-stack":
+        section("build", "BUILD THE STACK", stack_builder())
+        nav.append(("build", "BUILD"))
     if app.get("fine") or app.get("inspiration"):
         credit = ""
         if app.get("inspiration"):
@@ -755,8 +757,6 @@ def page(app, apps):
         notes = "".join("<p>%s</p>" % p for p in STACK_CREDITS) if app.get("slug") == "karpage-stack" else "".join("<p>%s</p>" % e(f) for f in app.get("fine", []))
         section("credits", "CREDITS" if app.get("slug") == "karpage-stack" else "CREDITS · NOTES", '<div class="fine">%s%s</div>' % (credit, notes))
         nav.append(("credits", "CREDITS"))
-    if app.get("slug") == "karpage-stack":
-        nav.append(("build", "BUILD"))
 
     # board "index" keeps a new app on the home board and its own page only.
     # A page lists it in MORE APPS when `peers` names it, so the other app pages stay as they are.
@@ -796,10 +796,9 @@ def page(app, apps):
 <main id="top" class="wrap" tabindex="-1">
 %s
 %s
-<section class="more"><h2><span>›</span> MORE APPS</h2><ul class="others">%s</ul></section>%s
+<section class="more"><h2><span>›</span> MORE APPS</h2><ul class="others">%s</ul></section>
 </main>
-""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others,
-       ("\n" + stack_builder()) if app.get("slug") == "karpage-stack" else "") + FOOT_APP + (
+""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP + (
         '\n<script src="stack-builder.js"></script>' if app.get("slug") == "karpage-stack" else "")
 
 

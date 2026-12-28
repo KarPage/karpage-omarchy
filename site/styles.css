@@ -907,7 +907,7 @@ a.act:hover { color: var(--fg); border-color: var(--jade-hi); box-shadow: var(--
 .hero-still figcaption, .shots figcaption { padding: 8px 10px; border-top: 1px solid var(--line-dim); background: var(--well); color: var(--muted); font-size: 12px; letter-spacing: 0.14em; }
 .reel-frame { padding: 0; margin-top: 22px; }
 body.stack-page .stack-hero { margin-top: 28px; }
-body.stack-page .stack-hero img { width: 100%; height: auto; aspect-ratio: 1600 / 900; object-fit: contain; object-position: center; background: #1a120c; }
+body.stack-page .stack-hero img { width: 100%; height: auto; aspect-ratio: 1600 / 730; object-fit: contain; object-position: center; background: #1a120c; }
 body.stack-page .reel-frame { margin-top: 18px; }
 body.stack-page #features .unit-feats + .grid { grid-template-columns: minmax(0, 1fr); }
 body.stack-page #build { padding-top: 72px; }
@@ -1799,7 +1799,6 @@ body.stack-page .stack-build-rack img { position: absolute; display: block; heig
 body.stack-page .stack-build-rack img[hidden] { display: none; }
 body.stack-page .stack-build-rack img.stack-build-shelf { left: 0; bottom: 0; width: 100%; z-index: 1; box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45); }
 body.stack-page .stack-build-panel { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px; border-left: 1px solid var(--line); }
-body.stack-page .stack-build-kicker { margin: 0; color: var(--jade-hi); font-size: 11px; letter-spacing: 0.16em; }
 body.stack-page .stack-build-keys { display: flex; flex-direction: column; gap: 6px; }
 body.stack-page .stack-build-panel button { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); font: 13px/1.2 var(--mono); text-align: left; cursor: pointer; }
 body.stack-page .stack-build-panel button kbd { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); color: var(--jade-hi); font: 13px var(--mono); }
