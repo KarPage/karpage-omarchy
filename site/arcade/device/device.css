@@ -45,9 +45,19 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#d8c4a0;overflow:hidden}
 .ad-window img,.ad-thumb img{
   display:block;width:100%;height:100%;object-fit:cover;background:#070809
 }
-.ad-thumb img{filter:brightness(.72) saturate(.9)}
+.ad-thumb img{filter:brightness(.58) saturate(.82)}
 .ad-window{background:#070809}
 .ad-thumb{background:#070809}
+.ad-thumb.is-empty{
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,.035) 0 1px,
+      transparent 1px 3px
+    ),
+    #070809;
+}
+.ad-thumb.is-empty img{display:none}
 
 .ad-ticker{
   background:#0b0a08;
@@ -93,15 +103,18 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#d8c4a0;overflow:hidden}
 
 .ad-fan{
   overflow:hidden;
-  border-radius:50%;
+  clip-path:ellipse(50% 50% at 50% 50%);
   pointer-events:none;
 }
 .ad-fan img{
   display:block;width:100%;height:100%;
-  animation:ad-spin 14s linear infinite;
+  animation:ad-spin 22s linear infinite;
   transform-origin:50% 50%;
 }
-@keyframes ad-spin{to{transform:rotate(360deg)}}
+@keyframes ad-spin{
+  from{transform:scaleX(var(--fan-unscale, .9066)) rotate(0deg) scaleX(var(--fan-scale, 1.1031))}
+  to{transform:scaleX(var(--fan-unscale, .9066)) rotate(360deg) scaleX(var(--fan-scale, 1.1031))}
+}
 
 .ad-cool{
   pointer-events:none;
@@ -128,26 +141,23 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#d8c4a0;overflow:hidden}
 .ad-led[data-led=green1].on,.ad-led[data-led=green2].on{background:#5dff78;color:#5dff78}
 
 .ad-status{
-  background:#120c06;
+  background:#080200;
   color:#e0a24a;
   display:flex;
-  flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:.15em;
+  gap:.12em;
   pointer-events:none;
-  font-family:DSEG7, ui-monospace, monospace;
 }
 .ad-status .ad-read{
-  font-size:12.2cqw;
-  line-height:1;
-  letter-spacing:.06em;
+  font:400 7.4cqw/1 DSEG7, ui-monospace, monospace;
+  letter-spacing:.04em;
   text-shadow:0 0 .35em rgba(224,162,74,.35);
 }
-.ad-status .ad-unit{
-  font:600 2.6cqw/1 ShareTech, ui-monospace, monospace;
-  letter-spacing:.12em;
-  color:#b8843a;
+.ad-status .ad-deg{
+  font:600 3.5cqw/1 ShareTech, ui-monospace, monospace;
+  color:#d0923e;
+  transform:translateY(-.15em);
 }
 
 .ad-key{
@@ -186,5 +196,6 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#d8c4a0;overflow:hidden}
 
 @media (prefers-reduced-motion:reduce){
   .ad-fan img,.ad-ticker-track,.ad-cool{animation:none}
+  .ad-fan img{transform:none}
   .ad-ticker-track{padding-left:.4em}
 }

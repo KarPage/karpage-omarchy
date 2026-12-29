@@ -37,15 +37,21 @@ function clickSound() {
 }
 
 function tickerLines(game) {
-  if (game.todo) return ['NOW PLAYING TODO', '/// SLOT OPEN  CPU 42C FAN 2400RPM'];
   const creator = (game.creator || '').toUpperCase();
   return ['NOW PLAYING ' + String(game.title || '').toUpperCase(), '/// BY ' + creator];
+}
+
+function shotsOf(game) {
+  const shots = Array.isArray(game.shots) ? game.shots.filter(Boolean) : [];
+  if (shots.length) return shots;
+  return game.cover ? [game.cover] : [];
 }
 
 export async function mountArcadeDevice(host, opts = {}) {
   const skin = opts.skin || await loadJson(new URL('skin.json', ROOT));
   const data = opts.games || await loadJson(new URL('games.json', ROOT));
-  const games = Array.isArray(data) ? data : (data.games || []);
+  const listed = Array.isArray(data) ? data : (data.games || []);
+  const games = listed.filter(game => game && !game.todo);
   if (!games.length) throw new Error('no games');
 
   const playClick = clickSound();
@@ -101,13 +107,16 @@ export async function mountArcadeDevice(host, opts = {}) {
   const fan = el('div', 'ad-layer ad-fan');
   fan.append(el('img', '', { src: new URL('fan.webp', ROOT).href, alt: '', draggable: 'false' }));
   place(fan, skin.fan);
+  const fanScale = Number(skin.fan.scaleX) || ((skin.fan.ry || 1) / (skin.fan.rx || 1));
+  stage.style.setProperty('--fan-scale', String(fanScale));
+  stage.style.setProperty('--fan-unscale', String(1 / fanScale));
 
   const cool = el('div', 'ad-layer ad-cool');
   place(cool, skin.coolant);
 
   const status = el('div', 'ad-layer ad-status');
-  const read = el('div', 'ad-read', { text: '42C' });
-  const unit = el('div', 'ad-unit', { text: 'TEMP' });
+  const read = el('div', 'ad-read', { text: '42' });
+  const unit = el('div', 'ad-deg', { text: '°C' });
   status.append(read, unit);
   place(status, skin.status);
 
@@ -133,24 +142,45 @@ export async function mountArcadeDevice(host, opts = {}) {
   host.replaceChildren(stage);
 
   let idx = 0;
+  let shotIdx = 0;
   let infoOpen = false;
   let loadTimer = 0;
   let ledTimer = 0;
-  const coverUrl = game => new URL(game.cover, ROOT).href;
+  const assetUrl = path => new URL(path, ROOT).href;
 
   function gameAt(i) {
     const n = games.length;
     return games[(i % n + n) % n];
   }
 
+  function setThumb(box, img, path) {
+    if (!path) {
+      box.classList.add('is-empty');
+      img.removeAttribute('src');
+      return;
+    }
+    box.classList.remove('is-empty');
+    img.src = assetUrl(path);
+  }
+
   function paint() {
     const cur = gameAt(idx);
-    const prev = gameAt(idx - 1);
-    const next = gameAt(idx + 1);
-    windowImg.src = coverUrl(cur);
-    windowImg.alt = cur.todo ? 'TODO slot' : cur.title;
-    thumbLImg.src = coverUrl(prev);
-    thumbRImg.src = coverUrl(next);
+    const shots = shotsOf(cur);
+    const shot = shots.length ? shots[(shotIdx % shots.length + shots.length) % shots.length] : cur.cover;
+    windowImg.src = assetUrl(shot);
+    windowImg.alt = cur.title;
+    if (games.length > 1) {
+      setThumb(thumbL, thumbLImg, gameAt(idx - 1).cover || shotsOf(gameAt(idx - 1))[0]);
+      setThumb(thumbR, thumbRImg, gameAt(idx + 1).cover || shotsOf(gameAt(idx + 1))[0]);
+    } else if (shots.length > 1) {
+      const n = shots.length;
+      const i = (shotIdx % n + n) % n;
+      setThumb(thumbL, thumbLImg, shots[(i - 1 + n) % n]);
+      setThumb(thumbR, thumbRImg, shots[(i + 1) % n]);
+    } else {
+      setThumb(thumbL, thumbLImg, '');
+      setThumb(thumbR, thumbRImg, '');
+    }
     const [top, bot] = tickerLines(cur);
     tickA.textContent = top;
     tickB.textContent = top;
@@ -168,7 +198,7 @@ export async function mountArcadeDevice(host, opts = {}) {
     };
     requestAnimationFrame(() => requestAnimationFrame(fitTicker));
     if (document.fonts?.ready) document.fonts.ready.then(fitTicker);
-    const infoMode = !cur.phonePlayable || cur.todo;
+    const infoMode = !cur.phonePlayable;
     stage.classList.toggle('is-infoplay', infoMode);
     keys.play.setAttribute('aria-label', infoMode ? 'Info' : 'Play');
     if (infoOpen) showInfo(cur);
@@ -181,9 +211,9 @@ export async function mountArcadeDevice(host, opts = {}) {
   function showInfo(game) {
     infoOpen = true;
     stage.classList.add('is-info');
-    const title = el('b', '', { text: game.todo ? 'TODO' : game.title });
-    const credit = el('p', '', { text: game.credit || game.creator || 'TODO' });
-    const note = el('small', '', { text: game.todo ? 'Placeholder entry. No creator assigned.' : (game.url || '') });
+    const title = el('b', '', { text: game.title });
+    const credit = el('p', '', { text: game.credit || game.creator || '' });
+    const note = el('small', '', { text: game.url || '' });
     info.replaceChildren(title, credit, note);
   }
 
@@ -201,12 +231,18 @@ export async function mountArcadeDevice(host, opts = {}) {
       clearInterval(ledTimer);
       leds.forEach(l => l.classList.remove('on'));
       stage.classList.remove('is-load');
-    }, 720);
+    }, 980);
   }
 
   function go(delta) {
     infoOpen = false;
-    idx = (idx + delta + games.length) % games.length;
+    if (games.length > 1) {
+      idx = (idx + delta + games.length) % games.length;
+      shotIdx = 0;
+    } else {
+      const n = Math.max(1, shotsOf(gameAt(idx)).length);
+      shotIdx = (shotIdx + delta + n) % n;
+    }
     pulseLoad();
     paint();
   }
@@ -232,24 +268,15 @@ export async function mountArcadeDevice(host, opts = {}) {
   press(keys.next, () => go(1));
   press(keys.play, () => {
     const cur = gameAt(idx);
-    if (!cur.phonePlayable || cur.todo || !cur.url) {
+    if (!cur.phonePlayable || !cur.url) {
       showInfo(cur);
       return;
     }
     window.open(cur.url, '_blank', 'noopener,noreferrer');
   });
 
-  const reads = [
-    { unit: 'TEMP C', text: () => String(41 + Math.round(Math.random() * 3)) },
-    { unit: 'BATT %', text: () => String(84 + Math.round(Math.random() * 8)) },
-    { unit: 'SIG', text: () => String(3 + Math.round(Math.random() * 2)) }
-  ];
-  let readIdx = 0;
   const tickStatus = () => {
-    const row = reads[readIdx % reads.length];
-    read.textContent = row.text();
-    unit.textContent = row.unit;
-    readIdx += 1;
+    read.textContent = String(41 + Math.round(Math.random() * 3));
   };
   tickStatus();
   setInterval(tickStatus, 4200);
