@@ -333,7 +333,7 @@ class SiteTests(unittest.TestCase):
             self.assertNotIn("img/stack-hero-vt-m5-on.webp", hero)
             self.assertIn("FULL STACK · POWERED ON", hero)
             self.assertIn('width="1600"', hero)
-            self.assertIn('height="3428"', hero)
+            self.assertIn('height="2296"', hero)
             self.assertIn("media/stack-teaser.mp4", hero)
             self.assertNotIn('id="stack-build"', hero)
             self.assertLess(hero.index("stack-hero-full-on.webp"), hero.index("media/stack-teaser.mp4"))
@@ -349,7 +349,7 @@ class SiteTests(unittest.TestCase):
             self.assertIn('href="#build"', text)
             self.assertIn('og:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', text)
         css = (ROOT / "site/styles.css").read_text()
-        self.assertIn("body.stack-page .stack-hero img { width: 100%; height: auto; aspect-ratio: 1600 / 3428; object-fit: contain;", css)
+        self.assertIn("body.stack-page .stack-hero img { width: 100%; height: auto; aspect-ratio: 1600 / 2296; object-fit: contain;", css)
         self.assertNotIn("stack-build-kicker", css)
 
     def test_stack_teaser_autoplays_muted_with_controls(self):
@@ -406,7 +406,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(app["cover"]["h"], 900)
         self.assertEqual(app["hero"]["id"], "stack-hero-full-on")
         self.assertEqual(app["hero"]["w"], 1600)
-        self.assertEqual(app["hero"]["h"], 3428)
+        self.assertEqual(app["hero"]["h"], 2296)
         self.assertEqual(app["hero"]["cap"], "FULL STACK · POWERED ON")
         self.assertTrue(app["hero"]["x2"])
         self.assertTrue(app["hero"]["avif"])

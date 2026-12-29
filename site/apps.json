@@ -1457,9 +1457,9 @@
    },
    "hero": {
     "id": "stack-hero-full-on",
-    "alt": "KarPage Stack powered on, top to bottom: SL-M5 turntable with lit aqua VFD, TC-M5 cassette deck, TA-M5 amplifier with lit analog VU meters, GE-M5 graphic equalizer with active spectrum and slider LEDs, ST-M5 radio live on Classic Vinyl HD, and VT-M5 television with the audioscope active, resting on the walnut shelf.",
+    "alt": "KarPage Stack powered on, top to bottom: SL-M5 turntable with lit aqua VFD, GE-M5 graphic equalizer with active spectrum and slider LEDs, ST-M5 radio live on Classic Vinyl HD, and VT-M5 television with the audioscope active, resting on the walnut shelf.",
     "w": 1600,
-    "h": 3428,
+    "h": 2296,
     "format": "webp",
     "x2": true,
     "avif": true,
