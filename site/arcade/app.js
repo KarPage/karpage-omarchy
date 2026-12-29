@@ -67,7 +67,7 @@
     $("led-power").classList.toggle("on", on);
     $("cab-art").src = plateSrc(on);
     $("cab-art").width = phoneCab() ? 900 : 1600;
-    $("cab-art").height = phoneCab() ? 790 : 1200;
+    $("cab-art").height = phoneCab() ? 800 : 1200;
   }
 
   function retireFrame(frame) {
@@ -93,7 +93,7 @@
 
   function send(msg) {
     var w = player();
-    if (w) w.postMessage(msg, location.origin);
+    if (w) w.postMessage(msg, "*");
   }
 
   var playerEngaged = false;
@@ -231,7 +231,7 @@
   }
 
   window.addEventListener("message", function (ev) {
-    if (ev.origin !== location.origin || !ev.data) return;
+    if (!ev.data || ev.source !== $("player").contentWindow) return;
     if (ev.data.type === "arcade-started") {
       $("led-play").classList.add("on");
       send({ type: "arcade-volume", volume: muted ? 0 : volume });

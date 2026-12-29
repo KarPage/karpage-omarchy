@@ -3,8 +3,37 @@
   var started = false;
   var pending = null;
 
+  function memoryStore() {
+    var data = {};
+    return {
+      getItem: function (key) { return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null; },
+      setItem: function (key, value) { data[key] = String(value); },
+      removeItem: function (key) { delete data[key]; },
+      clear: function () { data = {}; },
+      key: function (index) { return Object.keys(data)[index] || null; },
+      get length() { return Object.keys(data).length; }
+    };
+  }
+  try { window.localStorage.getItem("kp"); } catch (err) {
+    Object.defineProperty(window, "localStorage", { value: memoryStore() });
+  }
+  try { window.sessionStorage.getItem("kp"); } catch (err) {
+    Object.defineProperty(window, "sessionStorage", { value: memoryStore() });
+  }
+  if (navigator.wakeLock) {
+    navigator.wakeLock.request = function () {
+      return Promise.resolve({
+        released: false,
+        type: "screen",
+        release: function () { return Promise.resolve(); },
+        addEventListener: function () {},
+        removeEventListener: function () {}
+      });
+    };
+  }
+
   function post(msg) {
-    if (window.parent && window.parent !== window) window.parent.postMessage(msg, location.origin);
+    if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*");
   }
 
   function boot(cfg) {
@@ -18,7 +47,7 @@
     window.EJS_startOnLoaded = true;
     window.EJS_threads = false;
     window.EJS_disableDatabases = true;
-    window.EJS_disableLocalStorage = false;
+    window.EJS_disableLocalStorage = true;
     window.EJS_language = "en-US";
     window.EJS_disableAutoLang = false;
     window.EJS_Buttons = {
@@ -41,7 +70,7 @@
   }
 
   window.addEventListener("message", function (ev) {
-    if (ev.origin !== location.origin || !ev.data || typeof ev.data !== "object") return;
+    if (ev.source !== window.parent || !ev.data || typeof ev.data !== "object") return;
     var d = ev.data;
     if (d.type === "arcade-boot") {
       pending = d;
@@ -84,7 +113,7 @@
   }
 
   window.addEventListener("message", function (ev) {
-    if (ev.origin !== location.origin || !ev.data) return;
+    if (ev.source !== window.parent || !ev.data) return;
     if (ev.data.type === "arcade-halt") shutdown();
   });
 

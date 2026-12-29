@@ -22,13 +22,13 @@ a { color: var(--jade); }
 .top nav { display: flex; gap: 12px; }
 main { width: min(1120px, 100%); max-width: 100%; min-width: 0; margin: 0 auto; padding: 16px; }
 .stage { display: grid; justify-items: center; gap: 12px; }
-.cab { position: relative; width: min(920px, 100%); }
+.cab { position: relative; width: min(1080px, 100%); }
 .cab-art { display: block; width: 100%; height: auto; }
-.crt { position: absolute; left: 36.95%; top: 27.05%; width: 26.35%; height: 16.85%; background: #050706; overflow: hidden; border-radius: 8% / 12%; }
+.crt { position: absolute; left: 38.88%; top: 23.30%; width: 22.04%; height: 22.18%; background: #050706; overflow: hidden; border-radius: 7% / 8%; }
 .crt iframe, .crt-idle, .crt-launch, .crt-away, .crt-shield, .crt-gallery { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-#player { inset: 0; width: auto; height: 100%; aspect-ratio: 4 / 3; margin: 0 auto; background: #050706; }
+#player { inset: 0; width: 100%; height: 100%; background: #050706; }
 .crt-shield { z-index: 5; background: transparent; color: transparent; cursor: pointer; }
-.crt-hint { position: absolute; left: 22%; right: 22%; top: 46.6%; margin: 0; text-align: center; color: #d7c39a; letter-spacing: 0.12em; font-size: 10px; text-shadow: 0 1px 0 #000; pointer-events: none; z-index: 6; }
+.crt-hint { position: absolute; left: 22%; right: 22%; top: 46.35%; margin: 0; text-align: center; color: #d7c39a; letter-spacing: 0.12em; font-size: 10px; text-shadow: 0 1px 0 #000; pointer-events: none; z-index: 6; }
 .crt-hint[hidden] { display: none !important; }
 .crt-launch, .crt-away { z-index: 4; display: grid; place-content: center; justify-items: center; gap: 6px; background: #050706; text-align: center; padding: 8px; }
 .crt-launch { position: absolute; }
@@ -109,13 +109,13 @@ main { width: min(1120px, 100%); max-width: 100%; min-width: 0; margin: 0 auto; 
 .crt-scan { pointer-events: none; position: absolute; inset: 0; z-index: 2; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.14) 0 1px, rgba(0,0,0,0) 1px 3px); mix-blend-mode: multiply; opacity: 0.45; }
 .leds { position: absolute; inset: 0; pointer-events: none; }
 .led { position: absolute; width: 0.7%; height: 0.9%; border: 0; background: transparent; }
-#led-power { left: 29.6%; top: 48.7%; }
-#led-play { left: 69.7%; top: 48.7%; }
+#led-power { left: 32.08%; top: 49.55%; }
+#led-play { left: 67.22%; top: 49.55%; }
 .hw { position: absolute; inset: 0; }
 .hw .stick, .hw .pad, .hw .acts, .hw .knob, .hw .svc, .hw .slots { position: absolute; }
 .hw button, .hw .filekey { border: 0; background: transparent; color: transparent; padding: 0; box-shadow: none; }
-.hw .stick { left: 28.92%; top: 58.12%; width: 5.4%; height: 7.4%; transform: translate(-50%, -50%); }
-.hw .pad { left: 24.4%; top: 53.6%; width: 9.2%; height: 9.0%; }
+.hw .stick { left: 31.94%; top: 59.00%; width: 5.4%; height: 7.4%; transform: translate(-50%, -50%); }
+.hw .pad { left: 27.34%; top: 54.50%; width: 9.2%; height: 9.0%; }
 .hw .pad button { position: absolute; width: 34%; height: 34%; }
 .hw .pad [data-btn="up"] { left: 33%; top: 0; }
 .hw .pad [data-btn="down"] { left: 33%; bottom: 0; }
@@ -123,25 +123,25 @@ main { width: min(1120px, 100%); max-width: 100%; min-width: 0; margin: 0 auto; 
 .hw .pad [data-btn="right"] { right: 0; top: 33%; }
 .hw .acts { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .hw .abtn { position: absolute; width: 4.4%; height: 5.6%; transform: translate(-50%, -50%); pointer-events: auto; }
-.hw .c-b { left: 61.05%; top: 59.03%; }
-.hw .c-a { left: 67.80%; top: 59.03%; }
-.hw .c-y { left: 61.82%; top: 61.05%; }
-.hw .c-x { left: 69.05%; top: 61.05%; }
+.hw .c-b { left: 59.56%; top: 59.85%; }
+.hw .c-a { left: 65.41%; top: 59.85%; }
+.hw .c-y { left: 60.14%; top: 61.52%; }
+.hw .c-x { left: 66.34%; top: 61.52%; }
 .hw .knob { width: 5.2%; height: 6.2%; transform: translate(-50%, -50%); }
-#knob-vol { left: 25.01%; top: 61.03%; }
-#knob-bri { left: 74.99%; top: 61.03%; }
+#knob-vol { left: 28.53%; top: 61.52%; }
+#knob-bri { left: 71.47%; top: 61.52%; }
 .hw .svc { width: 3.4%; height: 4.2%; transform: translate(-50%, -50%); }
-#btn-power { left: 30.21%; top: 55.40%; }
-#btn-coin { left: 35.16%; top: 55.40%; }
-#btn-start { left: 40.11%; top: 55.40%; }
-#btn-pause { left: 45.05%; top: 55.40%; }
-#btn-save { left: 50.00%; top: 55.40%; }
-#btn-load { left: 54.95%; top: 55.40%; }
-#btn-eject { left: 59.89%; top: 55.40%; }
-#btn-mute { left: 64.84%; top: 55.40%; }
-#btn-rom { left: 69.79%; top: 55.40%; }
-#btn-release { left: 50%; top: 46.2%; width: 18%; height: 3.2%; color: #d7c39a; font-size: 9px; letter-spacing: 0.1em; }
-.hw .slots { left: 43.2%; top: 59.7%; width: 13.6%; height: 3.8%; display: flex; justify-content: space-between; }
+#btn-power { left: 32.68%; top: 56.36%; }
+#btn-coin { left: 37.01%; top: 56.36%; }
+#btn-start { left: 41.34%; top: 56.36%; }
+#btn-pause { left: 45.67%; top: 56.36%; }
+#btn-save { left: 50.00%; top: 56.36%; }
+#btn-load { left: 54.33%; top: 56.36%; }
+#btn-eject { left: 58.66%; top: 56.36%; }
+#btn-mute { left: 62.99%; top: 56.36%; }
+#btn-rom { left: 67.32%; top: 56.36%; }
+#btn-release { left: 50%; top: 46.5%; width: 18%; height: 3.2%; color: #d7c39a; font-size: 9px; letter-spacing: 0.1em; }
+.hw .slots { left: 44.1%; top: 59.9%; width: 11.6%; height: 3.8%; display: flex; justify-content: space-between; }
 .hw .slots button { width: 28%; height: 100%; }
 .hw button:active, .hw .filekey:active, .hw .is-down, .hw button.is-down { transform: translate(-50%, calc(-50% + 2px)); filter: brightness(0.78); background: radial-gradient(circle, rgba(0,0,0,0.38) 0 48%, rgba(0,0,0,0) 72%); }
 .hw .pad button:active, .hw .pad button.is-down, .hw .slots button:active, .hw .stick:active { transform: translateY(2px); filter: brightness(0.78); background: radial-gradient(circle, rgba(0,0,0,0.38) 0 48%, rgba(0,0,0,0) 72%); }
@@ -198,8 +198,8 @@ button:active, .key:active, .filekey:active { transform: translateY(2px); }
   .seg { font-size: 28px; }
   main { padding: 10px; }
   .cab { width: 100%; }
-  .crt { left: 33.3%; top: 32.0%; width: 33.1%; height: 18.8%; }
-  .crt-hint { top: 51.6%; left: 18%; right: 18%; font-size: 8px; }
+  .crt { left: 35.85%; top: 31.55%; width: 28.00%; height: 23.75%; }
+  .crt-hint { top: 56.0%; left: 18%; right: 18%; font-size: 8px; }
   .hw { display: none; }
   .phone-deck { display: grid; gap: 12px; width: 100%; padding: 14px 12px 16px; background: linear-gradient(#3a3d3e, #232627 42%, #1a1c1d); border: 1px solid #5a5e60; box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -10px 18px rgba(0,0,0,0.4), 0 8px 0 #0c0d0d; }
   .phone-play { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
