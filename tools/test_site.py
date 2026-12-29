@@ -352,13 +352,17 @@ class SiteTests(unittest.TestCase):
         self.assertIn("body.stack-page .stack-hero img { width: 100%; height: auto; aspect-ratio: 1600 / 2296; object-fit: contain;", css)
         self.assertNotIn("stack-build-kicker", css)
 
-    def test_stack_teaser_autoplays_muted_with_controls(self):
+    def test_stack_teaser_autoplays_muted_without_native_controls(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
         app = next(a for a in apps if a["slug"] == "karpage-stack")
         page = build.page(app, apps)
         html = (ROOT / "site/karpage-stack.html").read_text()
         for text in (page, html):
-            self.assertIn('autoplay muted loop controls playsinline', text)
+            self.assertIn('autoplay muted loop playsinline', text)
+            self.assertNotIn('loop controls', text)
+            self.assertNotIn(' controls playsinline', text)
+            self.assertIn('class="reel-mute"', text)
+            self.assertIn('aria-label="Unmute teaser"', text)
             self.assertIn('media/stack-teaser.mp4', text)
             self.assertIn("unmute to hear the score", text)
             self.assertNotIn("press play to hear the score", text)
@@ -366,6 +370,10 @@ class SiteTests(unittest.TestCase):
         js = (ROOT / "site/stack-builder.js").read_text()
         self.assertIn("prefers-reduced-motion: reduce", js)
         self.assertIn("teaser.autoplay = false", js)
+        self.assertIn("teaser.muted = nextMuted", js)
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertIn(".reel::-webkit-media-controls", css)
+        self.assertIn(".reel-mute", css)
 
     def test_stack_showcase_installs_the_stack_pwa(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
