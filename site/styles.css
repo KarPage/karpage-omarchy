@@ -655,6 +655,7 @@ body.home .foot-legal nav { display: none; }
 
 /* action cards: install, open, source, website */
 .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 28px 0 36px; }
+.acts-launch { grid-template-columns: minmax(0, 1fr); margin: 22px 0 28px; }
 .act {
   position: relative;
   display: flex;
@@ -997,19 +998,19 @@ html.lb-on { overflow: hidden; padding-right: var(--sbw, 0px); }
 }
 @media (prefers-reduced-motion: reduce) { .lb { animation: none; } }
 
-/* Kar Page live: two short lines, then the public app in a big-phone frame (430:932) sized to the viewport
-   height, so the whole phone and the link under it fit without scrolling. When the height is short the frame keeps
-   at least 420px of width (a real phone layout) and gets a little less tall. --live-off is everything else on
-   screen: sticky bar, title, two lines, link and margins. */
-.hero-live { --live-off: 262px; padding-top: 26px; text-align: center; }
+/* Kar Page live: two short lines, the OPEN THE APP launcher, then the public app in a big-phone frame (430:932)
+   sized to the viewport height, so the launcher and the phone fit without scrolling. When the height is short
+   the frame keeps at least 420px of width (a real phone layout) and gets a little less tall. --live-off is everything
+   else on screen: sticky bar, title, two lines, launcher and margins. */
+.hero-live { --live-off: 520px; padding-top: 26px; text-align: center; }
 .hero-live .title-row { justify-content: center; gap: 12px; }
 .hero-live h1 { font-size: 30px; }
 .hero-live .mark.big { width: 32px; height: 32px; padding: 1px; }
 .live-sub { margin: 12px 0 0; color: var(--fg); font-size: 16px; line-height: 20px; }
 .live-desc { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 18px; }
-.live { --h: min(932px, calc(100vh - var(--live-off))); display: flex; flex-direction: column; align-items: center; margin-top: 26px; }
+.live { --h: min(932px, calc(100vh - var(--live-off))); display: flex; flex-direction: column; align-items: stretch; margin-top: 26px; }
 @supports (height: 100dvh) { .live { --h: min(932px, calc(100dvh - var(--live-off))); } }
-.live-phone { position: relative; height: var(--h); width: min(max(420px, calc(var(--h) * 430 / 932)), 100%); min-height: 320px; border: 1px solid var(--jade); border-radius: 1px; background: #000; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 22px rgba(0, 168, 107, 0.22); }
+.live-phone { position: relative; align-self: center; height: var(--h); width: min(max(420px, calc(var(--h) * 430 / 932)), 100%); min-height: 320px; border: 1px solid var(--jade); border-radius: 1px; background: #000; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 22px rgba(0, 168, 107, 0.22); }
 .live-phone:focus-visible { outline: none; }
 .live-x { position: absolute; left: calc(100% + 14px); top: 0; padding: 6px 8px; cursor: pointer; border: 1px solid var(--jade); background: var(--ink); color: var(--muted); font: 10px/1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
 .live-x kbd { color: var(--jade-hi); font: inherit; }
@@ -1017,16 +1018,23 @@ html.lb-on { overflow: hidden; padding-right: var(--sbw, 0px); }
 @media (prefers-reduced-motion: reduce) { .live-x { transition: none; } }
 @media (pointer: coarse), (max-width: 760px) { .live-x { display: none; } }
 .live-frame { display: block; width: 100%; height: 100%; border: 0; background: #000; }
-.live-open, .btn-open { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; min-width: 220px; margin-top: 22px; padding: 0 22px; border: 1px solid var(--jade); border-radius: 0; background: var(--well); color: var(--jade-hi); font: 13px/1 var(--mono); letter-spacing: 0.18em; transition: border-color 0.15s, box-shadow 0.15s, color 0.15s, background-color 0.15s; }
-.live-open i, .btn-open i { font-style: normal; color: var(--muted); }
-.live-open:hover, .live-open:focus-visible, .btn-open:hover, .btn-open:focus-visible { border-color: var(--jade-hi); background: rgba(0, 168, 107, 0.12); color: #fff; box-shadow: var(--glow); }
-.live-open:focus-visible, .btn-open:focus-visible { outline: none; }
-.live-open:active, .btn-open:active { background: rgba(0, 168, 107, 0.22); }
+.btn-open { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; min-width: 220px; margin-top: 22px; padding: 0 22px; border: 1px solid var(--jade); border-radius: 0; background: var(--well); color: var(--jade-hi); font: 13px/1 var(--mono); letter-spacing: 0.18em; transition: border-color 0.15s, box-shadow 0.15s, color 0.15s, background-color 0.15s; }
+.btn-open i { font-style: normal; color: var(--muted); }
+.btn-open:hover, .btn-open:focus-visible { border-color: var(--jade-hi); background: rgba(0, 168, 107, 0.12); color: #fff; box-shadow: var(--glow); }
+.btn-open:focus-visible { outline: none; }
+.btn-open:active { background: rgba(0, 168, 107, 0.22); transform: translateY(2px); }
 /* Install: numbered steps inside the usual square cards. */
 .steps { margin: 4px 0 0; padding: 0; list-style: none; counter-reset: st; }
 .steps li { position: relative; margin-top: 8px; padding-left: 30px; font-size: 14px; line-height: 1.45; counter-increment: st; }
 .steps li::before { content: counter(st, decimal-leading-zero); position: absolute; left: 0; top: 1px; color: var(--jade-hi); font: 12px/1.6 var(--mono); }
 #install .note { margin-top: 12px; }
+/* Short desktop windows: keep the phone and OPEN THE APP launcher on screen together. */
+@media (max-height: 820px) and (min-width: 501px) {
+  .hero-live { padding-top: 14px; }
+  .hero-live .live { margin-top: 14px; }
+  .hero-live .live-phone { min-height: 280px; }
+  .hero-live a.live-open.launch { margin-bottom: 12px; min-height: 84px; }
+}
 /* Narrow touch screens: the app runs full width and tall; the lines above and the link below still scroll the page. */
 @media (max-width: 500px) and (pointer: coarse) {
   .live-phone { width: 100vw; height: 88vh; height: 88dvh; border-left: 0; border-right: 0; }
@@ -2002,29 +2010,148 @@ html.kc .hs-app:focus-visible { outline: none; }
 .app-launch-ico:hover, .app-launch-ico:focus-visible { border-color: var(--jade-hi); }
 .app-launch-ico:focus-visible, .deck-launch-btn:focus-visible, .hero-shot a:focus-visible { outline: 2px solid var(--jade-hi); outline-offset: 3px; }
 
+/* Hero launcher: the detail-page call to action. Machined key, lit LED, recesses on press. */
+a.act.launch, a.live-open.launch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 4px;
+  width: 100%;
+  min-width: 0;
+  min-height: 92px;
+  margin: 0;
+  padding: 16px 18px 16px 16px;
+  border: 1px solid var(--jade);
+  background:
+    linear-gradient(180deg, rgba(63, 224, 164, 0.1), transparent 46%),
+    var(--well);
+  color: var(--fg);
+  box-shadow:
+    inset 0 1px 0 rgba(233, 243, 238, 0.1),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.55),
+    0 3px 0 #010806,
+    0 0 16px rgba(0, 168, 107, 0.22);
+  text-align: left;
+  transition: transform 80ms ease, box-shadow 80ms ease, border-color 80ms ease;
+}
+a.live-open.launch { margin: 0 0 18px; width: 100%; max-width: none; }
+a.act.launch .launch-copy, a.live-open.launch .launch-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+a.act.launch .act-k, a.live-open.launch .act-k {
+  color: var(--jade-hi);
+  font-size: clamp(18px, 2.5vw, 26px);
+  letter-spacing: 0.16em;
+  line-height: 1.15;
+}
+a.act.launch .act-k i, a.live-open.launch .act-k i { font-style: normal; color: var(--jade-hi); }
+a.act.launch .act-v, a.live-open.launch .act-v { color: var(--fg); font-size: 15px; overflow-wrap: anywhere; }
+a.act.launch small, a.live-open.launch small { color: var(--muted); font-size: 12px; letter-spacing: 0.04em; }
+.launch-led {
+  width: 12px;
+  height: 12px;
+  background: var(--jade-hi);
+  box-shadow: 0 0 8px rgba(63, 224, 164, 0.75), 0 0 2px #fff;
+}
+.launch-key {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: #020805;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  box-shadow: inset 0 1px 0 rgba(233, 243, 238, 0.06), 0 2px 0 #010806;
+}
+a.act.launch:hover, a.live-open.launch:hover { color: var(--fg); border-color: var(--jade-hi); }
+a.act.launch:focus-visible, a.live-open.launch:focus-visible, a.launch-dock-btn:focus-visible {
+  outline: 2px solid var(--jade-hi);
+  outline-offset: 3px;
+}
+a.act.launch:active, a.act.launch.hit, a.live-open.launch:active, a.live-open.launch.hit {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+a.act.launch:active .launch-key, a.act.launch.hit .launch-key,
+a.live-open.launch:active .launch-key, a.live-open.launch.hit .launch-key {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+.kpr-launch-ico { display: none; }
+
+/* Compact open control: appears under the sticky header once the hero launcher scrolls away. */
+.launch-dock {
+  position: fixed;
+  top: var(--bar-h, 45px);
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px;
+  background: #000;
+  border-bottom: 1px solid var(--line-dim);
+  pointer-events: none;
+}
+.launch-dock[hidden] { display: none; }
+.launch-dock-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(100%, 1240px);
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--jade);
+  background:
+    linear-gradient(180deg, rgba(63, 224, 164, 0.1), transparent 50%),
+    var(--well);
+  color: var(--jade-hi);
+  box-shadow:
+    inset 0 1px 0 rgba(233, 243, 238, 0.08),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
+    0 2px 0 #010806;
+  font: 13px/1 var(--mono);
+  letter-spacing: 0.16em;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+.launch-dock-route { color: var(--fg); letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+.launch-dock-btn i { font-style: normal; }
+.launch-dock-btn:hover { color: #fff; border-color: var(--jade-hi); }
+.launch-dock-btn:active, .launch-dock-btn.hit {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.65);
+}
+body.launch-dock-on { scroll-padding-top: calc(var(--bar-h, 45px) + 64px); }
+
+@media (max-width: 760px) {
+  .acts-launch { margin: 14px 0 18px; }
+  a.act.launch, a.live-open.launch {
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: 84px;
+    padding: 14px 14px 14px 12px;
+    column-gap: 12px;
+  }
+  .launch-key { display: none; }
+  a.act.launch .act-k, a.live-open.launch .act-k { font-size: 18px; letter-spacing: 0.12em; }
+  .launch-dock { padding: 8px 12px; }
+  .launch-dock-btn { width: 100%; letter-spacing: 0.12em; }
+  .launch-dock-route { flex: 1 1 auto; min-width: 0; max-width: none; text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  a.act.launch, a.live-open.launch, .launch-dock-btn, .btn-open { transition: none; }
+}
+
 /* OmaKarDeck details: launch button */
 .deck-launch-btn .act-k { color: var(--jade-hi); }
 
 /* /kp-radio: launch icon on phones, stacked hardware notes and screenshots. */
-.kpr-launch-ico { display: none; }
 @media (max-width: 760px) {
-  /* Phone: centered launch, then each unit's note followed by its two full-width screens. */
-  .kpr-launch-ico { display: block; width: 52px; height: 52px; aspect-ratio: auto; object-fit: contain; flex: none; }
-  body.kpr-page .hero .acts { justify-items: center; }
-  a.act.kpr-launch {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    width: min(100%, 340px);
-    margin-left: auto;
-    margin-right: auto;
-    text-align: left;
-    column-gap: 12px;
-  }
-  a.act.kpr-launch .act-k,
-  a.act.kpr-launch .act-v,
-  a.act.kpr-launch small { flex: 1 1 160px; }
+  /* Phone: full-width launch, then each unit's note followed by its two full-width screens. */
+  .kpr-launch-ico { display: block; width: 44px; height: 44px; aspect-ratio: auto; object-fit: contain; }
+  body.kpr-page .hero .acts { justify-items: stretch; }
+  a.act.kpr-launch { width: 100%; grid-template-columns: auto auto minmax(0, 1fr); padding-top: 12px; padding-bottom: 12px; }
   body.kpr-page #skins .gallery.g4 {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;

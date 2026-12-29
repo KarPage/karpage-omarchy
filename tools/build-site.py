@@ -270,6 +270,54 @@ def act(kind, main, detail, href=None, copy_id=None, new_tab=False):
             % (e(href), tgt, rel, k, e(main), det))
 
 
+def launch_detail(href):
+    return "opens in a new tab · runs in the browser" if href.startswith("/") else "web app · runs in the browser"
+
+
+def launch_card(app, live=False):
+    """Hero launcher: a full-width machined key, not a spec card. Same href and new-tab rules as before."""
+    href = app["open"][1].rstrip("/") + "/" if live else app["open"][1]
+    local = href.startswith("/")
+    cls = "live-open launch" if live else "act launch"
+    extra = ""
+    aria = ' aria-label="Open %s in a new tab"' % e(app["name"])
+    if app.get("slug") == "kp-radio":
+        cls += " kpr-launch"
+        extra = '<img class="kpr-launch-ico" src="radio/icons/icon-square.svg" alt="" width="192" height="192" decoding="async">'
+    elif app.get("slug") == "omakardeck":
+        cls += " deck-launch-btn"
+        aria = ' aria-label="Launch board: open OmaKarDeck in a new tab"'
+    tgt = ' target="_blank"' if local or live else ""
+    rel = "noopener noreferrer" if local or live else "noopener"
+    shown = href if live else app["open"][1]
+    return (
+        '<a class="%s" href="%s"%s rel="%s"%s>'
+        '<span class="launch-led" aria-hidden="true"></span>%s'
+        '<span class="launch-copy"><span class="act-k">OPEN THE APP <i aria-hidden="true">↗</i></span>'
+        '<span class="act-v">%s</span><small>%s</small></span>'
+        '<span class="launch-key" aria-hidden="true">ENTER</span></a>'
+        % (cls, e(href), tgt, rel, aria, extra, e(shown), e(launch_detail(app["open"][1])))
+    )
+
+
+def launch_dock(app):
+    """Compact open control. Hidden until site.js sees the hero launcher leave, or fail to fill, the viewport."""
+    if not app.get("open"):
+        return ""
+    href = app["open"][1]
+    tgt = ' target="_blank"'
+    rel = "noopener noreferrer"
+    return (
+        '<div class="launch-dock" id="launch-dock" hidden>'
+        '<a class="launch-dock-btn" href="%s"%s rel="%s" aria-label="Open %s in a new tab">'
+        '<span class="launch-led" aria-hidden="true"></span>'
+        '<span class="launch-dock-k">OPEN THE APP</span>'
+        '<span class="launch-dock-route">%s</span>'
+        '<i aria-hidden="true">↗</i></a></div>'
+        % (e(href), tgt, rel, e(app["name"]), e(href))
+    )
+
+
 def live(app):
     """Kar Page: the public karpage.app homepage, live in a phone-shaped frame sized to the viewport height.
     Plain markup, so it works without JS; the frame is one cursor stop (Enter moves focus into the app)."""
@@ -277,13 +325,13 @@ def live(app):
     name = e(app["name"])
     return (
         '<div class="live">'
+        '%s'
         '<div class="live-phone" data-kf tabindex="0" aria-label="%s, live. Press Enter to use it, click outside it to leave.">'
         '<iframe class="live-frame" src="%s" title="%s, live app" loading="eager" '
         'sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" '
         'referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen"></iframe>'
         '</div>'
-        '<a class="live-open" href="%s" target="_blank" rel="noopener">OPEN FULL APP <i aria-hidden="true">↗</i></a>'
-        '</div>' % (name, e(home), name, e(home)))
+        '</div>' % (launch_card(app, live=True), name, e(home), name))
 
 
 def actions(app):
@@ -291,17 +339,7 @@ def actions(app):
     if app.get("install"):
         out.append(act("INSTALL", app["install"][0][1], install_detail(app), copy_id="act-install"))
     if app.get("open") and not app.get("embed"):
-        href = app["open"][1]
-        launch = href.startswith("/")
-        # KP Radio's open label is the launch CTA. Other relative launches keep the existing OPEN key.
-        kind = app["open"][0] if app.get("slug") == "kp-radio" else "OPEN"
-        card = act(kind, href, "opens in a new tab · runs in the browser" if launch else "web app · runs in the browser", href=href, new_tab=launch)
-        if app.get("slug") == "kp-radio":
-            card = card.replace('<a class="act"', '<a class="act kpr-launch"', 1).replace(
-                '<span class="act-k">',
-                '<img class="kpr-launch-ico" src="radio/icons/icon-square.svg" alt="" width="192" height="192" decoding="async"><span class="act-k">',
-                1)
-        out.append(card)
+        out.append(launch_card(app))
     for label, href in app["links"]:
         if label == "SOURCE":
             out.append(act("SOURCE", href.replace("https://", ""), source_detail(app), href=href))
@@ -319,6 +357,8 @@ def actions(app):
     if f:
         note = '<p class="act-note">Sizes measured %s from a depth-1 clone of github.com/%s.</p>' % (e(f["measured"]), e(app["repo"]))
     cls = "acts acts-3" if len(out) == 3 and media_top(app) else "acts"
+    if app.get("open") and not app.get("embed") and len(out) == 1:
+        cls += " acts-launch"
     return '<div class="%s">%s</div>%s' % (cls, "".join(out), note)
 
 
@@ -808,12 +848,13 @@ def page(app, apps):
 <a class="brand" href="/"><span class="back" aria-hidden="true">←</span> KAR PAGE APPS</a>
 <nav aria-label="Sections">%s</nav>
 </header>
+%s
 <main id="top" class="wrap" tabindex="-1">
 %s
 %s
 <section class="more"><h2><span>›</span> MORE APPS</h2><ul class="others">%s</ul></section>
 </main>
-""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), hero, "\n".join(sec), others) + FOOT_APP + (
+""" % (body_cls, "".join('<a href="#%s">%s</a>' % (i, t) for i, t in nav), launch_dock(app), hero, "\n".join(sec), others) + FOOT_APP + (
         '\n<script src="stack-builder.js"></script>' if app.get("slug") == "karpage-stack" else "")
 
 
