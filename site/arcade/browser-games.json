@@ -390,6 +390,14 @@
         {
           "thumb": "shots/downhill-world/thumb-03.webp",
           "full": "shots/downhill-world/full-03.webp"
+        },
+        {
+          "thumb": "shots/downhill-world/thumb-04.webp",
+          "full": "shots/downhill-world/full-04.webp"
+        },
+        {
+          "thumb": "shots/downhill-world/thumb-05.webp",
+          "full": "shots/downhill-world/full-05.webp"
         }
       ],
       "signals": [
@@ -577,6 +585,18 @@
         {
           "thumb": "shots/coastline-drive/thumb-02.webp",
           "full": "shots/coastline-drive/full-02.webp"
+        },
+        {
+          "thumb": "shots/coastline-drive/thumb-03.webp",
+          "full": "shots/coastline-drive/full-03.webp"
+        },
+        {
+          "thumb": "shots/coastline-drive/thumb-04.webp",
+          "full": "shots/coastline-drive/full-04.webp"
+        },
+        {
+          "thumb": "shots/coastline-drive/thumb-05.webp",
+          "full": "shots/coastline-drive/full-05.webp"
         }
       ],
       "signals": []
@@ -675,6 +695,18 @@
         {
           "thumb": "shots/cherry-pass/thumb-02.webp",
           "full": "shots/cherry-pass/full-02.webp"
+        },
+        {
+          "thumb": "shots/cherry-pass/thumb-03.webp",
+          "full": "shots/cherry-pass/full-03.webp"
+        },
+        {
+          "thumb": "shots/cherry-pass/thumb-04.webp",
+          "full": "shots/cherry-pass/full-04.webp"
+        },
+        {
+          "thumb": "shots/cherry-pass/thumb-05.webp",
+          "full": "shots/cherry-pass/full-05.webp"
         }
       ],
       "signals": [
@@ -795,6 +827,14 @@
         {
           "thumb": "shots/dunerace/thumb-03.webp",
           "full": "shots/dunerace/full-03.webp"
+        },
+        {
+          "thumb": "shots/dunerace/thumb-04.webp",
+          "full": "shots/dunerace/full-04.webp"
+        },
+        {
+          "thumb": "shots/dunerace/thumb-05.webp",
+          "full": "shots/dunerace/full-05.webp"
         }
       ],
       "signals": [
@@ -909,6 +949,10 @@
         {
           "thumb": "shots/freefall-nyc/thumb-04.webp",
           "full": "shots/freefall-nyc/full-04.webp"
+        },
+        {
+          "thumb": "shots/freefall-nyc/thumb-05.webp",
+          "full": "shots/freefall-nyc/full-05.webp"
         }
       ],
       "signals": [
@@ -1035,6 +1079,10 @@
         {
           "thumb": "shots/cinder-sky/thumb-04.webp",
           "full": "shots/cinder-sky/full-04.webp"
+        },
+        {
+          "thumb": "shots/cinder-sky/thumb-05.webp",
+          "full": "shots/cinder-sky/full-05.webp"
         }
       ],
       "signals": [
