@@ -1,0 +1,3 @@
+generated/*.pbm
+renders/*preview*
+__pycache__/
