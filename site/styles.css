@@ -999,10 +999,10 @@ html.lb-on { overflow: hidden; padding-right: var(--sbw, 0px); }
 @media (prefers-reduced-motion: reduce) { .lb { animation: none; } }
 
 /* Kar Page live: two short lines, the OPEN THE APP launcher, then the public app in a big-phone frame (430:932)
-   sized to the viewport height, so the launcher and the phone fit without scrolling. When the height is short
-   the frame keeps at least 420px of width (a real phone layout) and gets a little less tall. --live-off is everything
-   else on screen: sticky bar, title, two lines, launcher and margins. */
-.hero-live { --live-off: 520px; padding-top: 26px; text-align: center; }
+   sized to the viewport height. The frame keeps the pre-launcher proportions: --live-off stays 262px so the
+   preview does not shrink to make room for the key. When the height is short the frame keeps at least 420px
+   of width (a real phone layout) and gets a little less tall. */
+.hero-live { --live-off: 262px; padding-top: 26px; text-align: center; }
 .hero-live .title-row { justify-content: center; gap: 12px; }
 .hero-live h1 { font-size: 30px; }
 .hero-live .mark.big { width: 32px; height: 32px; padding: 1px; }
@@ -1028,11 +1028,10 @@ html.lb-on { overflow: hidden; padding-right: var(--sbw, 0px); }
 .steps li { position: relative; margin-top: 8px; padding-left: 30px; font-size: 14px; line-height: 1.45; counter-increment: st; }
 .steps li::before { content: counter(st, decimal-leading-zero); position: absolute; left: 0; top: 1px; color: var(--jade-hi); font: 12px/1.6 var(--mono); }
 #install .note { margin-top: 12px; }
-/* Short desktop windows: keep the phone and OPEN THE APP launcher on screen together. */
+/* Short desktop windows: keep the OPEN THE APP launcher spacing from main. The preview keeps its restored height. */
 @media (max-height: 820px) and (min-width: 501px) {
   .hero-live { padding-top: 14px; }
   .hero-live .live { margin-top: 14px; }
-  .hero-live .live-phone { min-height: 280px; }
   .hero-live a.live-open.launch { margin-bottom: 12px; min-height: 84px; }
 }
 /* Narrow touch screens: the app runs full width and tall; the lines above and the link below still scroll the page. */
