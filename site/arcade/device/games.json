@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "note": "Arcade page can replace this list later. Placeholder rows are marked todo:true and have no creator.",
+  "games": [
+    {
+      "id": "maximum-suspension",
+      "title": "Maximum Suspension",
+      "creator": "Echohive",
+      "credit": "Maximum Suspension by Echohive",
+      "url": "https://www.echohive.ai/experiments/maximum-suspension",
+      "cover": "art/maximum-suspension.webp",
+      "phonePlayable": true,
+      "todo": false
+    },
+    {
+      "id": "todo-1",
+      "title": "TODO",
+      "creator": "",
+      "credit": "TODO: add a real game, creator, and URL.",
+      "url": "",
+      "cover": "art/todo-1.webp",
+      "phonePlayable": false,
+      "todo": true
+    },
+    {
+      "id": "todo-2",
+      "title": "TODO",
+      "creator": "",
+      "credit": "TODO: add a real game, creator, and URL.",
+      "url": "",
+      "cover": "art/todo-2.webp",
+      "phonePlayable": false,
+      "todo": true
+    },
+    {
+      "id": "todo-3",
+      "title": "TODO",
+      "creator": "",
+      "credit": "TODO: add a real game, creator, and URL.",
+      "url": "",
+      "cover": "art/todo-3.webp",
+      "phonePlayable": false,
+      "todo": true
+    }
+  ]
+}

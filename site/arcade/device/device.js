@@ -1,0 +1,239 @@
+const ROOT = new URL('./', import.meta.url);
+
+const pct = v => (v * 100) + '%';
+function place(el, box) {
+  el.style.left = pct(box.x);
+  el.style.top = pct(box.y);
+  el.style.width = pct(box.w);
+  el.style.height = pct(box.h);
+}
+
+function el(tag, cls, attrs) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'text') node.textContent = v;
+    else node.setAttribute(k, v === true ? '' : String(v));
+  }
+  return node;
+}
+
+async function loadJson(url) {
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error('load ' + url);
+  return res.json();
+}
+
+function clickSound() {
+  const audio = new Audio(new URL('click.wav', ROOT).href);
+  audio.volume = 0.28;
+  return () => {
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch {}
+  };
+}
+
+function tickerText(game) {
+  if (game.todo) return 'NOW PLAYING TODO  ///  SLOT OPEN  ///  CPU 42C FAN 2400RPM';
+  const creator = (game.creator || '').toUpperCase();
+  return 'NOW PLAYING ' + String(game.title || '').toUpperCase() + '  ///  BY ' + creator;
+}
+
+export async function mountArcadeDevice(host, opts = {}) {
+  const skin = opts.skin || await loadJson(new URL('skin.json', ROOT));
+  const data = opts.games || await loadJson(new URL('games.json', ROOT));
+  const games = Array.isArray(data) ? data : (data.games || []);
+  if (!games.length) throw new Error('no games');
+
+  const playClick = clickSound();
+  const stage = el('div', 'ad');
+  stage.style.setProperty('--ad-ar', skin.aspect[0] + ' / ' + skin.aspect[1]);
+
+  const chassis = el('img', 'ad-chassis', {
+    src: new URL(skin.chassis, ROOT).href,
+    alt: '',
+    decoding: 'sync',
+    draggable: 'false'
+  });
+  if (skin.chassisFallback) {
+    chassis.addEventListener('error', () => {
+      chassis.src = new URL(skin.chassisFallback, ROOT).href;
+    }, { once: true });
+  }
+
+  const ticker = el('div', 'ad-layer ad-ticker');
+  const track = el('div', 'ad-ticker-track');
+  const tickA = el('span');
+  const tickB = el('span');
+  track.append(tickA, tickB);
+  ticker.append(track);
+  place(ticker, skin.ticker);
+
+  const windowEl = el('div', 'ad-layer ad-window');
+  const windowImg = el('img', '', { alt: '' });
+  windowEl.append(windowImg);
+  place(windowEl, skin.window);
+
+  const thumbL = el('div', 'ad-layer ad-thumb');
+  const thumbLImg = el('img', '', { alt: '' });
+  thumbL.append(thumbLImg);
+  place(thumbL, skin.thumbL);
+
+  const thumbR = el('div', 'ad-layer ad-thumb');
+  const thumbRImg = el('img', '', { alt: '' });
+  thumbR.append(thumbRImg);
+  place(thumbR, skin.thumbR);
+
+  const info = el('div', 'ad-layer ad-info');
+  place(info, skin.screen);
+
+  const fan = el('div', 'ad-layer ad-fan');
+  fan.append(el('img', '', { src: new URL('fan.webp', ROOT).href, alt: '', draggable: 'false' }));
+  place(fan, skin.fan);
+
+  const cool = el('div', 'ad-layer ad-cool');
+  place(cool, skin.coolant);
+
+  const status = el('div', 'ad-layer ad-status');
+  const read = el('div', 'ad-read', { text: '42C' });
+  const unit = el('div', 'ad-unit', { text: 'TEMP' });
+  status.append(read, unit);
+  place(status, skin.status);
+
+  const leds = (skin.leds || []).map(spec => {
+    const lamp = el('i', 'ad-led', { 'data-led': spec.id });
+    place(lamp, spec);
+    return lamp;
+  });
+
+  const playLab = el('div', 'ad-layer ad-playlab', { text: 'INFO' });
+  place(playLab, skin.playLabel);
+
+  const keys = {};
+  for (const id of ['back', 'play', 'next']) {
+    const spec = skin.keys[id];
+    const btn = el('button', 'ad-key', { type: 'button', 'data-key': id, 'aria-label': id });
+    btn.append(el('img', '', { src: new URL(spec.sprite, ROOT).href, alt: '', draggable: 'false' }));
+    place(btn, spec);
+    keys[id] = btn;
+  }
+
+  stage.append(chassis, thumbL, thumbR, windowEl, ticker, info, fan, cool, status, ...leds, playLab, keys.back, keys.play, keys.next);
+  host.replaceChildren(stage);
+
+  let idx = 0;
+  let infoOpen = false;
+  let loadTimer = 0;
+  let ledTimer = 0;
+  const coverUrl = game => new URL(game.cover, ROOT).href;
+
+  function gameAt(i) {
+    const n = games.length;
+    return games[(i % n + n) % n];
+  }
+
+  function paint() {
+    const cur = gameAt(idx);
+    const prev = gameAt(idx - 1);
+    const next = gameAt(idx + 1);
+    windowImg.src = coverUrl(cur);
+    windowImg.alt = cur.todo ? 'TODO slot' : cur.title;
+    thumbLImg.src = coverUrl(prev);
+    thumbRImg.src = coverUrl(next);
+    const line = tickerText(cur);
+    tickA.textContent = line;
+    tickB.textContent = line;
+    const infoMode = !cur.phonePlayable || cur.todo;
+    stage.classList.toggle('is-infoplay', infoMode);
+    keys.play.setAttribute('aria-label', infoMode ? 'Info' : 'Play');
+    if (infoOpen) showInfo(cur);
+    else {
+      stage.classList.remove('is-info');
+      info.replaceChildren();
+    }
+  }
+
+  function showInfo(game) {
+    infoOpen = true;
+    stage.classList.add('is-info');
+    const title = el('b', '', { text: game.todo ? 'TODO' : game.title });
+    const credit = el('p', '', { text: game.credit || game.creator || 'TODO' });
+    const note = el('small', '', { text: game.todo ? 'Placeholder entry. No creator assigned.' : (game.url || '') });
+    info.replaceChildren(title, credit, note);
+  }
+
+  function pulseLoad() {
+    stage.classList.add('is-load');
+    leds.forEach(l => l.classList.remove('on'));
+    let step = 0;
+    clearInterval(ledTimer);
+    ledTimer = setInterval(() => {
+      leds.forEach((l, i) => l.classList.toggle('on', i === step % leds.length));
+      step += 1;
+    }, 140);
+    clearTimeout(loadTimer);
+    loadTimer = setTimeout(() => {
+      clearInterval(ledTimer);
+      leds.forEach(l => l.classList.remove('on'));
+      stage.classList.remove('is-load');
+    }, 720);
+  }
+
+  function go(delta) {
+    infoOpen = false;
+    idx = (idx + delta + games.length) % games.length;
+    pulseLoad();
+    paint();
+  }
+
+  function press(btn, fn) {
+    const down = () => { btn.classList.add('is-down'); playClick(); };
+    const up = () => btn.classList.remove('is-down');
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('click', fn);
+  }
+
+  press(keys.back, () => {
+    if (infoOpen) { infoOpen = false; paint(); return; }
+    go(-1);
+  });
+  press(keys.next, () => go(1));
+  press(keys.play, () => {
+    const cur = gameAt(idx);
+    if (!cur.phonePlayable || cur.todo || !cur.url) {
+      showInfo(cur);
+      return;
+    }
+    window.open(cur.url, '_blank', 'noopener,noreferrer');
+  });
+
+  const reads = [
+    { unit: 'TEMP', text: () => (41 + Math.round(Math.random() * 3)) + 'C' },
+    { unit: 'BATT', text: () => (84 + Math.round(Math.random() * 8)) + '%' },
+    { unit: 'SIG', text: () => String(3 + Math.round(Math.random() * 2)) }
+  ];
+  let readIdx = 0;
+  const tickStatus = () => {
+    const row = reads[readIdx % reads.length];
+    read.textContent = row.text();
+    unit.textContent = row.unit;
+    readIdx += 1;
+  };
+  tickStatus();
+  setInterval(tickStatus, 4200);
+
+  paint();
+  return { stage, next: () => go(1), back: () => go(-1) };
+}
+
+const host = document.getElementById('arcade-device');
+if (host) mountArcadeDevice(host).catch(err => {
+  host.textContent = 'Arcade device failed to load.';
+  console.error(err);
+});
