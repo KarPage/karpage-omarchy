@@ -93,7 +93,7 @@
 
   function send(msg) {
     var w = player();
-    if (w) w.postMessage(msg, "*");
+    if (w) w.postMessage(msg, location.origin);
   }
 
   var playerEngaged = false;
@@ -231,7 +231,7 @@
   }
 
   window.addEventListener("message", function (ev) {
-    if (!ev.data || ev.source !== $("player").contentWindow) return;
+    if (ev.origin !== location.origin || !ev.data) return;
     if (ev.data.type === "arcade-started") {
       $("led-play").classList.add("on");
       send({ type: "arcade-volume", volume: muted ? 0 : volume });

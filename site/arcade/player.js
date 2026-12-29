@@ -33,7 +33,7 @@
   }
 
   function post(msg) {
-    if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*");
+    if (window.parent && window.parent !== window) window.parent.postMessage(msg, location.origin);
   }
 
   function boot(cfg) {
@@ -70,7 +70,7 @@
   }
 
   window.addEventListener("message", function (ev) {
-    if (ev.source !== window.parent || !ev.data || typeof ev.data !== "object") return;
+    if (ev.origin !== location.origin || !ev.data || typeof ev.data !== "object") return;
     var d = ev.data;
     if (d.type === "arcade-boot") {
       pending = d;
@@ -113,7 +113,7 @@
   }
 
   window.addEventListener("message", function (ev) {
-    if (ev.source !== window.parent || !ev.data) return;
+    if (ev.origin !== location.origin || !ev.data) return;
     if (ev.data.type === "arcade-halt") shutdown();
   });
 
