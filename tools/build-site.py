@@ -739,6 +739,9 @@ def page(app, apps):
         section("omarchy", r[0], '<a class="feat link" href="/%s"><b>KAR PAGE LAUNCHER →</b><p>%s</p></a>' % (e(r[2]), e(r[1])),
                 glyph("omarchy"))
         nav.append(("omarchy", r[0]))
+    if app.get("slug") == "karpage-stack":
+        section("build", "BUILD THE STACK", stack_builder())
+        nav.append(("build", "BUILD"))
     if app.get("pwa"):
         w = app["pwa"]
 
@@ -807,9 +810,6 @@ def page(app, apps):
     elif app.get("soon"):
         section("status", "STATUS", '<div class="feat soon"><b>COMING SOON</b><p>%s</p></div>' % e(app["soon"]))
         nav.append(("status", "STATUS"))
-    if app.get("slug") == "karpage-stack":
-        section("build", "BUILD THE STACK", stack_builder())
-        nav.append(("build", "BUILD"))
     if app.get("fine") or app.get("inspiration"):
         credit = ""
         if app.get("inspiration"):

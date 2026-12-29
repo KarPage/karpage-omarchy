@@ -1550,7 +1550,6 @@
     {
      "id": "stack",
      "title": "THE STACK",
-     "layout": "stack",
      "shots": [
       {
        "id": "stack-full-day",
