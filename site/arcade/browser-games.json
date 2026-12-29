@@ -644,6 +644,14 @@
         {
           "thumb": "shots/mud-wheels/thumb-03.webp",
           "full": "shots/mud-wheels/full-03.webp"
+        },
+        {
+          "thumb": "shots/mud-wheels/thumb-04.webp",
+          "full": "shots/mud-wheels/full-04.webp"
+        },
+        {
+          "thumb": "shots/mud-wheels/thumb-05.webp",
+          "full": "shots/mud-wheels/full-05.webp"
         }
       ],
       "signals": [
