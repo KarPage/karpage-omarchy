@@ -165,7 +165,7 @@ async function checkHome(page, width) {
     }
     return { spills, sb2, tiles: document.querySelectorAll("#grid > li").length };
   });
-  if (report.tiles !== 11) record(false, `home tiles / ${width}`, `expected 11 tiles, got ${report.tiles}`);
+  if (report.tiles !== 12) record(false, `home tiles / ${width}`, `expected 12 tiles, got ${report.tiles}`);
   else record(true, `home tiles / ${width}`);
   if (width >= 1280 && !report.sb2.present) record(false, `home SB2 / ${width}`, "SB2 · STORAGE bay missing");
   else if (report.sb2.present && report.sb2.label !== "SB2 · STORAGE") record(false, `home SB2 / ${width}`, `label is ${JSON.stringify(report.sb2.label)}`);

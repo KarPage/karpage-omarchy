@@ -1586,6 +1586,95 @@
      ]
     }
    ]
+  },
+
+  {
+   "slug": "karpage-arcade",
+   "name": "KarPage Arcade",
+   "mark": "arcade",
+   "status": "web app",
+   "board": "index",
+   "short": "A countertop arcade cabinet for openly licensed NES and Game Boy games, with My 9 Games.",
+   "tag": "WEB APP · /arcade",
+   "tagline": "A countertop arcade cabinet",
+   "lede": "KarPage Arcade is a countertop cabinet with a curved CRT and a cartridge shelf. Play openly licensed NES and Game Boy games, load your own files locally, and build a My 9 Games grid you can export and share.",
+   "seo": {
+    "title": "KarPage Arcade",
+    "description": "KarPage Arcade is a browser countertop arcade cabinet from KarPage Labs for openly licensed NES and Game Boy games, with My 9 Games.",
+    "keywords": "KarPage Arcade, KarPage Labs, NES, Game Boy, retro games, My 9 Games"
+   },
+   "features": [
+    [
+     "THE CABINET",
+     "Open /arcade to a countertop cabinet: marquee, curved CRT, joystick, six buttons, volume and brightness knobs, and a shelf of nine cartridges."
+    ],
+    [
+     "STARTER LIBRARY",
+     "Fifteen openly licensed homebrew games for NES, Game Boy and Game Boy Color. Each card shows the author and license. Your own ROM files stay in the browser and are never uploaded."
+    ],
+    [
+     "MY 9 GAMES",
+     "Search any game, fill a 3 by 3 list, export the grid as an image, and share a link. A PLAY key appears only when the cabinet has a legal build."
+    ],
+    [
+     "CONTROLS",
+     "Keyboard, gamepad and touch. Save states stay in this browser. Knobs click to engage, and the wheel scrolls the page."
+    ]
+   ],
+   "open": [
+    "OPEN KARPAGE ARCADE",
+    "/arcade"
+   ],
+   "links": [],
+   "labs": [
+    "A FINISHED INSTRUMENT",
+    "KarPage Arcade is built as its own countertop cabinet, with rendered metal, a curved CRT, and controls that click. It is one of the apps from KarPage Labs."
+   ],
+   "fine": [
+    "EmulatorJS 4.2.3 is GPL-3.0. NES play uses FCEUmm. Game Boy play uses Gambatte. mGBA is included with its MPL-2.0 notice.",
+    "Share cards list titles only. Cover art, when shown, comes from IGDB or Wikimedia Commons. Game search uses Wikidata until IGDB keys are set.",
+    "DSEG is copyright keshikan and used under the SIL Open Font License 1.1."
+   ],
+   "cover": {
+    "id": "arcade-cover",
+    "alt": "KarPage Arcade countertop cabinet with a curved CRT, control deck and cartridge shelf.",
+    "w": 1600,
+    "h": 1200,
+    "format": "webp"
+   },
+   "hero": {
+    "id": "arcade-hero",
+    "alt": "KarPage Arcade cabinet powered on, with the marquee lit and the power lamps on.",
+    "w": 1600,
+    "h": 1200,
+    "format": "webp"
+   },
+   "og": {
+    "src": "img/arcade-og-1200x630.jpg",
+    "type": "image/jpeg",
+    "w": 1200,
+    "h": 630,
+    "alt": "KarPage Arcade countertop cabinet."
+   },
+   "shots": [
+    {
+     "id": "arcade-cabinet-desk",
+     "alt": "KarPage Arcade countertop cabinet with a curved CRT, joystick, six buttons, knobs and a nine-cartridge shelf.",
+     "w": 1600,
+     "h": 1200,
+     "format": "webp",
+     "cap": "CABINET · DESK"
+    },
+    {
+     "id": "arcade-cabinet-phone",
+     "alt": "KarPage Arcade cabinet framed for a phone, with the CRT, controls and cartridge shelf fully in view.",
+     "w": 1000,
+     "h": 860,
+     "format": "webp",
+     "cap": "CABINET · PHONE"
+    }
+   ]
   }
+
  ]
 }

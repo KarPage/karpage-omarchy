@@ -1,0 +1,8 @@
+Dawn Will Come
+Artwork and music: CC BY 4.0
+Artwork © H0lyhandgrenade and eishiya
+Music © Kezia Salmon
+Code, including IDE scripts: MIT
+Original GBS engine code © 2020 Chris Maltby
+Dawn Will Come-specific code © 2021 eishiya
+Source: https://github.com/eishiya/DawnWillCome

@@ -1,0 +1,5 @@
+html, body { margin: 0; width: 100%; height: 100%; background: #050706; overflow: hidden; }
+#game, #game .ejs_canvas_parent { width: 100% !important; height: 100% !important; }
+#game canvas { width: 100% !important; height: 100% !important; object-fit: contain !important; object-position: center; background: #050706; }
+#game .ejs_menu_bar, #game .ejs_virtualGamepad_parent, #game .ejs_start_screen,
+#game .ejs_loading_text, #game .ejs_popup, #game .ejs_settings_parent { display: none !important; }

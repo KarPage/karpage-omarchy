@@ -1,0 +1,441 @@
+{
+  "version": 1,
+  "systems": [
+    "NES",
+    "GB",
+    "GBC"
+  ],
+  "games": [
+    {
+      "id": "thwaite",
+      "title": "Thwaite",
+      "aliases": [
+        "thwaite"
+      ],
+      "year": 2011,
+      "platform": "NES",
+      "system": "nes",
+      "core": "fceumm",
+      "file": "roms/thwaite128.nes",
+      "sha256": "80e0918ea17577477c2f1b16beefadf457f207931ffbeae7612d8d230f999843",
+      "author": "Damian Yerrick",
+      "license": "GPL-3.0-or-later",
+      "licenseFile": "licenses/games/thwaite.txt",
+      "source": "https://github.com/pinobatch/thwaite-nes",
+      "credit": "Thwaite by Damian Yerrick. GPL-3.0-or-later.",
+      "shots": [
+        {
+          "thumb": "shots/retro-thwaite/thumb-01.webp",
+          "full": "shots/retro-thwaite/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "annalog",
+      "title": "Annalog",
+      "aliases": [
+        "annalog"
+      ],
+      "year": 2018,
+      "platform": "NES",
+      "system": "nes",
+      "core": "fceumm",
+      "file": "roms/annalog.nes",
+      "sha256": "4f485e6583b3543ec6976c618c0bcfccd2a164ed7018cf92ff8c0f27b507061d",
+      "author": "Matt Steele",
+      "license": "GPL-3.0",
+      "licenseFile": "licenses/games/annalog.txt",
+      "source": "https://github.com/mdsteele/annalog",
+      "credit": "Annalog by Matt Steele. GPL-3.0.",
+      "shots": [
+        {
+          "thumb": "shots/retro-annalog/thumb-01.webp",
+          "full": "shots/retro-annalog/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "croom",
+      "title": "Concentration Room",
+      "aliases": [
+        "concentration room",
+        "croom"
+      ],
+      "year": 2011,
+      "platform": "NES",
+      "system": "nes",
+      "core": "fceumm",
+      "file": "roms/croom.nes",
+      "sha256": "9b0b1e9b14b07a2e69db287e04f711e16af42b6cc85523b66bdfa640df80507a",
+      "author": "Damian Yerrick",
+      "license": "GPL-3.0-or-later",
+      "licenseFile": "licenses/games/croom.txt",
+      "source": "https://github.com/pinobatch/croom-nes",
+      "credit": "Concentration Room by Damian Yerrick. GPL-3.0-or-later, with an exception for exact ROM copies.",
+      "shots": [
+        {
+          "thumb": "shots/retro-croom/thumb-01.webp",
+          "full": "shots/retro-croom/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "rhde",
+      "title": "RHDE: Furniture Fight",
+      "aliases": [
+        "rhde",
+        "furniture fight",
+        "rhde furniture fight"
+      ],
+      "year": 2010,
+      "platform": "NES",
+      "system": "nes",
+      "core": "fceumm",
+      "file": "roms/rhde.nes",
+      "sha256": "b2c4748a5b3651e393572046daf126213653b58b55472cdfdf4b863834dd0241",
+      "author": "Damian Yerrick",
+      "license": "FSFAP",
+      "licenseFile": "licenses/games/rhde.txt",
+      "source": "https://github.com/pinobatch/rhde-nes",
+      "credit": "RHDE: Furniture Fight by Damian Yerrick. FSFAP.",
+      "shots": [
+        {
+          "thumb": "shots/retro-rhde/thumb-01.webp",
+          "full": "shots/retro-rhde/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "cybercoaster",
+      "title": "Cybercoaster",
+      "aliases": [
+        "cybercoaster"
+      ],
+      "year": 2025,
+      "platform": "NES",
+      "system": "nes",
+      "core": "fceumm",
+      "file": "roms/cybercoaster.nes",
+      "sha256": "40a7631e1ae15b2120437f080b623ea23c11d475429d568f11d33b0f80e234b1",
+      "author": "Fizzer & noby",
+      "license": "CC BY 4.0",
+      "licenseFile": "licenses/games/cybercoaster.txt",
+      "source": "https://github.com/nesdev-org/homebrew-db/tree/master/entries/cybercoaster",
+      "credit": "Cybercoaster by Fizzer & noby. CC BY 4.0.",
+      "shots": [
+        {
+          "thumb": "shots/retro-cybercoaster/thumb-01.webp",
+          "full": "shots/retro-cybercoaster/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "tobu",
+      "title": "Tobu Tobu Girl",
+      "aliases": [
+        "tobu tobu girl",
+        "tobu"
+      ],
+      "year": 2017,
+      "platform": "GB",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/tobu.gb",
+      "sha256": "5d3871cae77db2287807e8914fd21f76203e73aa3fec20955489d45cb4571d8f",
+      "author": "Tangram Games",
+      "license": "MIT code; CC BY 4.0 assets",
+      "licenseFile": "licenses/games/tobu.txt",
+      "source": "https://github.com/SimonLarsen/tobutobugirl",
+      "credit": "Tobu Tobu Girl by Tangram Games / Simon Larsen. MIT code; CC BY 4.0 assets.",
+      "shots": [
+        {
+          "thumb": "shots/retro-tobu/thumb-01.webp",
+          "full": "shots/retro-tobu/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "libbet",
+      "title": "Libbet and the Magic Floor",
+      "aliases": [
+        "libbet",
+        "libbet and the magic floor"
+      ],
+      "year": 2018,
+      "platform": "GB",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/libbet.gb",
+      "sha256": "079d161bf2bff4f3baec01339b4f6f02ff6f966c69456885a165b97aac11fa12",
+      "author": "Damian Yerrick",
+      "license": "zlib",
+      "licenseFile": "licenses/games/libbet.txt",
+      "source": "https://github.com/pinobatch/libbet",
+      "credit": "Libbet and the Magic Floor by Damian Yerrick. zlib.",
+      "shots": [
+        {
+          "thumb": "shots/retro-libbet/thumb-01.webp",
+          "full": "shots/retro-libbet/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "2048gb",
+      "title": "2048gb",
+      "aliases": [
+        "2048gb",
+        "2048 gb"
+      ],
+      "year": 2014,
+      "platform": "GB",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/2048.gb",
+      "sha256": "3ea2376b15b34bd26b10e6b31d2753bf8b086098dbdb5ee84d9c0f03d66d3d7f",
+      "author": "Sanqui",
+      "license": "zlib",
+      "licenseFile": "licenses/games/2048.txt",
+      "source": "https://github.com/Sanqui/2048-gb",
+      "credit": "2048gb by Sanqui. zlib.",
+      "shots": [
+        {
+          "thumb": "shots/retro-2048gb/thumb-01.webp",
+          "full": "shots/retro-2048gb/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "aevilia",
+      "title": "Aevilia",
+      "aliases": [
+        "aevilia"
+      ],
+      "year": 2018,
+      "platform": "GBC",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/aevilia.gbc",
+      "sha256": "67e784ed61846bc84bfe9f45b9da343371eec6b896ed1b945b64c0aec7aa735b",
+      "author": "ISSOtm",
+      "license": "Apache-2.0",
+      "licenseFile": "licenses/games/aevilia.txt",
+      "source": "https://github.com/ISSOtm/Aevilia-GB",
+      "credit": "Aevilia by ISSOtm. Apache-2.0; DevSound MIT.",
+      "shots": [
+        {
+          "thumb": "shots/retro-aevilia/thumb-01.webp",
+          "full": "shots/retro-aevilia/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "carazu",
+      "title": "Carazu",
+      "aliases": [
+        "carazu"
+      ],
+      "year": 2019,
+      "platform": "GB",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/carazu.gb",
+      "sha256": "eef9dea9ecba15be7b21f3495e8c8bad937a0b2245cac09eec8baf61dfc91fb5",
+      "author": "mholtkamp",
+      "license": "GPL-3.0-or-later",
+      "licenseFile": "licenses/games/carazu.txt",
+      "source": "https://github.com/mholtkamp/carazu",
+      "credit": "Carazu by mholtkamp. GPL-3.0-or-later.",
+      "shots": [
+        {
+          "thumb": "shots/retro-carazu/thumb-01.webp",
+          "full": "shots/retro-carazu/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "waternet",
+      "title": "Waternet",
+      "aliases": [
+        "waternet"
+      ],
+      "year": 2020,
+      "platform": "GBC",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/waternet.gbc",
+      "sha256": "76bfa37e0db237d5d50a3084fca9a876592aaabfd6a9533adadd2d356998423d",
+      "author": "joyrider3774",
+      "license": "MIT",
+      "licenseFile": "licenses/games/waternet.txt",
+      "source": "https://github.com/joyrider3774/waternet",
+      "credit": "Waternet by joyrider3774. MIT.",
+      "shots": [
+        {
+          "thumb": "shots/retro-waternet/thumb-01.webp",
+          "full": "shots/retro-waternet/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "wyrmhole",
+      "title": "WYRMHOLE",
+      "aliases": [
+        "wyrmhole"
+      ],
+      "year": 2021,
+      "platform": "GB",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/Wyrmhole.gb",
+      "sha256": "a5e07f89119ee9c93aa50ec1ff828b2441781fa9b1a137f03af7b6c53ce03252",
+      "author": "Quinn Painter",
+      "license": "MIT",
+      "licenseFile": "licenses/games/wyrmhole.txt",
+      "source": "https://github.com/QuinnPainter/Wyrmhole",
+      "credit": "WYRMHOLE by Quinn Painter. MIT.",
+      "shots": [
+        {
+          "thumb": "shots/retro-wyrmhole/thumb-01.webp",
+          "full": "shots/retro-wyrmhole/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "pocket-dragster",
+      "title": "Pocket Dragster",
+      "aliases": [
+        "pocket dragster"
+      ],
+      "year": 2020,
+      "platform": "GB",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/PocketDragster.gb",
+      "sha256": "94d39dfb37aa46c4d7d2523d0d518b0a9d2acbc1bc2d7c5fe73f990566896ff4",
+      "author": "Jaensche",
+      "license": "GPL-3.0-only",
+      "licenseFile": "licenses/games/pocket-dragster.txt",
+      "source": "https://github.com/Jaensche/PocketDragster",
+      "credit": "Pocket Dragster by Jaensche. GPL-3.0-only.",
+      "shots": [
+        {
+          "thumb": "shots/retro-pocket-dragster/thumb-01.webp",
+          "full": "shots/retro-pocket-dragster/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "dawn-will-come",
+      "title": "Dawn Will Come",
+      "aliases": [
+        "dawn will come"
+      ],
+      "year": 2021,
+      "platform": "GB",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/DawnWillCome.gb",
+      "sha256": "3a3b9881b5a3a3708e217efd73f443f6a97782d3b0d3a2086e1a00ac176e5e9f",
+      "author": "eishiya, H0lyhandgrenade, C_DOS_KEZ",
+      "license": "MIT code; CC BY 4.0 artwork and music",
+      "licenseFile": "licenses/games/dawn-will-come.txt",
+      "source": "https://github.com/eishiya/DawnWillCome",
+      "credit": "Dawn Will Come by eishiya, H0lyhandgrenade and C_DOS_KEZ. MIT code; CC BY 4.0 artwork and music.",
+      "shots": [
+        {
+          "thumb": "shots/retro-dawn-will-come/thumb-01.webp",
+          "full": "shots/retro-dawn-will-come/full-01.webp"
+        }
+      ]
+    },
+    {
+      "id": "grub-glide",
+      "title": "Grub Glide",
+      "aliases": [
+        "grub glide"
+      ],
+      "year": 2021,
+      "platform": "GB",
+      "system": "gb",
+      "core": "mgba",
+      "file": "roms/GrubGlide.gb",
+      "sha256": "7cb3d8ae5dd5d042436982f0e78a5daab4d99620eb50adb260cab9b37221b9c0",
+      "author": "Ethan Hazel",
+      "license": "zlib",
+      "licenseFile": "licenses/games/grub-glide.txt",
+      "source": "https://github.com/Exetric/GrubGlide",
+      "credit": "Grub Glide by Ethan Hazel. zlib.",
+      "shots": [
+        {
+          "thumb": "shots/retro-grub-glide/thumb-01.webp",
+          "full": "shots/retro-grub-glide/full-01.webp"
+        }
+      ]
+    }
+  ],
+  "nik9": [
+    {
+      "id": "nik-gta",
+      "title": "Grand Theft Auto",
+      "year": 1997,
+      "platform": "PC",
+      "playable": false
+    },
+    {
+      "id": "nik-fifa98",
+      "title": "FIFA 98",
+      "year": 1997,
+      "platform": "PC",
+      "playable": false
+    },
+    {
+      "id": "nik-nfs3",
+      "title": "Need for Speed III: Hot Pursuit",
+      "year": 1998,
+      "platform": "PC",
+      "playable": false
+    },
+    {
+      "id": "nik-cmr",
+      "title": "Colin McRae Rally",
+      "year": 1998,
+      "platform": "PC",
+      "playable": false
+    },
+    {
+      "id": "nik-cs",
+      "title": "Counter-Strike",
+      "year": 2000,
+      "platform": "PC",
+      "playable": false
+    },
+    {
+      "id": "nik-q2",
+      "title": "Quake II",
+      "year": 1997,
+      "platform": "PC",
+      "playable": false
+    },
+    {
+      "id": "nik-homm3",
+      "title": "Heroes of Might and Magic III",
+      "year": 1999,
+      "platform": "PC",
+      "playable": false
+    },
+    {
+      "id": "nik-worms",
+      "title": "Worms Armageddon",
+      "year": 1999,
+      "platform": "PC",
+      "playable": false
+    },
+    {
+      "id": "nik-wc2",
+      "title": "Warcraft II",
+      "year": 1995,
+      "platform": "PC",
+      "playable": false
+    }
+  ]
+}

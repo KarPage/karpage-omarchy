@@ -42,6 +42,7 @@ MARKS = {
     # Squared KP Radio web icon for apps.karpage.com. PWA/home-screen icons stay on the iOS squircle assets.
     "radio": '<img src="radio/icons/icon-square.svg" alt="" width="192" height="192" decoding="async">',
     "stack": '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="0.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="5.5" y="4.2" width="21" height="3.8"/><rect x="5.5" y="8.7" width="21" height="3.8"/><rect x="5.5" y="13.2" width="21" height="3.8"/><rect x="5.5" y="17.7" width="21" height="3.8"/><rect x="4.2" y="22.2" width="23.6" height="5.8"/><rect x="7.6" y="5.6" width="6.4" height="1" fill="currentColor" stroke="none" opacity="0.85"/><circle cx="23.2" cy="10.6" r="1"/><rect x="7.6" y="14.9" width="8" height="0.8" fill="currentColor" stroke="none" opacity="0.85"/><circle cx="23.2" cy="19.6" r="1"/><rect x="7" y="24" width="6.2" height="2.2" stroke-width="0.6"/><circle cx="23.6" cy="25.1" r="1.5"/><rect x="16.6" y="24.4" width="1.4" height="1.4" fill="currentColor" stroke="none"/></svg>',
+    "arcade": '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="0.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="3.5" width="20" height="3.2"/><rect x="5" y="8" width="22" height="15.5"/><rect x="8" y="10.4" width="16" height="9.2"/><rect x="6.5" y="24.6" width="19" height="4"/><circle cx="11" cy="26.6" r="1.1"/><circle cx="20.2" cy="26.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="23.4" cy="26.6" r="1.15"/></svg>',
 }
 
 
@@ -469,6 +470,7 @@ TW = {
     "omakardeck": "/omakardeck \u2014 your home dashboard",
     "kp-radio": "/kp-radio \u2014 world radio for your phone",
     "karpage-stack": "/karpage-stack \u2014 a hi-fi tower you operate by hand",
+    "karpage-arcade": "/karpage-arcade \u2014 a countertop arcade cabinet",
 }
 
 

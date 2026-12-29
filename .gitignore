@@ -1,4 +1,6 @@
 design-catalog-publish/
+site/arcade/plates/*.png
+tools/__pycache__/
 .private-catalog/
 .env
 .env.*

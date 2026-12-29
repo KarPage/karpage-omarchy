@@ -8,12 +8,14 @@
   // OmaKarDeck icon D (clock and tiles): the deck install icon, copied as-is from d.svg.
   var DECKICON = "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" fill=\"#060a0c\"/><rect x=\"64\" y=\"64\" width=\"384\" height=\"220\" fill=\"#071410\" stroke=\"#3fd8a4\" stroke-width=\"12\"/><rect x=\"112\" y=\"140\" width=\"70\" height=\"78\" fill=\"#3fd8a4\"/><rect x=\"196\" y=\"140\" width=\"70\" height=\"78\" fill=\"#3fd8a4\"/><rect x=\"286\" y=\"168\" width=\"18\" height=\"18\" fill=\"#f5b544\"/><rect x=\"324\" y=\"140\" width=\"70\" height=\"78\" fill=\"#f5b544\"/><rect x=\"64\" y=\"308\" width=\"180\" height=\"140\" fill=\"#12382c\" stroke=\"#3fd8a4\" stroke-width=\"12\"/><rect x=\"268\" y=\"308\" width=\"180\" height=\"140\" fill=\"#3a221c\" stroke=\"#e07a62\" stroke-width=\"12\"/><rect x=\"104\" y=\"366\" width=\"100\" height=\"16\" fill=\"#3fd8a4\"/><rect x=\"308\" y=\"366\" width=\"100\" height=\"16\" fill=\"#e07a62\"/></svg>";
   var STACKICON = "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"#E8EEEB\" stroke-width=\"0.75\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><rect width=\"32\" height=\"32\" fill=\"#040e0b\" stroke=\"none\"/><rect x=\"5.5\" y=\"4.2\" width=\"21\" height=\"3.8\"/><rect x=\"5.5\" y=\"8.7\" width=\"21\" height=\"3.8\"/><rect x=\"5.5\" y=\"13.2\" width=\"21\" height=\"3.8\"/><rect x=\"5.5\" y=\"17.7\" width=\"21\" height=\"3.8\"/><rect x=\"4.2\" y=\"22.2\" width=\"23.6\" height=\"5.8\"/><rect x=\"7.6\" y=\"5.6\" width=\"6.4\" height=\"1\" fill=\"#E8EEEB\" stroke=\"none\" opacity=\"0.85\"/><circle cx=\"23.2\" cy=\"10.6\" r=\"1\"/><rect x=\"7.6\" y=\"14.9\" width=\"8\" height=\"0.8\" fill=\"#E8EEEB\" stroke=\"none\" opacity=\"0.85\"/><circle cx=\"23.2\" cy=\"19.6\" r=\"1\"/><rect x=\"7\" y=\"24\" width=\"6.2\" height=\"2.2\" stroke-width=\"0.6\"/><circle cx=\"23.6\" cy=\"25.1\" r=\"1.5\"/><rect x=\"16.6\" y=\"24.4\" width=\"1.4\" height=\"1.4\" fill=\"#FF9F1C\" stroke=\"none\"/></svg>";
+  var ARCADEICON = "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"#E8EEEB\" stroke-width=\"0.75\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><rect width=\"32\" height=\"32\" fill=\"#040e0b\" stroke=\"none\"/><rect x=\"6\" y=\"3.5\" width=\"20\" height=\"3.2\"/><rect x=\"5\" y=\"8\" width=\"22\" height=\"15.5\"/><rect x=\"8\" y=\"10.4\" width=\"16\" height=\"9.2\"/><rect x=\"6.5\" y=\"24.6\" width=\"19\" height=\"4\"/><circle cx=\"11\" cy=\"26.6\" r=\"1.1\"/><circle cx=\"20.2\" cy=\"26.6\" r=\"1.15\" fill=\"#E8EEEB\" stroke=\"none\"/><circle cx=\"23.4\" cy=\"26.6\" r=\"1.15\"/></svg>";
   var HOME_APPS = [
     { id: "karpage", short: "KARPAGE", label: "KAR PAGE", name: "Kar Page", detail: "/kar-page", app: "https://karpage.app/", img: "img/kp-logo-white-192.png", route: "/kar-page", status: "WEB APP" },
     { id: "skymap", short: "SKY", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true, route: "/sky", status: "LIVE MAP" },
     { id: "deck", short: "DECK", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true, route: "/omakardeck", status: "DASHBOARD" },
     { id: "kpradio", short: "RADIO", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-square.svg", photo: true, route: "/radio/", status: "LIVE STREAM" },
-    { id: "stack", short: "STACK", label: "STACK", name: "KarPage Stack", detail: "/karpage-stack", app: "/stack", svg: STACKICON, full: true, route: "/karpage-stack", status: "HI-FI" }
+    { id: "stack", short: "STACK", label: "STACK", name: "KarPage Stack", detail: "/karpage-stack", app: "/stack", svg: STACKICON, full: true, route: "/karpage-stack", status: "HI-FI" },
+    { id: "arcade", short: "ARCADE", label: "ARCADE", name: "KarPage Arcade", detail: "/karpage-arcade", app: "/arcade", svg: ARCADEICON, full: true, route: "/karpage-arcade", status: "CABINET" }
   ];
   /* Detail pages keep the plain glyph. Home screen seats the same official icons in QFN footprints. */
   function glyph(app, etch) {
@@ -2457,7 +2459,8 @@
     if (a.hasAttribute("download")) return true;
     if (/^\/deck(\/|$)/.test(u.pathname) && !/^\/deck(\/|$)/.test(location.pathname)) return true;
     if (/^\/radio(\/|$)/.test(u.pathname) && !/^\/radio(\/|$)/.test(location.pathname)) return true;
-    return /^\/stack(\/|$)/.test(u.pathname) && !/^\/stack(\/|$)/.test(location.pathname);
+    if (/^\/stack(\/|$)/.test(u.pathname) && !/^\/stack(\/|$)/.test(location.pathname)) return true;
+    return /^\/arcade(\/|$)/.test(u.pathname) && !/^\/arcade(\/|$)/.test(location.pathname);
   }
   function apply(root) {
     var list = root.querySelectorAll ? root.querySelectorAll("a[href]") : [];
