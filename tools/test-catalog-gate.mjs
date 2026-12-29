@@ -19,7 +19,7 @@ async function makeCatalog() {
   const dir = await mkdtemp(join(tmpdir(), "kp-catalog-"));
   await mkdir(join(dir, "thumbs"));
   await mkdir(join(dir, "images"));
-  await writeFile(join(dir, "index.html"), "<!doctype html><html><head><title>Catalog</title></head><body>grid</body></html>");
+  await writeFile(join(dir, "index.html"), "<!doctype html><html><head><title>Catalog</title><style>.lb-top{grid-column:1/3}</style></head><body>grid</body></html>");
   await writeFile(join(dir, "catalog.json"), JSON.stringify({ items: [{ id: "RS-01" }] }));
   await writeFile(join(dir, "thumbs/rs-01-1.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
   await writeFile(join(dir, "images/rs-01-1.webp"), Buffer.from("RIFF"));
@@ -121,6 +121,8 @@ try {
   record(page.res.status === 200 && page.text.includes("grid"), "catalog page loads with a session");
   record(page.text.includes('name="robots" content="noindex, nofollow"'), "catalog page is noindex");
   record(page.text.includes('<base href="/references/">'), "catalog page keeps relative image paths");
+  record(page.text.includes('id="kp-catalog-lb"') && page.text.includes(".lb-top{grid-column:1/-1}"), "catalog page keeps the phone lightbox image stage full width");
+  record(page.text.indexOf(".lb-top{grid-column:1/-1}") > page.text.indexOf(".lb-top{grid-column:1/3}"), "phone lightbox span overrides the catalog header rule");
   record((page.res.headers.get("cache-control") || "").includes("no-store"), "catalog page is not publicly cached");
 
   const json = await req(base, "/references/catalog.json", { headers: { cookie } });
