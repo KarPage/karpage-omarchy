@@ -147,6 +147,18 @@
         {
           "thumb": "shots/open-racer/thumb-02.webp",
           "full": "shots/open-racer/full-02.webp"
+        },
+        {
+          "thumb": "shots/open-racer/thumb-03.webp",
+          "full": "shots/open-racer/full-03.webp"
+        },
+        {
+          "thumb": "shots/open-racer/thumb-04.webp",
+          "full": "shots/open-racer/full-04.webp"
+        },
+        {
+          "thumb": "shots/open-racer/thumb-05.webp",
+          "full": "shots/open-racer/full-05.webp"
         }
       ],
       "signals": []
