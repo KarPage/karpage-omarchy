@@ -36,10 +36,10 @@ function clickSound() {
   };
 }
 
-function tickerText(game) {
-  if (game.todo) return 'NOW PLAYING TODO  ///  SLOT OPEN  ///  CPU 42C FAN 2400RPM';
+function tickerLines(game) {
+  if (game.todo) return ['NOW PLAYING TODO', '/// SLOT OPEN  CPU 42C FAN 2400RPM'];
   const creator = (game.creator || '').toUpperCase();
-  return 'NOW PLAYING ' + String(game.title || '').toUpperCase() + '  ///  BY ' + creator;
+  return ['NOW PLAYING ' + String(game.title || '').toUpperCase(), '/// BY ' + creator];
 }
 
 export async function mountArcadeDevice(host, opts = {}) {
@@ -65,11 +65,19 @@ export async function mountArcadeDevice(host, opts = {}) {
   }
 
   const ticker = el('div', 'ad-layer ad-ticker');
-  const track = el('div', 'ad-ticker-track');
+  const line1 = el('div', 'ad-ticker-line');
+  const line2 = el('div', 'ad-ticker-line');
+  const track1 = el('div', 'ad-ticker-track');
+  const track2 = el('div', 'ad-ticker-track');
   const tickA = el('span');
   const tickB = el('span');
-  track.append(tickA, tickB);
-  ticker.append(track);
+  const tickC = el('span');
+  const tickD = el('span');
+  track1.append(tickA, tickB);
+  track2.append(tickC, tickD);
+  line1.append(track1);
+  line2.append(track2);
+  ticker.append(line1, line2);
   place(ticker, skin.ticker);
 
   const windowEl = el('div', 'ad-layer ad-window');
@@ -143,9 +151,23 @@ export async function mountArcadeDevice(host, opts = {}) {
     windowImg.alt = cur.todo ? 'TODO slot' : cur.title;
     thumbLImg.src = coverUrl(prev);
     thumbRImg.src = coverUrl(next);
-    const line = tickerText(cur);
-    tickA.textContent = line;
-    tickB.textContent = line;
+    const [top, bot] = tickerLines(cur);
+    tickA.textContent = top;
+    tickB.textContent = top;
+    tickC.textContent = bot;
+    tickD.textContent = bot;
+    const fitTicker = () => {
+      for (const track of [track1, track2]) {
+        const line = track.parentElement;
+        const copy = track.firstElementChild;
+        const overflow = line.clientWidth > 0 && copy.getBoundingClientRect().width > line.clientWidth - 6;
+        track.classList.toggle('is-scroll', overflow);
+        track.lastElementChild.hidden = !overflow;
+        track.style.animation = overflow ? '' : 'none';
+      }
+    };
+    requestAnimationFrame(() => requestAnimationFrame(fitTicker));
+    if (document.fonts?.ready) document.fonts.ready.then(fitTicker);
     const infoMode = !cur.phonePlayable || cur.todo;
     stage.classList.toggle('is-infoplay', infoMode);
     keys.play.setAttribute('aria-label', infoMode ? 'Info' : 'Play');
@@ -190,8 +212,12 @@ export async function mountArcadeDevice(host, opts = {}) {
   }
 
   function press(btn, fn) {
-    const down = () => { btn.classList.add('is-down'); playClick(); };
-    const up = () => btn.classList.remove('is-down');
+    let downAt = 0;
+    const down = () => { downAt = performance.now(); btn.classList.add('is-down'); playClick(); };
+    const up = () => {
+      const wait = Math.max(0, 140 - (performance.now() - downAt));
+      setTimeout(() => btn.classList.remove('is-down'), wait);
+    };
     btn.addEventListener('pointerdown', down);
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointerleave', up);
@@ -214,8 +240,8 @@ export async function mountArcadeDevice(host, opts = {}) {
   });
 
   const reads = [
-    { unit: 'TEMP', text: () => (41 + Math.round(Math.random() * 3)) + 'C' },
-    { unit: 'BATT', text: () => (84 + Math.round(Math.random() * 8)) + '%' },
+    { unit: 'TEMP C', text: () => String(41 + Math.round(Math.random() * 3)) },
+    { unit: 'BATT %', text: () => String(84 + Math.round(Math.random() * 8)) },
     { unit: 'SIG', text: () => String(3 + Math.round(Math.random() * 2)) }
   ];
   let readIdx = 0;
