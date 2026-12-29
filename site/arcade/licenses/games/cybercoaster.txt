@@ -1,0 +1,5 @@
+Cybercoaster
+Copyright Fizzer & noby
+License: CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Source listing: https://github.com/nesdev-org/homebrew-db/tree/master/entries/cybercoaster

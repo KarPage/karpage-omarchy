@@ -7,7 +7,7 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)",
+      "source": "/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -240,6 +240,77 @@
       ]
     },
     {
+      "source": "/arcade",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://coldbore.alexmichael.net https://furka.alexmichael.net https://downhill-world-mtb.rockyvine32768.chatgpt.site https://kowloon-shift.friendlydisco2048.chatgpt.site https://librecorsa.org https://coastlinedrive.com https://kiraz-gecidi.vercel.app https://initial-midnight.vercel.app https://dunerace.com https://sael.net https://freefall-nyc.jaydavis.chatgpt.site https://playcindersky.com https://fall-line-swart.vercel.app https://dp.eray.top https://arcticdrive.becodemy.com https://hardroad.xyz https://messenger.abeto.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), gamepad=(self \"https://coldbore.alexmichael.net\" \"https://furka.alexmichael.net\" \"https://downhill-world-mtb.rockyvine32768.chatgpt.site\" \"https://kowloon-shift.friendlydisco2048.chatgpt.site\" \"https://librecorsa.org\" \"https://coastlinedrive.com\" \"https://kiraz-gecidi.vercel.app\" \"https://initial-midnight.vercel.app\" \"https://dunerace.com\" \"https://sael.net\" \"https://freefall-nyc.jaydavis.chatgpt.site\" \"https://playcindersky.com\" \"https://fall-line-swart.vercel.app\" \"https://dp.eray.top\" \"https://arcticdrive.becodemy.com\" \"https://hardroad.xyz\" \"https://messenger.abeto.co\"), fullscreen=(self \"https://coldbore.alexmichael.net\" \"https://furka.alexmichael.net\" \"https://downhill-world-mtb.rockyvine32768.chatgpt.site\" \"https://kowloon-shift.friendlydisco2048.chatgpt.site\" \"https://librecorsa.org\" \"https://coastlinedrive.com\" \"https://kiraz-gecidi.vercel.app\" \"https://initial-midnight.vercel.app\" \"https://dunerace.com\" \"https://sael.net\" \"https://freefall-nyc.jaydavis.chatgpt.site\" \"https://playcindersky.com\" \"https://fall-line-swart.vercel.app\" \"https://dp.eray.top\" \"https://arcticdrive.becodemy.com\" \"https://hardroad.xyz\" \"https://messenger.abeto.co\")"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        }
+      ]
+    },
+    {
+      "source": "/arcade/sw.js",
+      "headers": [
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/arcade"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/arcade/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://coldbore.alexmichael.net https://furka.alexmichael.net https://downhill-world-mtb.rockyvine32768.chatgpt.site https://kowloon-shift.friendlydisco2048.chatgpt.site https://librecorsa.org https://coastlinedrive.com https://kiraz-gecidi.vercel.app https://initial-midnight.vercel.app https://dunerace.com https://sael.net https://freefall-nyc.jaydavis.chatgpt.site https://playcindersky.com https://fall-line-swart.vercel.app https://dp.eray.top https://arcticdrive.becodemy.com https://hardroad.xyz https://messenger.abeto.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), gamepad=(self \"https://coldbore.alexmichael.net\" \"https://furka.alexmichael.net\" \"https://downhill-world-mtb.rockyvine32768.chatgpt.site\" \"https://kowloon-shift.friendlydisco2048.chatgpt.site\" \"https://librecorsa.org\" \"https://coastlinedrive.com\" \"https://kiraz-gecidi.vercel.app\" \"https://initial-midnight.vercel.app\" \"https://dunerace.com\" \"https://sael.net\" \"https://freefall-nyc.jaydavis.chatgpt.site\" \"https://playcindersky.com\" \"https://fall-line-swart.vercel.app\" \"https://dp.eray.top\" \"https://arcticdrive.becodemy.com\" \"https://hardroad.xyz\" \"https://messenger.abeto.co\"), fullscreen=(self \"https://coldbore.alexmichael.net\" \"https://furka.alexmichael.net\" \"https://downhill-world-mtb.rockyvine32768.chatgpt.site\" \"https://kowloon-shift.friendlydisco2048.chatgpt.site\" \"https://librecorsa.org\" \"https://coastlinedrive.com\" \"https://kiraz-gecidi.vercel.app\" \"https://initial-midnight.vercel.app\" \"https://dunerace.com\" \"https://sael.net\" \"https://freefall-nyc.jaydavis.chatgpt.site\" \"https://playcindersky.com\" \"https://fall-line-swart.vercel.app\" \"https://dp.eray.top\" \"https://arcticdrive.becodemy.com\" \"https://hardroad.xyz\" \"https://messenger.abeto.co\")"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        }
+      ]
+    },
+    {
       "source": "/references",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
@@ -298,6 +369,10 @@
     {
       "source": "/lib/(.*)",
       "destination": "/api/references?path=blocked"
+    },
+    {
+      "source": "/arcade/9",
+      "destination": "/api/arcade/share"
     }
   ]
 }

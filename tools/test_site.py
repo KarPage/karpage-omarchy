@@ -85,7 +85,7 @@ class SiteTests(unittest.TestCase):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('href="/mcholev"', home)
         self.assertIn("WEB · ASTRO · VERCEL", home)
-        self.assertIn("All apps: 11 apps", home)
+        self.assertIn("All apps: 12 apps", home)
         self.assertIn("<h2>Commercial Helicopter Pilot</h2>", home)
         self.assertIn('srcset="img/mcholev-cover.avif 1x"', home)
         self.assertIn('loading="eager"', home[home.index('href="/mcholev"'):])
@@ -141,7 +141,7 @@ class SiteTests(unittest.TestCase):
     def test_deck_headers_are_separate_from_the_site_headers(self):
         cfg = json.loads((ROOT / "site/vercel.json").read_text())
         rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in cfg["headers"]}
-        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)"]
+        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)"]
         for src in ("/stack", "/stack/(.*)"):
             stack = rules[src]
             self.assertIn("https://www.youtube-nocookie.com", stack["Content-Security-Policy"])
@@ -167,7 +167,7 @@ class SiteTests(unittest.TestCase):
 
     def test_sky_is_its_own_app_after_mcholev(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
-        self.assertEqual([a["slug"] for a in apps][-4:], ["mcholev", "sky", "kp-radio", "karpage-stack"])
+        self.assertEqual([a["slug"] for a in apps][-5:], ["mcholev", "sky", "kp-radio", "karpage-stack", "karpage-arcade"])
         app = next(a for a in apps if a["slug"] == "sky")
         self.assertEqual(app["status"], "web app")
         self.assertEqual(app["name"], "Sky")
@@ -193,18 +193,21 @@ class SiteTests(unittest.TestCase):
         self.assertLess(home.index('href="/mcholev"'), home.index('href="/sky"'))
         self.assertLess(home.index('href="/sky"'), home.index('href="/kp-radio"'))
         self.assertLess(home.index('href="/kp-radio"'), home.index('href="/karpage-stack"'))
+        self.assertLess(home.index('href="/karpage-stack"'), home.index('href="/karpage-arcade"'))
         self.assertIn("<h2>Sky</h2>", home)
         for slug in ("omaraptor", "kar-page", "oma-year", "jade-rain-matrix", "launcher", "omakardash"):
             text = build.page(next(a for a in apps if a["slug"] == slug), apps)
             self.assertNotIn("/sky", text)
             self.assertNotIn("/kp-radio", text)
             self.assertNotIn("/karpage-stack", text)
+            self.assertNotIn("/karpage-arcade", text)
             self.assertNotIn("shotGroups", text)
 
     def test_kp_radio_is_a_phone_pwa_after_sky(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
-        self.assertEqual([a["slug"] for a in apps][-1], "karpage-stack")
-        self.assertEqual([a["slug"] for a in apps][-2], "kp-radio")
+        self.assertEqual([a["slug"] for a in apps][-1], "karpage-arcade")
+        self.assertEqual([a["slug"] for a in apps][-2], "karpage-stack")
+        self.assertEqual([a["slug"] for a in apps][-3], "kp-radio")
         app = next(a for a in apps if a["slug"] == "kp-radio")
         self.assertEqual(app["status"], "web app")
         self.assertEqual(app["name"], "KarPage World Radio")
@@ -564,6 +567,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(got["sky"], [0])
         self.assertEqual(got["kp-radio"], [0])
         self.assertEqual(got["karpage-stack"], [0])
+        self.assertEqual(got["karpage-arcade"], [0])
         # site.js maps the current card (or pad, or picked bus) the same way, lights those chips and tells the board.
         js = (site / "site.js").read_text()
         self.assertIn("if (tagged(card, F[n])) ix.push(n)", js)

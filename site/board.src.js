@@ -949,14 +949,26 @@
     if (phone || !rows.length) return;
     var last = rows[rows.length - 1], ids = last.ids, r = rects[ids[ids.length - 1]];
     var x = r.x + r.w + 96, w = tR - x, y = r.y + 8, h = last.h - 16;
+    if (w >= 140 && h >= 120 && free(x, y, w, h)) {
+      sub(x, y, w, h, "SB2 \u00b7 STORAGE");
+      sbKeep(x, y, w, h, r);
+      return;
+    }
+    /* A full last row leaves no side bay. Park SB2 under the grid when the footer gap is tall enough. */
+    var bottom = 0, i;
+    for (i = 0; i < rects.length; i++) bottom = Math.max(bottom, rects[i].y + rects[i].h);
+    y = (bottom + 48) | 0;
+    h = (footY - 48 - y) | 0;
+    x = tL;
+    w = tR - tL;
     if (w < 140 || h < 120 || !free(x, y, w, h)) return;
     sub(x, y, w, h, "SB2 \u00b7 STORAGE");
-    sbKeep(x, y, w, h, r);
   }
   /* Footer horizontal bus above .foot, same geometry as the last scene() band. */
   function footBus() {
     var bottom = 0, i, y0, y1, lines, ch, wire;
     for (i = 0; i < rects.length; i++) bottom = Math.max(bottom, rects[i].y + rects[i].h);
+    if (window.__kpSb2 && window.__kpSb2.y >= bottom) bottom = window.__kpSb2.y + window.__kpSb2.h;
     if (footY - bottom <= 30) return 0;
     y0 = bottom + 16; y1 = footY - 8;
     lines = y1 - y0 >= 48 ? 6 : 4;
@@ -1015,6 +1027,28 @@
     SBJ = E("g", { "data-sb2-join": "4" }, "mb-sb2j", ug);
     fb = footBus();
     rail = topRail(sb);
+    if (sb.y > tile.y + tile.h + 8) {
+      n = 6;
+      y0 = (tile.y + tile.h + 2) | 0;
+      for (i = 0; i < n; i++) {
+        x = (sb.x + 48 + i * ((sb.w - 96) / (n - 1))) | 0;
+        d = "M" + x + " " + y0 + "V" + (sb.y | 0);
+        sbTrace(d, i & 1, "t");
+        sbPad(x, sb.y, "t");
+      }
+      if (fb && fb.y - (sb.y + sb.h) >= 10) {
+        y0 = (sb.y + sb.h) | 0;
+        for (i = 0; i < n; i++) {
+          x = (sb.x + 48 + i * ((sb.w - 96) / (n - 1))) | 0;
+          y1 = busY(fb, x, i);
+          d = "M" + x + " " + y0 + "V" + y1;
+          sbTrace(d, i & 1, "b");
+          sbPad(x, y0, "b");
+          sbVia(x, y1, "b");
+        }
+      }
+      return;
+    }
 
     /* Left: continue tile 10's chamfered fanout into SB2 bond pads. */
     x1 = sb.x | 0;
