@@ -1464,6 +1464,10 @@
         {
           "thumb": "shots/messenger/thumb-04.webp",
           "full": "shots/messenger/full-04.webp"
+        },
+        {
+          "thumb": "shots/messenger/thumb-05.webp",
+          "full": "shots/messenger/full-05.webp"
         }
       ],
       "signals": [
