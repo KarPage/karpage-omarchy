@@ -1456,11 +1456,14 @@
     "format": "webp"
    },
    "hero": {
-    "id": "stack-hero-vt-m5-on",
-    "alt": "VT-M5 television tuner powered on, with the audioscope on the black CRT, the DISPLAY lever at SCOPE, the sound tuning meter, and the UHF and VHF dials.",
+    "id": "stack-hero-full-on",
+    "alt": "KarPage Stack powered on, top to bottom: SL-M5 turntable with lit aqua VFD, GE-M5 graphic equalizer with active spectrum and slider LEDs, ST-M5 radio live on Classic Vinyl HD, and VT-M5 television with the audioscope active, resting on the walnut shelf.",
     "w": 1600,
-    "h": 730,
-    "format": "webp"
+    "h": 2296,
+    "format": "webp",
+    "x2": true,
+    "avif": true,
+    "cap": "FULL STACK · POWERED ON"
    },
    "og": {
     "src": "img/stack-og-vt-m5-1200x630.jpg",

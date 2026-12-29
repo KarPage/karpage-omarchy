@@ -908,7 +908,7 @@ a.act:hover { color: var(--fg); border-color: var(--jade-hi); box-shadow: var(--
 .hero-still figcaption, .shots figcaption { padding: 8px 10px; border-top: 1px solid var(--line-dim); background: var(--well); color: var(--muted); font-size: 12px; letter-spacing: 0.14em; }
 .reel-frame { padding: 0; margin-top: 22px; }
 body.stack-page .stack-hero { margin-top: 28px; }
-body.stack-page .stack-hero img { width: 100%; height: auto; aspect-ratio: 1600 / 730; object-fit: contain; object-position: center; background: #1a120c; }
+body.stack-page .stack-hero img { width: 100%; height: auto; aspect-ratio: 1600 / 2296; object-fit: contain; object-position: center; background: #1a120c; }
 body.stack-page .reel-frame { margin-top: 18px; }
 body.stack-page #features .unit-feats + .grid { grid-template-columns: minmax(0, 1fr); }
 body.stack-page #build { padding-top: 72px; }

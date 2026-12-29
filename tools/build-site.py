@@ -623,17 +623,18 @@ def features_html(app, feat_cls):
 
 
 def stack_hero(app):
-    """Page-only VT-M5 still, then the muted teaser. The apps-list cover stays the taller shelf shot."""
+    """Page-only full-stack still, then the muted teaser. The apps-list cover stays the TV shot."""
     hero = app["hero"]
+    cap = hero.get("cap", "FULL STACK · POWERED ON")
     return (
         '<figure class="frame hero-shot hero-still stack-hero"><a href="%s">%s</a>'
-        '<figcaption>VT-M5 · DEFAULT VIEW</figcaption></figure>'
+        '<figcaption>%s</figcaption></figure>'
         '<figure class="frame reel-frame"><video class="reel" width="1280" height="720" poster="img/stack-teaser-poster.webp" '
         'autoplay muted loop controls playsinline preload="metadata" disablepictureinpicture '
         'aria-label="KarPage Stack teaser: the six-unit hi-fi tower, with its score.">'
         '<source src="media/stack-teaser.mp4" type="video/mp4"></video>'
         '<figcaption class="reel-cap">KarPage Stack teaser · 15 seconds · unmute to hear the score</figcaption></figure>'
-        % (e(full_src(hero)), picture(hero, True))
+        % (e(full_src(hero)), picture(hero, True), e(cap))
     )
 
 
