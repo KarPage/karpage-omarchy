@@ -56,13 +56,25 @@
     return false;
   }
 
-  function clearBrowser() {
-    var frame = $("browser-frame");
+  function retireFrame(frame) {
+    if (!frame || !frame.parentNode) return;
+    var parent = frame.parentNode;
+    var next = frame.cloneNode(false);
+    next.hidden = true;
+    next.removeAttribute("src");
+    parent.insertBefore(next, frame);
+    frame.removeAttribute("id");
     frame.hidden = true;
-    frame.removeAttribute("src");
-    frame.style.pointerEvents = "none";
+    frame.onload = function () { frame.remove(); };
+    try { frame.src = "about:blank"; } catch (err) { frame.remove(); }
+    window.setTimeout(function () { try { frame.remove(); } catch (err) {} }, 500);
+  }
+
+  function clearBrowser() {
+    retireFrame($("browser-frame"));
     $("crt-shield").hidden = true;
     $("btn-release").hidden = true;
+    if ($("crt-hint")) $("crt-hint").hidden = true;
     $("crt-launch").hidden = true;
     $("crt-away").hidden = true;
     $("crt-gallery").hidden = true;
@@ -210,6 +222,7 @@
     frame.style.pointerEvents = "auto";
     $("crt-shield").hidden = true;
     $("btn-release").hidden = false;
+    if ($("crt-hint")) $("crt-hint").hidden = true;
   }
 
   function release() {
@@ -218,6 +231,7 @@
     $("browser-frame").style.pointerEvents = "none";
     $("crt-shield").hidden = false;
     $("btn-release").hidden = true;
+    if ($("crt-hint")) $("crt-hint").hidden = false;
     $("crt-shield").focus();
   }
 
@@ -233,6 +247,7 @@
     frame.style.pointerEvents = "none";
     frame.src = game.url;
     $("crt-shield").hidden = false;
+    if ($("crt-hint")) $("crt-hint").hidden = false;
     $("now-playing").textContent = game.title.toUpperCase();
     $("game-credit").textContent = game.creator + " · " + game.domain + " · click the screen to play, Esc releases";
     $("led-play").classList.add("on");
@@ -364,7 +379,7 @@
       return;
     }
     box.hidden = false;
-    var hero = shotUrl(game, 0, "full");
+    var hero = shotUrl(game, 0, "thumb");
     $("feature-hero").src = hero;
     $("feature-hero").alt = game.title + " featured screenshot";
     $("feature-title").textContent = game.title;

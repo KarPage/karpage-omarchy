@@ -1,4 +1,4 @@
-const CACHE = "kp-arcade-v8";
+const CACHE = "kp-arcade-v10";
 const SHELL = [
   "/arcade",
   "/arcade/index.html",
@@ -11,7 +11,8 @@ const SHELL = [
   "/arcade/manifest.webmanifest",
   "/arcade/plates/cab-desk.webp",
   "/arcade/plates/cab-desk-on.webp",
-  "/arcade/plates/knob.webp"
+  "/arcade/plates/cab-phone.webp",
+  "/arcade/plates/cab-phone-on.webp"
 ];
 
 self.addEventListener("install", (e) => {

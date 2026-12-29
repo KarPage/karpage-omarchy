@@ -54,7 +54,7 @@
         </div>
         <iframe id="player" title="Game screen" hidden allow="autoplay; gamepad; fullscreen"></iframe>
         <iframe id="browser-frame" title="Browser game" hidden sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay; gamepad; fullscreen; pointer-lock" referrerpolicy="no-referrer"></iframe>
-        <button class="crt-shield" id="crt-shield" type="button" hidden>CLICK TO PLAY · ESC RELEASES</button>
+        <button class="crt-shield" id="crt-shield" type="button" hidden aria-label="Click to play. Escape releases the screen."></button>
         <div class="crt-launch" id="crt-launch" hidden>
           <div class="launch-slot" aria-hidden="true"></div>
           <div class="launch-cart" id="cart-seat" aria-hidden="true">
@@ -82,64 +82,79 @@
         <div class="crt-glass" aria-hidden="true"></div>
         <div class="crt-scan" aria-hidden="true"></div>
       </div>
+      <p class="crt-hint" id="crt-hint" hidden>CLICK TO PLAY · ESC RELEASES</p>
       <div class="leds" aria-hidden="true">
         <i class="led" id="led-power"></i>
         <i class="led led-play" id="led-play"></i>
       </div>
-      <div class="deck" id="deck">
+      <div class="hw" id="hw">
         <button class="stick" id="stick" type="button" aria-label="Joystick"></button>
         <div class="pad" role="group" aria-label="Direction">
-          <button type="button" data-btn="up" aria-label="Up">▲</button>
-          <button type="button" data-btn="left" aria-label="Left">◀</button>
-          <button type="button" data-btn="right" aria-label="Right">▶</button>
-          <button type="button" data-btn="down" aria-label="Down">▼</button>
+          <button type="button" data-btn="up" aria-label="Up"></button>
+          <button type="button" data-btn="left" aria-label="Left"></button>
+          <button type="button" data-btn="right" aria-label="Right"></button>
+          <button type="button" data-btn="down" aria-label="Down"></button>
         </div>
         <div class="acts" role="group" aria-label="Action buttons">
-          <button type="button" class="abtn c-b" data-btn="b">B</button>
-          <button type="button" class="abtn c-a" data-btn="a">A</button>
-          <button type="button" class="abtn c-y" data-btn="select">SEL</button>
-          <button type="button" class="abtn c-x" data-btn="start">STA</button>
+          <button type="button" class="abtn c-b" data-btn="b" aria-label="B"></button>
+          <button type="button" class="abtn c-a" data-btn="a" aria-label="A"></button>
+          <button type="button" class="abtn c-y" data-btn="select" aria-label="Select"></button>
+          <button type="button" class="abtn c-x" data-btn="start" aria-label="Start"></button>
         </div>
-        <div class="knobs">
-          <button class="knob kp-engageable" id="knob-vol" type="button" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="10" aria-valuenow="7"><img src="/arcade/plates/knob.webp" alt="" width="64" height="64"><span>VOL</span></button>
-          <button class="knob kp-engageable" id="knob-bri" type="button" role="slider" aria-label="Screen brightness" aria-valuemin="4" aria-valuemax="10" aria-valuenow="8"><img src="/arcade/plates/knob.webp" alt="" width="64" height="64"><span>BRI</span></button>
+        <button class="knob kp-engageable" id="knob-vol" type="button" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="10" aria-valuenow="7"></button>
+        <button class="knob kp-engageable" id="knob-bri" type="button" role="slider" aria-label="Screen brightness" aria-valuemin="4" aria-valuemax="10" aria-valuenow="8"></button>
+        <button class="svc" id="btn-power" type="button" aria-pressed="false" aria-label="Power"></button>
+        <button class="svc" id="btn-coin" type="button" aria-label="Coin"></button>
+        <button class="svc" id="btn-start" type="button" aria-label="Start"></button>
+        <button class="svc" id="btn-pause" type="button" aria-label="Pause"></button>
+        <button class="svc" id="btn-save" type="button" aria-label="Save"></button>
+        <button class="svc" id="btn-load" type="button" aria-label="Load"></button>
+        <button class="svc" id="btn-eject" type="button" aria-label="Eject"></button>
+        <button class="svc" id="btn-mute" type="button" aria-pressed="false" aria-label="Mute"></button>
+        <label class="svc filekey" id="btn-rom" aria-label="Load ROM"><input id="rom-file" type="file" accept=".nes,.gb,.gbc,application/octet-stream"></label>
+        <div class="slots" id="slots" aria-label="Save slots">
+          <button type="button" data-slot="1" aria-label="Slot 1" aria-pressed="true"></button>
+          <button type="button" data-slot="2" aria-label="Slot 2" aria-pressed="false"></button>
+          <button type="button" data-slot="3" aria-label="Slot 3" aria-pressed="false"></button>
         </div>
+        <button class="svc" id="btn-release" type="button" hidden aria-label="Release screen"></button>
       </div>
     </div>
 
-    <div class="rail">
-      <button class="key" id="btn-power" type="button" aria-pressed="false">POWER</button>
-      <button class="key" id="btn-coin" type="button">COIN</button>
-      <button class="key" id="btn-start" type="button">START</button>
-      <button class="key" id="btn-pause" type="button">PAUSE</button>
-      <button class="key" id="btn-save" type="button">SAVE</button>
-      <button class="key" id="btn-load" type="button">LOAD</button>
-        <button class="key" id="btn-eject" type="button">EJECT</button>
-        <button class="key" id="btn-release" type="button" hidden>RELEASE</button>
-      <button class="key" id="btn-mute" type="button" aria-pressed="false">MUTE</button>
-      <label class="key filekey">LOAD ROM<input id="rom-file" type="file" accept=".nes,.gb,.gbc,application/octet-stream"></label>
-    </div>
-    <div class="touch-pad" aria-label="Touch controls">
-      <div class="pad" role="group" aria-label="Direction">
-        <button type="button" data-btn="up" aria-label="Up">▲</button>
-        <button type="button" data-btn="left" aria-label="Left">◀</button>
-        <button type="button" data-btn="right" aria-label="Right">▶</button>
-        <button type="button" data-btn="down" aria-label="Down">▼</button>
+    <div class="phone-deck" id="phone-deck" aria-label="Cabinet controls">
+      <div class="phone-play">
+        <div class="pad" role="group" aria-label="Direction">
+          <button type="button" data-btn="up" aria-label="Up"></button>
+          <button type="button" data-btn="left" aria-label="Left"></button>
+          <button type="button" data-btn="right" aria-label="Right"></button>
+          <button type="button" data-btn="down" aria-label="Down"></button>
+        </div>
+        <div class="acts" role="group" aria-label="Action buttons">
+          <button type="button" class="abtn c-b" data-btn="b" aria-label="B"><span>B</span></button>
+          <button type="button" class="abtn c-a" data-btn="a" aria-label="A"><span>A</span></button>
+          <button type="button" class="abtn c-y" data-btn="select" aria-label="Select"><span>SEL</span></button>
+          <button type="button" class="abtn c-x" data-btn="start" aria-label="Start"><span>STA</span></button>
+        </div>
       </div>
-      <div class="acts" role="group" aria-label="Action buttons">
-        <button type="button" class="abtn c-b" data-btn="b">B</button>
-        <button type="button" class="abtn c-a" data-btn="a">A</button>
-        <button type="button" class="abtn c-y" data-btn="select">SEL</button>
-        <button type="button" class="abtn c-x" data-btn="start">STA</button>
+      <div class="phone-svc">
+        <button class="svc" data-act="power" type="button" aria-pressed="false">POWER</button>
+        <button class="svc" data-act="coin" type="button">COIN</button>
+        <button class="svc" data-act="start" type="button">START</button>
+        <button class="svc" data-act="pause" type="button">PAUSE</button>
+        <button class="svc" data-act="save" type="button">SAVE</button>
+        <button class="svc" data-act="load" type="button">LOAD</button>
+        <button class="svc" data-act="eject" type="button">EJECT</button>
+        <button class="svc" data-act="mute" type="button" aria-pressed="false">MUTE</button>
+        <label class="svc filekey">ROM<input id="rom-file-phone" type="file" accept=".nes,.gb,.gbc,application/octet-stream"></label>
+      </div>
+      <div class="phone-slots" aria-label="Save slots">
+        <button type="button" data-slot="1" aria-pressed="true">1</button>
+        <button type="button" data-slot="2" aria-pressed="false">2</button>
+        <button type="button" data-slot="3" aria-pressed="false">3</button>
       </div>
     </div>
     <p class="now" id="now-playing">NO CARTRIDGE</p>
     <p class="credit-line" id="game-credit"></p>
-    <div class="slots" id="slots" aria-label="Save slots">
-      <button type="button" data-slot="1">SLOT 1</button>
-      <button type="button" data-slot="2">SLOT 2</button>
-      <button type="button" data-slot="3">SLOT 3</button>
-    </div>
     <article class="game-detail" id="game-detail" hidden>
       <img class="detail-hero" id="detail-hero" alt="" width="1280" height="720">
       <div class="detail-thumbs" id="detail-thumbs" role="list"></div>

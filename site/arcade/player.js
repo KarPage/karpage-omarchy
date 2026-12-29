@@ -68,5 +68,28 @@
     }
   });
 
+  function shutdown() {
+    var e = emu();
+    try {
+      if (e && typeof e.pause === "function") e.pause();
+    } catch (err) {}
+    try {
+      if (e && e.gameManager && typeof e.gameManager.toggleMainLoop === "function") e.gameManager.toggleMainLoop(0);
+    } catch (err) {}
+    try {
+      if (e && e.gameManager && typeof e.gameManager.restart === "function") e.gameManager.restart();
+    } catch (err) {}
+    try { window.EJS_emulator = null; } catch (err) {}
+    started = false;
+  }
+
+  window.addEventListener("message", function (ev) {
+    if (ev.origin !== location.origin || !ev.data) return;
+    if (ev.data.type === "arcade-halt") shutdown();
+  });
+
+  window.addEventListener("pagehide", shutdown);
+  window.addEventListener("unload", shutdown);
+
   post({ type: "arcade-frame" });
 })();

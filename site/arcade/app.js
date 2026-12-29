@@ -49,11 +49,44 @@
     return null;
   }
 
+  function phoneCab() {
+    return window.matchMedia("(max-width: 720px)").matches;
+  }
+
+  function plateSrc(on) {
+    if (phoneCab()) return on ? "/arcade/plates/cab-phone-on.webp" : "/arcade/plates/cab-phone.webp";
+    return on ? "/arcade/plates/cab-desk-on.webp" : "/arcade/plates/cab-desk.webp";
+  }
+
   function setPower(on) {
     powered = on;
     $("btn-power").setAttribute("aria-pressed", on ? "true" : "false");
+    document.querySelectorAll('[data-act="power"]').forEach(function (el) {
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     $("led-power").classList.toggle("on", on);
-    $("cab-art").src = on ? "/arcade/plates/cab-desk-on.webp" : "/arcade/plates/cab-desk.webp";
+    $("cab-art").src = plateSrc(on);
+    $("cab-art").width = phoneCab() ? 900 : 1600;
+    $("cab-art").height = phoneCab() ? 790 : 1200;
+  }
+
+  function retireFrame(frame) {
+    if (!frame || !frame.parentNode) return frame;
+    var parent = frame.parentNode;
+    var next = frame.cloneNode(false);
+    next.hidden = true;
+    next.removeAttribute("src");
+    parent.insertBefore(next, frame);
+    frame.removeAttribute("id");
+    frame.hidden = true;
+    frame.onload = function () { frame.remove(); };
+    try { frame.src = "about:blank"; } catch (err) { frame.remove(); }
+    window.setTimeout(function () { try { frame.remove(); } catch (err) {} }, 500);
+    return next;
+  }
+
+  function showHint(on) {
+    $("crt-hint").hidden = !on;
   }
 
   function player() { return $("player").contentWindow; }
@@ -71,6 +104,7 @@
     $("player").style.pointerEvents = "none";
     $("crt-shield").hidden = false;
     $("btn-release").hidden = true;
+    showHint(true);
     $("crt-shield").focus();
   }
 
@@ -80,16 +114,16 @@
     $("player").style.pointerEvents = "auto";
     $("crt-shield").hidden = true;
     $("btn-release").hidden = false;
+    showHint(false);
   }
 
   function stopGame() {
-    var frame = $("player");
-    frame.hidden = true;
-    frame.removeAttribute("src");
-    frame.style.pointerEvents = "none";
+    try { send({ type: "arcade-halt" }); } catch (err) {}
+    retireFrame($("player"));
     playerEngaged = false;
     $("crt-shield").hidden = true;
     $("btn-release").hidden = true;
+    showHint(false);
     $("crt-idle").hidden = false;
     $("led-play").classList.remove("on");
     current = null;
@@ -113,7 +147,9 @@
     playerEngaged = false;
     $("crt-shield").hidden = false;
     $("btn-release").hidden = true;
+    showHint(true);
     frame.src = "/arcade/player.html";
+    watchPad();
     frame.onload = function () {
       send({
         type: "arcade-boot",
@@ -241,6 +277,14 @@
       input(3, p.buttons[9] && p.buttons[9].pressed ? 1 : 0);
       input(2, p.buttons[8] && p.buttons[8].pressed ? 1 : 0);
     }
+    if (current) requestAnimationFrame(pollPad);
+    else padTick = 0;
+  }
+
+  var padTick = 0;
+  function watchPad() {
+    if (!current || padTick) return;
+    padTick = 1;
     requestAnimationFrame(pollPad);
   }
 
@@ -314,13 +358,29 @@
       clickSound(false);
       muted = !muted;
       $("btn-mute").setAttribute("aria-pressed", muted ? "true" : "false");
+      document.querySelectorAll('[data-act="mute"]').forEach(function (el) {
+        el.setAttribute("aria-pressed", muted ? "true" : "false");
+      });
       send({ type: "arcade-mute", muted: muted, volume: volume });
     });
-    $("slots").addEventListener("click", function (ev) {
+    function pickSlot(n) {
+      slot = n;
+      document.querySelectorAll("[data-slot]").forEach(function (el) {
+        el.setAttribute("aria-pressed", Number(el.getAttribute("data-slot")) === slot ? "true" : "false");
+      });
+    }
+    document.addEventListener("click", function (ev) {
       var b = ev.target.closest("[data-slot]");
       if (!b) return;
       clickSound(false);
-      slot = Number(b.getAttribute("data-slot"));
+      pickSlot(Number(b.getAttribute("data-slot")));
+    });
+    document.querySelectorAll("#phone-deck [data-act]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var act = el.getAttribute("data-act");
+        var target = $("btn-" + act);
+        if (target) target.click();
+      });
     });
     $("btn-save").addEventListener("click", function () {
       clickSound(false);
@@ -336,6 +396,9 @@
     });
     $("rom-file").addEventListener("change", function () {
       loadLocalFile($("rom-file").files && $("rom-file").files[0]);
+    });
+    $("rom-file-phone").addEventListener("change", function () {
+      loadLocalFile($("rom-file-phone").files && $("rom-file-phone").files[0]);
     });
     ["dragenter", "dragover"].forEach(function (type) {
       document.addEventListener(type, function (ev) {
@@ -368,7 +431,9 @@
       if (document.hidden && current) send({ type: "arcade-pause" });
     });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/arcade/sw.js", { scope: "/arcade" }).catch(function () {});
-    pollPad();
+    window.addEventListener("resize", function () { setPower(powered); });
+    setPower(false);
+    document.addEventListener("arcade-started-local", watchPad);
   }
 
   fetch("/arcade/library.json").then(function (r) { return r.json(); }).then(function (data) {
