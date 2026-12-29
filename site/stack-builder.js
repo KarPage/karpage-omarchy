@@ -1,22 +1,52 @@
 /* KarPage Stack showcase: arrange the photographed units. The units themselves are not playable. */
 (function () {
   var teaser = document.querySelector("video.reel");
+  var muteBtn = document.querySelector(".reel-mute");
   if (teaser) {
     var calm = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    var userHeard = false;
+    var paintMute = function () {
+      if (!muteBtn) return;
+      var muted = teaser.muted || teaser.volume === 0;
+      muteBtn.setAttribute("aria-pressed", muted ? "false" : "true");
+      muteBtn.setAttribute("aria-label", muted ? "Unmute teaser" : "Mute teaser");
+    };
     var syncTeaser = function () {
+      teaser.controls = false;
+      teaser.removeAttribute("controls");
+      teaser.playsInline = true;
+      teaser.setAttribute("playsinline", "");
+      teaser.setAttribute("webkit-playsinline", "");
       if (calm && calm.matches) {
         teaser.pause();
         teaser.autoplay = false;
         return;
       }
-      teaser.playsInline = true;
       teaser.autoplay = true;
       if (!teaser.paused) return;
-      teaser.muted = true;
-      teaser.defaultMuted = true;
+      if (!userHeard) {
+        teaser.muted = true;
+        teaser.defaultMuted = true;
+      }
       var play = teaser.play();
       if (play && play.catch) play.catch(function () {});
     };
+    if (muteBtn) {
+      muteBtn.addEventListener("click", function () {
+        var nextMuted = !teaser.muted;
+        teaser.muted = nextMuted;
+        teaser.defaultMuted = nextMuted;
+        userHeard = !nextMuted;
+        if (!nextMuted) {
+          if (teaser.volume === 0) teaser.volume = 1;
+          var play = teaser.play();
+          if (play && play.catch) play.catch(function () {});
+        }
+        paintMute();
+      });
+      teaser.addEventListener("volumechange", paintMute);
+      paintMute();
+    }
     if (calm && calm.addEventListener) calm.addEventListener("change", syncTeaser);
     syncTeaser();
   }
