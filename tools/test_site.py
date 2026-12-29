@@ -762,6 +762,7 @@ class SiteTests(unittest.TestCase):
         gate = (ROOT / "site/lib/catalog-gate.mjs").read_text()
         self.assertIn("CATALOG_PASSWORD", gate)
         self.assertNotRegex(gate, r'CATALOG_PASSWORD\s*=\s*["\'][^"\']+["\']')
+        self.assertIn(".lb-top{grid-column:1/-1}", gate)
 
 
 if __name__ == "__main__":

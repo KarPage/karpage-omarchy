@@ -126,6 +126,13 @@ export function prepareHtml(html) {
   if (!/<base\s/i.test(out)) {
     out = out.replace(/<head>/i, '<head>\n<base href="/references/">');
   }
+  // Catalog HTML lives in private storage. The lightbox header spans two columns
+  // (`grid-column: 1/3`). On a phone the layout is one column, so that span
+  // creates an implicit second track, the metadata pane takes it, and the image
+  // stage collapses to padding. Span every explicit column instead.
+  if (!/id=["']kp-catalog-lb["']/.test(out)) {
+    out = out.replace(/<\/head>/i, '<style id="kp-catalog-lb">.lb-top{grid-column:1/-1}</style>\n</head>');
+  }
   return out;
 }
 
