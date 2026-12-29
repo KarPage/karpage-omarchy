@@ -1103,8 +1103,8 @@
       if (d === "kp:escape" || (d && d.type === "kp:escape")) { if (!esc) { esc = true; tagText(); } leave(true); }
     });
   });
-  /* OPEN FULL APP and OPEN KARPAGE.APP are links styled as buttons, so Space and Shift+Space press it too (Enter already does). */
-  Array.prototype.forEach.call(document.querySelectorAll(".live-open, .btn-open"), function (a) {
+  /* OPEN THE APP, OPEN FULL APP and OPEN KARPAGE.APP are links styled as buttons, so Space and Shift+Space press it too (Enter already does). */
+  Array.prototype.forEach.call(document.querySelectorAll(".live-open, .btn-open, a.act.launch, .launch-dock-btn"), function (a) {
     a.addEventListener("keydown", function (ev) {
       if (ev.key !== " " || ev.altKey || ev.ctrlKey || ev.metaKey || ev.repeat) return;
       ev.preventDefault();
@@ -2078,7 +2078,7 @@
      Tab order is unchanged and screen readers read them); decorative aria-hidden rows only move the frame. */
   var HOV = home
     ? ".pads .pad, #grid > li, .hs-app"
-    : ".hero-shot, .reel-frame, .shots > figure, .gallery > figure, .acts > .act, section .feat, .code, .others > li, .live-phone, .live-open, .btn-open";
+    : ".hero-shot, .reel-frame, .shots > figure, .gallery > figure, .acts > .act, section .feat, .code, .others > li, .live-phone, .live-open, .btn-open, .launch-dock-btn";
   var STOPS = (home
     ? [".mast .prompt", ".mast h1", ".mast .kact", ".mast .kpbox", ".mast .clock", ".mast .u7", ".mast .ktip", ".pads .pad", "#probe .reset", ".hs-app"]
     : [".bar .brand", ".bar nav a", ".hero .tag", ".hero .title-row", ".hero .tagline", ".hero .live-sub", ".hero .live-desc", ".hero .lede", ".hero .keys", ".act-note", "main section > h2", ".chips > li", "main .note", ".fine > p"]
@@ -2400,10 +2400,47 @@
       a.appendChild(glyph(app));
       row.parentNode.insertBefore(a, row);
     }
-    document.querySelectorAll('main .acts a.act, main .hero-shot > a, main .live-open').forEach(function (l) {
+    document.querySelectorAll('main .acts a.act, main .hero-shot > a, main .live-open, .launch-dock a').forEach(function (l) {
       l.href = app.app; l.target = "_blank"; l.rel = "noopener";
     });
   });
+})();
+
+/* Detail pages: keep OPEN THE APP reachable after the hero launcher scrolls away. */
+(function () {
+  var hero = document.querySelector("main .acts a.act.launch, main a.live-open.launch");
+  var dock = document.getElementById("launch-dock");
+  var bar = document.querySelector(".bar");
+  if (!hero || !dock) return;
+  function syncBar() {
+    if (!bar) return;
+    document.documentElement.style.setProperty("--bar-h", Math.round(bar.getBoundingClientRect().height) + "px");
+  }
+  function setDock(on) {
+    dock.hidden = !on;
+    document.body.classList.toggle("launch-dock-on", on);
+  }
+  function press(el) {
+    el.addEventListener("pointerdown", function () { el.classList.add("hit"); });
+    el.addEventListener("pointerup", function () { el.classList.remove("hit"); });
+    el.addEventListener("pointercancel", function () { el.classList.remove("hit"); });
+    el.addEventListener("pointerleave", function () { el.classList.remove("hit"); });
+  }
+  function update() {
+    syncBar();
+    var cut = bar ? bar.getBoundingClientRect().bottom : 0;
+    var r = hero.getBoundingClientRect();
+    var visible = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, cut + 2));
+    var clipped = r.top < window.innerHeight && r.bottom > window.innerHeight + 1;
+    /* Show the dock when the hero launcher is gone, still below the fold, clipped, or only a sliver remains. */
+    setDock(clipped || visible < r.height * 0.6);
+  }
+  press(hero);
+  var dockBtn = dock.querySelector(".launch-dock-btn");
+  if (dockBtn) press(dockBtn);
+  window.addEventListener("resize", update);
+  window.addEventListener("scroll", update, { passive: true });
+  update();
 })();
 
 /* Link rule (site-wide): a link that leaves this site, or launches an app (/deck, /radio), opens in a new tab with
