@@ -52,6 +52,7 @@ async function wikidataSearch(q) {
   const found = await sr.json();
   const ids = (found.search || []).map((s) => s.id).filter((id) => /^Q\d+$/.test(id));
   if (!ids.length) return [];
+  const labels = new Map((found.search || []).map((s) => [s.id, s.label || s.id]));
   const fallback = (found.search || []).map((s) => ({
     id: 'wd-' + s.id,
     title: s.label || s.id,
@@ -71,10 +72,12 @@ async function wikidataSearch(q) {
   const byId = new Map();
   for (const row of data.results.bindings || []) {
     const id = (row.item.value || '').split('/').pop();
+    const rawLabel = row.itemLabel ? row.itemLabel.value : '';
+    const title = rawLabel && !/^Q\d+$/.test(rawLabel) ? rawLabel : (labels.get(id) || id);
     if (!byId.has(id)) {
       byId.set(id, {
         id: 'wd-' + id,
-        title: row.itemLabel ? row.itemLabel.value : id,
+        title,
         year: row.year ? Number(row.year.value) : null,
         platform: row.platformLabel ? row.platformLabel.value : '',
         cover: row.image ? '/api/arcade/cover?src=commons&id=' + encodeURIComponent(row.image.value) : '',
