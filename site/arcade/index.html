@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KP Arcade">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>KarPage Arcade</title>
+<meta name="description" content="KarPage Arcade: twenty 2026 AI-made browser games on the Kar Page board. Launch opens the creator's site.">
+<link rel="canonical" href="https://apps.karpage.com/arcade">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kar Page Apps">
+<meta property="og:title" content="KarPage Arcade">
+<meta property="og:description" content="Twenty 2026 AI-made browser games on the Kar Page board. Launch opens the creator's site.">
+<meta property="og:url" content="https://apps.karpage.com/arcade">
+<meta property="og:image" content="https://apps.karpage.com/img/arcade-og-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Maximum Suspension on the KarPage Arcade board.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://apps.karpage.com/img/arcade-og-1200x630.jpg">
+<link rel="icon" href="/arcade/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="/arcade/icons/apple-touch-icon-180.png">
+<link rel="manifest" href="/arcade/manifest.webmanifest">
+<link rel="preload" href="/fonts/ShareTechMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/arcade/arcade.css">
+</head>
+<body class="app arcade">
+<canvas id="mbh" class="mb-hotc" width="300" height="300" aria-hidden="true"></canvas>
+<canvas id="mbp" class="mb-pwc" width="1" height="1" aria-hidden="true"></canvas>
+<a class="skip" href="#grid">Skip to games</a>
+<header class="bar">
+  <a class="brand" href="/"><span class="back" aria-hidden="true">←</span> KAR PAGE APPS</a>
+  <p class="arcade-id">KARPAGE ARCADE · 20 GAMES · CHECKED 2026-12-29</p>
+</header>
+<main class="wrap" id="top" tabindex="-1">
+  <div class="ic-stack arcade-hero">
+    <div class="ic1">
+      <p class="tag">GAME ROOM · HOME SCREEN</p>
+      <div class="title-row"><h1>KarPage Arcade</h1><span class="badge">20 GAMES</span></div>
+    </div>
+    <div class="ic-tie" aria-hidden="true"></div>
+    <div class="ic2">
+      <p class="tagline">Pick a game. The corner arrow launches it on the creator's site.</p>
+      <p class="lede">Enter opens details. Shift+Enter launches. Game © its creator.</p>
+    </div>
+  </div>
+  <ul class="arcade-home" id="grid"></ul>
+</main>
+<footer class="foot">
+  <p>Games stay on their creators' sites. KarPage Arcade does not host or embed them. Game © its creator.</p>
+</footer>
+
+<section class="play" id="play" hidden aria-modal="true" role="dialog" aria-labelledby="play-title">
+  <button class="play-scrim" id="play-scrim" type="button" aria-label="Close details"></button>
+  <div class="play-bg" id="play-bg" aria-hidden="true"></div>
+  <div class="play-panel">
+    <button class="play-back" id="play-back" type="button">← BOARD</button>
+    <div class="play-frame">
+      <div class="play-bar">
+        <span class="num" id="play-rank">01</span>
+        <h2 id="play-title">MAXIMUM SUSPENSION</h2>
+        <span class="badge" id="play-badge">PHONE · YES</span>
+      </div>
+      <div class="play-shot" id="play-shot-wrap">
+        <img id="play-shot" alt="" decoding="async">
+        <button class="play-nav play-prev" id="play-prev" type="button" aria-label="Previous screenshot">‹</button>
+        <button class="play-nav play-next" id="play-next" type="button" aria-label="Next screenshot">›</button>
+      </div>
+      <div class="play-body">
+        <p class="play-desc" id="play-desc">Race with up to 24 drivers on six rugged circuits or climb a 2,050 m pass in Free Roam.</p>
+        <p class="play-meta"><span id="play-genre">DRIVING</span> · BY <a id="play-creator" href="https://www.echohive.ai/" target="_blank" rel="noopener noreferrer">Echohive</a></p>
+        <p class="play-ctrl" id="play-ctrl">TOUCH DRIVE CONTROLS</p>
+        <a class="play-go" id="play-go" href="https://www.echohive.ai/experiments/maximum-suspension" target="_blank" rel="noopener noreferrer">LAUNCH</a>
+        <p class="play-src">SHOTS FROM <a id="play-source" href="https://www.echohive.ai/experiments/maximum-suspension" target="_blank" rel="noopener noreferrer">echohive.ai</a> · GAME © ITS CREATOR</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="/board.js" defer></script>
+<script src="/arcade/arcade.js"></script>
+<script src="/arcade/pwa.js"></script>
+</body>
+</html>

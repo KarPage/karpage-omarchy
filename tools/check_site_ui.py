@@ -24,7 +24,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         if path != "/" and "." not in path.rsplit("/", 1)[-1]:
-            self.path = path + ".html"
+            self.path = "/arcade/index.html" if path.rstrip("/") == "/arcade" else path + ".html"
         super().do_GET()
 
 
@@ -50,7 +50,7 @@ def check(out):
                 tile = page.locator('.tile[href="/jade-rain-matrix"]')
                 tile.scroll_into_view_if_needed()
                 expect(tile.locator("video")).to_have_js_property("paused", False)
-                assert page.locator("#grid > li").count() == 10
+                assert page.locator("#grid > li").count() == 12
                 page.screenshot(path=str(out / f"site-preview-home-{label}.png"), full_page=True)
                 tile.screenshot(path=str(out / f"site-preview-tile-{label}.png"))
                 page.locator('[data-filter="open"]').click()

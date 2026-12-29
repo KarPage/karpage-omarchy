@@ -85,7 +85,9 @@ class SiteTests(unittest.TestCase):
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('href="/mcholev"', home)
         self.assertIn("WEB · ASTRO · VERCEL", home)
-        self.assertIn("All apps: 11 apps", home)
+        self.assertIn("All apps: 12 apps", home)
+        self.assertIn('href="/arcade"', home)
+        self.assertIn("<h2>KarPage Arcade</h2>", home)
         self.assertIn("<h2>Commercial Helicopter Pilot</h2>", home)
         self.assertIn('srcset="img/mcholev-cover.avif 1x"', home)
         self.assertIn('loading="eager"', home[home.index('href="/mcholev"'):])
@@ -141,7 +143,7 @@ class SiteTests(unittest.TestCase):
     def test_deck_headers_are_separate_from_the_site_headers(self):
         cfg = json.loads((ROOT / "site/vercel.json").read_text())
         rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in cfg["headers"]}
-        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)"]
+        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)"]
         for src in ("/stack", "/stack/(.*)"):
             stack = rules[src]
             self.assertIn("https://www.youtube-nocookie.com", stack["Content-Security-Policy"])
@@ -193,6 +195,7 @@ class SiteTests(unittest.TestCase):
         self.assertLess(home.index('href="/mcholev"'), home.index('href="/sky"'))
         self.assertLess(home.index('href="/sky"'), home.index('href="/kp-radio"'))
         self.assertLess(home.index('href="/kp-radio"'), home.index('href="/karpage-stack"'))
+        self.assertLess(home.index('href="/karpage-stack"'), home.index('href="/arcade"'))
         self.assertIn("<h2>Sky</h2>", home)
         for slug in ("omaraptor", "kar-page", "oma-year", "jade-rain-matrix", "launcher", "omakardash"):
             text = build.page(next(a for a in apps if a["slug"] == slug), apps)
@@ -263,6 +266,16 @@ class SiteTests(unittest.TestCase):
         self.assertIn("kpr-u08-stations", page)
         self.assertTrue((ROOT / "site/kp-radio.html").is_file())
         self.assertIn("/kp-radio", (ROOT / "site/sitemap.xml").read_text())
+        self.assertIn("/arcade", (ROOT / "site/sitemap.xml").read_text())
+        self.assertTrue((ROOT / "site/arcade/index.html").is_file())
+        self.assertTrue((ROOT / "site/arcade/games.json").is_file())
+        arcade = json.loads((ROOT / "site/arcade/games.json").read_text())
+        self.assertEqual(len(arcade["games"]), 20)
+        self.assertEqual(arcade["games"][0]["id"], "maximum-suspension")
+        html = (ROOT / "site/arcade/index.html").read_text()
+        self.assertIn('rel="noopener noreferrer"', html)
+        self.assertIn("/arcade/manifest.webmanifest", html)
+        self.assertNotIn("<iframe", html)
         css = (ROOT / "site/styles.css").read_text()
         self.assertNotIn(".kpr-flag", css)
         self.assertNotIn(".kpr-flow", css)

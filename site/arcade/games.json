@@ -1,0 +1,741 @@
+{
+  "version": 1,
+  "checked": "2026-12-29",
+  "featured": "maximum-suspension",
+  "note": "Browser games stay on their creators' sites. KarPage Arcade never proxies, mirrors, or re-hosts them. Screenshots were captured from the creator's site. Game \u00a9 its creator.",
+  "genres": [
+    "Driving",
+    "Flight",
+    "Space",
+    "Combat",
+    "Sports/Exploration"
+  ],
+  "games": [
+    {
+      "id": "maximum-suspension",
+      "rank": 1,
+      "title": "Maximum Suspension",
+      "creator": "Echohive",
+      "creatorUrl": "https://www.echohive.ai/",
+      "url": "https://www.echohive.ai/experiments/maximum-suspension",
+      "domain": "echohive.ai",
+      "genre": "Driving",
+      "description": "Race with up to 24 drivers on six rugged circuits or climb a 2,050 m pass in Free Roam.",
+      "phone": true,
+      "phoneNote": "Touch drive controls",
+      "sourceUrl": "https://www.echohive.ai/experiments/maximum-suspension",
+      "shots": [
+        {
+          "thumb": "shots/maximum-suspension/thumb-01.webp",
+          "full": "shots/maximum-suspension/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/maximum-suspension/thumb-02.webp",
+          "full": "shots/maximum-suspension/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/maximum-suspension/thumb-03.webp",
+          "full": "shots/maximum-suspension/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/maximum-suspension/thumb-04.webp",
+          "full": "shots/maximum-suspension/full-04.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/maximum-suspension/icon.webp",
+      "iconShot": "shots/maximum-suspension/full-01.webp"
+    },
+    {
+      "id": "high-pass",
+      "rank": 2,
+      "title": "High Pass",
+      "creator": "Alex",
+      "creatorUrl": "https://alexmichael.net/",
+      "url": "https://furka.alexmichael.net/",
+      "domain": "furka.alexmichael.net",
+      "genre": "Driving",
+      "description": "Classic Porsche, Aston Martin and Lamborghini on real Alpine roads, from the maker of Cold Bore.",
+      "phone": false,
+      "phoneNote": "Graphics acceleration gate",
+      "sourceUrl": "https://furka.alexmichael.net/",
+      "shots": [
+        {
+          "thumb": "shots/high-pass/thumb-01.webp",
+          "full": "shots/high-pass/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/high-pass/thumb-02.webp",
+          "full": "shots/high-pass/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/high-pass/thumb-03.webp",
+          "full": "shots/high-pass/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/high-pass/thumb-04.webp",
+          "full": "shots/high-pass/full-04.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/high-pass/icon.webp",
+      "iconShot": "shots/high-pass/full-01.webp"
+    },
+    {
+      "id": "slopstyle",
+      "rank": 3,
+      "title": "Slopstyle",
+      "creator": "Arnaud Martig",
+      "creatorUrl": "https://slopstyle.ski/",
+      "url": "https://slopstyle.ski/",
+      "domain": "slopstyle.ski",
+      "genre": "Sports/Exploration",
+      "description": "Ski, snowboard, bike or wingsuit down real Alpine mountains.",
+      "phone": false,
+      "phoneNote": "GPU warning; stalled loading",
+      "sourceUrl": "https://slopstyle.ski/",
+      "shots": [
+        {
+          "thumb": "shots/slopstyle/thumb-02.webp",
+          "full": "shots/slopstyle/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/slopstyle/thumb-03.webp",
+          "full": "shots/slopstyle/full-03.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/slopstyle/icon.webp",
+      "iconShot": "shots/slopstyle/full-02.webp"
+    },
+    {
+      "id": "downhill-world",
+      "rank": 4,
+      "title": "Downhill World",
+      "creator": "@SYM1001",
+      "creatorUrl": "https://downhill-world-mtb.rockyvine32768.chatgpt.site/",
+      "url": "https://downhill-world-mtb.rockyvine32768.chatgpt.site/",
+      "domain": "downhill-world-mtb.rockyvine32768.chatgpt.site",
+      "genre": "Sports/Exploration",
+      "description": "First-person downhill mountain biking across the Alps, a Canadian forest and Valpara\u00edso.",
+      "phone": false,
+      "phoneNote": "Look-around only; no ride controls",
+      "sourceUrl": "https://downhill-world-mtb.rockyvine32768.chatgpt.site/",
+      "shots": [
+        {
+          "thumb": "shots/downhill-world/thumb-01.webp",
+          "full": "shots/downhill-world/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/downhill-world/thumb-02.webp",
+          "full": "shots/downhill-world/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/downhill-world/thumb-03.webp",
+          "full": "shots/downhill-world/full-03.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/downhill-world/icon.webp",
+      "iconShot": "shots/downhill-world/full-02.webp"
+    },
+    {
+      "id": "cherry-pass",
+      "rank": 5,
+      "title": "Cherry Pass",
+      "creator": "@Buraclaude",
+      "creatorUrl": "https://kiraz-gecidi.vercel.app/",
+      "url": "https://kiraz-gecidi.vercel.app/",
+      "domain": "kiraz-gecidi.vercel.app",
+      "genre": "Driving",
+      "description": "Drift eight classic Japanese cars down a mountain road.",
+      "phone": true,
+      "phoneNote": "Touch steering and pedals",
+      "sourceUrl": "https://kiraz-gecidi.vercel.app/",
+      "shots": [
+        {
+          "thumb": "shots/cherry-pass/thumb-01.webp",
+          "full": "shots/cherry-pass/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cherry-pass/thumb-02.webp",
+          "full": "shots/cherry-pass/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cherry-pass/thumb-03.webp",
+          "full": "shots/cherry-pass/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cherry-pass/thumb-04.webp",
+          "full": "shots/cherry-pass/full-04.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/cherry-pass/icon.webp",
+      "iconShot": "shots/cherry-pass/full-03.webp"
+    },
+    {
+      "id": "dunerace",
+      "rank": 6,
+      "title": "DuneRace",
+      "creator": "@DanSanchez",
+      "creatorUrl": "https://dunerace.com/",
+      "url": "https://dunerace.com/",
+      "domain": "dunerace.com",
+      "genre": "Driving",
+      "description": "Race sand-rail buggies between beacons across 105 square kilometres of dunes.",
+      "phone": true,
+      "phoneNote": "Touch steer, gas, brake",
+      "sourceUrl": "https://dunerace.com/",
+      "shots": [
+        {
+          "thumb": "shots/dunerace/thumb-01.webp",
+          "full": "shots/dunerace/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/dunerace/thumb-02.webp",
+          "full": "shots/dunerace/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/dunerace/thumb-03.webp",
+          "full": "shots/dunerace/full-03.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/dunerace/icon.webp",
+      "iconShot": "shots/dunerace/full-02.webp"
+    },
+    {
+      "id": "cold-bore",
+      "rank": 7,
+      "title": "Cold Bore",
+      "creator": "Alex",
+      "creatorUrl": "https://alexmichael.net/",
+      "url": "https://coldbore.alexmichael.net/",
+      "domain": "coldbore.alexmichael.net",
+      "genre": "Combat",
+      "description": "Campaign and AC-130 missions. Casual upgrades the gunship; Realism uses real reload times and no upgrades.",
+      "phone": false,
+      "phoneNote": "Mission menu; no phone flight controls",
+      "sourceUrl": "https://coldbore.alexmichael.net/",
+      "shots": [
+        {
+          "thumb": "shots/cold-bore/thumb-01.webp",
+          "full": "shots/cold-bore/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cold-bore/thumb-02.webp",
+          "full": "shots/cold-bore/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cold-bore/thumb-04.webp",
+          "full": "shots/cold-bore/full-04.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/cold-bore/icon.webp",
+      "iconShot": "shots/cold-bore/full-04.webp"
+    },
+    {
+      "id": "open-racer",
+      "rank": 8,
+      "title": "Open Racer",
+      "creator": "Gabor Herget",
+      "creatorUrl": "https://open-racer.com/",
+      "url": "https://open-racer.com/sim",
+      "domain": "open-racer.com",
+      "genre": "Driving",
+      "description": "Drive a Porsche 992 GT3 R at Portim\u00e3o. Practice any of the 15 turns, race a ghost, or join a live sprint.",
+      "phone": false,
+      "phoneNote": "Desktop sim; no touch wheel",
+      "sourceUrl": "https://open-racer.com/sim",
+      "shots": [
+        {
+          "thumb": "shots/open-racer/thumb-01.webp",
+          "full": "shots/open-racer/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/open-racer/thumb-02.webp",
+          "full": "shots/open-racer/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/open-racer/thumb-03.webp",
+          "full": "shots/open-racer/full-03.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/open-racer/icon.webp",
+      "iconShot": "shots/open-racer/full-03.webp"
+    },
+    {
+      "id": "space-xplorer",
+      "rank": 9,
+      "title": "Space Xplorer",
+      "creator": "Space Xplorer",
+      "creatorUrl": "https://www.spacexplorer.app/",
+      "url": "https://www.spacexplorer.app/",
+      "domain": "spacexplorer.app",
+      "genre": "Space",
+      "description": "Choose a ship, launch from Florida, walk where Apollo 11 landed, and fly on to the rings of Saturn.",
+      "phone": false,
+      "phoneNote": "Phones not supported",
+      "sourceUrl": "https://www.spacexplorer.app/",
+      "shots": [
+        {
+          "thumb": "shots/space-xplorer/thumb-01.webp",
+          "full": "shots/space-xplorer/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/space-xplorer/thumb-02.webp",
+          "full": "shots/space-xplorer/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/space-xplorer/thumb-04.webp",
+          "full": "shots/space-xplorer/full-04.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/space-xplorer/thumb-05.webp",
+          "full": "shots/space-xplorer/full-05.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/space-xplorer/icon.webp",
+      "iconShot": "shots/space-xplorer/full-02.webp"
+    },
+    {
+      "id": "freefall-nyc",
+      "rank": 10,
+      "title": "Freefall NYC",
+      "creator": "@JaydenDavisNC",
+      "creatorUrl": "https://freefall-nyc.jaydavis.chatgpt.site/",
+      "url": "https://freefall-nyc.jaydavis.chatgpt.site/",
+      "domain": "freefall-nyc.jaydavis.chatgpt.site",
+      "genre": "Flight",
+      "description": "Wingsuit through New York City on timed routes, then land by parachute.",
+      "phone": false,
+      "phoneNote": "Gear menu; desktop flight",
+      "sourceUrl": "https://freefall-nyc.jaydavis.chatgpt.site/",
+      "shots": [
+        {
+          "thumb": "shots/freefall-nyc/thumb-01.webp",
+          "full": "shots/freefall-nyc/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/freefall-nyc/thumb-05.webp",
+          "full": "shots/freefall-nyc/full-05.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/freefall-nyc/icon.webp",
+      "iconShot": "shots/freefall-nyc/full-05.webp"
+    },
+    {
+      "id": "dagger-flight",
+      "rank": 11,
+      "title": "Dagger Flight",
+      "creator": "@oceanheart_ai",
+      "creatorUrl": "https://daggerflight.live/",
+      "url": "https://daggerflight.live/",
+      "domain": "daggerflight.live",
+      "genre": "Flight",
+      "description": "Fly a jet under 100 feet through a snowy valley and two viaducts.",
+      "phone": false,
+      "phoneNote": "Briefing; desktop flight",
+      "sourceUrl": "https://daggerflight.live/",
+      "shots": [
+        {
+          "thumb": "shots/dagger-flight/thumb-02.webp",
+          "full": "shots/dagger-flight/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/dagger-flight/thumb-03.webp",
+          "full": "shots/dagger-flight/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/dagger-flight/thumb-04.webp",
+          "full": "shots/dagger-flight/full-04.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/dagger-flight/icon.webp",
+      "iconShot": "shots/dagger-flight/full-04.webp"
+    },
+    {
+      "id": "cinder-sky",
+      "rank": 12,
+      "title": "Cinder Sky",
+      "creator": "@JH_JonghwaK",
+      "creatorUrl": "https://playcindersky.com/",
+      "url": "https://playcindersky.com/",
+      "domain": "playcindersky.com",
+      "genre": "Flight",
+      "description": "Ace Combat-style flight shooter with real fighter jets.",
+      "phone": false,
+      "phoneNote": "Hangar menu; desktop dogfight",
+      "sourceUrl": "https://playcindersky.com/",
+      "shots": [
+        {
+          "thumb": "shots/cinder-sky/thumb-01.webp",
+          "full": "shots/cinder-sky/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cinder-sky/thumb-02.webp",
+          "full": "shots/cinder-sky/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cinder-sky/thumb-03.webp",
+          "full": "shots/cinder-sky/full-03.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/cinder-sky/icon.webp",
+      "iconShot": "shots/cinder-sky/full-03.webp"
+    },
+    {
+      "id": "fall-line",
+      "rank": 13,
+      "title": "Fall Line",
+      "creator": "@HenriqueLisako1",
+      "creatorUrl": "https://fall-line-swart.vercel.app/",
+      "url": "https://fall-line-swart.vercel.app/",
+      "domain": "fall-line-swart.vercel.app",
+      "genre": "Sports/Exploration",
+      "description": "Ski or snowboard six real mountains from a GoPro-style first-person view.",
+      "phone": false,
+      "phoneNote": "Turn phone sideways gate",
+      "sourceUrl": "https://fall-line-swart.vercel.app/",
+      "shots": [
+        {
+          "thumb": "shots/fall-line/thumb-01.webp",
+          "full": "shots/fall-line/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/fall-line/thumb-04.webp",
+          "full": "shots/fall-line/full-04.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/fall-line/thumb-05.webp",
+          "full": "shots/fall-line/full-05.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/fall-line/icon.webp",
+      "iconShot": "shots/fall-line/full-05.webp"
+    },
+    {
+      "id": "deep-space",
+      "rank": 14,
+      "title": "Deep Space",
+      "creator": "Eray",
+      "creatorUrl": "https://github.com/Eray114514/Deep-Space",
+      "url": "https://dp.eray.top/",
+      "domain": "dp.eray.top",
+      "genre": "Space",
+      "description": "Fly seamlessly from orbit down to the surface across 1,024 procedural star systems.",
+      "phone": false,
+      "phoneNote": "Play on a computer",
+      "sourceUrl": "https://dp.eray.top/",
+      "shots": [
+        {
+          "thumb": "shots/deep-space/thumb-02.webp",
+          "full": "shots/deep-space/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/deep-space/thumb-03.webp",
+          "full": "shots/deep-space/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/deep-space/thumb-04.webp",
+          "full": "shots/deep-space/full-04.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/deep-space/thumb-05.webp",
+          "full": "shots/deep-space/full-05.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/deep-space/icon.webp",
+      "iconShot": "shots/deep-space/full-05.webp"
+    },
+    {
+      "id": "arctic-drive",
+      "rank": 15,
+      "title": "Arctic Drive",
+      "creator": "@iShahriarsajeeb",
+      "creatorUrl": "https://arcticdrive.becodemy.com/",
+      "url": "https://arcticdrive.becodemy.com/",
+      "domain": "arcticdrive.becodemy.com",
+      "genre": "Driving",
+      "description": "A quiet night drive through Finnish Lapland under the northern lights.",
+      "phone": false,
+      "phoneNote": "Intro only; no touch drive",
+      "sourceUrl": "https://arcticdrive.becodemy.com/",
+      "shots": [
+        {
+          "thumb": "shots/arctic-drive/thumb-01.webp",
+          "full": "shots/arctic-drive/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/arctic-drive/thumb-02.webp",
+          "full": "shots/arctic-drive/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/arctic-drive/thumb-03.webp",
+          "full": "shots/arctic-drive/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/arctic-drive/thumb-04.webp",
+          "full": "shots/arctic-drive/full-04.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/arctic-drive/icon.webp",
+      "iconShot": "shots/arctic-drive/full-04.webp"
+    },
+    {
+      "id": "hard-road",
+      "rank": 16,
+      "title": "Hard Road",
+      "creator": "Ciprian Popescu",
+      "creatorUrl": "https://hardroad.xyz/",
+      "url": "https://hardroad.xyz/",
+      "domain": "hardroad.xyz",
+      "genre": "Driving",
+      "description": "Atmospheric 226 km drive through post-apocalyptic Alaska in rain and snow.",
+      "phone": false,
+      "phoneNote": "Menu / physics boot; desktop drive",
+      "sourceUrl": "https://hardroad.xyz/",
+      "shots": [
+        {
+          "thumb": "shots/hard-road/thumb-01.webp",
+          "full": "shots/hard-road/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/hard-road/thumb-02.webp",
+          "full": "shots/hard-road/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/hard-road/thumb-03.webp",
+          "full": "shots/hard-road/full-03.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/hard-road/icon.webp",
+      "iconShot": "shots/hard-road/full-02.webp"
+    },
+    {
+      "id": "trollvei-84",
+      "rank": 17,
+      "title": "Trollvei 84",
+      "creator": "@matthewabides",
+      "creatorUrl": "https://rallybenchbymatthewabides.xyz/",
+      "url": "https://rallybenchbymatthewabides.xyz/",
+      "domain": "rallybenchbymatthewabides.xyz",
+      "genre": "Driving",
+      "description": "Drive a rally car down 1.5 km of wet road through an autumn forest, drawn in the browser with WebGPU.",
+      "phone": false,
+      "phoneNote": "Only playable on PC",
+      "sourceUrl": "https://rallybenchbymatthewabides.xyz/",
+      "shots": [
+        {
+          "thumb": "shots/trollvei-84/thumb-02.webp",
+          "full": "shots/trollvei-84/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/trollvei-84/thumb-03.webp",
+          "full": "shots/trollvei-84/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/trollvei-84/thumb-04.webp",
+          "full": "shots/trollvei-84/full-04.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/trollvei-84/icon.webp",
+      "iconShot": "shots/trollvei-84/full-02.webp"
+    },
+    {
+      "id": "messenger",
+      "rank": 18,
+      "title": "Messenger",
+      "creator": "abeto",
+      "creatorUrl": "https://abeto.co/",
+      "url": "https://messenger.abeto.co/",
+      "domain": "messenger.abeto.co",
+      "genre": "Sports/Exploration",
+      "description": "A delivery game on a tiny handcrafted planet.",
+      "phone": false,
+      "phoneNote": "Title screen; no phone play",
+      "sourceUrl": "https://messenger.abeto.co/",
+      "shots": [
+        {
+          "thumb": "shots/messenger/thumb-01.webp",
+          "full": "shots/messenger/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/messenger/thumb-03.webp",
+          "full": "shots/messenger/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/messenger/thumb-04.webp",
+          "full": "shots/messenger/full-04.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/messenger/thumb-05.webp",
+          "full": "shots/messenger/full-05.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/messenger/icon.webp",
+      "iconShot": "shots/messenger/full-04.webp"
+    },
+    {
+      "id": "kowloon-shift",
+      "rank": 19,
+      "title": "Kowloon Shift",
+      "creator": "Kowloon Shift",
+      "creatorUrl": "https://kowloon-shift.friendlydisco2048.chatgpt.site/",
+      "url": "https://kowloon-shift.friendlydisco2048.chatgpt.site/",
+      "domain": "kowloon-shift.friendlydisco2048.chatgpt.site",
+      "genre": "Driving",
+      "description": "A 1967 grand tourer races through rainy Hong Kong as the city folds overhead.",
+      "phone": false,
+      "phoneNote": "Title / engine start; no touch drive",
+      "sourceUrl": "https://kowloon-shift.friendlydisco2048.chatgpt.site/",
+      "shots": [
+        {
+          "thumb": "shots/kowloon-shift/thumb-05.webp",
+          "full": "shots/kowloon-shift/full-05.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/kowloon-shift/icon.webp",
+      "iconShot": "shots/kowloon-shift/full-05.webp"
+    },
+    {
+      "id": "coastline-drive",
+      "rank": 20,
+      "title": "Coastline Drive",
+      "creator": "Coastline Drive",
+      "creatorUrl": "https://coastlinedrive.com/",
+      "url": "https://coastlinedrive.com/",
+      "domain": "coastlinedrive.com",
+      "genre": "Driving",
+      "description": "56 km of coastal road in a Porsche 911 GT3 RS, with cockpit and chase cameras.",
+      "phone": false,
+      "phoneNote": "Showroom; desktop drive",
+      "sourceUrl": "https://coastlinedrive.com/",
+      "shots": [
+        {
+          "thumb": "shots/coastline-drive/thumb-05.webp",
+          "full": "shots/coastline-drive/full-05.webp",
+          "w": 1280,
+          "h": 720
+        }
+      ],
+      "icon": "shots/coastline-drive/icon.webp",
+      "iconShot": "shots/coastline-drive/full-05.webp"
+    }
+  ]
+}

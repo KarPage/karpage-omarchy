@@ -594,7 +594,11 @@
     cols(-1);
     cols(1);
     for (i = 0; i < rects.length; i++) bottom = Math.max(bottom, rects[i].y + rects[i].h);
-    if (footY - bottom > 30) band(bottom + 16, footY - 8, phone ? "CHT" : "PDHCRSV", phone ? 2 : 4, 0);
+    if (footY - bottom > 30) {
+      /* A full last row leaves no side void, so SB2 sits in this gap and the footer band stays below it. */
+      if (!phone && rects.length && rects.length % 3 === 0 && footY - bottom > 200) band(bottom + 188, footY - 8, "PDHCRSV", 4, 0);
+      else band(bottom + 16, footY - 8, phone ? "CHT" : "PDHCRSV", phone ? 2 : 4, 0);
+    }
     tails();
     lab = phone
       ? [[8, 156, "REV A", -90], [W - 8, 156, "JADE \u00b7 5V", 90], [8, 248, "KP-0001", -90]]
@@ -949,9 +953,20 @@
     if (phone || !rows.length) return;
     var last = rows[rows.length - 1], ids = last.ids, r = rects[ids[ids.length - 1]];
     var x = r.x + r.w + 96, w = tR - x, y = r.y + 8, h = last.h - 16;
+    if (w >= 140 && h >= 120 && free(x, y, w, h)) {
+      sub(x, y, w, h, "SB2 \u00b7 STORAGE");
+      sbKeep(x, y, w, h, r);
+      return;
+    }
+    /* 12 tiles fill the last row. Keep the storage bay under the tiles. */
+    var first = rects[ids[0]];
+    x = first.x;
+    w = r.x + r.w - first.x;
+    y = last.y + last.h + 28;
+    h = Math.min(156, footY - 40 - y);
     if (w < 140 || h < 120 || !free(x, y, w, h)) return;
     sub(x, y, w, h, "SB2 \u00b7 STORAGE");
-    sbKeep(x, y, w, h, r);
+    sbKeepBelow(x, y, w, h);
   }
   /* Footer horizontal bus above .foot, same geometry as the last scene() band. */
   function footBus() {
@@ -982,6 +997,13 @@
     ob.push({ x: x1, y: y + 20, w: Math.max(8, busR + 18 - x1), h: Math.max(8, h - 40) });
     if (fb) ob.push({ x: x + 24, y: y1, w: Math.max(8, w - 48), h: Math.max(8, fb.y + fb.ch + 16 - y1) });
   }
+  function sbKeepBelow(x, y, w, h) {
+    var fb = footBus(), x1 = x + w, y1 = y + h;
+    ob.push({ x: x + 16, y: y - 22, w: Math.max(8, w - 32), h: 24 });
+    ob.push({ x: x1, y: y + 16, w: Math.max(8, busR + 18 - x1), h: Math.max(8, h - 32) });
+    ob.push({ x: Math.max(4, x - 28), y: y + 16, w: 24, h: Math.max(8, h - 32) });
+    if (fb) ob.push({ x: x + 24, y: y1, w: Math.max(8, w - 48), h: Math.max(8, fb.y + fb.ch + 16 - y1) });
+  }
   function jogH(x0, y0, x1, y1) {
     var sg = x1 >= x0 ? 1 : -1, ch = Math.abs(y1 - y0), span = Math.abs(x1 - x0), join;
     x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
@@ -1004,6 +1026,68 @@
   function sbPulse(d, i, cu, side) {
     E("path", { d: d, "data-i": i & 3, "data-side": side }, "sb-pulse" + (cu ? " cu" : ""), live);
   }
+  /* Full last row: bond SB2 under the tiles, out to both buses and down to the footer. */
+  function sbJoinBelow(sb, last, fb) {
+    var i, n, g, lanes, x, y0, y1, x0, x1, d, tile, gap, run, ch, xx;
+    n = 6;
+    for (i = 0; i < last.ids.length; i++) {
+      tile = rects[last.ids[i]];
+      if (!tile) continue;
+      x0 = (tile.x + tile.w * 0.28) | 0;
+      gap = Math.max(28, ((tile.w - 80) / 3) | 0);
+      for (g = 0; g < 3; g++) {
+        x = (x0 + g * gap) | 0;
+        if (x > sb.x + sb.w - 36) x = (sb.x + sb.w - 40) | 0;
+        d = "M" + x + " " + ((tile.y + tile.h + 2) | 0) + "V" + (sb.y | 0);
+        sbTrace(d, g !== 1, "t");
+        sbPad(x, sb.y, "t");
+        if (g === 1) sbPulse(d, i, 0, "t");
+      }
+    }
+    x1 = sb.x | 0;
+    x0 = (busL + (nBus - 1) * 3) | 0;
+    if (x1 - busL >= 16) {
+      for (i = 0; i < n; i++) {
+        y0 = (sb.y + 28 + i * ((sb.h - 56) / (n - 1))) | 0;
+        d = "M" + x0 + " " + y0 + "H" + x1;
+        sbTrace(d, i & 1, "l");
+        sbPad(x1, y0, "l");
+        sbVia(x0, y0, "l");
+        if (i % 3 === 0) sbPulse(d, i, i & 1, "l");
+      }
+    }
+    x0 = (sb.x + sb.w) | 0;
+    run = Math.max(14, ((busR - x0) * 0.38) | 0);
+    ch = 8;
+    if (busR - x0 >= 16) {
+      for (i = 0; i < n; i++) {
+        y0 = (sb.y + 28 + i * ((sb.h - 56) / (n - 1))) | 0;
+        y1 = y0 + (i & 1 ? ch : -ch);
+        xx = (busR + (i % nBus) * 3) | 0;
+        d = "M" + x0 + " " + y0 + "H" + (x0 + run) + "L" + (x0 + run + ch) + " " + y1 + "H" + xx;
+        sbTrace(d, i & 1, "r");
+        sbPad(x0, y0, "r");
+        sbVia(xx, y1, "r");
+        if (i % 3 === 1) sbPulse(d, i, i & 1, "r");
+      }
+    }
+    if (fb && fb.y - (sb.y + sb.h) >= 10) {
+      lanes = 3;
+      gap = Math.max(42, ((sb.w - 140) / 3) | 0);
+      y0 = (sb.y + sb.h) | 0;
+      for (g = 0; g < 3; g++) {
+        x = (sb.x + 64 + g * gap) | 0;
+        for (i = 0; i < lanes; i++) {
+          xx = x + i * 3;
+          y1 = busY(fb, xx, g * lanes + i);
+          d = "M" + xx + " " + y0 + "V" + y1;
+          sbTrace(d, i !== 1, "b");
+          sbPad(xx, y0, "b");
+          sbVia(xx, y1, "b");
+        }
+      }
+    }
+  }
   /* Bond SB2 into the motherboard on all four sides, using live tile/bus anchors. */
   function sbJoin() {
     var sb = window.__kpSb2, last, id, tile, fb, rail, i, n, g, lanes, x, y, y0, y1, x0, x1, d, mid, gap, run, ch, xx;
@@ -1015,6 +1099,11 @@
     SBJ = E("g", { "data-sb2-join": "4" }, "mb-sb2j", ug);
     fb = footBus();
     rail = topRail(sb);
+
+    if (sb.y >= tile.y + tile.h - 2) {
+      sbJoinBelow(sb, last, fb);
+      return;
+    }
 
     /* Left: continue tile 10's chamfered fanout into SB2 bond pads. */
     x1 = sb.x | 0;
