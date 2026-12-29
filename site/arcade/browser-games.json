@@ -182,6 +182,14 @@
         {
           "thumb": "shots/space-xplorer/thumb-03.webp",
           "full": "shots/space-xplorer/full-03.webp"
+        },
+        {
+          "thumb": "shots/space-xplorer/thumb-04.webp",
+          "full": "shots/space-xplorer/full-04.webp"
+        },
+        {
+          "thumb": "shots/space-xplorer/thumb-05.webp",
+          "full": "shots/space-xplorer/full-05.webp"
         }
       ],
       "signals": []
@@ -524,6 +532,10 @@
         {
           "thumb": "shots/librecorsa/thumb-04.webp",
           "full": "shots/librecorsa/full-04.webp"
+        },
+        {
+          "thumb": "shots/librecorsa/thumb-05.webp",
+          "full": "shots/librecorsa/full-05.webp"
         }
       ],
       "signals": [
@@ -770,6 +782,18 @@
         {
           "thumb": "shots/initial-midnight/thumb-02.webp",
           "full": "shots/initial-midnight/full-02.webp"
+        },
+        {
+          "thumb": "shots/initial-midnight/thumb-03.webp",
+          "full": "shots/initial-midnight/full-03.webp"
+        },
+        {
+          "thumb": "shots/initial-midnight/thumb-04.webp",
+          "full": "shots/initial-midnight/full-04.webp"
+        },
+        {
+          "thumb": "shots/initial-midnight/thumb-05.webp",
+          "full": "shots/initial-midnight/full-05.webp"
         }
       ],
       "signals": [
