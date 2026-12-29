@@ -63,10 +63,33 @@
     if (w) w.postMessage(msg, location.origin);
   }
 
+  var playerEngaged = false;
+
+  function releasePlayer() {
+    if ($("player").hidden) return;
+    playerEngaged = false;
+    $("player").style.pointerEvents = "none";
+    $("crt-shield").hidden = false;
+    $("btn-release").hidden = true;
+    $("crt-shield").focus();
+  }
+
+  function engagePlayer() {
+    if ($("player").hidden) return;
+    playerEngaged = true;
+    $("player").style.pointerEvents = "auto";
+    $("crt-shield").hidden = true;
+    $("btn-release").hidden = false;
+  }
+
   function stopGame() {
     var frame = $("player");
     frame.hidden = true;
     frame.removeAttribute("src");
+    frame.style.pointerEvents = "none";
+    playerEngaged = false;
+    $("crt-shield").hidden = true;
+    $("btn-release").hidden = true;
     $("crt-idle").hidden = false;
     $("led-play").classList.remove("on");
     current = null;
@@ -82,10 +105,14 @@
     current = game;
     paused = false;
     $("now-playing").textContent = label;
-    $("game-credit").textContent = credit || "";
+    $("game-credit").textContent = (credit || "") + " · click the screen to play, Esc releases";
     $("crt-idle").hidden = true;
     var frame = $("player");
     frame.hidden = false;
+    frame.style.pointerEvents = "none";
+    playerEngaged = false;
+    $("crt-shield").hidden = false;
+    $("btn-release").hidden = true;
     frame.src = "/arcade/player.html";
     frame.onload = function () {
       send({
@@ -95,6 +122,20 @@
         gameName: label
       });
     };
+  }
+
+  function loadLocalFile(file) {
+    if (!file) return;
+    var name = file.name.toLowerCase();
+    var nes = name.endsWith(".nes");
+    var gb = name.endsWith(".gb") || name.endsWith(".gbc");
+    if (!nes && !gb) {
+      $("game-credit").textContent = "V1 loads NES, Game Boy and Game Boy Color files only.";
+      return;
+    }
+    if (localUrl) URL.revokeObjectURL(localUrl);
+    localUrl = URL.createObjectURL(file);
+    startGame({ system: nes ? "nes" : "gb", sha256: "local-" + file.name + "-" + file.size }, localUrl, file.name.toUpperCase(), "Local file. It stays in this browser and is never uploaded.");
   }
 
   function playCatalog(game) {
@@ -171,7 +212,7 @@
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape") {
       if (engaged) { releaseKnob(); return; }
-      if (current && !paused) { paused = true; send({ type: "arcade-pause" }); }
+      if (playerEngaged) { releasePlayer(); return; }
       return;
     }
     if (!current || ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA")) return;
@@ -294,18 +335,29 @@
       } catch (e) {}
     });
     $("rom-file").addEventListener("change", function () {
-      var file = $("rom-file").files && $("rom-file").files[0];
-      if (!file) return;
-      var name = file.name.toLowerCase();
-      var nes = name.endsWith(".nes");
-      var gb = name.endsWith(".gb") || name.endsWith(".gbc");
-      if (!nes && !gb) {
-        $("game-credit").textContent = "V1 loads NES, Game Boy and Game Boy Color files only.";
-        return;
-      }
-      if (localUrl) URL.revokeObjectURL(localUrl);
-      localUrl = URL.createObjectURL(file);
-      startGame({ system: nes ? "nes" : "gb", sha256: "local-" + file.name + "-" + file.size }, localUrl, file.name.toUpperCase(), "Local file. It stays in this browser and is never uploaded.");
+      loadLocalFile($("rom-file").files && $("rom-file").files[0]);
+    });
+    ["dragenter", "dragover"].forEach(function (type) {
+      document.addEventListener(type, function (ev) {
+        if (!ev.dataTransfer) return;
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = "copy";
+      });
+    });
+    document.addEventListener("drop", function (ev) {
+      if (!ev.dataTransfer || !ev.dataTransfer.files || !ev.dataTransfer.files[0]) return;
+      ev.preventDefault();
+      loadLocalFile(ev.dataTransfer.files[0]);
+    });
+    $("crt-shield").addEventListener("click", function () {
+      if ($("player").hidden) return;
+      clickSound(false);
+      engagePlayer();
+    });
+    $("btn-release").addEventListener("click", function () {
+      if ($("player").hidden) return;
+      clickSound(false);
+      releasePlayer();
     });
     bindKnob($("knob-vol"));
     bindKnob($("knob-bri"));
