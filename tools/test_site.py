@@ -165,6 +165,18 @@ class SiteTests(unittest.TestCase):
         self.assertIn({"source": "/references/(.*)", "destination": "/api/references?path=$1"}, cfg["rewrites"])
         self.assertIn({"source": "/lib/(.*)", "destination": "/api/references?path=blocked"}, cfg["rewrites"])
 
+    def test_arcade_player_csp_allows_emulator_blobs_and_inline_styles(self):
+        cfg = json.loads((ROOT / "site/vercel.json").read_text())
+        rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in cfg["headers"]}
+        for src in ("/arcade", "/arcade/(.*)"):
+            csp = rules[src]["Content-Security-Policy"]
+            self.assertIn("blob:", csp)
+            self.assertIn("'unsafe-inline'", csp)
+            self.assertIn("'wasm-unsafe-eval'", csp)
+            self.assertIn("worker-src 'self' blob:", csp)
+        self.assertEqual(rules["/arcade/(.*)"]["X-Frame-Options"], "SAMEORIGIN")
+        self.assertIn("frame-ancestors 'self'", rules["/arcade/(.*)"]["Content-Security-Policy"])
+
     def test_sky_is_its_own_app_after_mcholev(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
         self.assertEqual([a["slug"] for a in apps][-5:], ["mcholev", "sky", "kp-radio", "karpage-stack", "karpage-arcade"])
