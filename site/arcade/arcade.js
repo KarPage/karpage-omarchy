@@ -187,6 +187,16 @@
       ? (game.phoneOk ? "PLAY ON YOUR DEVICE" : "NOT AVAILABLE ON MOBILE")
       : (game.phoneOk ? "PHONE OK" : "PHONE NO");
     document.getElementById("play-cat").textContent = (game.category || game.genre || "").toUpperCase();
+    var modeHost = document.getElementById("play-mode-tags");
+    var headerModes = modeList(game);
+    if (modeHost) {
+      modeHost.hidden = headerModes.length < 2;
+      modeHost.innerHTML = headerModes.length > 1
+        ? headerModes.map(function (mode) {
+            return '<span class="badge play-mode">' + esc(mode) + "</span>";
+          }).join("")
+        : "";
+    }
     document.getElementById("play-desc").textContent = game.description || "";
     document.getElementById("play-genre").textContent = (game.category || game.genre || "").toUpperCase();
     fillSpec(game);
@@ -209,6 +219,9 @@
     source.href = game.sourceUrl || game.url;
     bg.style.backgroundImage = "url(/arcade/" + (game.iconShot || game.shots[0].full) + ")";
     paintThumbs(game);
+    var many = game.shots.length > 1;
+    document.getElementById("play-prev").hidden = !many;
+    document.getElementById("play-next").hidden = !many;
     showShot(game);
     play.hidden = false;
     document.body.style.overflow = "hidden";
@@ -945,12 +958,16 @@
     document.getElementById("play-phone").textContent = phoneLine + (game.phoneNote ? " · " + game.phoneNote : "");
     document.getElementById("play-tech").textContent = (req.tech && req.tech.length) ? req.tech.join(" · ").toUpperCase() : "Not published by creator";
     var min = [];
-    min.push("Browser: " + (pub.browser || "Not published by creator"));
-    min.push("GPU: " + (pub.gpu || "Not published by creator"));
-    min.push("RAM: " + (pub.ram || "Not published by creator"));
-    min.push("Generic minimum, labelled as such: " + (req.genericMin || "Not published by creator"));
-    if (req.observed) min.push("Observed in the game client: " + req.observed);
-    if (pub.notes) min.push(pub.notes);
+    if (pub.browser) min.push("Browser: " + pub.browser);
+    if (pub.gpu) min.push("GPU: " + pub.gpu);
+    if (pub.ram) min.push("RAM: " + pub.ram);
+    if (!min.length) {
+      var api = String(req.api || "webgl").toLowerCase();
+      var need = api === "webgpu"
+        ? "Needs WebGPU."
+        : (api === "webgl2" ? "Needs WebGL2 with hardware acceleration." : "Needs WebGL with hardware acceleration.");
+      min.push("Not published by creator. " + need);
+    }
     document.getElementById("play-min").innerHTML = min.map(function (line) { return esc(line); }).join("<br>");
     var verdict = judge(game);
     var boxEl = document.getElementById("play-verdict");

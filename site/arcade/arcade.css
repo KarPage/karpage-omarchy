@@ -205,7 +205,7 @@ body.arcade-paused .al-rotor { animation: none; }
 .game-subs {
   position: absolute;
   left: -1px;
-  top: 20px;
+  top: 22px;
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
@@ -214,12 +214,12 @@ body.arcade-paused .al-rotor { animation: none; }
   pointer-events: none;
 }
 .game-sub {
-  padding: 1px 3px 0;
-  border: 1px solid rgba(63, 216, 164, 0.22);
+  padding: 2px 4px 1px;
+  border: 1px solid rgba(63, 216, 164, 0.42);
   border-radius: 0;
-  background: rgba(2, 10, 6, 0.78);
-  color: rgba(143, 214, 184, 0.58);
-  font: 8px/1.15 var(--mono);
+  background: rgba(2, 10, 6, 0.9);
+  color: rgba(183, 255, 224, 0.95);
+  font: 11px/1.15 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -486,6 +486,19 @@ body.arcade-paused .al-rotor { animation: none; }
   color: var(--jade-hi);
 }
 .play-u1 .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.play-mode-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.play-mode-tags[hidden] { display: none; }
+.play-mode {
+  padding: 1px 5px;
+  border-color: rgba(63, 216, 164, 0.42);
+  color: rgba(183, 255, 224, 0.92);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
 .play-credit { margin: 8px 0 0; color: var(--muted); font-size: 13px; letter-spacing: 0.06em; }
 .play-credit a { color: var(--jade-hi); }
 .play-u2 .tagline { margin: 0 0 10px; color: var(--jade-hi); letter-spacing: 0.16em; }
@@ -586,38 +599,44 @@ body.arcade-paused .al-rotor { animation: none; }
 }
 .play-gallery {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(168px, 0.72fr);
+  grid-template-columns: 1fr;
   gap: 8px;
   padding: 8px;
-  align-items: stretch;
 }
 .play-shot {
   position: relative;
   aspect-ratio: 16 / 9;
-  min-height: 240px;
+  width: 100%;
+  min-height: 0;
   background: #000;
   border: 1px solid rgba(63, 224, 164, 0.5);
+  border-radius: 0;
   touch-action: pan-y;
 }
 .play-shot img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  border-radius: 0;
   background: #000;
 }
 .play-thumbs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   min-height: 0;
-  height: 100%;
+  height: auto;
 }
+.play-thumbs[data-count="1"],
+.play-thumbs[data-count="0"] { display: none; }
+.play-thumbs[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.play-thumbs[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .play-thumb {
   appearance: none;
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -630,8 +649,10 @@ body.arcade-paused .al-rotor { animation: none; }
 .play-thumb img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #000;
 }
 .play-thumb.is-on {
   border-color: #3fe0a4;
@@ -657,6 +678,7 @@ body.arcade-paused .al-rotor { animation: none; }
 .play-prev { left: 8px; }
 .play-next { right: 8px; }
 .play-nav:hover, .play-nav:focus-visible { color: var(--jade-hi); outline: 1px solid var(--jade-hi); }
+.play-nav[hidden] { display: none; }
 .play-body { padding: 12px 14px 14px; }
 .play-desc, .play-meta, .play-ctrl, .play-src {
   margin: 0 0 8px;
@@ -744,13 +766,13 @@ body.arcade-paused .al-rotor { animation: none; }
     margin-top: -2.5px;
   }
   .game-subs {
-    top: 18px;
+    top: 20px;
     gap: 2px;
     max-width: calc(100% - 6px);
   }
   .game-sub {
-    padding: 0 2px;
-    font-size: 7px;
+    padding: 1px 3px 0;
+    font-size: 9px;
     letter-spacing: 0.06em;
   }
   .game-stat {
@@ -780,12 +802,13 @@ body.arcade-paused .al-rotor { animation: none; }
     grid-template-columns: 1fr;
     padding: 6px;
   }
-  .play-shot { min-height: 0; max-height: 180px; }
+  .play-shot { min-height: 0; max-height: none; }
   .play-thumbs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: none;
     height: auto;
   }
+  .play-thumbs[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .play-thumbs[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .play-thumb { height: auto; }
   .play-thumb img { aspect-ratio: 16 / 9; height: auto; }
   .game-stat {

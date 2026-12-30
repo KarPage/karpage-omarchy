@@ -56,7 +56,7 @@
         }
       ],
       "icon": "shots/maximum-suspension/cover.webp",
-      "iconShot": "shots/maximum-suspension/full-01.webp",
+      "iconShot": "shots/maximum-suspension/full-02.webp",
       "phoneOk": true,
       "cover": "shots/maximum-suspension/cover.webp",
       "req": {
@@ -170,6 +170,12 @@
       "sourceUrl": "https://slopstyle.ski/",
       "shots": [
         {
+          "thumb": "shots/slopstyle/thumb-01.webp",
+          "full": "shots/slopstyle/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
           "thumb": "shots/slopstyle/thumb-02.webp",
           "full": "shots/slopstyle/full-02.webp",
           "w": 1280,
@@ -180,10 +186,16 @@
           "full": "shots/slopstyle/full-03.webp",
           "w": 1280,
           "h": 720
+        },
+        {
+          "thumb": "shots/slopstyle/thumb-04.webp",
+          "full": "shots/slopstyle/full-04.webp",
+          "w": 1280,
+          "h": 720
         }
       ],
       "icon": "shots/slopstyle/cover.webp",
-      "iconShot": "shots/slopstyle/full-02.webp",
+      "iconShot": "shots/slopstyle/full-01.webp",
       "phoneOk": false,
       "cover": "shots/slopstyle/cover.webp",
       "req": {
@@ -388,7 +400,7 @@
         }
       ],
       "icon": "shots/dunerace/cover.webp",
-      "iconShot": "shots/dunerace/full-02.webp",
+      "iconShot": "shots/dunerace/full-03.webp",
       "phoneOk": true,
       "cover": "shots/dunerace/cover.webp",
       "req": {
@@ -528,7 +540,7 @@
         }
       ],
       "icon": "shots/open-racer/cover.webp",
-      "iconShot": "shots/open-racer/full-03.webp",
+      "iconShot": "shots/open-racer/full-02.webp",
       "phoneOk": false,
       "cover": "shots/open-racer/cover.webp",
       "req": {
@@ -1043,12 +1055,6 @@
       "sourceUrl": "https://hardroad.xyz/",
       "shots": [
         {
-          "thumb": "shots/hard-road/thumb-01.webp",
-          "full": "shots/hard-road/full-01.webp",
-          "w": 1280,
-          "h": 720
-        },
-        {
           "thumb": "shots/hard-road/thumb-02.webp",
           "full": "shots/hard-road/full-02.webp",
           "w": 1280,
@@ -1103,12 +1109,6 @@
         {
           "thumb": "shots/trollvei-84/thumb-02.webp",
           "full": "shots/trollvei-84/full-02.webp",
-          "w": 1280,
-          "h": 720
-        },
-        {
-          "thumb": "shots/trollvei-84/thumb-03.webp",
-          "full": "shots/trollvei-84/full-03.webp",
           "w": 1280,
           "h": 720
         },
@@ -1177,12 +1177,6 @@
         {
           "thumb": "shots/messenger/thumb-04.webp",
           "full": "shots/messenger/full-04.webp",
-          "w": 1280,
-          "h": 720
-        },
-        {
-          "thumb": "shots/messenger/thumb-05.webp",
-          "full": "shots/messenger/full-05.webp",
           "w": 1280,
           "h": 720
         }
