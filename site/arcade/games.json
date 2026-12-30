@@ -2,7 +2,7 @@
   "version": 1,
   "checked": "2026-12-29",
   "featured": "maximum-suspension",
-  "note": "Browser games stay on their creators' sites. KarPage Arcade never proxies, mirrors, or re-hosts them. Screenshots were captured from the creator's site. Game \u00a9 its creator.",
+  "note": "Browser games stay on their creators' sites. KarPage Arcade never proxies, mirrors, or re-hosts them. Screenshots were captured from the creator's site. Game © its creator.",
   "genres": [
     "Driving",
     "Flight",
@@ -21,6 +21,10 @@
       "domain": "echohive.ai",
       "genre": "Driving",
       "category": "OFFROAD",
+      "modes": [
+        "RACE",
+        "ROAM"
+      ],
       "description": "Race with up to 24 drivers on six rugged circuits or climb a 2,050 m pass in Free Roam.",
       "phone": true,
       "phoneNote": "Touch drive controls",
@@ -85,6 +89,10 @@
       "domain": "furka.alexmichael.net",
       "genre": "Driving",
       "category": "DRIVING",
+      "modes": [
+        "DRIVE",
+        "TRIAL"
+      ],
       "description": "Classic Porsche, Aston Martin and Lamborghini on real Alpine roads, from the maker of Cold Bore.",
       "phone": false,
       "phoneNote": "Graphics acceleration gate",
@@ -151,6 +159,11 @@
       "domain": "slopstyle.ski",
       "genre": "Sports/Exploration",
       "category": "SNOW",
+      "modes": [
+        "SKI",
+        "SNOWBOARD",
+        "BIKE"
+      ],
       "description": "Ski, snowboard, bike or wingsuit down real Alpine mountains.",
       "phone": false,
       "phoneNote": "GPU warning; stalled loading",
@@ -204,7 +217,12 @@
       "domain": "downhill-world-mtb.rockyvine32768.chatgpt.site",
       "genre": "Sports/Exploration",
       "category": "MTB",
-      "description": "First-person downhill mountain biking across the Alps, a Canadian forest and Valpara\u00edso.",
+      "modes": [
+        "ALPINE",
+        "CEDAR",
+        "VALPARAISO"
+      ],
+      "description": "First-person downhill mountain biking across the Alps, a Canadian forest and Valparaíso.",
       "phone": false,
       "phoneNote": "Look-around only; no ride controls",
       "sourceUrl": "https://downhill-world-mtb.rockyvine32768.chatgpt.site/",
@@ -224,6 +242,12 @@
         {
           "thumb": "shots/downhill-world/thumb-03.webp",
           "full": "shots/downhill-world/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/downhill-world/thumb-04.webp",
+          "full": "shots/downhill-world/full-04.webp",
           "w": 1280,
           "h": 720
         }
@@ -260,6 +284,11 @@
       "domain": "kiraz-gecidi.vercel.app",
       "genre": "Driving",
       "category": "DRIFT",
+      "modes": [
+        "SAKURA",
+        "MAPLE",
+        "HARBOR"
+      ],
       "description": "Drift eight classic Japanese cars down a mountain road.",
       "phone": true,
       "phoneNote": "Touch steering and pedals",
@@ -324,6 +353,10 @@
       "domain": "dunerace.com",
       "genre": "Driving",
       "category": "OFFROAD",
+      "modes": [
+        "RACE",
+        "EXPLORE"
+      ],
       "description": "Race sand-rail buggies between beacons across 105 square kilometres of dunes.",
       "phone": true,
       "phoneNote": "Touch steer, gas, brake",
@@ -344,6 +377,12 @@
         {
           "thumb": "shots/dunerace/thumb-03.webp",
           "full": "shots/dunerace/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/dunerace/thumb-04.webp",
+          "full": "shots/dunerace/full-04.webp",
           "w": 1280,
           "h": 720
         }
@@ -383,6 +422,11 @@
       "domain": "coldbore.alexmichael.net",
       "genre": "Combat",
       "category": "COMBAT SIM",
+      "modes": [
+        "CONVOY",
+        "SUB",
+        "SNIPER"
+      ],
       "description": "Campaign and AC-130 missions. Casual upgrades the gunship; Realism uses real reload times and no upgrades.",
       "phone": false,
       "phoneNote": "Mission menu; no phone flight controls",
@@ -403,6 +447,12 @@
         {
           "thumb": "shots/cold-bore/thumb-04.webp",
           "full": "shots/cold-bore/full-04.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cold-bore/thumb-03.webp",
+          "full": "shots/cold-bore/full-03.webp",
           "w": 1280,
           "h": 720
         }
@@ -442,7 +492,12 @@
       "domain": "open-racer.com",
       "genre": "Driving",
       "category": "RACING",
-      "description": "Drive a Porsche 992 GT3 R at Portim\u00e3o. Practice any of the 15 turns, race a ghost, or join a live sprint.",
+      "modes": [
+        "PRACTICE",
+        "GHOST",
+        "SPRINT"
+      ],
+      "description": "Drive a Porsche 992 GT3 R at Portimão. Practice any of the 15 turns, race a ghost, or join a live sprint.",
       "phone": false,
       "phoneNote": "Desktop sim; no touch wheel",
       "sourceUrl": "https://open-racer.com/sim",
@@ -462,6 +517,12 @@
         {
           "thumb": "shots/open-racer/thumb-03.webp",
           "full": "shots/open-racer/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/open-racer/thumb-04.webp",
+          "full": "shots/open-racer/full-04.webp",
           "w": 1280,
           "h": 720
         }
@@ -503,6 +564,11 @@
       "domain": "spacexplorer.app",
       "genre": "Space",
       "category": "SPACE",
+      "modes": [
+        "MOON",
+        "MARS",
+        "SATURN"
+      ],
       "description": "Choose a ship, launch from Florida, walk where Apollo 11 landed, and fly on to the rings of Saturn.",
       "phone": false,
       "phoneNote": "Phones not supported",
@@ -563,6 +629,11 @@
       "domain": "freefall-nyc.jaydavis.chatgpt.site",
       "genre": "Flight",
       "category": "WINGSUIT",
+      "modes": [
+        "TRIAL",
+        "FREE",
+        "TOUR"
+      ],
       "description": "Wingsuit through New York City on timed routes, then land by parachute.",
       "phone": false,
       "phoneNote": "Gear menu; desktop flight",
@@ -577,6 +648,18 @@
         {
           "thumb": "shots/freefall-nyc/thumb-05.webp",
           "full": "shots/freefall-nyc/full-05.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/freefall-nyc/thumb-02.webp",
+          "full": "shots/freefall-nyc/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/freefall-nyc/thumb-03.webp",
+          "full": "shots/freefall-nyc/full-03.webp",
           "w": 1280,
           "h": 720
         }
@@ -614,11 +697,22 @@
       "domain": "daggerflight.live",
       "genre": "Flight",
       "category": "FLIGHT",
+      "modes": [
+        "STRIKE",
+        "SOLO",
+        "ARCHES"
+      ],
       "description": "Fly a jet under 100 feet through a snowy valley and two viaducts.",
       "phone": false,
       "phoneNote": "Briefing; desktop flight",
       "sourceUrl": "https://daggerflight.live/",
       "shots": [
+        {
+          "thumb": "shots/dagger-flight/thumb-01.webp",
+          "full": "shots/dagger-flight/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
         {
           "thumb": "shots/dagger-flight/thumb-02.webp",
           "full": "shots/dagger-flight/full-02.webp",
@@ -674,6 +768,11 @@
       "domain": "playcindersky.com",
       "genre": "Flight",
       "category": "COMBAT SIM",
+      "modes": [
+        "COMBAT",
+        "MATCH",
+        "INVITE"
+      ],
       "description": "Ace Combat-style flight shooter with real fighter jets.",
       "phone": false,
       "phoneNote": "Hangar menu; desktop dogfight",
@@ -694,6 +793,12 @@
         {
           "thumb": "shots/cinder-sky/thumb-03.webp",
           "full": "shots/cinder-sky/full-03.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/cinder-sky/thumb-04.webp",
+          "full": "shots/cinder-sky/full-04.webp",
           "w": 1280,
           "h": 720
         }
@@ -734,6 +839,10 @@
       "domain": "fall-line-swart.vercel.app",
       "genre": "Sports/Exploration",
       "category": "SNOW",
+      "modes": [
+        "SKI",
+        "SNOWBOARD"
+      ],
       "description": "Ski or snowboard six real mountains from a GoPro-style first-person view.",
       "phone": false,
       "phoneNote": "Turn phone sideways gate",
@@ -754,6 +863,12 @@
         {
           "thumb": "shots/fall-line/thumb-05.webp",
           "full": "shots/fall-line/full-05.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/fall-line/thumb-02.webp",
+          "full": "shots/fall-line/full-02.webp",
           "w": 1280,
           "h": 720
         }
@@ -791,6 +906,11 @@
       "domain": "dp.eray.top",
       "genre": "Space",
       "category": "SPACE",
+      "modes": [
+        "FLIGHT",
+        "WALK",
+        "DRIVE"
+      ],
       "description": "Fly seamlessly from orbit down to the surface across 1,024 procedural star systems.",
       "phone": false,
       "phoneNote": "Play on a computer",
@@ -997,6 +1117,12 @@
           "full": "shots/trollvei-84/full-04.webp",
           "w": 1280,
           "h": 720
+        },
+        {
+          "thumb": "shots/trollvei-84/thumb-01.webp",
+          "full": "shots/trollvei-84/full-01.webp",
+          "w": 1280,
+          "h": 720
         }
       ],
       "icon": "shots/trollvei-84/cover.webp",
@@ -1091,6 +1217,10 @@
       "domain": "kowloon-shift.friendlydisco2048.chatgpt.site",
       "genre": "Driving",
       "category": "RACING",
+      "modes": [
+        "SPRINT",
+        "ENDLESS"
+      ],
       "description": "A 1967 grand tourer races through rainy Hong Kong as the city folds overhead.",
       "phone": false,
       "phoneNote": "Title / engine start; no touch drive",
@@ -1099,6 +1229,24 @@
         {
           "thumb": "shots/kowloon-shift/thumb-05.webp",
           "full": "shots/kowloon-shift/full-05.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/kowloon-shift/thumb-01.webp",
+          "full": "shots/kowloon-shift/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/kowloon-shift/thumb-02.webp",
+          "full": "shots/kowloon-shift/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/kowloon-shift/thumb-03.webp",
+          "full": "shots/kowloon-shift/full-03.webp",
           "w": 1280,
           "h": 720
         }
@@ -1144,6 +1292,24 @@
         {
           "thumb": "shots/coastline-drive/thumb-05.webp",
           "full": "shots/coastline-drive/full-05.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/coastline-drive/thumb-01.webp",
+          "full": "shots/coastline-drive/full-01.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/coastline-drive/thumb-02.webp",
+          "full": "shots/coastline-drive/full-02.webp",
+          "w": 1280,
+          "h": 720
+        },
+        {
+          "thumb": "shots/coastline-drive/thumb-03.webp",
+          "full": "shots/coastline-drive/full-03.webp",
           "w": 1280,
           "h": 720
         }

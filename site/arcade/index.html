@@ -36,6 +36,8 @@
 <body class="app arcade">
 <canvas id="mbh" class="mb-hotc" width="300" height="300" aria-hidden="true"></canvas>
 <canvas id="mbp" class="mb-pwc" width="1" height="1" aria-hidden="true"></canvas>
+<svg id="arcade-live" aria-hidden="true" focusable="false"></svg>
+<canvas id="arcade-sig" aria-hidden="true"></canvas>
 <a class="skip" href="#grid">Skip to games</a>
 <header class="bar">
   <a class="brand" href="/"><span class="back" aria-hidden="true">←</span> KAR PAGE APPS</a>
@@ -47,7 +49,7 @@
       <div class="ic1">
         <p class="tag">WEB APP · /arcade</p>
         <div class="title-row">
-          <span class="mark big" aria-hidden="true"><img draggable="false" src="/arcade/icons/nes-pad.svg" alt="" width="32" height="32"></span>
+          <span class="mark big" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#E8EEEB" stroke-width="0.6" stroke-linecap="square" stroke-linejoin="miter"><rect x="4.2" y="10.1" width="23.6" height="11.8"/><path d="M8.448 13.168 L10.336 13.168 L10.336 15.056 L12.224 15.056 L12.224 16.944 L10.336 16.944 L10.336 18.832 L8.448 18.832 L8.448 16.944 L6.56 16.944 L6.56 15.056 L8.448 15.056 Z"/><rect x="17.652" y="14.702" width="2.596" height="2.596" fill="#E0B84A"/><rect x="21.428" y="14.702" width="2.596" height="2.596" fill="#B5443C"/></svg></span>
           <h1 id="arcade-title">KarPage Arcade</h1>
           <span class="badge s-web-app">20 GAMES</span>
         </div>
@@ -62,8 +64,6 @@
     <p class="keys" aria-hidden="true"><span class="kg"><kbd data-key="ArrowLeft">←</kbd><kbd data-key="ArrowUp">↑</kbd><kbd data-key="ArrowDown">↓</kbd><kbd data-key="ArrowRight">→</kbd><em>move</em></span><span class="kg ks"><span class="ksw"><kbd class="w ent" data-key="Enter">ENTER</kbd><kbd class="w spc" data-key=" "><span>SPACE</span></kbd></span><em>open</em></span><span class="kg"><kbd class="w" data-key="Shift">⇧</kbd><kbd data-key="Enter">ENTER</kbd><em>launch</em></span><span class="kg"><kbd class="w" data-key="Escape">ESC</kbd><em>back</em></span><span class="kg"><kbd class="w" data-key="Shift">⇧</kbd><kbd data-key="?">?</kbd><em>keys</em></span></p>
   </section>
   <ul class="arcade-home" id="grid"></ul>
-  <svg id="arcade-live" aria-hidden="true" focusable="false"></svg>
-  <canvas id="arcade-sig" aria-hidden="true"></canvas>
   <div id="arcade-sweep" class="arcade-sweep" hidden aria-hidden="true"></div>
   <div id="arcade-kcur" class="arcade-kcur" aria-hidden="true"></div>
 </main>
@@ -88,10 +88,13 @@
       </div>
       <div class="ic-tie" aria-hidden="true"></div>
       <div class="play-frame">
-        <div class="play-shot" id="play-shot-wrap">
-          <img id="play-shot" alt="" decoding="async">
-          <button class="play-nav play-prev" id="play-prev" type="button" aria-label="Previous screenshot">‹</button>
-          <button class="play-nav play-next" id="play-next" type="button" aria-label="Next screenshot">›</button>
+        <div class="play-gallery">
+          <div class="play-shot" id="play-shot-wrap">
+            <img id="play-shot" alt="" decoding="async">
+            <button class="play-nav play-prev" id="play-prev" type="button" aria-label="Previous screenshot">‹</button>
+            <button class="play-nav play-next" id="play-next" type="button" aria-label="Next screenshot">›</button>
+          </div>
+          <div class="play-thumbs" id="play-thumbs"></div>
         </div>
         <p class="play-src">SHOTS FROM <a id="play-source" href="https://www.echohive.ai/experiments/maximum-suspension" target="_blank" rel="noopener noreferrer">echohive.ai</a> · GAME © ITS CREATOR</p>
       </div>
@@ -100,6 +103,7 @@
         <p class="tagline">KP-SPEC</p>
         <dl class="play-spec">
           <div><dt>WHAT IT IS</dt><dd id="play-desc">Race with up to 24 drivers on six rugged circuits or climb a 2,050 m pass in Free Roam.</dd></div>
+          <div id="play-modes-row"><dt>MODES</dt><dd id="play-modes">RACE · ROAM</dd></div>
           <div><dt>CONTROLS</dt><dd id="play-ctrl">KEYBOARD · TOUCH</dd></div>
           <div><dt>PHONE</dt><dd id="play-phone">PHONE OK · TOUCH DRIVE CONTROLS</dd></div>
           <div><dt>TECH</dt><dd id="play-tech">WEBGL · THREE.JS</dd></div>
@@ -107,9 +111,11 @@
           <div class="play-sys" id="play-sys">
             <dt>YOUR SYSTEM</dt>
             <dd>
-              <p class="play-verdict" id="play-verdict"><i class="game-lamp" aria-hidden="true"></i><b>READY</b></p>
               <p id="play-readout"></p>
+              <p class="play-verdict" id="play-verdict"><i class="game-lamp" aria-hidden="true"></i><b>READY</b></p>
               <p id="play-tip"></p>
+              <button class="play-details-toggle" id="play-details-toggle" type="button" aria-expanded="false" aria-controls="play-details">details</button>
+              <p id="play-details" hidden></p>
             </dd>
           </div>
         </dl>

@@ -1,4 +1,5 @@
 body.arcade {
+  position: relative;
   background: #000;
   overflow-x: clip;
 }
@@ -200,6 +201,28 @@ body.arcade-paused .al-rotor { animation: none; }
 }
 .game-pkg.sig-tag .game-cat::before {
   background: #3fd8a4;
+}
+.game-subs {
+  position: absolute;
+  left: -1px;
+  top: 20px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: calc(100% - 10px);
+  pointer-events: none;
+}
+.game-sub {
+  padding: 1px 3px 0;
+  border: 1px solid rgba(63, 216, 164, 0.22);
+  border-radius: 0;
+  background: rgba(2, 10, 6, 0.78);
+  color: rgba(143, 214, 184, 0.58);
+  font: 8px/1.15 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 .game-stat {
   position: absolute;
@@ -430,7 +453,7 @@ body.arcade-paused .al-rotor { animation: none; }
 .play-panel {
   position: relative;
   z-index: 2;
-  width: min(860px, 100%);
+  width: min(980px, 100%);
   max-height: calc(100vh - 36px);
   overflow: auto;
 }
@@ -499,6 +522,29 @@ body.arcade-paused .al-rotor { animation: none; }
 .play-verdict.is-struggle { border-color: rgba(168, 132, 72, 0.55); color: rgba(206, 180, 128, 0.95); }
 .play-verdict.is-fail { border-color: rgba(156, 92, 84, 0.55); color: rgba(206, 154, 146, 0.95); }
 .play-sys dd p { margin: 0 0 6px; }
+.play-details-toggle {
+  margin: 2px 0 6px;
+  padding: 2px 7px;
+  border: 1px solid rgba(63, 224, 164, 0.42);
+  border-radius: 0;
+  background: #000;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.play-details-toggle:hover,
+.play-details-toggle:focus-visible {
+  color: var(--jade-hi);
+  outline: 1px solid var(--jade-hi);
+}
+#play-details {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
 .play-back {
   margin: 0 0 8px;
   padding: 4px 8px;
@@ -538,18 +584,62 @@ body.arcade-paused .al-rotor { animation: none; }
   font-weight: 400;
   letter-spacing: 0.08em;
 }
+.play-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(168px, 0.72fr);
+  gap: 8px;
+  padding: 8px;
+  align-items: stretch;
+}
 .play-shot {
   position: relative;
   aspect-ratio: 16 / 9;
-  max-height: 280px;
+  min-height: 240px;
   background: #000;
+  border: 1px solid rgba(63, 224, 164, 0.5);
   touch-action: pan-y;
 }
 .play-shot img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   background: #000;
+}
+.play-thumbs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  min-height: 0;
+  height: 100%;
+}
+.play-thumb {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(63, 224, 164, 0.42);
+  border-radius: 0;
+  background: #000;
+  cursor: pointer;
+  overflow: hidden;
+}
+.play-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.play-thumb.is-on {
+  border-color: #3fe0a4;
+  box-shadow: inset 0 0 0 1px #3fe0a4;
+}
+.play-thumb:focus-visible {
+  outline: 1px solid var(--jade-hi);
+  outline-offset: 1px;
 }
 .play-nav {
   position: absolute;
@@ -653,6 +743,16 @@ body.arcade-paused .al-rotor { animation: none; }
     height: 5px;
     margin-top: -2.5px;
   }
+  .game-subs {
+    top: 18px;
+    gap: 2px;
+    max-width: calc(100% - 6px);
+  }
+  .game-sub {
+    padding: 0 2px;
+    font-size: 7px;
+    letter-spacing: 0.06em;
+  }
   .game-stat {
     top: auto;
     right: -1px;
@@ -676,7 +776,24 @@ body.arcade-paused .al-rotor { animation: none; }
   }
   .play-u1, .play-u2 { padding: 10px 12px 20px; }
   .play-u1 h2 { font-size: 22px; }
-  .play-shot { max-height: 180px; }
+  .play-gallery {
+    grid-template-columns: 1fr;
+    padding: 6px;
+  }
+  .play-shot { min-height: 0; max-height: 180px; }
+  .play-thumbs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: none;
+    height: auto;
+  }
+  .play-thumb { height: auto; }
+  .play-thumb img { aspect-ratio: 16 / 9; height: auto; }
+  .game-stat {
+    font-size: 7px;
+    letter-spacing: 0.03em;
+    max-width: calc(100% - 4px);
+  }
+  .play-verdict { max-width: 100%; }
   .game-plate { display: none; }
   .game-ico {
     border-radius: 0;
