@@ -10,6 +10,10 @@
   var shotEl = document.getElementById("play-shot");
   var bg = document.getElementById("play-bg");
   var swipeX = 0;
+  var sys = null;
+  var sweepTimer = 0;
+  var checkArmed = false;
+  var refreshTimer = 0;
 
   function clickSnd() {
     if (reduce) return;
@@ -73,15 +77,26 @@
       btn.dataset.id = game.id;
       btn.setAttribute("aria-label", game.title + (game.category ? ", " + game.category : "") + ": open details");
       var cover = game.cover || game.icon;
-      var cat = game.category ? '<span class="game-cat">CAT·' + esc(game.category) + "</span>" : "";
+      var cat = game.category ? '<span class="game-cat">' + esc(game.category) + "</span>" : "";
+      var verdict = judge(game);
+      var stat = '<span class="game-stat" data-state="' + verdict.state + '" aria-hidden="true"><i class="game-lamp"></i><b>CHECK</b></span>';
       btn.innerHTML =
-        '<span class="game-pkg"><i class="game-led" aria-hidden="true"></i><img class="game-ico" src="/arcade/' + esc(cover) + '" alt="" loading="eager" decoding="async">' + cat + '<span class="game-plate"><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span></span>" +
+        '<span class="game-pkg"><i class="game-led" aria-hidden="true"></i><img class="game-ico" src="/arcade/' + esc(cover) + '" alt="" loading="eager" decoding="async">' + cat + stat + '<span class="game-plate"><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span></span>" +
         '<span class="game-label"><span class="game-j">' + String(game.rank).padStart(2, "0") + '</span><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span>";
       btn.addEventListener("click", function () { openPlay(game.id); });
       btn.addEventListener("focus", function () { selected = i; routeTo(game.id); });
-      btn.addEventListener("blur", function () { routeTo(""); });
-      wrap.addEventListener("pointerenter", function () { routeTo(game.id); });
-      wrap.addEventListener("pointerleave", function () { routeTo(""); });
+      btn.addEventListener("blur", function () {
+        var active = document.activeElement;
+        if (active && active.classList.contains("game-open")) routeTo(active.dataset.id);
+        else if (!hoverId) routeTo("");
+      });
+      wrap.addEventListener("pointerenter", function () { hoverId = game.id; routeTo(game.id); });
+      wrap.addEventListener("pointerleave", function () {
+        if (hoverId === game.id) hoverId = "";
+        var active = document.activeElement;
+        if (active && active.classList.contains("game-open")) routeTo(active.dataset.id);
+        else routeTo("");
+      });
       wrap.appendChild(btn);
       li.appendChild(wrap);
       grid.appendChild(li);
@@ -128,14 +143,11 @@
     document.getElementById("play-title").textContent = game.title.toUpperCase();
     var phone = isPhone();
     var desktopOnly = phone && !game.phoneOk;
-    document.getElementById("play-badge").textContent = desktopOnly
-      ? "BEST ON DESKTOP"
-      : (game.phoneOk ? "PHONE · YES" : "PHONE · NO");
+    document.getElementById("play-badge").textContent = game.phoneOk ? "PHONE OK" : "PHONE NO";
+    document.getElementById("play-cat").textContent = (game.category || game.genre || "").toUpperCase();
     document.getElementById("play-desc").textContent = game.description || "";
     document.getElementById("play-genre").textContent = (game.category || game.genre || "").toUpperCase();
-    document.getElementById("play-ctrl").textContent = desktopOnly
-      ? "BEST ON DESKTOP"
-      : (game.phoneNote || "—").toUpperCase();
+    fillSpec(game);
     var creator = document.getElementById("play-creator");
     creator.textContent = game.creator || "—";
     creator.href = creatorHref(game);
@@ -157,6 +169,7 @@
     showShot(game);
     play.hidden = false;
     document.body.style.overflow = "hidden";
+    paintFocus();
     document.getElementById("play-back").focus();
     startCycle(game);
     if (history.replaceState) history.replaceState(null, "", "#" + game.id);
@@ -171,6 +184,7 @@
     if (history.replaceState) history.replaceState(null, "", location.pathname);
     var btn = grid.querySelector('.game-open[data-id="' + games[selected].id + '"]');
     if (btn) btn.focus();
+    else paintFocus();
   }
 
   function move(step) {
@@ -215,7 +229,9 @@
 
   var live = document.getElementById("arcade-live");
   var sig = document.getElementById("arcade-sig");
+  var kcur = document.getElementById("arcade-kcur");
   var hotId = "";
+  var hoverId = "";
   var wireTimer = 0;
   var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var board = { paths: [], dots: [], cards: [], raf: 0, last: 0, ctx: null, w: 0, h: 0 };
@@ -230,18 +246,42 @@
     else startMotion();
   }
 
+  function paintFocus() {
+    if (!kcur) return;
+    var pkg = hotId ? grid.querySelector('.game[data-id="' + hotId + '"] .game-pkg') : null;
+    if (!pkg || !play.hidden) {
+      kcur.classList.remove("on", "go");
+      return;
+    }
+    var host = kcur.offsetParent || document.documentElement;
+    var r = pkg.getBoundingClientRect();
+    var s = host.getBoundingClientRect();
+    var x = Math.round(r.left - s.left - 4);
+    var y = Math.round(r.top - s.top - 4);
+    var w = Math.round(r.width + 8);
+    var h = Math.round(r.height + 8);
+    var moved = kcur.classList.contains("on");
+    kcur.style.width = w + "px";
+    kcur.style.height = h + "px";
+    kcur.style.transform = "translate(" + x + "px," + y + "px)";
+    kcur.classList.add("on");
+    if (moved) kcur.classList.add("go");
+  }
+
   function routeTo(id) {
     hotId = id || "";
-    if (!live) return;
-    var paths = live.querySelectorAll("[data-feed]");
-    for (var i = 0; i < paths.length; i++) {
-      paths[i].classList.toggle("is-hot", !!(hotId && paths[i].getAttribute("data-feed") === hotId));
+    if (live) {
+      var paths = live.querySelectorAll("[data-feed]");
+      for (var i = 0; i < paths.length; i++) {
+        paths[i].classList.toggle("is-hot", !!(hotId && paths[i].getAttribute("data-feed") === hotId));
+      }
     }
     var tiles = grid.querySelectorAll(".game");
     for (var t = 0; t < tiles.length; t++) {
       var btn = tiles[t].querySelector(".game-open");
       tiles[t].classList.toggle("is-routed", !!(btn && btn.dataset.id === hotId));
     }
+    paintFocus();
   }
 
   function box(el) {
@@ -316,7 +356,7 @@
       var c = document.createElementNS(ns, "circle");
       c.setAttribute("cx", Math.round(x));
       c.setAttribute("cy", Math.round(y));
-      c.setAttribute("r", phone ? 2.1 : 2.6);
+      c.setAttribute("r", phone ? 1.8 : 2.2);
       c.setAttribute("class", "al-via");
       live.appendChild(c);
     }
@@ -475,6 +515,11 @@
       if (catBox) {
         pad(Math.round(catBox.x + catBox.w + (phone ? 12 : 16)), tagY);
       }
+      var statEl = tiles[i].querySelector(".game-stat");
+      if (statEl) {
+        var statBox = box(statEl);
+        pad(Math.round(statBox.x - (phone ? 8 : 12)), Math.round(statBox.y + statBox.h * 0.5));
+      }
       board.cards.push({ id: id, el: tiles[i], x0: x0, y0: y0, x1: x1, y1: y1, cx: cx, cy: cy, tagX: tagX, tagY: tagY });
       var col = row.ids.indexOf(i);
       if (col < row.ids.length - 1) {
@@ -502,6 +547,7 @@
     routeTo(hotId);
     seedDots();
     syncPause();
+    paintFocus();
   }
 
   function pointOn(path, dist) {
@@ -540,18 +586,10 @@
     var card = null;
     for (var i = 0; i < board.cards.length; i++) if (board.cards[i].id === path.feed) card = board.cards[i];
     if (!card) return;
-    var pt = atEnd ? path.pts[path.pts.length - 1] : path.pts[0];
-    var cls = "";
-    if (Math.abs(pt[1] - card.y0) < 3) cls = "sig-n";
-    else if (Math.abs(pt[1] - card.y1) < 3) cls = "sig-s";
-    else if (Math.abs(pt[0] - card.x0) < 3) cls = "sig-w";
-    else if (Math.abs(pt[0] - card.x1) < 3) cls = "sig-e";
     card.el.classList.add("sig-hit");
-    if (cls) card.el.classList.add(cls);
     window.setTimeout(function () {
       card.el.classList.remove("sig-hit");
-      if (cls) card.el.classList.remove(cls);
-    }, 220);
+    }, 180);
   }
 
   function handoff(dot) {
@@ -611,16 +649,6 @@
     for (var c = 0; c < board.cards.length; c++) {
       board.cards[c].el.classList.remove("sig-through", "sig-tag");
     }
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = "rgba(63, 224, 164, 0.55)";
-    for (var t = 0; t < board.paths.length; t++) {
-      var route = board.paths[t];
-      if (!route.through) continue;
-      ctx.beginPath();
-      ctx.moveTo(route.pts[0][0], route.pts[0][1]);
-      for (var r = 1; r < route.pts.length; r++) ctx.lineTo(route.pts[r][0], route.pts[r][1]);
-      ctx.stroke();
-    }
     if (hotId && board.dots.length < 26 && Math.random() < 0.08) {
       var hotPaths = board.paths.filter(function (p) { return p.feed === hotId; });
       if (hotPaths.length) {
@@ -659,7 +687,8 @@
 
   document.addEventListener("visibilitychange", syncPause);
   if (motion.addEventListener) motion.addEventListener("change", syncPause);
-  window.addEventListener("resize", wireBoard);
+  window.addEventListener("resize", function () { wireBoard(); paintFocus(); });
+  window.addEventListener("scroll", paintFocus, { passive: true });
   syncPause();
 
   document.addEventListener("keydown", function (e) {
@@ -680,13 +709,226 @@
     for (var i = 0; i < caps.length; i++) caps[i].classList.remove("hit");
   });
 
+  function probeGl(type, attrs) {
+    var canvas = document.createElement("canvas");
+    var gl = null;
+    try { gl = canvas.getContext(type, attrs); } catch (e) { return { gl: null, lost: false, failed: true }; }
+    if (!gl) return { gl: null, lost: false, failed: true };
+    var lost = false;
+    try { lost = !!gl.isContextLost(); } catch (e2) { lost = true; }
+    return { gl: lost ? null : gl, lost: lost, failed: lost };
+  }
+
+  function dropGl(gl) {
+    if (!gl) return;
+    try {
+      var lose = gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+    } catch (e) {}
+  }
+
+  function readSystem() {
+    var gl2 = probeGl("webgl2");
+    var gl1 = gl2.gl ? { gl: null, lost: false, failed: false } : probeGl("webgl");
+    if (!gl1.gl && !gl2.gl) {
+      var exp = probeGl("experimental-webgl");
+      if (exp.gl) gl1 = exp;
+      else if (exp.lost) gl1 = exp;
+    }
+    var live = gl2.gl || gl1.gl;
+    var webgl2 = !!gl2.gl;
+    var webgl = !!(gl2.gl || gl1.gl);
+    var glLost = !!(gl2.lost || gl1.lost);
+    var renderer = "";
+    if (live) {
+      try {
+        var dbg = live.getExtension("WEBGL_debug_renderer_info");
+        renderer = String(dbg ? live.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : (live.getParameter(live.RENDERER) || ""));
+      } catch (e3) {}
+    }
+    var caveat2 = webgl ? probeGl("webgl2", { failIfMajorPerformanceCaveat: true }) : { gl: null };
+    var caveat1 = caveat2.gl ? { gl: null } : (webgl ? probeGl("webgl", { failIfMajorPerformanceCaveat: true }) : { gl: null });
+    var caveatOk = !!(caveat2.gl || caveat1.gl);
+    dropGl(caveat2.gl);
+    dropGl(caveat1.gl);
+    dropGl(gl2.gl);
+    dropGl(gl1.gl);
+    var softName = /swiftshader|llvmpipe|softpipe|software/i.test(renderer);
+    var soft = webgl && (softName || !caveatOk);
+    var graphicsOff = !webgl || glLost;
+    var integrated = /intel|uhd|iris|apple gpu|adreno|mali|powervr/i.test(renderer) && !/nvidia|geforce|radeon|rtx|gtx|rx /i.test(renderer);
+    var ua = navigator.userAgent || "";
+    var browser = "Browser";
+    var version = "";
+    var m;
+    if ((m = ua.match(/Edg\/([\d.]+)/))) { browser = "Edge"; version = m[1]; }
+    else if ((m = ua.match(/Chrome\/([\d.]+)/))) { browser = "Chrome"; version = m[1]; }
+    else if ((m = ua.match(/Firefox\/([\d.]+)/))) { browser = "Firefox"; version = m[1]; }
+    else if ((m = ua.match(/Version\/([\d.]+).*Safari/))) { browser = "Safari"; version = m[1]; }
+    return {
+      webgl2: webgl2,
+      webgl: webgl,
+      webgpu: !!navigator.gpu,
+      renderer: renderer || (graphicsOff ? "Graphics off or crashed" : "Not exposed"),
+      glLost: glLost,
+      graphicsOff: graphicsOff,
+      soft: soft,
+      integrated: integrated,
+      cores: navigator.hardwareConcurrency || 0,
+      memory: navigator.deviceMemory || 0,
+      touch: ("ontouchstart" in window) || navigator.maxTouchPoints > 0,
+      phone: isPhone(),
+      pointerLock: !!(document.documentElement.requestPointerLock || document.documentElement.webkitRequestPointerLock),
+      gamepad: typeof navigator.getGamepads === "function",
+      browser: browser,
+      version: version
+    };
+  }
+
+  function judge(game) {
+    var req = game.req || {};
+    var api = req.api || "webgl";
+    if (sys.phone && !game.phoneOk) {
+      return { state: "fail", label: "NO PHONE", line: "won't run here", tip: "This title is not playable on this phone. Open it on a desktop." };
+    }
+    if (sys.graphicsOff || ((api === "webgl" || api === "webgl2" || api === "webgpu") && !sys.webgl && !sys.webgpu)) {
+      return { state: "fail", label: "WON'T RUN", line: "won't run here", tip: "Graphics are off or crashed in this browser. Restart the browser, or turn on hardware acceleration." };
+    }
+    if (api === "webgpu" && !sys.webgpu) {
+      return { state: "fail", label: "WON'T RUN", line: "won't run here", tip: "This game needs WebGPU. Try a current Chrome, Edge, or Safari on a desktop." };
+    }
+    if (api === "webgl2" && !sys.webgl2) {
+      return { state: "fail", label: "WON'T RUN", line: "won't run here", tip: "Graphics are off or crashed in this browser. Restart the browser, or turn on hardware acceleration." };
+    }
+    if ((api === "webgl" || api === "webgl2") && !sys.webgl) {
+      return { state: "fail", label: "WON'T RUN", line: "won't run here", tip: "Graphics are off or crashed in this browser. Restart the browser, or turn on hardware acceleration." };
+    }
+    if (sys.soft) {
+      return { state: "struggle", label: "MAY STRUGGLE", line: "may struggle", tip: "Running without your graphics card." };
+    }
+    if ((sys.memory && sys.memory <= 2) || (sys.cores && sys.cores <= 2)) {
+      return { state: "struggle", label: "MAY STRUGGLE", line: "may struggle", tip: "This device reports little CPU or memory headroom. Close other tabs or try a stronger machine." };
+    }
+    if (api === "webgpu" && sys.integrated) {
+      return { state: "struggle", label: "MAY STRUGGLE", line: "may struggle", tip: "WebGPU is present on integrated graphics. A desktop with a dedicated GPU will run this more steadily." };
+    }
+    if (game.req && game.req.published && game.req.published.ram && sys.memory && sys.memory < 4) {
+      return { state: "struggle", label: "MAY STRUGGLE", line: "may struggle", tip: "The creator says this game needs several GB of memory. Try a desktop with more RAM." };
+    }
+    return { state: "ready", label: "READY", line: "ready", tip: "This device meets the checked requirements for this game." };
+  }
+
+  function fillSpec(game) {
+    var req = game.req || {};
+    var pub = req.published || {};
+    var controls = (req.controls && req.controls.length) ? req.controls.join(" · ").toUpperCase() : "Not published by creator";
+    document.getElementById("play-ctrl").textContent = controls;
+    document.getElementById("play-phone").textContent = (game.phoneOk ? "PHONE OK" : "PHONE NO") + (game.phoneNote ? " · " + game.phoneNote : "");
+    document.getElementById("play-tech").textContent = (req.tech && req.tech.length) ? req.tech.join(" · ").toUpperCase() : "Not published by creator";
+    var min = [];
+    min.push("Browser: " + (pub.browser || "Not published by creator"));
+    min.push("GPU: " + (pub.gpu || "Not published by creator"));
+    min.push("RAM: " + (pub.ram || "Not published by creator"));
+    min.push("Generic minimum, labelled as such: " + (req.genericMin || "Not published by creator"));
+    if (req.observed) min.push("Observed in the game client: " + req.observed);
+    if (pub.notes) min.push(pub.notes);
+    document.getElementById("play-min").innerHTML = min.map(function (line) { return esc(line); }).join("<br>");
+    var verdict = judge(game);
+    var boxEl = document.getElementById("play-verdict");
+    boxEl.className = "play-verdict is-" + verdict.state;
+    boxEl.querySelector("b").textContent = verdict.line.toUpperCase();
+    document.getElementById("play-readout").textContent =
+      sys.browser + (sys.version ? " " + sys.version : "") +
+      " · WebGL2 " + (sys.webgl2 ? "yes" : "no") +
+      " · WebGPU " + (sys.webgpu ? "yes" : "no") +
+      " · " + (sys.cores || "?") + " threads" +
+      (sys.memory ? " · " + sys.memory + " GB reported" : " · RAM not exposed") +
+      " · " + sys.renderer +
+      (sys.phone ? " · phone/touch" : " · desktop pointer") +
+      " · pointer lock " + (sys.pointerLock ? "yes" : "no") +
+      " · gamepad API " + (sys.gamepad ? "yes" : "no");
+    document.getElementById("play-tip").textContent = verdict.tip;
+  }
+
+  function lightStat(el) {
+    if (!el) return;
+    var game = byId[el.closest(".game").dataset.id];
+    var verdict = game ? judge(game) : { state: el.getAttribute("data-state") || "ready", label: "READY" };
+    el.setAttribute("data-state", verdict.state);
+    el.classList.remove("is-ready", "is-struggle", "is-fail");
+    el.classList.add("is-" + verdict.state, "is-flash");
+    el.querySelector("b").textContent = verdict.label;
+    window.setTimeout(function () { el.classList.remove("is-flash"); }, 280);
+  }
+
+  function refreshCheck() {
+    if (!checkArmed || !games.length || refreshTimer) return;
+    refreshTimer = window.setTimeout(function () {
+      refreshTimer = 0;
+      sys = readSystem();
+      if (!play.hidden && games[selected]) fillSpec(games[selected]);
+      runSweep();
+    }, 40);
+  }
+
+  function runSweep() {
+    var stats = [].slice.call(grid.querySelectorAll(".game-stat"));
+    var sweep = document.getElementById("arcade-sweep");
+    if (sweepTimer) window.clearTimeout(sweepTimer);
+    if (reduce || !stats.length) {
+      stats.forEach(lightStat);
+      if (sweep) sweep.hidden = true;
+      return;
+    }
+    var i = 0;
+    if (sweep) {
+      sweep.hidden = false;
+      sweep.classList.add("on");
+    }
+    function step() {
+      if (i >= stats.length) {
+        if (sweep) {
+          sweep.classList.remove("on");
+          sweep.hidden = true;
+        }
+        return;
+      }
+      var card = stats[i].closest(".game-pkg") || stats[i];
+      var host = document.querySelector(".wrap");
+      if (sweep && host) {
+        var r = card.getBoundingClientRect();
+        var s = host.getBoundingClientRect();
+        sweep.style.top = Math.round(r.top - s.top) + "px";
+      }
+      lightStat(stats[i]);
+      i += 1;
+      sweepTimer = window.setTimeout(step, 90);
+    }
+    step();
+  }
+
+  sys = readSystem();
+
   fetch("/arcade/games.json").then(function (r) { return r.json(); }).then(function (catalog) {
     games = catalog.games.slice().sort(function (a, b) { return a.rank - b.rank; });
     games.forEach(function (g) { byId[g.id] = g; });
     buildGrid();
+    runSweep();
+    checkArmed = true;
     var hash = (location.hash || "").replace(/^#/, "");
     if (hash && byId[hash]) openPlay(hash);
   }).catch(function () {
     grid.innerHTML = "<li>GAME DATA DID NOT LOAD</li>";
+  });
+
+  window.addEventListener("hashchange", function () {
+    var hash = (location.hash || "").replace(/^#/, "");
+    if (hash && byId[hash]) openPlay(hash);
+    else if (!play.hidden) closePlay();
+  });
+  window.addEventListener("focus", refreshCheck);
+  window.addEventListener("pageshow", refreshCheck);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) refreshCheck();
   });
 })();

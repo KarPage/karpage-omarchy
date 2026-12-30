@@ -2,7 +2,7 @@
   "version": 1,
   "checked": "2026-12-29",
   "featured": "maximum-suspension",
-  "note": "Browser games stay on their creators' sites. KarPage Arcade never proxies, mirrors, or re-hosts them. Screenshots were captured from the creator's site. Game © its creator.",
+  "note": "Browser games stay on their creators' sites. KarPage Arcade never proxies, mirrors, or re-hosts them. Screenshots were captured from the creator's site. Game \u00a9 its creator.",
   "genres": [
     "Driving",
     "Flight",
@@ -54,7 +54,26 @@
       "icon": "shots/maximum-suspension/cover.webp",
       "iconShot": "shots/maximum-suspension/full-01.webp",
       "phoneOk": true,
-      "cover": "shots/maximum-suspension/cover.webp"
+      "cover": "shots/maximum-suspension/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL",
+          "three.js"
+        ],
+        "api": "webgl",
+        "controls": [
+          "keyboard",
+          "touch"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator documents keyboard and touch driving. Phone play is supported."
+        },
+        "genericMin": "A browser with WebGL and hardware graphics acceleration.",
+        "observed": "The game client loads three.js. A WebGL canvas is used."
+      }
     },
     {
       "id": "high-pass",
@@ -99,7 +118,28 @@
       "icon": "shots/high-pass/cover.webp",
       "iconShot": "shots/high-pass/full-01.webp",
       "phoneOk": false,
-      "cover": "shots/high-pass/cover.webp"
+      "cover": "shots/high-pass/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2",
+          "three.js"
+        ],
+        "api": "webgl2",
+        "controls": [
+          "keyboard",
+          "mouse",
+          "wheel",
+          "gamepad"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator lists Keyboard, Mouse, Wheel and Controller."
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "The page requests a WebGL2 context. The client bundle includes three.js WebGLRenderer."
+      }
     },
     {
       "id": "slopstyle",
@@ -132,7 +172,27 @@
       "icon": "shots/slopstyle/cover.webp",
       "iconShot": "shots/slopstyle/full-02.webp",
       "phoneOk": false,
-      "cover": "shots/slopstyle/cover.webp"
+      "cover": "shots/slopstyle/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2",
+          "three.js r160"
+        ],
+        "api": "webgl2",
+        "controls": [
+          "keyboard",
+          "gamepad",
+          "touch"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator: free, in your browser, on phone and computer. Keyboard, gamepad or touchscreen."
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "The page loads three.js r160 and requests WebGL2."
+      }
     },
     {
       "id": "downhill-world",
@@ -144,7 +204,7 @@
       "domain": "downhill-world-mtb.rockyvine32768.chatgpt.site",
       "genre": "Sports/Exploration",
       "category": "MTB",
-      "description": "First-person downhill mountain biking across the Alps, a Canadian forest and Valparaíso.",
+      "description": "First-person downhill mountain biking across the Alps, a Canadian forest and Valpara\u00edso.",
       "phone": false,
       "phoneNote": "Look-around only; no ride controls",
       "sourceUrl": "https://downhill-world-mtb.rockyvine32768.chatgpt.site/",
@@ -171,7 +231,24 @@
       "icon": "shots/downhill-world/cover.webp",
       "iconShot": "shots/downhill-world/full-02.webp",
       "phoneOk": false,
-      "cover": "shots/downhill-world/cover.webp"
+      "cover": "shots/downhill-world/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL"
+        ],
+        "api": "webgl",
+        "controls": [
+          "gamepad"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": null
+        },
+        "genericMin": "A browser with WebGL and hardware graphics acceleration.",
+        "observed": "The game client references WebGL. Gamepad input is present."
+      }
     },
     {
       "id": "cherry-pass",
@@ -216,7 +293,26 @@
       "icon": "shots/cherry-pass/cover.webp",
       "iconShot": "shots/cherry-pass/full-03.webp",
       "phoneOk": true,
-      "cover": "shots/cherry-pass/cover.webp"
+      "cover": "shots/cherry-pass/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL",
+          "three.js"
+        ],
+        "api": "webgl",
+        "controls": [
+          "gamepad",
+          "touch"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": null
+        },
+        "genericMin": "A browser with WebGL and hardware graphics acceleration.",
+        "observed": "The client uses three.js WebGLRenderer. Touch steering is available on phone."
+      }
     },
     {
       "id": "dunerace",
@@ -255,7 +351,27 @@
       "icon": "shots/dunerace/cover.webp",
       "iconShot": "shots/dunerace/full-02.webp",
       "phoneOk": true,
-      "cover": "shots/dunerace/cover.webp"
+      "cover": "shots/dunerace/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2",
+          "three.js"
+        ],
+        "api": "webgl2",
+        "controls": [
+          "keyboard",
+          "touch",
+          "gamepad"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator: plays in your browser, on a computer or a phone."
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "The client uses three.js WebGLRenderer and WebGL2."
+      }
     },
     {
       "id": "cold-bore",
@@ -294,7 +410,27 @@
       "icon": "shots/cold-bore/cover.webp",
       "iconShot": "shots/cold-bore/full-02.webp",
       "phoneOk": false,
-      "cover": "shots/cold-bore/cover.webp"
+      "cover": "shots/cold-bore/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL",
+          "three.js"
+        ],
+        "api": "webgl",
+        "controls": [
+          "keyboard",
+          "mouse",
+          "gamepad"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": null
+        },
+        "genericMin": "A browser with WebGL and hardware graphics acceleration.",
+        "observed": "Campaign clients use three.js WebGLRenderer. Gamepad input is present in the page."
+      }
     },
     {
       "id": "open-racer",
@@ -306,7 +442,7 @@
       "domain": "open-racer.com",
       "genre": "Driving",
       "category": "RACING",
-      "description": "Drive a Porsche 992 GT3 R at Portimão. Practice any of the 15 turns, race a ghost, or join a live sprint.",
+      "description": "Drive a Porsche 992 GT3 R at Portim\u00e3o. Practice any of the 15 turns, race a ghost, or join a live sprint.",
       "phone": false,
       "phoneNote": "Desktop sim; no touch wheel",
       "sourceUrl": "https://open-racer.com/sim",
@@ -333,7 +469,29 @@
       "icon": "shots/open-racer/cover.webp",
       "iconShot": "shots/open-racer/full-03.webp",
       "phoneOk": false,
-      "cover": "shots/open-racer/cover.webp"
+      "cover": "shots/open-racer/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2",
+          "three.js"
+        ],
+        "api": "webgl2",
+        "controls": [
+          "keyboard",
+          "mouse",
+          "gamepad",
+          "wheel",
+          "touch"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator documents keyboard, gamepad, wheel and phone steering modes. Arcade phone check found no usable touch wheel on the tested phone."
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "Creator credits Three.js. The simulator bundle uses WebGL2 and three.js WebGLRenderer."
+      }
     },
     {
       "id": "space-xplorer",
@@ -378,7 +536,22 @@
       "icon": "shots/space-xplorer/cover.webp",
       "iconShot": "shots/space-xplorer/full-02.webp",
       "phoneOk": false,
-      "cover": "shots/space-xplorer/cover.webp"
+      "cover": "shots/space-xplorer/cover.webp",
+      "req": {
+        "tech": [
+          "WebGPU"
+        ],
+        "api": "webgpu",
+        "controls": [],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator: needs JavaScript and WebGPU to run."
+        },
+        "genericMin": "A browser with WebGPU.",
+        "observed": "The game client references WebGPU. Creator states WebGPU is required."
+      }
     },
     {
       "id": "freefall-nyc",
@@ -411,7 +584,25 @@
       "icon": "shots/freefall-nyc/cover.webp",
       "iconShot": "shots/freefall-nyc/full-05.webp",
       "phoneOk": false,
-      "cover": "shots/freefall-nyc/cover.webp"
+      "cover": "shots/freefall-nyc/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL",
+          "three.js"
+        ],
+        "api": "webgl",
+        "controls": [
+          "keyboard"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": null
+        },
+        "genericMin": "A browser with WebGL and hardware graphics acceleration.",
+        "observed": "The game bundle uses three.js and WebGL."
+      }
     },
     {
       "id": "dagger-flight",
@@ -450,7 +641,28 @@
       "icon": "shots/dagger-flight/cover.webp",
       "iconShot": "shots/dagger-flight/full-04.webp",
       "phoneOk": false,
-      "cover": "shots/dagger-flight/cover.webp"
+      "cover": "shots/dagger-flight/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL",
+          "three.js"
+        ],
+        "api": "webgl",
+        "controls": [
+          "keyboard",
+          "mouse",
+          "gamepad",
+          "touch"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator: fly in the browser on a computer or a phone. Keyboard, mouse, game controller or joystick. Phone uses two thumbs in landscape."
+        },
+        "genericMin": "A browser with WebGL and hardware graphics acceleration.",
+        "observed": "The play client uses three.js WebGLRenderer."
+      }
     },
     {
       "id": "cinder-sky",
@@ -489,7 +701,28 @@
       "icon": "shots/cinder-sky/cover.webp",
       "iconShot": "shots/cinder-sky/full-03.webp",
       "phoneOk": false,
-      "cover": "shots/cinder-sky/cover.webp"
+      "cover": "shots/cinder-sky/cover.webp",
+      "req": {
+        "tech": [
+          "WebGPU",
+          "three.js"
+        ],
+        "api": "webgpu",
+        "controls": [
+          "keyboard",
+          "mouse",
+          "gamepad",
+          "touch"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator: rendered with Three.js."
+        },
+        "genericMin": "A browser with WebGPU.",
+        "observed": "The game loads three.webgpu.js."
+      }
     },
     {
       "id": "fall-line",
@@ -528,7 +761,25 @@
       "icon": "shots/fall-line/cover.webp",
       "iconShot": "shots/fall-line/full-05.webp",
       "phoneOk": false,
-      "cover": "shots/fall-line/cover.webp"
+      "cover": "shots/fall-line/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2",
+          "three.js"
+        ],
+        "api": "webgl2",
+        "controls": [
+          "touch"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "The game asks phones to turn sideways to ride."
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "The page bundle uses three.js WebGLRenderer and WebGL2."
+      }
     },
     {
       "id": "deep-space",
@@ -573,7 +824,27 @@
       "icon": "shots/deep-space/cover.webp",
       "iconShot": "shots/deep-space/full-05.webp",
       "phoneOk": false,
-      "cover": "shots/deep-space/cover.webp"
+      "cover": "shots/deep-space/cover.webp",
+      "req": {
+        "tech": [
+          "WebGPU",
+          "three.js"
+        ],
+        "api": "webgpu",
+        "controls": [
+          "keyboard",
+          "mouse",
+          "gamepad"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": "Creator: the game is heavy on the GPU. Integrated graphics may need the browser set to high performance.",
+          "ram": "Creator: phones and tablets are not supported; the game needs several GB of memory.",
+          "notes": "Creator: phones and tablets aren't supported. Controls are for keyboard, mouse and gamepad."
+        },
+        "genericMin": "A desktop browser with WebGPU, a capable GPU, and several GB of free memory.",
+        "observed": "The client uses three.js and WebGPU."
+      }
     },
     {
       "id": "arctic-drive",
@@ -618,7 +889,23 @@
       "icon": "shots/arctic-drive/cover.webp",
       "iconShot": "shots/arctic-drive/full-04.webp",
       "phoneOk": false,
-      "cover": "shots/arctic-drive/cover.webp"
+      "cover": "shots/arctic-drive/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2",
+          "three.js"
+        ],
+        "api": "webgl2",
+        "controls": [],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": null
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "The main bundle uses three.js and WebGL2."
+      }
     },
     {
       "id": "hard-road",
@@ -657,7 +944,26 @@
       "icon": "shots/hard-road/cover.webp",
       "iconShot": "shots/hard-road/full-02.webp",
       "phoneOk": false,
-      "cover": "shots/hard-road/cover.webp"
+      "cover": "shots/hard-road/cover.webp",
+      "req": {
+        "tech": [
+          "WebGPU",
+          "three.js"
+        ],
+        "api": "webgpu",
+        "controls": [
+          "keyboard",
+          "mouse"
+        ],
+        "published": {
+          "browser": "Creator: runs in a modern browser with no install.",
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator: built with three.js and WebGPU. Keyboard and mouse driving."
+        },
+        "genericMin": "A modern browser with WebGPU.",
+        "observed": "The page loads three.webgpu.js. Creator states three.js and WebGPU."
+      }
     },
     {
       "id": "trollvei-84",
@@ -696,7 +1002,24 @@
       "icon": "shots/trollvei-84/cover.webp",
       "iconShot": "shots/trollvei-84/full-02.webp",
       "phoneOk": false,
-      "cover": "shots/trollvei-84/cover.webp"
+      "cover": "shots/trollvei-84/cover.webp",
+      "req": {
+        "tech": [
+          "WebGPU"
+        ],
+        "api": "webgpu",
+        "controls": [
+          "keyboard"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator: drawn in real time in the browser with WebGPU. Only playable on PC."
+        },
+        "genericMin": "A desktop browser with WebGPU.",
+        "observed": "The client requests navigator.gpu. A no-GPU path is present."
+      }
     },
     {
       "id": "messenger",
@@ -741,7 +1064,22 @@
       "icon": "shots/messenger/cover.webp",
       "iconShot": "shots/messenger/full-04.webp",
       "phoneOk": false,
-      "cover": "shots/messenger/cover.webp"
+      "cover": "shots/messenger/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2"
+        ],
+        "api": "webgl2",
+        "controls": [],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": null
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "The game client requests WebGL2 contexts."
+      }
     },
     {
       "id": "kowloon-shift",
@@ -768,7 +1106,25 @@
       "icon": "shots/kowloon-shift/cover.webp",
       "iconShot": "shots/kowloon-shift/full-05.webp",
       "phoneOk": false,
-      "cover": "shots/kowloon-shift/cover.webp"
+      "cover": "shots/kowloon-shift/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2",
+          "three.js"
+        ],
+        "api": "webgl2",
+        "controls": [
+          "keyboard"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator lists keyboard drive, steer, drift, brake and boost."
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "The drive bundle uses three.js WebGLRenderer and WebGL2."
+      }
     },
     {
       "id": "coastline-drive",
@@ -795,7 +1151,27 @@
       "icon": "shots/coastline-drive/cover.webp",
       "iconShot": "shots/coastline-drive/full-05.webp",
       "phoneOk": false,
-      "cover": "shots/coastline-drive/cover.webp"
+      "cover": "shots/coastline-drive/cover.webp",
+      "req": {
+        "tech": [
+          "WebGL2",
+          "three.js"
+        ],
+        "api": "webgl2",
+        "controls": [
+          "keyboard",
+          "mouse",
+          "gamepad"
+        ],
+        "published": {
+          "browser": null,
+          "gpu": null,
+          "ram": null,
+          "notes": "Creator documents keyboard and Xbox controls."
+        },
+        "genericMin": "A browser with WebGL2 and hardware graphics acceleration.",
+        "observed": "A client chunk uses three.js WebGLRenderer and WebGL2."
+      }
     }
   ]
 }

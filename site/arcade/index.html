@@ -64,6 +64,8 @@
   <ul class="arcade-home" id="grid"></ul>
   <svg id="arcade-live" aria-hidden="true" focusable="false"></svg>
   <canvas id="arcade-sig" aria-hidden="true"></canvas>
+  <div id="arcade-sweep" class="arcade-sweep" hidden aria-hidden="true"></div>
+  <div id="arcade-kcur" class="arcade-kcur" aria-hidden="true"></div>
 </main>
 <footer class="foot">
   <p>Games stay on their creators' sites. KarPage Arcade does not host or embed them. Game © its creator.</p>
@@ -74,24 +76,46 @@
   <div class="play-bg" id="play-bg" aria-hidden="true"></div>
   <div class="play-panel">
     <button class="play-back" id="play-back" type="button">← BOARD</button>
-    <div class="play-frame">
-      <div class="play-bar">
-        <span class="num" id="play-rank">01</span>
-        <h2 id="play-title">MAXIMUM SUSPENSION</h2>
-        <span class="badge" id="play-badge">PHONE · YES</span>
+    <div class="ic-stack play-stack">
+      <div class="play-u1">
+        <p class="tag">ARCADE · <span id="play-rank">01</span></p>
+        <div class="title-row">
+          <h2 id="play-title">MAXIMUM SUSPENSION</h2>
+          <span class="badge" id="play-cat">OFFROAD</span>
+          <span class="badge" id="play-badge">PHONE OK</span>
+        </div>
+        <p class="play-credit">BY <a id="play-creator" href="https://www.echohive.ai/" target="_blank" rel="noopener noreferrer">Echohive</a></p>
       </div>
-      <div class="play-shot" id="play-shot-wrap">
-        <img id="play-shot" alt="" decoding="async">
-        <button class="play-nav play-prev" id="play-prev" type="button" aria-label="Previous screenshot">‹</button>
-        <button class="play-nav play-next" id="play-next" type="button" aria-label="Next screenshot">›</button>
+      <div class="ic-tie" aria-hidden="true"></div>
+      <div class="play-frame">
+        <div class="play-shot" id="play-shot-wrap">
+          <img id="play-shot" alt="" decoding="async">
+          <button class="play-nav play-prev" id="play-prev" type="button" aria-label="Previous screenshot">‹</button>
+          <button class="play-nav play-next" id="play-next" type="button" aria-label="Next screenshot">›</button>
+        </div>
+        <p class="play-src">SHOTS FROM <a id="play-source" href="https://www.echohive.ai/experiments/maximum-suspension" target="_blank" rel="noopener noreferrer">echohive.ai</a> · GAME © ITS CREATOR</p>
       </div>
-      <div class="play-body">
-        <p class="play-desc" id="play-desc">Race with up to 24 drivers on six rugged circuits or climb a 2,050 m pass in Free Roam.</p>
-        <p class="play-meta"><span id="play-genre">DRIVING</span> · BY <a id="play-creator" href="https://www.echohive.ai/" target="_blank" rel="noopener noreferrer">Echohive</a></p>
-        <p class="play-ctrl" id="play-ctrl">TOUCH DRIVE CONTROLS</p>
+      <div class="ic-tie" aria-hidden="true"></div>
+      <div class="play-u2">
+        <p class="tagline">KP-SPEC</p>
+        <dl class="play-spec">
+          <div><dt>WHAT IT IS</dt><dd id="play-desc">Race with up to 24 drivers on six rugged circuits or climb a 2,050 m pass in Free Roam.</dd></div>
+          <div><dt>CONTROLS</dt><dd id="play-ctrl">KEYBOARD · TOUCH</dd></div>
+          <div><dt>PHONE</dt><dd id="play-phone">PHONE OK · TOUCH DRIVE CONTROLS</dd></div>
+          <div><dt>TECH</dt><dd id="play-tech">WEBGL · THREE.JS</dd></div>
+          <div><dt>MINIMUM REQUIREMENTS</dt><dd id="play-min"></dd></div>
+          <div class="play-sys" id="play-sys">
+            <dt>YOUR SYSTEM</dt>
+            <dd>
+              <p class="play-verdict" id="play-verdict"><i class="game-lamp" aria-hidden="true"></i><b>READY</b></p>
+              <p id="play-readout"></p>
+              <p id="play-tip"></p>
+            </dd>
+          </div>
+        </dl>
         <p class="play-best" id="play-best" hidden>Best on desktop. Game © its creator.</p>
         <a class="play-go" id="play-go" href="https://www.echohive.ai/experiments/maximum-suspension" target="_blank" rel="noopener noreferrer">LAUNCH</a>
-        <p class="play-src">SHOTS FROM <a id="play-source" href="https://www.echohive.ai/experiments/maximum-suspension" target="_blank" rel="noopener noreferrer">echohive.ai</a> · GAME © ITS CREATOR</p>
+        <span id="play-genre" hidden>DRIVING</span>
       </div>
     </div>
   </div>
