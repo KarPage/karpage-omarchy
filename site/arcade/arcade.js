@@ -84,15 +84,15 @@
       var cover = game.cover || game.icon;
       var cat = game.category ? '<span class="game-cat">' + esc(game.category) + "</span>" : "";
       var modes = modeList(game);
-      var subs = modes.length > 1
-        ? '<span class="game-subs">' + modes.map(function (mode) {
+      var subs = '<span class="game-subs">' + (modes.length > 1
+        ? modes.map(function (mode) {
             return '<span class="game-sub">' + esc(mode) + "</span>";
-          }).join("") + "</span>"
-        : "";
+          }).join("")
+        : "") + "</span>";
       var verdict = judge(game);
       var stat = '<span class="game-stat" data-state="' + verdict.state + '" aria-hidden="true"><i class="game-lamp"></i><b>CHECK</b></span>';
       btn.innerHTML =
-        '<span class="game-pkg"><i class="game-led" aria-hidden="true"></i><img class="game-ico" src="/arcade/' + esc(cover) + '" alt="" loading="eager" decoding="async">' + cat + subs + stat + '<span class="game-plate"><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span></span>" +
+        '<span class="game-pkg"><i class="game-led" aria-hidden="true"></i>' + cat + stat + subs + '<img class="game-ico" src="/arcade/' + esc(cover) + '" alt="" loading="eager" decoding="async"><span class="game-plate"><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span></span>" +
         '<span class="game-label"><span class="game-j">' + String(game.rank).padStart(2, "0") + '</span><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span>";
       btn.addEventListener("click", function () { openPlay(game.id); });
       btn.addEventListener("focus", function () { selected = i; routeTo(game.id); });
