@@ -904,7 +904,7 @@ def main():
         raise SystemExit("index.html must load board.js")
     if "board.src.js" in home.read_text():
         raise SystemExit("index.html must load the minified board.js, not board.src.js")
-    urls = [BASE + "/"] + [BASE + "/" + a["slug"] for a in apps]
+    urls = [BASE + "/"] + [BASE + "/" + a["slug"] for a in apps] + [BASE + "/arcade"]
     (ROOT / "site.webmanifest").write_text(json.dumps(MANIFEST, indent=2) + "\n")
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s\n</urlset>\n'
                                       % "\n".join("<url><loc>%s</loc></url>" % u for u in urls))

@@ -494,6 +494,10 @@ section h2 span { margin-right: 10px; color: var(--jade-hi); }
 .foot-meta { display: none; }
 .foot-k { margin: 0 0 8px; color: var(--jade-hi); font-size: 10px; letter-spacing: 0.16em; }
 body.home .foot { position: relative; padding: 22px 28px 28px; background: rgba(0, 8, 5, 0.78); border: 1px solid var(--line-dim); }
+@media (min-width: 1280px) {
+  /* Full last row: leave a bay under the tiles for SB2 · STORAGE. */
+  body.home .foot { margin-top: 210px; }
+}
 body.home .foot-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: start; padding: 4px 0 2px; }
 body.home .foot-main { max-width: 68ch; }
 body.home .foot-main p { margin: 0 0 8px; line-height: 1.55; }

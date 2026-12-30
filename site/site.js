@@ -13,7 +13,8 @@
     { id: "skymap", short: "SKY", label: "SKYMAP", name: "SkyMap", detail: "/sky", app: "https://mcholev.com/sky", svg: SKYLOGO, full: true, route: "/sky", status: "LIVE MAP" },
     { id: "deck", short: "DECK", label: "OMAKARDECK", name: "OmaKarDeck", detail: "/omakardeck", app: "/deck", svg: DECKICON, full: true, route: "/omakardeck", status: "DASHBOARD" },
     { id: "kpradio", short: "RADIO", label: "KP RADIO", name: "KP Radio", detail: "/kp-radio", app: "/radio/", img: "radio/icons/icon-square.svg", photo: true, route: "/radio/", status: "LIVE STREAM" },
-    { id: "stack", short: "STACK", label: "STACK", name: "KarPage Stack", detail: "/karpage-stack", app: "/stack", svg: STACKICON, full: true, route: "/karpage-stack", status: "HI-FI" }
+    { id: "stack", short: "STACK", label: "STACK", name: "KarPage Stack", detail: "/karpage-stack", app: "/stack", svg: STACKICON, full: true, route: "/karpage-stack", status: "HI-FI" },
+    { id: "arcade", short: "ARCADE", label: "ARCADE", name: "KarPage Arcade", detail: "/arcade", app: "/arcade", img: "arcade/icons/icon.svg", full: true, route: "/arcade", status: "ARCADE" }
   ];
   /* Detail pages keep the plain glyph. Home screen seats the same official icons in QFN footprints. */
   function glyph(app, etch) {
