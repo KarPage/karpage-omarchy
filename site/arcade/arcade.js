@@ -41,7 +41,6 @@
 
   function cols() {
     if (window.matchMedia("(max-width: 760px)").matches) return 2;
-    if (window.matchMedia("(min-width: 1280px)").matches) return 5;
     return 4;
   }
 
@@ -309,7 +308,7 @@
         segs.push({ x0: pts[s - 1][0], y0: pts[s - 1][1], dx: dx, dy: dy, len: sl, at: len });
         len += sl;
       }
-      var rec = { pts: pts, segs: segs, len: len, feed: feed || "", a: keyOf(pts[0][0], pts[0][1]), b: keyOf(pts[pts.length - 1][0], pts[pts.length - 1][1]) };
+      var rec = { pts: pts, segs: segs, len: len, feed: feed || "", through: cls.indexOf("al-through") >= 0, a: keyOf(pts[0][0], pts[0][1]), b: keyOf(pts[pts.length - 1][0], pts[pts.length - 1][1]) };
       board.paths.push(rec);
       return rec;
     }
@@ -467,7 +466,16 @@
       via(cx, y1);
       via(x0, cy);
       via(x1, cy);
-      board.cards.push({ id: id, el: tiles[i], x0: x0, y0: y0, x1: x1, y1: y1, cx: cx, cy: cy });
+      var catEl = tiles[i].querySelector(".game-cat");
+      var catBox = catEl ? box(catEl) : null;
+      var tagX = catBox ? Math.round(catBox.x + catBox.w * 0.55) : Math.round(x0 + 18);
+      var tagY = catBox ? Math.round(catBox.y + catBox.h * 0.5) : Math.round(y0 + 10);
+      addPath([[x0, cy], [x0 + 2, cy], [x0 + 2, y0 + 2], [x1 - 2, y0 + 2], [x1 - 2, cy], [x1, cy]], "al-trace al-through al-feed", id);
+      addPath([[cx, y0], [cx, y0 + 2], [x0 + 2, y0 + 2], [x0 + 2, y1 - 2], [cx, y1 - 2], [cx, y1]], "al-trace al-through al-feed", id);
+      if (catBox) {
+        pad(Math.round(catBox.x + catBox.w + (phone ? 12 : 16)), tagY);
+      }
+      board.cards.push({ id: id, el: tiles[i], x0: x0, y0: y0, x1: x1, y1: y1, cx: cx, cy: cy, tagX: tagX, tagY: tagY });
       var col = row.ids.indexOf(i);
       if (col < row.ids.length - 1) {
         var next = tileBoxes[row.ids[col + 1]];
@@ -514,13 +522,14 @@
     if (!board.paths.length || paused()) return;
     var phone = window.matchMedia("(max-width: 760px)").matches;
     var n = phone ? 8 : 18;
+    var through = board.paths.filter(function (path) { return path.through; });
     for (var i = 0; i < n; i++) {
-      var path = board.paths[(i * 3) % board.paths.length];
+      var path = (i < through.length && i % 2 === 0) ? through[i % through.length] : board.paths[(i * 3) % board.paths.length];
       board.dots.push({
         path: path,
         dist: (path.len * ((i * 0.17) % 1)),
         dir: i % 2 ? 1 : -1,
-        speed: phone ? 28 + (i % 4) * 6 : 36 + (i % 5) * 7,
+        speed: path.through ? (phone ? 42 : 58) : (phone ? 28 + (i % 4) * 6 : 36 + (i % 5) * 7),
         hot: false
       });
     }
@@ -598,6 +607,20 @@
     board.last = now;
     var ctx = board.ctx;
     ctx.clearRect(0, 0, board.w, board.h);
+    var lit = {};
+    for (var c = 0; c < board.cards.length; c++) {
+      board.cards[c].el.classList.remove("sig-through", "sig-tag");
+    }
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "rgba(63, 224, 164, 0.55)";
+    for (var t = 0; t < board.paths.length; t++) {
+      var route = board.paths[t];
+      if (!route.through) continue;
+      ctx.beginPath();
+      ctx.moveTo(route.pts[0][0], route.pts[0][1]);
+      for (var r = 1; r < route.pts.length; r++) ctx.lineTo(route.pts[r][0], route.pts[r][1]);
+      ctx.stroke();
+    }
     if (hotId && board.dots.length < 26 && Math.random() < 0.08) {
       var hotPaths = board.paths.filter(function (p) { return p.feed === hotId; });
       if (hotPaths.length) {
@@ -612,10 +635,23 @@
       var p = pointOn(dot.path, Math.max(0, Math.min(dot.path.len, dot.dist)));
       var trail = pointOn(dot.path, Math.max(0, Math.min(dot.path.len, dot.dist - dot.dir * 7)));
       var hot = dot.hot || (hotId && dot.path.feed === hotId);
+      var size = dot.path.through ? 6 : 5;
       ctx.fillStyle = hot ? "rgba(216,255,233,0.38)" : "rgba(143,245,210,0.32)";
       ctx.fillRect((trail.x - 1.5) | 0, (trail.y - 1.5) | 0, 3, 3);
-      ctx.fillStyle = hot ? "rgba(232,255,244,0.96)" : "rgba(168,255,220,0.92)";
-      ctx.fillRect((p.x - 2.4) | 0, (p.y - 2.4) | 0, 5, 5);
+      ctx.fillStyle = hot || dot.path.through ? "rgba(232,255,244,0.96)" : "rgba(168,255,220,0.92)";
+      ctx.fillRect((p.x - size / 2) | 0, (p.y - size / 2) | 0, size, size);
+      if (dot.path.through && dot.path.feed) {
+        lit[dot.path.feed] = lit[dot.path.feed] || { tag: false };
+        var card = null;
+        for (var k = 0; k < board.cards.length; k++) if (board.cards[k].id === dot.path.feed) card = board.cards[k];
+        if (card && p.x <= card.x0 + 28 && p.y <= card.y0 + 28) lit[dot.path.feed].tag = true;
+      }
+    }
+    for (var id in lit) {
+      for (var n = 0; n < board.cards.length; n++) {
+        if (board.cards[n].id !== id) continue;
+        if (lit[id].tag) board.cards[n].el.classList.add("sig-tag");
+      }
     }
     if (board.dots.length > 28) board.dots.splice(0, board.dots.length - 28);
     board.raf = requestAnimationFrame(tick);

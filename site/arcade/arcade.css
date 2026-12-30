@@ -24,6 +24,8 @@ body.arcade .ic2 .lede { margin-top: 8px; color: var(--jade-hi); }
   letter-spacing: 0.04em;
 }
 body.arcade .keys { margin: 16px 0 8px; }
+body.arcade .keys kbd.ent,
+body.arcade .keys kbd.spc { width: auto; min-width: 58px; padding: 0 8px; }
 #arcade-live,
 #arcade-sig {
   position: absolute;
@@ -154,26 +156,57 @@ body.arcade-paused .al-rotor { animation: none; }
 }
 .game-cat {
   position: absolute;
-  left: 18px;
-  top: 18px;
-  z-index: 2;
-  max-width: calc(100% - 44px);
-  padding: 2px 5px 1px;
-  border: 1px solid rgba(63, 224, 164, 0.72);
+  left: -1px;
+  top: -1px;
+  z-index: 3;
+  max-width: calc(100% - 28px);
+  padding: 5px 8px 4px;
+  border: 1px solid rgba(63, 224, 164, 0.82);
   border-radius: 0;
-  background: rgba(2, 10, 6, 0.9);
+  background: rgba(2, 10, 6, 0.94);
   color: var(--jade-hi);
-  font: 9px/1.2 var(--mono);
-  letter-spacing: 0.12em;
+  font: 15px/1.15 var(--mono);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
 }
+.game-cat::before,
+.game-cat::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.game-cat::before {
+  left: 100%;
+  top: 50%;
+  width: 16px;
+  height: 2px;
+  margin-top: -1px;
+  background: rgba(63, 224, 164, 0.9);
+}
+.game-cat::after {
+  left: calc(100% + 14px);
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: 1px solid rgba(63, 224, 164, 0.86);
+  background: rgba(63, 224, 164, 0.22);
+}
 .game-pkg.sig-hit .game-cat,
+.game-pkg.sig-tag .game-cat,
 .game.is-routed .game-cat {
   border-color: #d8ffe9;
   color: #f4fff9;
-  background: rgba(8, 28, 18, 0.94);
+  background: rgba(8, 28, 18, 0.96);
+}
+.game-pkg.sig-tag .game-cat::before,
+.game.is-routed .game-cat::before {
+  background: #d8ffe9;
+}
+.game-pkg.sig-through {
+  border-color: rgba(183, 255, 224, 0.9);
 }
 .game-ico {
   width: 100%;
@@ -363,13 +396,13 @@ body.arcade-paused .al-rotor { animation: none; }
 
 @media (min-width: 1280px) {
   body.arcade .wrap { max-width: 1240px; }
-  .arcade-home { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px 22px; }
-  .game { width: min(100%, 220px); }
+  .arcade-home { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 28px; }
+  .game { width: min(100%, 248px); }
 }
 @media (min-width: 1800px) {
   body.arcade .wrap { max-width: 1320px; }
-  .arcade-home { gap: 34px 28px; }
-  .game { width: min(100%, 236px); }
+  .arcade-home { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 32px; }
+  .game { width: min(100%, 268px); }
   .game-label { font-size: 13px; }
 }
 @media (max-width: 1100px) {
@@ -405,12 +438,19 @@ body.arcade-paused .al-rotor { animation: none; }
     border-radius: 0;
   }
   .game-cat {
-    left: 13px;
-    top: 13px;
-    max-width: calc(100% - 32px);
-    padding: 1px 4px;
-    font-size: 8px;
+    left: -1px;
+    top: -1px;
+    max-width: calc(100% - 22px);
+    padding: 4px 6px 3px;
+    font-size: 13px;
     letter-spacing: 0.08em;
+  }
+  .game-cat::before { width: 12px; }
+  .game-cat::after {
+    left: calc(100% + 10px);
+    width: 5px;
+    height: 5px;
+    margin-top: -2.5px;
   }
   .game-plate { display: none; }
   .game-ico {
