@@ -16,6 +16,16 @@ body.arcade .hero { padding: 28px 0 8px; }
 body.arcade .hero,
 body.arcade .arcade-home { position: relative; z-index: 1; }
 body.arcade .ic-stack { max-width: min(820px, 100%); }
+body.arcade .ic1 .title-row { align-items: center; }
+body.arcade .ic1 .arcade-kind {
+  margin: 0;
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+}
 body.arcade .ic2 .tagline { margin: 0; }
 body.arcade .ic2 .lede { margin-top: 8px; color: var(--jade-hi); }
 .arcade-credit {
@@ -739,6 +749,10 @@ body.arcade-paused .al-rotor { animation: none; }
   .arcade-id { font-size: 10px; letter-spacing: 0.06em; }
   body.arcade .hero { padding-top: 16px; }
   body.arcade .hero h1 { font-size: 28px; }
+  body.arcade .ic1 .arcade-kind {
+    flex: 1 1 100%;
+    letter-spacing: 0.06em;
+  }
   body.arcade .ic2 .tagline { font-size: 16px; }
   body.arcade .ic2 .lede,
   .arcade-credit { font-size: 12px; }
@@ -781,26 +795,27 @@ body.arcade-paused .al-rotor { animation: none; }
     letter-spacing: 0.06em;
   }
   .game-stat {
-    top: auto;
+    left: -1px;
     right: -1px;
+    top: auto;
     bottom: -1px;
-    padding: 2px 4px 2px 3px;
-    font-size: 8px;
+    width: auto;
+    max-width: none;
+    justify-content: center;
+    padding: 4px 6px;
+    font-size: 11px;
     letter-spacing: 0.05em;
-    gap: 4px;
+    gap: 6px;
+    background: #050908;
+    box-shadow: none;
   }
   .game-stat .game-lamp {
-    width: 7px;
-    height: 7px;
+    width: 11px;
+    height: 11px;
   }
-  .game-stat .game-lamp::after { inset: 1.5px; }
-  .game-stat::before { width: 8px; }
-  .game-stat::after {
-    right: calc(100% + 6px);
-    width: 4px;
-    height: 4px;
-    margin-top: -2px;
-  }
+  .game-stat .game-lamp::after { inset: 2px; }
+  .game-stat::before,
+  .game-stat::after { display: none; }
   .play-u1, .play-u2 { padding: 10px 12px 20px; }
   .play-u1 h2 { font-size: 22px; }
   .play-gallery {
@@ -817,9 +832,9 @@ body.arcade-paused .al-rotor { animation: none; }
   .play-thumb { height: auto; }
   .play-thumb img { aspect-ratio: 16 / 9; height: auto; }
   .game-stat {
-    font-size: 7px;
-    letter-spacing: 0.03em;
-    max-width: calc(100% - 4px);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    max-width: none;
   }
   .play-verdict { max-width: 100%; }
   .game-plate { display: none; }
