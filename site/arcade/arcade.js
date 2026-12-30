@@ -40,8 +40,7 @@
   }
 
   function cols() {
-    if (window.matchMedia("(max-width: 760px)").matches) return 4;
-    if (window.matchMedia("(min-width: 1280px)").matches) return 5;
+    if (window.matchMedia("(max-width: 760px)").matches) return 2;
     return 4;
   }
 
@@ -72,10 +71,11 @@
       btn.type = "button";
       btn.className = "game-open";
       btn.dataset.id = game.id;
-      btn.setAttribute("aria-label", game.title + ": open details");
+      btn.setAttribute("aria-label", game.title + (game.category ? ", " + game.category : "") + ": open details");
       var cover = game.cover || game.icon;
+      var cat = game.category ? '<span class="game-cat">CAT·' + esc(game.category) + "</span>" : "";
       btn.innerHTML =
-        '<span class="game-pkg"><i class="game-led" aria-hidden="true"></i><img class="game-ico" src="/arcade/' + esc(cover) + '" alt="" loading="eager" decoding="async"><span class="game-plate"><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span></span>" +
+        '<span class="game-pkg"><i class="game-led" aria-hidden="true"></i><img class="game-ico" src="/arcade/' + esc(cover) + '" alt="" loading="eager" decoding="async">' + cat + '<span class="game-plate"><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span></span>" +
         '<span class="game-label"><span class="game-j">' + String(game.rank).padStart(2, "0") + '</span><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span>";
       btn.addEventListener("click", function () { openPlay(game.id); });
       btn.addEventListener("focus", function () { selected = i; routeTo(game.id); });
@@ -132,7 +132,7 @@
       ? "BEST ON DESKTOP"
       : (game.phoneOk ? "PHONE · YES" : "PHONE · NO");
     document.getElementById("play-desc").textContent = game.description || "";
-    document.getElementById("play-genre").textContent = (game.genre || "").toUpperCase();
+    document.getElementById("play-genre").textContent = (game.category || game.genre || "").toUpperCase();
     document.getElementById("play-ctrl").textContent = desktopOnly
       ? "BEST ON DESKTOP"
       : (game.phoneNote || "—").toUpperCase();
@@ -214,9 +214,11 @@
   });
 
   var live = document.getElementById("arcade-live");
+  var sig = document.getElementById("arcade-sig");
   var hotId = "";
   var wireTimer = 0;
   var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var board = { paths: [], dots: [], cards: [], raf: 0, last: 0, ctx: null, w: 0, h: 0 };
 
   function paused() {
     return motion.matches || document.hidden;
@@ -224,16 +226,16 @@
 
   function syncPause() {
     document.body.classList.toggle("arcade-paused", paused());
+    if (paused()) stopMotion();
+    else startMotion();
   }
 
   function routeTo(id) {
     hotId = id || "";
     if (!live) return;
-    var paths = live.querySelectorAll("[data-feed], [data-return]");
+    var paths = live.querySelectorAll("[data-feed]");
     for (var i = 0; i < paths.length; i++) {
-      var feed = paths[i].getAttribute("data-feed");
-      var back = paths[i].getAttribute("data-return");
-      paths[i].classList.toggle("is-hot", !!(hotId && (feed === hotId || back === hotId || back === "chip")));
+      paths[i].classList.toggle("is-hot", !!(hotId && paths[i].getAttribute("data-feed") === hotId));
     }
     var tiles = grid.querySelectorAll(".game");
     for (var t = 0; t < tiles.length; t++) {
@@ -254,125 +256,429 @@
     wireTimer = setTimeout(drawBoard, 40);
   }
 
+  function keyOf(x, y) {
+    return (x | 0) + "," + (y | 0);
+  }
+
   function drawBoard() {
     if (!live) return;
-    var chips = [document.querySelector(".ic1"), document.querySelector(".ic2")];
+    var u1 = document.querySelector(".ic1");
+    var u2 = document.querySelector(".ic2");
+    var keys = document.querySelector(".keys");
     var tiles = [].slice.call(grid.querySelectorAll(".game-pkg"));
     var host = live.parentElement || document.documentElement;
-    var w = Math.max(host.clientWidth, document.documentElement.clientWidth);
+    var w = Math.max(host.scrollWidth, host.clientWidth);
     var h = Math.max(host.scrollHeight, host.clientHeight);
     live.setAttribute("width", w);
     live.setAttribute("height", h);
     live.setAttribute("viewBox", "0 0 " + w + " " + h);
     live.style.width = w + "px";
     live.style.height = h + "px";
+    if (sig) {
+      sig.width = w;
+      sig.height = h;
+      sig.style.width = w + "px";
+      sig.style.height = h + "px";
+    }
     while (live.firstChild) live.removeChild(live.firstChild);
-    if (!tiles.length || !chips[0]) return;
+    board.paths = [];
+    board.dots = [];
+    board.cards = [];
+    board.w = w;
+    board.h = h;
+    if (!tiles.length || !u1 || !u2) return;
 
     var ns = "http://www.w3.org/2000/svg";
-    function path(d, cls, feed, back) {
+    var phone = window.matchMedia("(max-width: 760px)").matches;
+    function addPath(pts, cls, feed) {
+      if (pts.length < 2) return null;
+      var d = "M" + Math.round(pts[0][0]) + " " + Math.round(pts[0][1]);
+      for (var i = 1; i < pts.length; i++) d += "L" + Math.round(pts[i][0]) + " " + Math.round(pts[i][1]);
       var p = document.createElementNS(ns, "path");
       p.setAttribute("d", d);
       p.setAttribute("class", cls);
       if (feed) p.setAttribute("data-feed", feed);
-      if (back) p.setAttribute("data-return", back);
       live.appendChild(p);
-      return p;
+      var segs = [];
+      var len = 0;
+      for (var s = 1; s < pts.length; s++) {
+        var dx = pts[s][0] - pts[s - 1][0];
+        var dy = pts[s][1] - pts[s - 1][1];
+        var sl = Math.sqrt(dx * dx + dy * dy) || 0.001;
+        segs.push({ x0: pts[s - 1][0], y0: pts[s - 1][1], dx: dx, dy: dy, len: sl, at: len });
+        len += sl;
+      }
+      var rec = { pts: pts, segs: segs, len: len, feed: feed || "", through: cls.indexOf("al-through") >= 0, a: keyOf(pts[0][0], pts[0][1]), b: keyOf(pts[pts.length - 1][0], pts[pts.length - 1][1]) };
+      board.paths.push(rec);
+      return rec;
     }
-    function led(x, y, delay) {
-      var c = document.createElementNS(ns, "rect");
-      c.setAttribute("x", x);
-      c.setAttribute("y", y);
-      c.setAttribute("width", 4);
-      c.setAttribute("height", 4);
-      c.setAttribute("class", "al-led");
-      c.style.animationDelay = delay + "s";
+    function via(x, y) {
+      var c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", Math.round(x));
+      c.setAttribute("cy", Math.round(y));
+      c.setAttribute("r", phone ? 2.1 : 2.6);
+      c.setAttribute("class", "al-via");
       live.appendChild(c);
     }
+    function pad(x, y) {
+      var r = document.createElementNS(ns, "rect");
+      r.setAttribute("x", Math.round(x) - 3);
+      r.setAttribute("y", Math.round(y) - 3);
+      r.setAttribute("width", 6);
+      r.setAttribute("height", 6);
+      r.setAttribute("class", "al-pad");
+      live.appendChild(r);
+    }
+    function rotor(x, y) {
+      var g = document.createElementNS(ns, "g");
+      g.setAttribute("class", "al-rotor");
+      g.setAttribute("transform", "translate(" + Math.round(x) + " " + Math.round(y) + ")");
+      var a = document.createElementNS(ns, "rect");
+      a.setAttribute("x", -5);
+      a.setAttribute("y", -5);
+      a.setAttribute("width", 10);
+      a.setAttribute("height", 10);
+      var b = document.createElementNS(ns, "path");
+      b.setAttribute("d", "M-7 0H7M0-7V7");
+      g.appendChild(a);
+      g.appendChild(b);
+      live.appendChild(g);
+    }
+    function chamfer(x1, y1, x2, y2, cut) {
+      x1 = Math.round(x1); y1 = Math.round(y1); x2 = Math.round(x2); y2 = Math.round(y2);
+      if (x1 === x2 || y1 === y2) return [[x1, y1], [x2, y2]];
+      var sx = x2 > x1 ? 1 : -1;
+      var sy = y2 > y1 ? 1 : -1;
+      var c = Math.min(cut || 10, Math.abs(x2 - x1), Math.abs(y2 - y1));
+      return [[x1, y1], [x2 - sx * c, y1], [x2, y1 + sy * c], [x2, y2]];
+    }
 
-    var u1 = chips[0] ? box(chips[0]) : null;
-    var u2 = chips[1] ? box(chips[1]) : null;
-    var u2Pins = null;
+    var u1b = box(u1);
+    var u2b = box(u2);
+    var keysOn = keys && keys.offsetWidth && getComputedStyle(keys).display !== "none";
+    var keysB = keysOn ? box(keys) : null;
     var tileBoxes = tiles.map(box);
-    var busY = Math.round(Math.min.apply(null, tileBoxes.map(function (b) { return b.y; })) - 16);
-    var left = Math.round(Math.min.apply(null, tileBoxes.map(function (b) { return b.x; })));
-    var right = Math.round(Math.max.apply(null, tileBoxes.map(function (b) { return b.x + b.w; })));
-    var phone = window.matchMedia("(max-width: 760px)").matches;
-    var pinCount = phone ? 5 : 8;
-    var pinLen = phone ? 8 : 12;
-    var pinInset = phone ? 14 : 22;
-    var pinPitch = phone ? 12 : 15;
-    var pinCenter = phone ? 2.5 : 3;
-
-    function pinXs(chip) {
-      var all = [];
-      var start = chip.x + pinInset + pinCenter;
-      var end = chip.x + chip.w - pinInset;
-      for (var x = start; x < end; x += pinPitch) all.push(Math.round(x));
-      if (!all.length) return [Math.round(chip.x + chip.w / 2)];
-      var xs = [];
-      var n = Math.min(pinCount, all.length);
-      for (var i = 0; i < n; i++) {
-        xs.push(all[Math.min(all.length - 1, Math.round((i + 0.5) * all.length / n - 0.5))]);
-      }
-      return xs;
-    }
-
-    function drop(x, y0, y1, delay, back) {
-      var d = "M" + x + " " + Math.round(y0) + "V" + Math.round(y1);
-      path(d, "al-trace", "", back);
-      var pulse = path(d, "al-pulse", "", back);
-      pulse.style.animationDelay = delay + "s";
-    }
-
-    if (u1 && u2) {
-      var topPins = pinXs(u1);
-      for (var p = 0; p < pinCount; p++) {
-        drop(topPins[p], u1.y + u1.h + pinLen, u2.y - pinLen, p * 0.35, "chip");
-      }
-      var u2Pins = pinXs(u2);
-      for (var q = 0; q < pinCount; q++) {
-        drop(u2Pins[q], u2.y + u2.h + pinLen, busY, 0.4 + q * 0.28, "chip");
-      }
-      var leftGutter = Math.max(6, Math.round(Math.min(u2.x, left) - 10));
-      var rightGutter = Math.min(w - 6, Math.round(Math.max(u2.x + u2.w, right) + 10));
-      var sideY1 = Math.round(u1.y + u1.h * 0.45);
-      var sideY2 = Math.round(u2.y + u2.h * 0.55);
-      path("M" + Math.round(u1.x) + " " + sideY1 + "H" + leftGutter + "V" + busY, "al-trace");
-      path("M" + Math.round(u1.x + u1.w) + " " + sideY1 + "H" + rightGutter + "V" + busY, "al-trace");
-      path("M" + Math.round(u2.x) + " " + sideY2 + "H" + leftGutter + "V" + busY, "al-trace");
-      path("M" + Math.round(u2.x + u2.w) + " " + sideY2 + "H" + rightGutter + "V" + busY, "al-trace");
-      path("M" + Math.round(u1.x) + " " + sideY1 + "H" + leftGutter + "V" + busY, "al-pulse");
-      path("M" + Math.round(u2.x + u2.w) + " " + sideY2 + "H" + rightGutter + "V" + busY, "al-pulse");
-      led(Math.round(u1.x + 12), Math.round(u1.y + u1.h - 10), 0.2);
-      led(Math.round(u2.x + u2.w - 16), Math.round(u2.y + u2.h - 10), 1.1);
-    }
-
-    path("M" + left + " " + busY + "H" + right, "al-bus", "", "chip");
-    path("M" + left + " " + busY + "H" + right, "al-pulse al-bus-pulse", "", "chip");
-
-    var chipJoin = u2Pins && u2Pins.length
-      ? u2Pins[Math.floor(u2Pins.length / 2)]
-      : (u2 ? Math.round(u2.x + u2.w / 2) : Math.round((left + right) / 2));
-    var chipFoot = u2 ? Math.round(u2.y + u2.h + pinLen) : busY;
-    tileBoxes.forEach(function (tile, i) {
-      var id = tiles[i].parentNode.dataset.id;
-      var x = Math.round(tile.x + tile.w / 2);
-      var d = "M" + x + " " + busY + "V" + Math.round(tile.y);
-      path(d, "al-trace al-feed", id);
-      var pulse = path(d, "al-pulse al-feed", id);
-      pulse.style.animationDelay = (i % 5) * 0.7 + "s";
-      path("M" + x + " " + Math.round(tile.y) + "V" + busY + "H" + chipJoin + "V" + chipFoot, "al-return", "", id);
-      if (i % 3 === 0) led(x - 2, busY - 2, (i % 7) * 0.35);
+    var labelBoxes = tiles.map(function (pkg) {
+      var lab = pkg.parentNode.parentNode.querySelector(".game-label");
+      return lab && lab.offsetWidth ? box(lab) : null;
     });
+    var rows = [];
+    tileBoxes.forEach(function (tile, i) {
+      var row = rows.filter(function (item) { return Math.abs(item.y - tile.y) < 8; })[0];
+      if (!row) {
+        row = { y: tile.y, ids: [] };
+        rows.push(row);
+      }
+      row.ids.push(i);
+    });
+    rows.sort(function (a, b) { return a.y - b.y; });
+    rows.forEach(function (row) {
+      row.ids.sort(function (a, b) { return tileBoxes[a].x - tileBoxes[b].x; });
+      var first = tileBoxes[row.ids[0]];
+      var last = tileBoxes[row.ids[row.ids.length - 1]];
+      row.left = Math.max(8, Math.round(first.x - 14));
+      row.right = Math.min(w - 8, Math.round(last.x + last.w + 14));
+      row.top = Math.round(first.y - 12);
+      row.bot = Math.round(first.y + first.h + 12);
+      row.ids.forEach(function (id) {
+        var lab = labelBoxes[id];
+        if (lab) row.bot = Math.max(row.bot, Math.round(lab.y + lab.h + 10));
+      });
+      row.lanes = [row.left];
+      for (var g = 0; g < row.ids.length - 1; g++) {
+        var a = tileBoxes[row.ids[g]];
+        var b = tileBoxes[row.ids[g + 1]];
+        row.lanes.push(Math.round((a.x + a.w + b.x) / 2));
+      }
+      row.lanes.push(row.right);
+    });
+
+    var collectY = Math.round((keysB ? keysB.y + keysB.h : u2b.y + u2b.h) + 16);
+    var u2cx = Math.round(u2b.x + u2b.w / 2);
+    var u1cx = Math.round(u1b.x + u1b.w / 2);
+    addPath([[u1cx, Math.round(u1b.y + u1b.h)], [u1cx, Math.round(u2b.y)]], "al-trace al-bus");
+    addPath([[Math.round(u1b.x - 16), Math.round(u1b.y + u1b.h / 2)], [Math.round(u1b.x), Math.round(u1b.y + u1b.h / 2)]], "al-trace al-feed");
+    addPath([[Math.round(u1b.x + u1b.w), Math.round(u1b.y + u1b.h / 2)], [Math.round(u1b.x + u1b.w + 16), Math.round(u1b.y + u1b.h / 2)]], "al-trace al-feed");
+    addPath([[u2cx, Math.round(u2b.y + u2b.h)], [u2cx, collectY]], "al-trace al-bus");
+    via(u1cx, Math.round(u1b.y + u1b.h));
+    via(u2cx, collectY);
+
+    var gridLeft = rows[0].left;
+    var gridRight = rows[0].right;
+    addPath(chamfer(u2cx, collectY, gridLeft, collectY, 12).concat([[gridLeft, rows[0].top]]), "al-trace al-bus");
+    addPath([[gridLeft, collectY], [gridRight, collectY]], "al-trace al-bus");
+    addPath(chamfer(u2cx, collectY, gridRight, collectY, 12).concat([[gridRight, rows[0].top]]), "al-trace al-bus");
+    rotor(gridLeft, collectY);
+    rotor(gridRight, collectY);
+
+    rows.forEach(function (row, ri) {
+      addPath([[row.left, row.top], [row.right, row.top]], "al-trace al-bus");
+      addPath([[row.left, row.bot], [row.right, row.bot]], "al-trace al-bus");
+      addPath([[row.left, row.top], [row.left, row.bot]], "al-trace al-bus");
+      addPath([[row.right, row.top], [row.right, row.bot]], "al-trace al-bus");
+      via(row.left, row.top);
+      via(row.right, row.top);
+      via(row.left, row.bot);
+      via(row.right, row.bot);
+      if (ri < rows.length - 1) {
+        addPath([[row.left, row.bot], [row.left, rows[ri + 1].top]], "al-trace al-bus");
+        addPath([[row.right, row.bot], [row.right, rows[ri + 1].top]], "al-trace al-bus");
+      }
+      row.lanes.forEach(function (lane) {
+        via(lane, row.top);
+        via(lane, row.bot);
+      });
+    });
+
+    tileBoxes.forEach(function (tile, i) {
+      var id = tiles[i].parentNode.parentNode.dataset.id;
+      var row = rows.filter(function (item) { return item.ids.indexOf(i) >= 0; })[0];
+      var x0 = Math.round(tile.x);
+      var x1 = Math.round(tile.x + tile.w);
+      var y0 = Math.round(tile.y);
+      var y1 = Math.round(tile.y + tile.h);
+      var cx = Math.round(tile.x + tile.w / 2);
+      var cy = Math.round(tile.y + tile.h / 2);
+      var label = labelBoxes[i];
+      var leftLane = row.lanes[0];
+      var rightLane = row.lanes[row.lanes.length - 1];
+      for (var li = 0; li < row.lanes.length; li++) {
+        if (row.lanes[li] <= cx) leftLane = row.lanes[li];
+        if (row.lanes[li] >= cx && rightLane === row.lanes[row.lanes.length - 1]) rightLane = row.lanes[li];
+        if (row.lanes[li] >= cx && row.lanes[li] < rightLane) rightLane = row.lanes[li];
+      }
+      addPath([[leftLane, cy], [x0, cy]], "al-stub al-feed", id);
+      addPath([[x1, cy], [rightLane, cy]], "al-stub al-feed", id);
+      addPath([[cx, row.top], [cx, y0]], "al-stub al-feed", id);
+      if (label) {
+        var escape = Math.abs(rightLane - cx) <= Math.abs(leftLane - cx) ? rightLane : leftLane;
+        addPath([[cx, y1], [cx, y1 + 6], [escape, y1 + 6], [escape, row.bot]], "al-stub al-feed", id);
+      } else {
+        addPath([[cx, y1], [cx, row.bot]], "al-stub al-feed", id);
+      }
+      pad(x0 - 7, y0 - 7);
+      pad(x1 + 1, y0 - 7);
+      pad(x0 - 7, y1 + 1);
+      pad(x1 + 1, y1 + 1);
+      addPath(chamfer(x0 - 7, y0 - 4, leftLane, row.top, 8), "al-trace");
+      addPath(chamfer(x1 + 7, y0 - 4, rightLane, row.top, 8), "al-trace");
+      via(cx, y0);
+      via(cx, y1);
+      via(x0, cy);
+      via(x1, cy);
+      var catEl = tiles[i].querySelector(".game-cat");
+      var catBox = catEl ? box(catEl) : null;
+      var tagX = catBox ? Math.round(catBox.x + catBox.w * 0.55) : Math.round(x0 + 18);
+      var tagY = catBox ? Math.round(catBox.y + catBox.h * 0.5) : Math.round(y0 + 10);
+      addPath([[x0, cy], [x0 + 2, cy], [x0 + 2, y0 + 2], [x1 - 2, y0 + 2], [x1 - 2, cy], [x1, cy]], "al-trace al-through al-feed", id);
+      addPath([[cx, y0], [cx, y0 + 2], [x0 + 2, y0 + 2], [x0 + 2, y1 - 2], [cx, y1 - 2], [cx, y1]], "al-trace al-through al-feed", id);
+      if (catBox) {
+        pad(Math.round(catBox.x + catBox.w + (phone ? 12 : 16)), tagY);
+      }
+      board.cards.push({ id: id, el: tiles[i], x0: x0, y0: y0, x1: x1, y1: y1, cx: cx, cy: cy, tagX: tagX, tagY: tagY });
+      var col = row.ids.indexOf(i);
+      if (col < row.ids.length - 1) {
+        var next = tileBoxes[row.ids[col + 1]];
+        addPath([[x1, cy], [Math.round(next.x), cy]], "al-trace al-feed", id);
+      }
+      var rowIndex = rows.indexOf(row);
+      if (rowIndex < rows.length - 1) {
+        var belowRow = rows[rowIndex + 1];
+        var belowId = belowRow.ids[Math.min(col, belowRow.ids.length - 1)];
+        var below = tileBoxes[belowId];
+        if (label) {
+          var side = Math.abs(rightLane - cx) <= Math.abs(leftLane - cx) ? rightLane : leftLane;
+          addPath([[cx, row.bot], [side, row.bot], [side, belowRow.top], [Math.round(below.x + below.w / 2), belowRow.top]], "al-trace al-feed", id);
+        } else {
+          addPath([[cx, y1], [cx, Math.round(below.y)]], "al-trace al-feed", id);
+        }
+      }
+    });
+
+    if (!phone) {
+      rotor(rows[0].left, rows[0].bot);
+      if (rows[1]) rotor(rows[1].right, rows[1].top);
+    }
     routeTo(hotId);
+    seedDots();
     syncPause();
+  }
+
+  function pointOn(path, dist) {
+    if (dist <= 0) return { x: path.pts[0][0], y: path.pts[0][1] };
+    if (dist >= path.len) return { x: path.pts[path.pts.length - 1][0], y: path.pts[path.pts.length - 1][1] };
+    for (var i = 0; i < path.segs.length; i++) {
+      var s = path.segs[i];
+      if (dist <= s.at + s.len) {
+        var t = (dist - s.at) / s.len;
+        return { x: s.x0 + s.dx * t, y: s.y0 + s.dy * t };
+      }
+    }
+    return { x: path.pts[path.pts.length - 1][0], y: path.pts[path.pts.length - 1][1] };
+  }
+
+  function seedDots() {
+    board.dots = [];
+    if (!board.paths.length || paused()) return;
+    var phone = window.matchMedia("(max-width: 760px)").matches;
+    var n = phone ? 8 : 18;
+    var through = board.paths.filter(function (path) { return path.through; });
+    for (var i = 0; i < n; i++) {
+      var path = (i < through.length && i % 2 === 0) ? through[i % through.length] : board.paths[(i * 3) % board.paths.length];
+      board.dots.push({
+        path: path,
+        dist: (path.len * ((i * 0.17) % 1)),
+        dir: i % 2 ? 1 : -1,
+        speed: path.through ? (phone ? 42 : 58) : (phone ? 28 + (i % 4) * 6 : 36 + (i % 5) * 7),
+        hot: false
+      });
+    }
+  }
+
+  function flashCard(path, atEnd) {
+    if (!path.feed) return;
+    var card = null;
+    for (var i = 0; i < board.cards.length; i++) if (board.cards[i].id === path.feed) card = board.cards[i];
+    if (!card) return;
+    var pt = atEnd ? path.pts[path.pts.length - 1] : path.pts[0];
+    var cls = "";
+    if (Math.abs(pt[1] - card.y0) < 3) cls = "sig-n";
+    else if (Math.abs(pt[1] - card.y1) < 3) cls = "sig-s";
+    else if (Math.abs(pt[0] - card.x0) < 3) cls = "sig-w";
+    else if (Math.abs(pt[0] - card.x1) < 3) cls = "sig-e";
+    card.el.classList.add("sig-hit");
+    if (cls) card.el.classList.add(cls);
+    window.setTimeout(function () {
+      card.el.classList.remove("sig-hit");
+      if (cls) card.el.classList.remove(cls);
+    }, 220);
+  }
+
+  function handoff(dot) {
+    var path = dot.path;
+    var endKey = dot.dir > 0 ? path.b : path.a;
+    flashCard(path, dot.dir > 0);
+    var choices = [];
+    for (var i = 0; i < board.paths.length; i++) {
+      var other = board.paths[i];
+      if (other === path) continue;
+      if (other.a === endKey || other.b === endKey) choices.push(other);
+    }
+    if (hotId) {
+      var hot = choices.filter(function (p) { return p.feed === hotId; });
+      if (hot.length && Math.random() < 0.7) choices = hot;
+    }
+    if (!choices.length) {
+      dot.dir *= -1;
+      dot.dist = dot.dir > 0 ? 0 : path.len;
+      return;
+    }
+    var next = choices[(Math.random() * choices.length) | 0];
+    dot.path = next;
+    if (next.a === endKey) {
+      dot.dir = 1;
+      dot.dist = 0;
+    } else {
+      dot.dir = -1;
+      dot.dist = next.len;
+    }
+  }
+
+  function stopMotion() {
+    if (board.raf) cancelAnimationFrame(board.raf);
+    board.raf = 0;
+    if (board.ctx) board.ctx.clearRect(0, 0, board.w, board.h);
+  }
+
+  function startMotion() {
+    if (!sig || paused() || board.raf || !board.paths.length) return;
+    board.ctx = sig.getContext("2d");
+    board.last = 0;
+    board.raf = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    board.raf = 0;
+    if (paused() || !board.ctx) {
+      if (board.ctx) board.ctx.clearRect(0, 0, board.w, board.h);
+      return;
+    }
+    var dt = board.last ? Math.min(0.05, (now - board.last) / 1000) : 0.016;
+    board.last = now;
+    var ctx = board.ctx;
+    ctx.clearRect(0, 0, board.w, board.h);
+    var lit = {};
+    for (var c = 0; c < board.cards.length; c++) {
+      board.cards[c].el.classList.remove("sig-through", "sig-tag");
+    }
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "rgba(63, 224, 164, 0.55)";
+    for (var t = 0; t < board.paths.length; t++) {
+      var route = board.paths[t];
+      if (!route.through) continue;
+      ctx.beginPath();
+      ctx.moveTo(route.pts[0][0], route.pts[0][1]);
+      for (var r = 1; r < route.pts.length; r++) ctx.lineTo(route.pts[r][0], route.pts[r][1]);
+      ctx.stroke();
+    }
+    if (hotId && board.dots.length < 26 && Math.random() < 0.08) {
+      var hotPaths = board.paths.filter(function (p) { return p.feed === hotId; });
+      if (hotPaths.length) {
+        var hp = hotPaths[(Math.random() * hotPaths.length) | 0];
+        board.dots.push({ path: hp, dist: 0, dir: 1, speed: 48, hot: true });
+      }
+    }
+    for (var i = 0; i < board.dots.length; i++) {
+      var dot = board.dots[i];
+      dot.dist += dot.dir * dot.speed * dt;
+      if (dot.dist >= dot.path.len || dot.dist <= 0) handoff(dot);
+      var p = pointOn(dot.path, Math.max(0, Math.min(dot.path.len, dot.dist)));
+      var trail = pointOn(dot.path, Math.max(0, Math.min(dot.path.len, dot.dist - dot.dir * 7)));
+      var hot = dot.hot || (hotId && dot.path.feed === hotId);
+      var size = dot.path.through ? 6 : 5;
+      ctx.fillStyle = hot ? "rgba(216,255,233,0.38)" : "rgba(143,245,210,0.32)";
+      ctx.fillRect((trail.x - 1.5) | 0, (trail.y - 1.5) | 0, 3, 3);
+      ctx.fillStyle = hot || dot.path.through ? "rgba(232,255,244,0.96)" : "rgba(168,255,220,0.92)";
+      ctx.fillRect((p.x - size / 2) | 0, (p.y - size / 2) | 0, size, size);
+      if (dot.path.through && dot.path.feed) {
+        lit[dot.path.feed] = lit[dot.path.feed] || { tag: false };
+        var card = null;
+        for (var k = 0; k < board.cards.length; k++) if (board.cards[k].id === dot.path.feed) card = board.cards[k];
+        if (card && p.x <= card.x0 + 28 && p.y <= card.y0 + 28) lit[dot.path.feed].tag = true;
+      }
+    }
+    for (var id in lit) {
+      for (var n = 0; n < board.cards.length; n++) {
+        if (board.cards[n].id !== id) continue;
+        if (lit[id].tag) board.cards[n].el.classList.add("sig-tag");
+      }
+    }
+    if (board.dots.length > 28) board.dots.splice(0, board.dots.length - 28);
+    board.raf = requestAnimationFrame(tick);
   }
 
   document.addEventListener("visibilitychange", syncPause);
   if (motion.addEventListener) motion.addEventListener("change", syncPause);
   window.addEventListener("resize", wireBoard);
   syncPause();
+
+  document.addEventListener("keydown", function (e) {
+    var key = e.key === "?" || e.code === "Slash" ? "?" : e.key;
+    var caps = document.querySelectorAll('.keys kbd[data-key="' + key + '"]');
+    for (var i = 0; i < caps.length; i++) caps[i].classList.add("hit");
+    if (e.key === " ") {
+      var sw = document.querySelector(".keys .ksw");
+      if (sw) sw.classList.add("sp");
+    } else if (e.key === "Enter") {
+      var sw2 = document.querySelector(".keys .ksw");
+      if (sw2) sw2.classList.remove("sp");
+    }
+  });
+  document.addEventListener("keyup", function (e) {
+    var key = e.key === "?" || e.code === "Slash" ? "?" : e.key;
+    var caps = document.querySelectorAll('.keys kbd[data-key="' + key + '"]');
+    for (var i = 0; i < caps.length; i++) caps[i].classList.remove("hit");
+  });
 
   fetch("/arcade/games.json").then(function (r) { return r.json(); }).then(function (catalog) {
     games = catalog.games.slice().sort(function (a, b) { return a.rank - b.rank; });

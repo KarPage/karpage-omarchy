@@ -5,6 +5,7 @@
   var body = document.body;
   if (!body || !(body.classList.contains("home") || body.classList.contains("app"))) return;
   var isApp = body.classList.contains("app");
+  var arcade = body.classList.contains("arcade");
   var APPQ = ".bar,.keys,.cta,.acts,.feat,.code,.others,.fine,main h2";
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
   var coarse = matchMedia("(hover: none), (pointer: coarse)");
@@ -183,6 +184,7 @@
   function layout() {
     var grid = document.getElementById("grid");
     tiles = grid ? [].slice.call(grid.children) : [];
+    if (arcade) tiles = tiles.map(function (li) { return li.querySelector(".game-pkg") || li; });
     rects = [];
     var key = "", i, r;
     for (i = 0; i < tiles.length; i++) rects.push(box(tiles[i]));
@@ -240,6 +242,14 @@
       for (i = 0; i < n.length; i++) { b = box(n[i]); out.push({ x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 }); }
     }
     for (i = 0; i < rs.length; i++) out.push({ x: rs[i].x - 6, y: rs[i].y - 6, w: rs[i].w + 12, h: rs[i].h + 12 });
+    if (arcade) {
+      n = document.querySelectorAll(".ic1, .ic2, .keys, .game-label");
+      for (i = 0; i < n.length; i++) {
+        if (!n[i].offsetWidth) continue;
+        b = box(n[i]);
+        out.push({ x: b.x - 4, y: b.y - 3, w: b.w + 8, h: b.h + 6 });
+      }
+    }
     return out;
   }
 
@@ -562,6 +572,7 @@
     if (d) A("lo", d);
   }
   function pour() {
+    if (arcade) return;
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
       if (!row.wire) continue;
@@ -594,12 +605,17 @@
     cols(-1);
     cols(1);
     for (i = 0; i < rects.length; i++) bottom = Math.max(bottom, rects[i].y + rects[i].h);
+    if (arcade) {
+      lab = document.querySelectorAll(".game-label");
+      for (i = 0; i < lab.length; i++) if (lab[i].offsetWidth) bottom = Math.max(bottom, box(lab[i]).y + box(lab[i]).h);
+    }
     if (footY - bottom > 30) {
       /* A full last row leaves no side void, so SB2 sits in this gap and the footer band stays below it. */
       if (!phone && rects.length && rects.length % 3 === 0 && footY - bottom > 200) band(bottom + 188, footY - 8, "PDHCRSV", 4, 0);
       else band(bottom + 16, footY - 8, phone ? "CHT" : "PDHCRSV", phone ? 2 : 4, 0);
     }
-    tails();
+    if (!arcade) tails();
+    else rows = [];
     lab = phone
       ? [[8, 156, "REV A", -90], [W - 8, 156, "JADE \u00b7 5V", 90], [8, 248, "KP-0001", -90]]
       : [[10, 102, "KP-0001", -90], [10, (H * 0.52) | 0, "REV A", -90], [W - 10, 118, "JADE \u00b7 5V", 90]];
@@ -645,7 +661,7 @@
     if (isApp) {
       if ((s = document.querySelector(".ic1")) && (T = box(s)).w) blocks.push(grow(T, 4));
       if ((s = document.querySelector(".ic2")) && (T2 = box(s)).w) blocks.push(grow(T2, 4));
-    } else if (h1) {
+    } else if (h1 && !arcade) {
       b = box(h1);
       var x1 = b.x + b.w, y1 = b.y + b.h, parts = [act, document.querySelector(".hs-t") || document.querySelector(".pitchrow"), document.querySelector(".ktip")];
       for (i = 0; i < parts.length; i++) {
@@ -670,7 +686,7 @@
         sides.push([T, i, phone ? 0 : (i ? 12 : 10), -1]);
       }
     }
-    for (i = 0; i < rects.length; i++) {
+    for (i = 0; !arcade && i < rects.length; i++) {
       r = rects[i];
       var L = 1, R = 1, j;
       for (j = 0; j < rects.length; j++) {
@@ -754,6 +770,10 @@
     var pads = document.querySelectorAll(".pad");
     for (i = 0; i < pads.length; i++) ob.push(grow(box(pads[i]), 8));
     tbs(".foot p, .foot cite, .foot-meta a, .foot-legal span, .foot-legal a", 6, ob);
+    if (arcade) {
+      n = document.querySelectorAll(".ic1, .ic2, .keys, .game-label");
+      for (i = 0; i < n.length; i++) if (n[i].offsetWidth) ob.push(grow(box(n[i]), 8, 6));
+    }
     if (isApp) {
       tbs(APPQ, 6, ob);
       tbs(".frame,.gallery > figure", 8, ob);
@@ -818,11 +838,14 @@
     obstacles();
     var defs = E("defs", 0, 0, ug), i, t;
     if (T) chip(T, defs);
-    for (i = 0; i < rects.length; i++) legs(rects[i], 10, 3);
+    if (!arcade) for (i = 0; i < rects.length; i++) legs(rects[i], 10, 3);
+    else if (T2) {
+      u("chipd", "M" + ((T2.x + 8) | 0) + " " + (T2.y | 0) + "H" + ((T2.x + T2.w) | 0) + "V" + ((T2.y + T2.h) | 0) + "H" + (T2.x | 0) + "V" + ((T2.y + 8) | 0) + "Z");
+    }
     pads();
     if (T && FD[0]) feed(0);
     if (T && FD[1]) feed(1);
-    for (i = 0; i < TZ.length; i++) fan(TZ[i]);
+    if (!arcade) for (i = 0; i < TZ.length; i++) fan(TZ[i]);
     for (i = 0; i < TZ.length; i++) ob.push(TZ[i].z);
     for (i = 0; i < rects.length; i++) grad(defs, i, rects[i]);
     voids();

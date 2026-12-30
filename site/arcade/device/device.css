@@ -115,7 +115,7 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#d8c4a0;overflow:hidden}
 
 .ad-cool{
   pointer-events:none;
-  border-radius:40%;
+  border-radius:0;
   background:radial-gradient(ellipse at 50% 50%, rgba(90,255,170,.55), rgba(40,180,110,.08) 62%, transparent 78%);
   mix-blend-mode:screen;
   animation:ad-cool 3.6s ease-in-out infinite;
@@ -126,7 +126,7 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#d8c4a0;overflow:hidden}
 }
 
 .ad-led{
-  border-radius:50%;
+  border-radius:0;
   pointer-events:none;
   opacity:0;
   background:#1a100c;
@@ -163,7 +163,7 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#d8c4a0;overflow:hidden}
   background:transparent;
   cursor:pointer;
   pointer-events:auto;
-  border-radius:12%;
+  border-radius:0;
   overflow:hidden;
 }
 .ad-key img{
