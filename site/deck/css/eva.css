@@ -1,10 +1,11 @@
 /* OmaKarDeck 0.4.0 · EVA-style pieces. Visual style inspired by EVA-UI (ff.bio), MIT. Square corners only; colours come from the deck theme variables
    (jade by default), amber/rust only as accents and warnings. Loaded after deck.css; every rule here is additive. Motion is 220 ms and off under reduced motion. *//* 4 · hazard-stripe header mark + boxed status labels --------------------------------------------------------- */
 
-.p>.ph::before{content:"";flex:none;width:1.25rem;height:.5rem;border:1px solid var(--amber-d);background:repeating-linear-gradient(-45deg,var(--amber) 0 .12rem,#0b0a07 .12rem .24rem);opacity:.72}
-/* 0.7.86: TIMER and WORLD RADIO get a readable hazard-tape segment, about the title height and 3.5x as wide. Bar height stays put. */
-.w-timer>.ph::before,.w-radio>.ph::before{width:3.5em;height:1em;max-height:calc(100% - 2px);border:1px solid var(--amber-d);background:repeating-linear-gradient(-45deg,var(--amber) 0 .22em,#0b0a07 .22em .44em);opacity:1;box-sizing:border-box}
-@media (max-width:760px){html[data-layout=mobile] :is(.w-timer,.w-radio)>.ph{gap:.35rem}}
+/* 0.7.86: every panel title gets a readable hazard-tape segment, about the title height and 3.5x as wide. Bar height stays put. */
+.p>.ph::before{content:"";flex:none;width:3.5em;height:1em;max-height:calc(100% - 2px);border:1px solid var(--amber-d);background:repeating-linear-gradient(-45deg,var(--amber) 0 .22em,#0b0a07 .22em .44em);opacity:1;box-sizing:border-box}
+/* The wider tape needs room. Tighten header gap and side padding so titles and status text stay inside the bar. */
+.p>.ph{gap:.28rem;padding-left:.4rem;padding-right:.4rem}
+@media (max-width:760px){html[data-layout=mobile] .p>.ph{gap:.28rem;padding-left:.4rem;padding-right:.4rem}}
 .chip-st{padding-left:0;gap:.4rem;overflow:hidden;flex:none}
 .p>.ph .ser{flex:0 100 auto;min-width:0;overflow:hidden}
 .chip-st::before{content:"NOMINAL";align-self:stretch;display:flex;align-items:center;padding:0 .4rem;margin-right:.05rem;background:var(--acc);color:var(--acc-ink);font-weight:700;letter-spacing:.14em}
