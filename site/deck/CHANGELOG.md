@@ -1,5 +1,13 @@
 # OmaKarDeck
 
+## 0.7.86
+
+Market-status pins show the board through open interiors. Every panel title gets a readable hazard tape.
+
+- NYSE, London/Frankfurt, and Hong Kong session pins keep their frames, notches, colours, and text. Pin fills and inner plates are open, and each frame is masked to its rim. The tape side bands beside the NYSE panel and around the pills use the board background, behind the quote lane.
+- The hazard mark on every panel title is a rectangular yellow/black tape segment about the title height and 3.5 times as wide, with crisp 45-degree stripes and square corners. Title baseline and bar height stay the same.
+- Cache `?v=0802` on `/deck`.
+
 ## 0.7.85
 
 UNIT-08 Titanium tide fills the VFD and follows local time and weather.

@@ -1,0 +1,108 @@
+/* 0.7.86: session pins keep their frames, notches, and colours. Interiors are open so the board shows through.
+   ::before is masked to the rim. ::after stays the inset notch plate, with no fill. */
+.tape .tp-pin,
+.tape .tp-pin-m,
+.tape .tp-pin-a,
+.tape .tp-pin-b {
+  background: transparent;
+}
+
+.tape .tp-pin-m::after,
+.tape .tp-pin-a::after,
+.tape .tp-pin-b::after {
+  background: transparent;
+}
+
+/* Rim mask: the coloured ::before stays only on the frame. Insets match the existing ::after plates. */
+.tape .tp-pin-m::before {
+  clip-path: polygon(evenodd,
+    0 0, 100% 0, 100% calc(100% - .8rem), calc(100% - .8rem) 100%, 0 100%, 0 0,
+    2px 2px, 2px calc(100% - 2px), calc(100% - 2px - .72rem) calc(100% - 2px), calc(100% - 2px) calc(100% - 2px - .72rem), calc(100% - 2px) 2px, 2px 2px);
+}
+.tape .tp-pin-m[data-tone=after].tp-tr::before {
+  clip-path: polygon(evenodd,
+    0 0, 100% 0, 100% calc(100% - .8rem), calc(100% - .8rem) 100%, 0 100%, 0 0,
+    3px 3px, 3px calc(100% - 3px), calc(100% - 3px - .68rem) calc(100% - 3px), calc(100% - 3px) calc(100% - 3px - .68rem), calc(100% - 3px) 3px, 3px 3px);
+}
+.tape .tp-pin-a::before {
+  clip-path: polygon(evenodd,
+    0 0, 100% 0, 100% 100%, .6rem 100%, 0 calc(100% - .6rem), 0 0,
+    1px 1px, 1px calc(100% - 1px - .58rem), calc(1px + .62rem) calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 1px, 1px 1px);
+}
+.tape .tp-pin-b::before {
+  clip-path: polygon(evenodd,
+    0 0, .6rem 0, 0 .6rem, 0 100%, 100% 100%, 100% 0, 0 0,
+    1px 1px, calc(100% - 1px) 1px, calc(100% - 1px) calc(100% - 1px), 1px calc(100% - 1px), 1px calc(1px + .62rem), calc(1px + .58rem) 1px, 1px 1px);
+}
+/* Striped countdown kept a black pad so digits stayed readable on the old filled tab. The open interior no longer needs that pad. */
+.tape .tp-pin-m.tp-tr .tp-pc {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Desktop tape: side bands sit behind the quote lane. The lane itself stays the LED bar. */
+html[data-pro="1"][data-layout=standard] .grid > .tape {
+  background-color: transparent;
+  background-image: linear-gradient(#010403, #010403);
+  background-repeat: no-repeat;
+  background-size: 64% 100%;
+  background-position: 12% 0;
+}
+html[data-pro="1"][data-layout=standard] .grid > .tape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: transparent;
+  background-image:
+    linear-gradient(rgb(12, 23, 21), rgb(12, 23, 21)),
+    linear-gradient(rgb(12, 23, 21), rgb(12, 23, 21)),
+    radial-gradient(color-mix(in srgb, var(--acc) 14%, transparent) .06rem, transparent .07rem);
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: 12% 100%, 24% 100%, 1rem 1rem;
+  background-position: left top, right top, 0 0;
+}
+html[data-pro="1"][data-layout=standard] .tape .tp-track {
+  background: #010403;
+  clip-path: inset(0 24% 0 12%);
+}
+html[data-pro="1"][data-layout=standard] .tape::after {
+  clip-path: inset(0 24% 0 12%);
+}
+
+/* Phone session strip sits on the board, not over the scrolling ticker. */
+@media (max-width: 760px) {
+  html[data-layout=mobile] .grid > .tape {
+    background: transparent;
+  }
+  html[data-layout=mobile] .tape .tp-frame {
+    background-color: rgb(12, 23, 21);
+    background-image: radial-gradient(color-mix(in srgb, var(--acc) 14%, transparent) .06rem, transparent .07rem);
+    background-size: 1rem 1rem;
+  }
+  html[data-layout=mobile] .tape .tp-pin-m::after,
+  html[data-layout=mobile] .tape .tp-pin-a::after,
+  html[data-layout=mobile] .tape .tp-pin-b::after {
+    background: transparent;
+  }
+  html[data-layout=mobile] .tape .tp-pin-m::before {
+    clip-path: polygon(evenodd,
+      0 0, 100% 0, 100% calc(100% - .8rem), calc(100% - .8rem) 100%, 0 100%, 0 0,
+      2px 2px, 2px calc(100% - 2px), calc(100% - 2px - .72rem) calc(100% - 2px), calc(100% - 2px) calc(100% - 2px - .72rem), calc(100% - 2px) 2px, 2px 2px);
+  }
+  html[data-layout=mobile] .tape .tp-pin-a::before {
+    clip-path: polygon(evenodd,
+      0 0, 100% 0, 100% 100%, .6rem 100%, 0 calc(100% - .6rem), 0 0,
+      1px 1px, 1px calc(100% - 1px - .58rem), calc(1px + .62rem) calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 1px, 1px 1px);
+  }
+  html[data-layout=mobile] .tape .tp-pin-b::before {
+    clip-path: polygon(evenodd,
+      0 0, .6rem 0, 0 .6rem, 0 100%, 100% 100%, 100% 0, 0 0,
+      1px 1px, calc(100% - 1px) 1px, calc(100% - 1px) calc(100% - 1px), 1px calc(100% - 1px), 1px calc(1px + .62rem), calc(1px + .58rem) 1px, 1px 1px);
+  }
+  html[data-layout=mobile] .tape .tp-pin-m.tp-tr .tp-pc {
+    background: transparent;
+    box-shadow: none;
+  }
+}
