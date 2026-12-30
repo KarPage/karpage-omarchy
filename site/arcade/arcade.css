@@ -11,141 +11,174 @@ body.arcade .foot { position: relative; z-index: 1; }
   font-size: 12px;
   letter-spacing: 0.08em;
 }
-.arcade-hero { margin: 28px 0 34px; width: min(760px, 100%); }
-body.arcade .ic-stack.arcade-hero { width: min(760px, 100%); align-items: stretch; }
+.arcade-hero { margin: 14px 0 16px; width: min(560px, 100%); }
+body.arcade .ic-stack.arcade-hero {
+  width: min(560px, 100%);
+  margin-left: auto;
+  margin-right: auto;
+  align-items: center;
+  gap: 18px;
+}
 body.arcade .arcade-hero,
-body.arcade .arcade-home { position: relative; z-index: 1; }
+body.arcade .arcade-home,
+body.arcade .edge-comb { position: relative; z-index: 1; }
 body.arcade .arcade-chip {
   position: relative;
+  box-sizing: border-box;
   width: 100%;
-  margin: 12px 0;
-  padding: 12px 16px 14px;
+  margin: 0;
+  padding: 10px 16px 11px;
   overflow: visible;
-  border: 1px solid #2a7a58;
+  border: 1px solid #3a3d3b;
+  border-radius: 0;
   background:
-    linear-gradient(180deg, #10241a 0%, #07140e 48%, #040c08 100%);
+    linear-gradient(180deg, #2a2c2b 0%, #1b1d1c 42%, #141615 100%);
   box-shadow:
-    inset 0 1px 0 rgba(183, 255, 224, 0.16),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.7),
-    inset 1px 0 0 rgba(63, 224, 164, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.72),
     inset -1px 0 0 rgba(0, 0, 0, 0.45),
-    0 0 0 1px #03110b,
-    0 8px 0 rgba(0, 0, 0, 0.35);
+    0 1px 0 #050505,
+    0 3px 6px rgba(0, 0, 0, 0.45);
 }
 body.arcade .ic2.arcade-chip {
+  width: min(420px, 100%);
   outline: none;
   background-image: none;
+  border-radius: 0;
   background:
-    linear-gradient(180deg, #10241a 0%, #07140e 48%, #040c08 100%);
+    linear-gradient(180deg, #262826 0%, #191b1a 48%, #121413 100%);
 }
 body.arcade .ic2.arcade-chip::before,
 body.arcade .ic2.arcade-chip::after { content: none; }
 body.arcade .arcade-chip::before,
 body.arcade .arcade-chip::after { content: none; }
-.chip-legs {
+.pin-rail {
   position: absolute;
+  display: flex;
   pointer-events: none;
   z-index: 2;
 }
-.chip-legs.n,
-.chip-legs.s {
-  left: 22px;
-  right: 22px;
-  height: 12px;
-  background:
-    repeating-linear-gradient(90deg, #f3fff8 0 2px, #9ad9bc 2px 5px, #1d4a36 5px 6px, transparent 6px 15px);
+.pin-rail.n,
+.pin-rail.s {
+  left: 36px;
+  right: 36px;
+  height: 14px;
+  justify-content: space-between;
 }
-.chip-legs.n { top: -12px; }
-.chip-legs.s { bottom: -12px; }
-.chip-legs.e,
-.chip-legs.w {
-  top: 20px;
-  bottom: 20px;
-  width: 12px;
-  background:
-    repeating-linear-gradient(180deg, #f3fff8 0 2px, #9ad9bc 2px 5px, #1d4a36 5px 6px, transparent 6px 15px);
+.pin-rail.n { top: -14px; }
+.pin-rail.s { bottom: -14px; }
+.pin-rail.n .pin,
+.pin-rail.s .pin { flex-direction: column; align-items: center; }
+.pin-rail.n .pin { flex-direction: column-reverse; }
+.pin-rail.e,
+.pin-rail.w {
+  top: 16px;
+  bottom: 16px;
+  width: 14px;
+  flex-direction: column;
+  justify-content: space-between;
 }
-.chip-legs.w { left: -12px; }
-.chip-legs.e { right: -12px; }
+.pin-rail.w { left: -14px; }
+.pin-rail.e { right: -14px; }
+.pin-rail.w .pin { flex-direction: row-reverse; align-items: center; }
+.pin-rail.e .pin { flex-direction: row; align-items: center; }
+.pin { display: flex; }
+.pin .leg {
+  display: block;
+  background: linear-gradient(180deg, #f2f4f3, #b7bdb9 46%, #8d938f);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.pin-rail.n .leg,
+.pin-rail.s .leg { width: 3px; height: 8px; }
+.pin-rail.e .leg,
+.pin-rail.w .leg {
+  width: 8px;
+  height: 3px;
+  background: linear-gradient(90deg, #f2f4f3, #b7bdb9 46%, #8d938f);
+}
+.pin .pin-pad {
+  display: block;
+  background: linear-gradient(180deg, #e4d7a4, #b7a15c 70%, #8d7840);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+.pin-rail.n .pin-pad,
+.pin-rail.s .pin-pad { width: 7px; height: 5px; flex: none; }
+.pin-rail.e .pin-pad,
+.pin-rail.w .pin-pad { width: 5px; height: 7px; flex: none; }
 .chip-notch {
   position: absolute;
   left: -1px;
   top: 50%;
-  width: 9px;
-  height: 18px;
-  margin-top: -9px;
-  border: 1px solid #2a7a58;
+  width: 8px;
+  height: 14px;
+  margin-top: -7px;
+  border: 1px solid #4a4e4b;
   border-left: 0;
-  border-radius: 0 10px 10px 0;
-  background: #000;
+  border-radius: 0;
+  background: #070807;
   z-index: 3;
 }
 .chip-pin1 {
   position: absolute;
-  left: 12px;
-  top: 11px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f3fff8, #8fe0bc 55%, #1d5a40);
+  left: 10px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+  background: radial-gradient(circle at 35% 35%, #f4f1e6, #c8c2b0 60%, #6d685c);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
   z-index: 3;
 }
-.chip-pin1::after {
-  content: "1";
-  position: absolute;
-  left: 9px;
-  top: -2px;
-  color: rgba(183, 214, 198, 0.7);
-  font-size: 8px;
-  letter-spacing: 0.08em;
-}
-.chip-silk {
+.chip-face { position: relative; z-index: 1; }
+.chip-etch {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0 0 8px 16px;
-}
-.chip-part {
-  color: rgba(183, 214, 198, 0.88);
+  gap: 8px;
+  margin: 0 0 4px 12px;
+  color: rgba(214, 216, 212, 0.72);
   font-size: 10px;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
 }
-.chip-leds { display: flex; gap: 6px; }
-.chip-leds i {
-  width: 6px;
-  height: 6px;
-  border: 1px solid rgba(63, 224, 164, 0.55);
-  background: rgba(63, 224, 164, 0.18);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
-  animation: chip-tick 3.6s ease-in-out infinite;
+.chip-logo {
+  width: 9px;
+  height: 15px;
+  filter: invert(1) grayscale(1) brightness(1.35);
+  opacity: 0.78;
 }
-.chip-leds i:nth-child(2) { animation-delay: 1.4s; }
-.chip-die {
+body.arcade .ic1 h1 {
   margin: 0;
-  padding: 10px 12px 11px;
-  border: 1px solid rgba(63, 224, 164, 0.2);
-  background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 168, 107, 0.05));
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(183, 255, 224, 0.06);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  color: #eceeea;
 }
-.chip-mark,
+body.arcade .ic1 .title-row { gap: 10px; }
+body.arcade .ic1 .badge { font-size: 10px; padding: 1px 6px; }
 .chip-credit {
-  margin: 8px 0 0;
-  color: rgba(159, 184, 171, 0.78);
+  margin: 4px 0 0;
+  color: rgba(186, 190, 186, 0.78);
   font-size: 11px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
 }
-body.arcade .ic1 .tag { margin: 0 0 8px; }
-body.arcade .ic2 .tagline { margin: 0; color: var(--fg); font-size: 15px; line-height: 1.4; }
-body.arcade .ic2 .lede { margin-top: 8px; color: var(--jade-hi); }
-body.arcade .ic-tie {
-  height: 22px;
-  margin: 0 28px;
-  background: repeating-linear-gradient(90deg, rgba(143, 224, 188, 0.55) 0 2px, transparent 2px 13px);
+body.arcade .ic2 .tagline { margin: 0; color: #eceeea; font-size: 13px; line-height: 1.35; }
+body.arcade .ic2 .lede { margin: 4px 0 0; color: var(--jade-hi); font-size: 12px; }
+.edge-comb {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 26px;
+  margin: 4px 0 18px;
+  padding: 0 10px;
+  border-top: 2px solid #1a1408;
+  background: linear-gradient(180deg, #0c0a06, transparent);
+}
+.edge-comb i {
+  width: 11px;
+  height: 20px;
+  background: linear-gradient(180deg, #f0d78a 0%, #c6a24a 42%, #8d6b24 100%);
+  box-shadow: inset 1px 0 0 rgba(255, 244, 200, 0.45), inset -1px 0 0 rgba(70, 48, 8, 0.55);
 }
 #arcade-live {
   position: absolute;
@@ -160,7 +193,7 @@ body.arcade .ic-tie {
   stroke: rgba(0, 168, 107, 0.38);
   stroke-width: 1;
 }
-.al-bus { stroke: rgba(0, 168, 107, 0.55); stroke-width: 1.2; }
+.al-bus { stroke: rgba(0, 168, 107, 0.62); stroke-width: 1.35; }
 .al-pulse {
   fill: none;
   stroke: rgba(196, 255, 230, 0.72);
@@ -195,8 +228,7 @@ body.arcade .ic-tie {
   animation: chip-tick 4.2s ease-in-out infinite;
 }
 body.arcade-paused .al-pulse,
-body.arcade-paused .al-led,
-body.arcade-paused .chip-leds i { animation: none; }
+body.arcade-paused .al-led { animation: none; }
 body.arcade-paused .al-pulse { opacity: 0; }
 @keyframes trace-pulse {
   from { stroke-dashoffset: 230; }
@@ -495,70 +527,74 @@ body.arcade-paused .al-pulse { opacity: 0; }
   body.arcade .bar { padding: 8px 12px; }
   body.arcade .wrap { padding: 0 10px; }
   .arcade-id { font-size: 10px; letter-spacing: 0.06em; }
-  .arcade-hero { margin: 10px 0 12px; }
+  .arcade-hero { margin: 8px 0 8px; }
   body.arcade .ic-stack { width: 100%; }
-  body.arcade .ic1 .tag { margin: 0 0 2px; font-size: 10px; }
-  body.arcade .ic1 h1 { margin: 0; font-size: 20px; }
-  body.arcade .ic1 .badge { font-size: 10px; padding: 2px 6px; }
-  body.arcade .ic-stack.arcade-hero { width: 100%; }
-  body.arcade .arcade-chip { margin: 8px 0; padding: 8px 10px 10px; }
-  body.arcade .chip-die { padding: 7px 8px 8px; }
+  body.arcade .ic1 h1 { margin: 0; font-size: 18px; }
+  body.arcade .ic1 .badge { font-size: 10px; padding: 1px 6px; }
+  body.arcade .ic-stack.arcade-hero { width: 100%; gap: 12px; margin-left: 0; margin-right: 0; }
+  body.arcade .arcade-chip { width: calc(100% - 16px); margin: 8px; padding: 7px 10px 8px; }
+  body.arcade .ic2.arcade-chip { width: calc(100% - 16px); }
   body.arcade .ic2 .tagline { font-size: 12px; }
   body.arcade .ic2 .lede,
   body.arcade .chip-credit,
-  body.arcade .chip-mark { font-size: 10px; }
-  body.arcade .ic-tie { height: 14px; margin: 0 16px; }
-  .chip-legs.n, .chip-legs.s { left: 14px; right: 14px; height: 8px; }
-  .chip-legs.n { top: -8px; }
-  .chip-legs.s { bottom: -8px; }
-  .chip-legs.e, .chip-legs.w { top: 14px; bottom: 14px; width: 8px; }
-  .chip-legs.w { left: -8px; }
-  .chip-legs.e { right: -8px; }
-  .chip-legs.n, .chip-legs.s {
-    background: repeating-linear-gradient(90deg, #f3fff8 0 2px, #9ad9bc 2px 4px, #1d4a36 4px 5px, transparent 5px 12px);
-  }
-  .chip-legs.e, .chip-legs.w {
-    background: repeating-linear-gradient(180deg, #f3fff8 0 2px, #9ad9bc 2px 4px, #1d4a36 4px 5px, transparent 5px 12px);
-  }
-  .chip-pin1 { left: 8px; top: 8px; width: 5px; height: 5px; }
-  .chip-pin1::after { left: 7px; font-size: 7px; }
-  .chip-notch { width: 7px; height: 12px; margin-top: -6px; }
+  body.arcade .chip-etch { font-size: 10px; }
+  .pin-rail.n, .pin-rail.s { left: 22px; right: 22px; height: 10px; }
+  .pin-rail.n { top: -10px; }
+  .pin-rail.s { bottom: -10px; }
+  .pin-rail.e, .pin-rail.w { top: 12px; bottom: 12px; width: 10px; }
+  .pin-rail.w { left: -10px; }
+  .pin-rail.e { right: -10px; }
+  .pin-rail.n .leg, .pin-rail.s .leg { width: 2px; height: 6px; }
+  .pin-rail.e .leg, .pin-rail.w .leg { width: 6px; height: 2px; }
+  .pin-rail.n .pin-pad, .pin-rail.s .pin-pad { width: 6px; height: 4px; }
+  .pin-rail.e .pin-pad, .pin-rail.w .pin-pad { width: 4px; height: 6px; }
+  .chip-pin1 { left: 8px; top: 7px; width: 5px; height: 5px; }
+  .chip-notch { width: 6px; height: 11px; margin-top: -5px; }
+  .chip-logo { width: 8px; height: 13px; }
+  .edge-comb { height: 18px; margin: 2px 0 12px; padding: 0 4px; }
+  .edge-comb i { width: 7px; height: 14px; }
   .arcade-home {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px 8px;
-    padding: 4px 0 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 16px;
+    padding: 8px 0 22px;
   }
   .game { width: 100%; }
-  .game-open { gap: 5px; }
+  .game-open { gap: 6px; }
   .game-pkg {
-    padding: 3px;
-    border-radius: 16px;
-    background: rgba(2, 10, 6, 0.82);
-    box-shadow: 0 0 0 1px rgba(63, 224, 164, 0.18), 0 0 10px rgba(0, 168, 107, 0.2);
+    padding: 10px;
+    border-radius: 0;
   }
-  .game-pkg::before,
-  .game-pkg::after,
-  .game-led,
   .game-plate { display: none; }
   .game-ico {
-    border-radius: 13px;
-    box-shadow: inset 0 0 0 1px rgba(63, 224, 164, 0.22);
+    border-radius: 0;
   }
   .game-label {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 1px;
-    min-height: 2.4em;
-    font-size: 9px;
-    letter-spacing: 0.02em;
-    line-height: 1.2;
+    width: 100%;
+    min-height: 0;
+    padding: 4px 2px 0;
+    border-top: 1px solid rgba(0, 168, 107, 0.28);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
     color: var(--jade-hi);
     text-align: center;
   }
   .game-j { display: none; }
-  .game-label .game-name { display: block; max-width: 100%; }
-  .game-label .game-by { font-size: 8px; }
+  .game-label .game-name {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .game-label .game-by {
+    display: block;
+    max-width: 100%;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
   .play { padding: 16px 8px 8px; align-items: start; }
   .play-panel { max-height: calc(100vh - 20px); }
 }
@@ -566,7 +602,7 @@ body.arcade-paused .al-pulse { opacity: 0; }
   body.arcade .ic2 .lede { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .al-pulse, .al-led, .chip-leds i { animation: none; }
+  .al-pulse, .al-led { animation: none; }
   .al-pulse { opacity: 0; }
   .game-open:active .game-pkg,
   .play-back:active,

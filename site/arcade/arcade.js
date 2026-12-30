@@ -40,7 +40,7 @@
   }
 
   function cols() {
-    if (window.matchMedia("(max-width: 760px)").matches) return 4;
+    if (window.matchMedia("(max-width: 760px)").matches) return 2;
     if (window.matchMedia("(min-width: 1280px)").matches) return 5;
     return 4;
   }
@@ -233,7 +233,7 @@
     for (var i = 0; i < paths.length; i++) {
       var feed = paths[i].getAttribute("data-feed");
       var back = paths[i].getAttribute("data-return");
-      paths[i].classList.toggle("is-hot", !!(hotId && (feed === hotId || back === hotId || back === "chip")));
+      paths[i].classList.toggle("is-hot", !!(hotId && (feed === hotId || back === hotId)));
     }
     var tiles = grid.querySelectorAll(".game");
     for (var t = 0; t < tiles.length; t++) {
@@ -290,80 +290,100 @@
       live.appendChild(c);
     }
 
-    var u1 = chips[0] ? box(chips[0]) : null;
-    var u2 = chips[1] ? box(chips[1]) : null;
-    var u2Pins = null;
     var tileBoxes = tiles.map(box);
-    var busY = Math.round(Math.min.apply(null, tileBoxes.map(function (b) { return b.y; })) - 16);
+    var comb = document.querySelector(".edge-comb");
+    var fingers = comb ? [].slice.call(comb.querySelectorAll("i")).map(box) : [];
+    var combTop = comb ? Math.round(box(comb).y) : Math.round(Math.max.apply(null, tileBoxes.map(function (b) { return b.y + b.h; })) + 18);
     var left = Math.round(Math.min.apply(null, tileBoxes.map(function (b) { return b.x; })));
     var right = Math.round(Math.max.apply(null, tileBoxes.map(function (b) { return b.x + b.w; })));
-    var phone = window.matchMedia("(max-width: 760px)").matches;
-    var pinCount = phone ? 5 : 8;
-    var pinLen = phone ? 8 : 12;
-    var pinInset = phone ? 14 : 22;
-    var pinPitch = phone ? 12 : 15;
-    var pinCenter = phone ? 2.5 : 3;
+    var rowY = Math.min.apply(null, tileBoxes.map(function (b) { return b.y; }));
+    var row = tileBoxes.filter(function (b) { return Math.abs(b.y - rowY) < 8; }).sort(function (a, b) { return a.x - b.x; });
+    var lanes = [Math.max(8, left - 12)];
+    for (var g = 0; g < row.length - 1; g++) {
+      lanes.push(Math.round((row[g].x + row[g].w + row[g + 1].x) / 2));
+    }
+    lanes.push(Math.min(w - 8, right + 12));
 
-    function pinXs(chip) {
-      var all = [];
-      var start = chip.x + pinInset + pinCenter;
-      var end = chip.x + chip.w - pinInset;
-      for (var x = start; x < end; x += pinPitch) all.push(Math.round(x));
-      if (!all.length) return [Math.round(chip.x + chip.w / 2)];
-      var xs = [];
-      var n = Math.min(pinCount, all.length);
-      for (var i = 0; i < n; i++) {
-        xs.push(all[Math.min(all.length - 1, Math.round((i + 0.5) * all.length / n - 0.5))]);
+    function nearest(list, value) {
+      var best = list[0];
+      for (var i = 1; i < list.length; i++) {
+        if (Math.abs(list[i] - value) < Math.abs(best - value)) best = list[i];
       }
-      return xs;
+      return best;
+    }
+    function fingerX(x) {
+      if (!fingers.length) return Math.round(x);
+      var best = fingers[0];
+      for (var i = 1; i < fingers.length; i++) {
+        var cx = fingers[i].x + fingers[i].w / 2;
+        var bx = best.x + best.w / 2;
+        if (Math.abs(cx - x) < Math.abs(bx - x)) best = fingers[i];
+      }
+      return Math.round(best.x + best.w / 2);
+    }
+    function padPoint(pad) {
+      var b = box(pad);
+      var rail = pad.parentNode.parentNode;
+      return {
+        x: Math.round(b.x + b.w / 2),
+        y: Math.round(b.y + b.h / 2),
+        side: rail.getAttribute("data-side"),
+        chip: pad.closest(".ic1") ? "u1" : "u2"
+      };
+    }
+    function stub(p) {
+      var len = 7;
+      if (p.side === "n") return { x: p.x, y: p.y - len };
+      if (p.side === "s") return { x: p.x, y: p.y + len };
+      if (p.side === "e") return { x: p.x + len, y: p.y };
+      return { x: p.x - len, y: p.y };
+    }
+    var collectY = Math.round((chips[1] ? box(chips[1]).y + box(chips[1]).h : rowY) + 16);
+
+    function routePad(p, delay, pulse) {
+      var s = stub(p);
+      var lane = nearest(lanes, s.x);
+      var d = "M" + p.x + " " + p.y + "L" + s.x + " " + s.y;
+      if (p.side === "n") {
+        var edge = p.chip === "u1" ? Math.round(box(chips[0]).x - 8) : s.x;
+        d += "V" + (s.y - 4) + "H" + edge + "V" + collectY + "H" + lane;
+      } else if (p.side === "e" || p.side === "w") {
+        d += "H" + lane + "V" + collectY;
+      } else {
+        d += "V" + collectY + "H" + lane;
+      }
+      path(d, "al-trace", "", "chip");
+      if (pulse) {
+        var run = path(d, "al-pulse", "", "chip");
+        run.style.animationDelay = delay + "s";
+      }
     }
 
-    function drop(x, y0, y1, delay, back) {
-      var d = "M" + x + " " + Math.round(y0) + "V" + Math.round(y1);
-      path(d, "al-trace", "", back);
-      var pulse = path(d, "al-pulse", "", back);
-      pulse.style.animationDelay = delay + "s";
-    }
-
-    if (u1 && u2) {
-      var topPins = pinXs(u1);
-      for (var p = 0; p < pinCount; p++) {
-        drop(topPins[p], u1.y + u1.h + pinLen, u2.y - pinLen, p * 0.35, "chip");
+    var pads = [].slice.call(document.querySelectorAll(".arcade-chip .pin-pad")).map(padPoint);
+    pads.forEach(function (p, i) {
+      routePad(p, (i % 8) * 0.45, i % 4 === 0);
+    });
+    lanes.forEach(function (lane, i) {
+      var endX = fingerX(lane);
+      var d = "M" + lane + " " + collectY + "V" + combTop + "H" + endX;
+      path(d, "al-trace al-bus", "", "chip");
+      if (i % 2 === 0) {
+        var pulse = path(d, "al-pulse", "", "chip");
+        pulse.style.animationDelay = (i * 0.6) + "s";
       }
-      var u2Pins = pinXs(u2);
-      for (var q = 0; q < pinCount; q++) {
-        drop(u2Pins[q], u2.y + u2.h + pinLen, busY, 0.4 + q * 0.28, "chip");
-      }
-      var leftGutter = Math.max(6, Math.round(Math.min(u2.x, left) - 10));
-      var rightGutter = Math.min(w - 6, Math.round(Math.max(u2.x + u2.w, right) + 10));
-      var sideY1 = Math.round(u1.y + u1.h * 0.45);
-      var sideY2 = Math.round(u2.y + u2.h * 0.55);
-      path("M" + Math.round(u1.x) + " " + sideY1 + "H" + leftGutter + "V" + busY, "al-trace");
-      path("M" + Math.round(u1.x + u1.w) + " " + sideY1 + "H" + rightGutter + "V" + busY, "al-trace");
-      path("M" + Math.round(u2.x) + " " + sideY2 + "H" + leftGutter + "V" + busY, "al-trace");
-      path("M" + Math.round(u2.x + u2.w) + " " + sideY2 + "H" + rightGutter + "V" + busY, "al-trace");
-      path("M" + Math.round(u1.x) + " " + sideY1 + "H" + leftGutter + "V" + busY, "al-pulse");
-      path("M" + Math.round(u2.x + u2.w) + " " + sideY2 + "H" + rightGutter + "V" + busY, "al-pulse");
-      led(Math.round(u1.x + 12), Math.round(u1.y + u1.h - 10), 0.2);
-      led(Math.round(u2.x + u2.w - 16), Math.round(u2.y + u2.h - 10), 1.1);
-    }
+    });
 
-    path("M" + left + " " + busY + "H" + right, "al-bus", "", "chip");
-    path("M" + left + " " + busY + "H" + right, "al-pulse al-bus-pulse", "", "chip");
-
-    var chipJoin = u2Pins && u2Pins.length
-      ? u2Pins[Math.floor(u2Pins.length / 2)]
-      : (u2 ? Math.round(u2.x + u2.w / 2) : Math.round((left + right) / 2));
-    var chipFoot = u2 ? Math.round(u2.y + u2.h + pinLen) : busY;
     tileBoxes.forEach(function (tile, i) {
       var id = tiles[i].parentNode.dataset.id;
       var x = Math.round(tile.x + tile.w / 2);
-      var d = "M" + x + " " + busY + "V" + Math.round(tile.y);
-      path(d, "al-trace al-feed", id);
-      var pulse = path(d, "al-pulse al-feed", id);
+      var lane = nearest(lanes, x);
+      var top = Math.round(tile.y);
+      path("M" + lane + " " + (top + 10) + "H" + Math.round(tile.x), "al-trace al-feed", id);
+      var pulse = path("M" + lane + " " + Math.round(collectY) + "V" + (top + 10) + "H" + Math.round(tile.x), "al-pulse al-feed", id);
       pulse.style.animationDelay = (i % 5) * 0.7 + "s";
-      path("M" + x + " " + Math.round(tile.y) + "V" + busY + "H" + chipJoin + "V" + chipFoot, "al-return", "", id);
-      if (i % 3 === 0) led(x - 2, busY - 2, (i % 7) * 0.35);
+      var chipBottom = chips[0] ? Math.round(box(chips[0]).y + box(chips[0]).h + 8) : Math.round(rowY);
+      path("M" + Math.round(tile.x) + " " + (top + 10) + "H" + lane + "V" + chipBottom, "al-return", "", id);
+      if (i % 3 === 0) led(lane - 2, top - 8, (i % 7) * 0.35);
     });
     routeTo(hotId);
     syncPause();

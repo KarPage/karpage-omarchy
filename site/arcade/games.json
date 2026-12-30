@@ -57,7 +57,7 @@
     },
     {
       "id": "high-pass",
-      "rank": 2,
+      "rank": 3,
       "title": "High Pass",
       "creator": "Alex",
       "creatorUrl": "https://alexmichael.net/",
@@ -101,7 +101,7 @@
     },
     {
       "id": "slopstyle",
-      "rank": 3,
+      "rank": 4,
       "title": "Slopstyle",
       "creator": "Arnaud Martig",
       "creatorUrl": "https://slopstyle.ski/",
@@ -133,7 +133,7 @@
     },
     {
       "id": "downhill-world",
-      "rank": 4,
+      "rank": 5,
       "title": "Downhill World",
       "creator": "@SYM1001",
       "creatorUrl": "https://downhill-world-mtb.rockyvine32768.chatgpt.site/",
@@ -171,7 +171,7 @@
     },
     {
       "id": "cherry-pass",
-      "rank": 5,
+      "rank": 6,
       "title": "Cherry Pass",
       "creator": "@Buraclaude",
       "creatorUrl": "https://kiraz-gecidi.vercel.app/",
@@ -215,7 +215,7 @@
     },
     {
       "id": "dunerace",
-      "rank": 6,
+      "rank": 7,
       "title": "DuneRace",
       "creator": "@DanSanchez",
       "creatorUrl": "https://dunerace.com/",
@@ -253,7 +253,7 @@
     },
     {
       "id": "cold-bore",
-      "rank": 7,
+      "rank": 2,
       "title": "Cold Bore",
       "creator": "Alex",
       "creatorUrl": "https://alexmichael.net/",
@@ -285,7 +285,7 @@
         }
       ],
       "icon": "shots/cold-bore/cover.webp",
-      "iconShot": "shots/cold-bore/full-04.webp",
+      "iconShot": "shots/cold-bore/full-02.webp",
       "phoneOk": false,
       "cover": "shots/cold-bore/cover.webp"
     },
