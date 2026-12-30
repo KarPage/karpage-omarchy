@@ -2,7 +2,7 @@
   "version": 1,
   "checked": "2026-12-29",
   "featured": "maximum-suspension",
-  "note": "Browser games stay on their creators' sites. KarPage Arcade never proxies, mirrors, or re-hosts them. Screenshots were captured from the creator's site. Game \u00a9 its creator.",
+  "note": "Browser games stay on their creators' sites. KarPage Arcade never proxies, mirrors, or re-hosts them. Screenshots were captured from the creator's site. Game © its creator.",
   "genres": [
     "Driving",
     "Flight",
@@ -50,8 +50,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/maximum-suspension/icon.webp",
-      "iconShot": "shots/maximum-suspension/full-01.webp"
+      "icon": "shots/maximum-suspension/cover.webp",
+      "iconShot": "shots/maximum-suspension/full-01.webp",
+      "phoneOk": true,
+      "cover": "shots/maximum-suspension/cover.webp"
     },
     {
       "id": "high-pass",
@@ -92,8 +94,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/high-pass/icon.webp",
-      "iconShot": "shots/high-pass/full-01.webp"
+      "icon": "shots/high-pass/cover.webp",
+      "iconShot": "shots/high-pass/full-01.webp",
+      "phoneOk": false,
+      "cover": "shots/high-pass/cover.webp"
     },
     {
       "id": "slopstyle",
@@ -122,8 +126,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/slopstyle/icon.webp",
-      "iconShot": "shots/slopstyle/full-02.webp"
+      "icon": "shots/slopstyle/cover.webp",
+      "iconShot": "shots/slopstyle/full-02.webp",
+      "phoneOk": false,
+      "cover": "shots/slopstyle/cover.webp"
     },
     {
       "id": "downhill-world",
@@ -134,7 +140,7 @@
       "url": "https://downhill-world-mtb.rockyvine32768.chatgpt.site/",
       "domain": "downhill-world-mtb.rockyvine32768.chatgpt.site",
       "genre": "Sports/Exploration",
-      "description": "First-person downhill mountain biking across the Alps, a Canadian forest and Valpara\u00edso.",
+      "description": "First-person downhill mountain biking across the Alps, a Canadian forest and Valparaíso.",
       "phone": false,
       "phoneNote": "Look-around only; no ride controls",
       "sourceUrl": "https://downhill-world-mtb.rockyvine32768.chatgpt.site/",
@@ -158,8 +164,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/downhill-world/icon.webp",
-      "iconShot": "shots/downhill-world/full-02.webp"
+      "icon": "shots/downhill-world/cover.webp",
+      "iconShot": "shots/downhill-world/full-02.webp",
+      "phoneOk": false,
+      "cover": "shots/downhill-world/cover.webp"
     },
     {
       "id": "cherry-pass",
@@ -200,8 +208,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/cherry-pass/icon.webp",
-      "iconShot": "shots/cherry-pass/full-03.webp"
+      "icon": "shots/cherry-pass/cover.webp",
+      "iconShot": "shots/cherry-pass/full-03.webp",
+      "phoneOk": true,
+      "cover": "shots/cherry-pass/cover.webp"
     },
     {
       "id": "dunerace",
@@ -236,8 +246,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/dunerace/icon.webp",
-      "iconShot": "shots/dunerace/full-02.webp"
+      "icon": "shots/dunerace/cover.webp",
+      "iconShot": "shots/dunerace/full-02.webp",
+      "phoneOk": true,
+      "cover": "shots/dunerace/cover.webp"
     },
     {
       "id": "cold-bore",
@@ -272,8 +284,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/cold-bore/icon.webp",
-      "iconShot": "shots/cold-bore/full-04.webp"
+      "icon": "shots/cold-bore/cover.webp",
+      "iconShot": "shots/cold-bore/full-04.webp",
+      "phoneOk": false,
+      "cover": "shots/cold-bore/cover.webp"
     },
     {
       "id": "open-racer",
@@ -284,7 +298,7 @@
       "url": "https://open-racer.com/sim",
       "domain": "open-racer.com",
       "genre": "Driving",
-      "description": "Drive a Porsche 992 GT3 R at Portim\u00e3o. Practice any of the 15 turns, race a ghost, or join a live sprint.",
+      "description": "Drive a Porsche 992 GT3 R at Portimão. Practice any of the 15 turns, race a ghost, or join a live sprint.",
       "phone": false,
       "phoneNote": "Desktop sim; no touch wheel",
       "sourceUrl": "https://open-racer.com/sim",
@@ -308,8 +322,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/open-racer/icon.webp",
-      "iconShot": "shots/open-racer/full-03.webp"
+      "icon": "shots/open-racer/cover.webp",
+      "iconShot": "shots/open-racer/full-03.webp",
+      "phoneOk": false,
+      "cover": "shots/open-racer/cover.webp"
     },
     {
       "id": "space-xplorer",
@@ -350,8 +366,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/space-xplorer/icon.webp",
-      "iconShot": "shots/space-xplorer/full-02.webp"
+      "icon": "shots/space-xplorer/cover.webp",
+      "iconShot": "shots/space-xplorer/full-02.webp",
+      "phoneOk": false,
+      "cover": "shots/space-xplorer/cover.webp"
     },
     {
       "id": "freefall-nyc",
@@ -380,8 +398,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/freefall-nyc/icon.webp",
-      "iconShot": "shots/freefall-nyc/full-05.webp"
+      "icon": "shots/freefall-nyc/cover.webp",
+      "iconShot": "shots/freefall-nyc/full-05.webp",
+      "phoneOk": false,
+      "cover": "shots/freefall-nyc/cover.webp"
     },
     {
       "id": "dagger-flight",
@@ -416,8 +436,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/dagger-flight/icon.webp",
-      "iconShot": "shots/dagger-flight/full-04.webp"
+      "icon": "shots/dagger-flight/cover.webp",
+      "iconShot": "shots/dagger-flight/full-04.webp",
+      "phoneOk": false,
+      "cover": "shots/dagger-flight/cover.webp"
     },
     {
       "id": "cinder-sky",
@@ -452,8 +474,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/cinder-sky/icon.webp",
-      "iconShot": "shots/cinder-sky/full-03.webp"
+      "icon": "shots/cinder-sky/cover.webp",
+      "iconShot": "shots/cinder-sky/full-03.webp",
+      "phoneOk": false,
+      "cover": "shots/cinder-sky/cover.webp"
     },
     {
       "id": "fall-line",
@@ -488,8 +512,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/fall-line/icon.webp",
-      "iconShot": "shots/fall-line/full-05.webp"
+      "icon": "shots/fall-line/cover.webp",
+      "iconShot": "shots/fall-line/full-05.webp",
+      "phoneOk": false,
+      "cover": "shots/fall-line/cover.webp"
     },
     {
       "id": "deep-space",
@@ -530,8 +556,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/deep-space/icon.webp",
-      "iconShot": "shots/deep-space/full-05.webp"
+      "icon": "shots/deep-space/cover.webp",
+      "iconShot": "shots/deep-space/full-05.webp",
+      "phoneOk": false,
+      "cover": "shots/deep-space/cover.webp"
     },
     {
       "id": "arctic-drive",
@@ -572,8 +600,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/arctic-drive/icon.webp",
-      "iconShot": "shots/arctic-drive/full-04.webp"
+      "icon": "shots/arctic-drive/cover.webp",
+      "iconShot": "shots/arctic-drive/full-04.webp",
+      "phoneOk": false,
+      "cover": "shots/arctic-drive/cover.webp"
     },
     {
       "id": "hard-road",
@@ -608,8 +638,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/hard-road/icon.webp",
-      "iconShot": "shots/hard-road/full-02.webp"
+      "icon": "shots/hard-road/cover.webp",
+      "iconShot": "shots/hard-road/full-02.webp",
+      "phoneOk": false,
+      "cover": "shots/hard-road/cover.webp"
     },
     {
       "id": "trollvei-84",
@@ -644,8 +676,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/trollvei-84/icon.webp",
-      "iconShot": "shots/trollvei-84/full-02.webp"
+      "icon": "shots/trollvei-84/cover.webp",
+      "iconShot": "shots/trollvei-84/full-02.webp",
+      "phoneOk": false,
+      "cover": "shots/trollvei-84/cover.webp"
     },
     {
       "id": "messenger",
@@ -686,8 +720,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/messenger/icon.webp",
-      "iconShot": "shots/messenger/full-04.webp"
+      "icon": "shots/messenger/cover.webp",
+      "iconShot": "shots/messenger/full-04.webp",
+      "phoneOk": false,
+      "cover": "shots/messenger/cover.webp"
     },
     {
       "id": "kowloon-shift",
@@ -710,8 +746,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/kowloon-shift/icon.webp",
-      "iconShot": "shots/kowloon-shift/full-05.webp"
+      "icon": "shots/kowloon-shift/cover.webp",
+      "iconShot": "shots/kowloon-shift/full-05.webp",
+      "phoneOk": false,
+      "cover": "shots/kowloon-shift/cover.webp"
     },
     {
       "id": "coastline-drive",
@@ -734,8 +772,10 @@
           "h": 720
         }
       ],
-      "icon": "shots/coastline-drive/icon.webp",
-      "iconShot": "shots/coastline-drive/full-05.webp"
+      "icon": "shots/coastline-drive/cover.webp",
+      "iconShot": "shots/coastline-drive/full-05.webp",
+      "phoneOk": false,
+      "cover": "shots/coastline-drive/cover.webp"
     }
   ]
 }
