@@ -16,6 +16,16 @@ body.arcade .hero { padding: 28px 0 8px; }
 body.arcade .hero,
 body.arcade .arcade-home { position: relative; z-index: 1; }
 body.arcade .ic-stack { max-width: min(820px, 100%); }
+body.arcade .ic1 .title-row { align-items: center; }
+body.arcade .ic1 .arcade-kind {
+  margin: 0;
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+}
 body.arcade .ic2 .tagline { margin: 0; }
 body.arcade .ic2 .lede { margin-top: 8px; color: var(--jade-hi); }
 .arcade-credit {
@@ -693,6 +703,21 @@ body.arcade-paused .al-rotor { animation: none; }
 .play-desc { color: var(--fg); }
 .play-src { margin: 8px 12px 10px; color: var(--muted); font-size: 12px; }
 .play-src a { color: var(--jade-hi); }
+.play-dock { margin: 0; }
+.play-dock-state {
+  display: none;
+  margin: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border: 1px solid rgba(181, 68, 60, 0.7);
+  background: #140808;
+  color: #e7b2ac;
+  letter-spacing: 0.08em;
+  font-size: 13px;
+  text-align: center;
+}
+.play-dock-state[hidden] { display: none; }
 .play-go {
   display: flex;
   align-items: center;
@@ -739,6 +764,10 @@ body.arcade-paused .al-rotor { animation: none; }
   .arcade-id { font-size: 10px; letter-spacing: 0.06em; }
   body.arcade .hero { padding-top: 16px; }
   body.arcade .hero h1 { font-size: 28px; }
+  body.arcade .ic1 .arcade-kind {
+    flex: 1 1 100%;
+    letter-spacing: 0.06em;
+  }
   body.arcade .ic2 .tagline { font-size: 16px; }
   body.arcade .ic2 .lede,
   .arcade-credit { font-size: 12px; }
@@ -781,26 +810,27 @@ body.arcade-paused .al-rotor { animation: none; }
     letter-spacing: 0.06em;
   }
   .game-stat {
-    top: auto;
+    left: -1px;
     right: -1px;
+    top: auto;
     bottom: -1px;
-    padding: 2px 4px 2px 3px;
-    font-size: 8px;
+    width: auto;
+    max-width: none;
+    justify-content: center;
+    padding: 4px 6px;
+    font-size: 11px;
     letter-spacing: 0.05em;
-    gap: 4px;
+    gap: 6px;
+    background: #050908;
+    box-shadow: none;
   }
   .game-stat .game-lamp {
-    width: 7px;
-    height: 7px;
+    width: 11px;
+    height: 11px;
   }
-  .game-stat .game-lamp::after { inset: 1.5px; }
-  .game-stat::before { width: 8px; }
-  .game-stat::after {
-    right: calc(100% + 6px);
-    width: 4px;
-    height: 4px;
-    margin-top: -2px;
-  }
+  .game-stat .game-lamp::after { inset: 2px; }
+  .game-stat::before,
+  .game-stat::after { display: none; }
   .play-u1, .play-u2 { padding: 10px 12px 20px; }
   .play-u1 h2 { font-size: 22px; }
   .play-gallery {
@@ -817,9 +847,9 @@ body.arcade-paused .al-rotor { animation: none; }
   .play-thumb { height: auto; }
   .play-thumb img { aspect-ratio: 16 / 9; height: auto; }
   .game-stat {
-    font-size: 7px;
-    letter-spacing: 0.03em;
-    max-width: calc(100% - 4px);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    max-width: none;
   }
   .play-verdict { max-width: 100%; }
   .game-plate { display: none; }
@@ -855,6 +885,82 @@ body.arcade-paused .al-rotor { animation: none; }
   }
   .play { padding: 16px 8px 8px; align-items: start; }
   .play-panel { max-height: calc(100vh - 20px); }
+}
+@media (max-width: 1023px) {
+  body.arcade-detail {
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
+    background: #000;
+  }
+  body.arcade-detail .skip,
+  body.arcade-detail .bar,
+  body.arcade-detail .wrap,
+  body.arcade-detail .foot,
+  body.arcade-detail #mbh,
+  body.arcade-detail #mbp,
+  body.arcade-detail #mb,
+  body.arcade-detail .mb-hotc,
+  body.arcade-detail .mb-pwc,
+  body.arcade-detail #arcade-live,
+  body.arcade-detail #arcade-sig {
+    display: none;
+  }
+  body.arcade-detail .play {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    display: block;
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
+    padding: 0 0 calc(12px + max(env(safe-area-inset-bottom, 0px), var(--arcade-chrome-bottom, 0px), var(--arcade-test-inset, 0px)));
+    place-items: stretch;
+  }
+  body.arcade-detail .play-scrim,
+  body.arcade-detail .play-bg { display: none; }
+  body.arcade-detail .play-panel {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 0 10px 8px;
+  }
+  body.arcade-detail .play-back {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    width: calc(100% + 20px);
+    margin: 0 -10px 10px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+    border: 0;
+    border-bottom: 1px solid rgba(0, 168, 107, 0.35);
+    background: #000;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+  }
+  body.arcade-detail .play-panel {
+    padding-bottom: calc(84px + max(env(safe-area-inset-bottom, 0px), var(--arcade-chrome-bottom, 0px), var(--arcade-test-inset, 0px)));
+  }
+  body.arcade-detail .play-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    margin: 0;
+    padding: 8px 10px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--arcade-chrome-bottom, 0px), var(--arcade-test-inset, 0px)));
+    border-top: 1px solid rgba(0, 168, 107, 0.35);
+    background: #000;
+  }
+  body.arcade-detail .play-go {
+    margin: 0;
+    min-height: 52px;
+  }
+  body.arcade-detail .play-dock-state:not([hidden]) {
+    display: flex;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .al-rotor { animation: none; }
