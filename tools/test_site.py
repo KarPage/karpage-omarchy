@@ -411,7 +411,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(manifest["display"], "standalone")
         for text in (page, html):
             self.assertIn('href="/stack/manifest.webmanifest"', text)
-            self.assertIn('rel="apple-touch-icon" sizes="180x180" href="/stack/icons/apple-touch-icon-180.png?v=1101"', text)
+            self.assertIn('rel="apple-touch-icon" sizes="180x180" href="/stack/icons/apple-touch-icon-180.png?v=1102"', text)
             self.assertIn('name="apple-mobile-web-app-title" content="KP Stack"', text)
             self.assertIn('name="apple-mobile-web-app-capable" content="yes"', text)
             self.assertNotIn('href="site.webmanifest"', text)
@@ -420,7 +420,7 @@ class SiteTests(unittest.TestCase):
             self.assertIn('name="twitter:image" content="https://apps.karpage.com/img/stack-og-vt-m5-1200x630.jpg"', text)
             self.assertIn('rel="canonical" href="https://apps.karpage.com/karpage-stack"', text)
         self.assertIn('href="/stack/manifest.webmanifest"', stack)
-        self.assertIn("/stack/icons/apple-touch-icon-180.png?v=1101", stack)
+        self.assertIn("/stack/icons/apple-touch-icon-180.png?v=1102", stack)
         self.assertIn('content="KP Stack"', stack)
         for other in (ROOT / "site").glob("*.html"):
             if other.name == "karpage-stack.html":
