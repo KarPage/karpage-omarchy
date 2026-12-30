@@ -256,7 +256,7 @@
 
   function drawBoard() {
     if (!live) return;
-    var chips = [document.querySelector(".ic1"), document.querySelector(".ic2")];
+    var frames = [].slice.call(document.querySelectorAll(".arcade-frame"));
     var tiles = [].slice.call(grid.querySelectorAll(".game-pkg"));
     var host = live.parentElement || document.documentElement;
     var w = Math.max(host.clientWidth, document.documentElement.clientWidth);
@@ -267,7 +267,7 @@
     live.style.width = w + "px";
     live.style.height = h + "px";
     while (live.firstChild) live.removeChild(live.firstChild);
-    if (!tiles.length || !chips[0]) return;
+    if (!tiles.length || !frames.length) return;
 
     var ns = "http://www.w3.org/2000/svg";
     function path(d, cls, feed, back) {
@@ -291,6 +291,11 @@
     }
 
     var tileBoxes = tiles.map(box);
+    var frameBoxes = frames.map(box);
+    var labelBoxes = tiles.map(function (pkg) {
+      var lab = pkg.parentNode.querySelector(".game-label");
+      return lab && lab.offsetWidth ? box(lab) : null;
+    });
     var comb = document.querySelector(".edge-comb");
     var fingers = comb ? [].slice.call(comb.querySelectorAll("i")).map(box) : [];
     var combTop = comb ? Math.round(box(comb).y) : Math.round(Math.max.apply(null, tileBoxes.map(function (b) { return b.y + b.h; })) + 18);
@@ -298,11 +303,11 @@
     var right = Math.round(Math.max.apply(null, tileBoxes.map(function (b) { return b.x + b.w; })));
     var rowY = Math.min.apply(null, tileBoxes.map(function (b) { return b.y; }));
     var row = tileBoxes.filter(function (b) { return Math.abs(b.y - rowY) < 8; }).sort(function (a, b) { return a.x - b.x; });
-    var lanes = [Math.max(8, left - 12)];
+    var lanes = [Math.max(6, left - 10)];
     for (var g = 0; g < row.length - 1; g++) {
       lanes.push(Math.round((row[g].x + row[g].w + row[g + 1].x) / 2));
     }
-    lanes.push(Math.min(w - 8, right + 12));
+    lanes.push(Math.min(w - 6, right + 10));
 
     function nearest(list, value) {
       var best = list[0];
@@ -321,69 +326,81 @@
       }
       return Math.round(best.x + best.w / 2);
     }
-    function padPoint(pad) {
-      var b = box(pad);
-      var rail = pad.parentNode.parentNode;
-      return {
-        x: Math.round(b.x + b.w / 2),
-        y: Math.round(b.y + b.h / 2),
-        side: rail.getAttribute("data-side"),
-        chip: pad.closest(".ic1") ? "u1" : "u2"
-      };
+    function pulse(d, delay, feed, back) {
+      var run = path(d, "al-pulse", feed, back);
+      run.style.animationDelay = delay + "s";
+      return run;
     }
-    function stub(p) {
-      var len = 7;
-      if (p.side === "n") return { x: p.x, y: p.y - len };
-      if (p.side === "s") return { x: p.x, y: p.y + len };
-      if (p.side === "e") return { x: p.x + len, y: p.y };
-      return { x: p.x - len, y: p.y };
-    }
-    var collectY = Math.round((chips[1] ? box(chips[1]).y + box(chips[1]).h : rowY) + 16);
-
-    function routePad(p, delay, pulse) {
-      var s = stub(p);
-      var lane = nearest(lanes, s.x);
-      var d = "M" + p.x + " " + p.y + "L" + s.x + " " + s.y;
-      if (p.side === "n") {
-        var edge = p.chip === "u1" ? Math.round(box(chips[0]).x - 8) : s.x;
-        d += "V" + (s.y - 4) + "H" + edge + "V" + collectY + "H" + lane;
-      } else if (p.side === "e" || p.side === "w") {
-        d += "H" + lane + "V" + collectY;
-      } else {
-        d += "V" + collectY + "H" + lane;
+    function sideLanes(tile) {
+      var mid = tile.x + tile.w / 2;
+      var leftLane = lanes[0];
+      var rightLane = lanes[lanes.length - 1];
+      for (var i = 0; i < lanes.length; i++) {
+        if (lanes[i] <= mid && lanes[i] >= leftLane) leftLane = lanes[i];
+        if (lanes[i] >= mid && lanes[i] <= rightLane) rightLane = lanes[i];
       }
-      path(d, "al-trace", "", "chip");
-      if (pulse) {
-        var run = path(d, "al-pulse", "", "chip");
-        run.style.animationDelay = delay + "s";
-      }
+      return { left: leftLane, right: rightLane };
     }
 
-    var pads = [].slice.call(document.querySelectorAll(".arcade-chip .pin-pad")).map(padPoint);
-    pads.forEach(function (p, i) {
-      routePad(p, (i % 8) * 0.45, i % 4 === 0);
+    var head = frameBoxes[0];
+    var copy = frameBoxes[frameBoxes.length - 1];
+    var collectY = Math.round(copy.y + copy.h + 12);
+    frameBoxes.forEach(function (frame, i) {
+      var x0 = Math.round(frame.x);
+      var x1 = Math.round(frame.x + frame.w);
+      var y0 = Math.round(frame.y);
+      var y1 = Math.round(frame.y + frame.h);
+      var cx = Math.round(frame.x + frame.w / 2);
+      var cy = Math.round(frame.y + frame.h / 2);
+      path("M" + cx + " " + (y0 - 10) + "V" + y0, "al-trace");
+      path("M" + Math.max(6, x0 - 14) + " " + cy + "H" + x0, "al-trace");
+      path("M" + x1 + " " + cy + "H" + Math.min(w - 6, x1 + 14), "al-trace");
+      path("M" + cx + " " + y1 + "V" + (y1 + 10), "al-trace");
+      if (i === 0 && frameBoxes.length > 1) {
+        path("M" + cx + " " + (y1 + 8) + "V" + Math.round(frameBoxes[1].y), "al-trace al-bus");
+      }
     });
+    var copyCx = Math.round(copy.x + copy.w / 2);
+    path("M" + copyCx + " " + Math.round(copy.y + copy.h) + "V" + collectY, "al-trace al-bus");
+    path("M" + lanes[0] + " " + collectY + "H" + lanes[lanes.length - 1], "al-trace al-bus");
+    pulse("M" + copyCx + " " + Math.round(head.y) + "V" + collectY, 0.2);
+
     lanes.forEach(function (lane, i) {
       var endX = fingerX(lane);
-      var d = "M" + lane + " " + collectY + "V" + combTop + "H" + endX;
-      path(d, "al-trace al-bus", "", "chip");
-      if (i % 2 === 0) {
-        var pulse = path(d, "al-pulse", "", "chip");
-        pulse.style.animationDelay = (i * 0.6) + "s";
-      }
+      var finger = fingers.length ? fingers.reduce(function (best, item) {
+        return Math.abs(item.x + item.w / 2 - endX) < Math.abs(best.x + best.w / 2 - endX) ? item : best;
+      }) : null;
+      var endY = finger ? Math.round(finger.y) : combTop;
+      var d = "M" + lane + " " + collectY + "V" + endY + "H" + endX + "V" + (endY + 6);
+      path(d, "al-trace al-bus");
+      pulse(d, 0.4 + i * 0.55);
     });
 
     tileBoxes.forEach(function (tile, i) {
       var id = tiles[i].parentNode.dataset.id;
-      var x = Math.round(tile.x + tile.w / 2);
-      var lane = nearest(lanes, x);
-      var top = Math.round(tile.y);
-      path("M" + lane + " " + (top + 10) + "H" + Math.round(tile.x), "al-trace al-feed", id);
-      var pulse = path("M" + lane + " " + Math.round(collectY) + "V" + (top + 10) + "H" + Math.round(tile.x), "al-pulse al-feed", id);
-      pulse.style.animationDelay = (i % 5) * 0.7 + "s";
-      var chipBottom = chips[0] ? Math.round(box(chips[0]).y + box(chips[0]).h + 8) : Math.round(rowY);
-      path("M" + Math.round(tile.x) + " " + (top + 10) + "H" + lane + "V" + chipBottom, "al-return", "", id);
-      if (i % 3 === 0) led(lane - 2, top - 8, (i % 7) * 0.35);
+      var sides = sideLanes(tile);
+      var x0 = Math.round(tile.x);
+      var x1 = Math.round(tile.x + tile.w);
+      var y0 = Math.round(tile.y);
+      var y1 = Math.round(tile.y + tile.h);
+      var cx = Math.round(tile.x + tile.w / 2);
+      var cy = Math.round(tile.y + tile.h / 2);
+      var label = labelBoxes[i];
+      var drop = label ? Math.round(label.y + label.h + 6) : y1 + 12;
+      var escape = sides.left;
+      if (Math.abs(sides.right - cx) < Math.abs(sides.left - cx)) escape = sides.right;
+      path("M" + sides.left + " " + cy + "H" + x0, "al-trace al-feed", id);
+      path("M" + x1 + " " + cy + "H" + sides.right, "al-trace al-feed", id);
+      path("M" + cx + " " + (y0 - 10) + "V" + y0, "al-trace al-feed", id);
+      path("M" + cx + " " + y0 + "V" + (y0 - 10) + "H" + sides.left + "V" + cy, "al-return", "", id);
+      if (label) {
+        path("M" + cx + " " + y1 + "V" + (y1 + 3) + "H" + escape + "V" + drop, "al-trace al-feed", id);
+      } else {
+        path("M" + cx + " " + y1 + "V" + drop + "H" + escape, "al-trace al-feed", id);
+      }
+      var feed = "M" + escape + " " + collectY + "V" + cy + "H" + (escape === sides.left ? x0 : x1);
+      pulse(feed, (i % 6) * 0.7, id);
+      if (i % 2 === 0) led(escape - 2, cy - 2, (i % 7) * 0.4);
     });
     routeTo(hotId);
     syncPause();

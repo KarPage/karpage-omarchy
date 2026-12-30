@@ -1,4 +1,4 @@
-const CACHE = "kp-arcade-v10";
+const CACHE = "kp-arcade-v11";
 const SHELL = [
   "/arcade",
   "/arcade/index.html",
