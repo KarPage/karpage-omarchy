@@ -104,12 +104,46 @@ export async function mountArcadeDevice(host, opts = {}) {
   const info = el('div', 'ad-layer ad-info');
   place(info, skin.screen);
 
-  const fan = el('div', 'ad-layer ad-fan');
-  fan.append(el('img', '', { src: new URL('fan.webp', ROOT).href, alt: '', draggable: 'false' }));
-  place(fan, skin.fan);
-  const fanScale = Number(skin.fan.scaleX) || ((skin.fan.ry || 1) / (skin.fan.rx || 1));
-  stage.style.setProperty('--fan-scale', String(fanScale));
-  stage.style.setProperty('--fan-unscale', String(1 / fanScale));
+  const fanWell = el('div', 'ad-layer ad-fan-well');
+  fanWell.append(el('img', '', { src: new URL('fan-well.webp', ROOT).href, alt: '', draggable: 'false' }));
+  place(fanWell, skin.fan);
+
+  const fanSpin = el('div', 'ad-layer ad-fan-spin');
+  fanSpin.style.backgroundImage = 'url("' + new URL('fan-spin.webp', ROOT).href + '")';
+  place(fanSpin, skin.fan);
+
+  const fanRim = el('div', 'ad-layer ad-fan-rim');
+  fanRim.append(el('img', '', { src: new URL('fan-rim.webp', ROOT).href, alt: '', draggable: 'false' }));
+  place(fanRim, skin.fan);
+
+  const fanFrames = Math.max(1, Number(skin.fan.frames) || 24);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let fanFrame = 0;
+  let fanTimer = 0;
+  const paintFan = () => {
+    const x = fanFrames <= 1 ? 0 : (fanFrame / (fanFrames - 1)) * 100;
+    fanSpin.style.backgroundPosition = x + '% 0';
+  };
+  const stopFan = () => {
+    if (fanTimer) clearInterval(fanTimer);
+    fanTimer = 0;
+  };
+  const startFan = () => {
+    stopFan();
+    if (reduceMotion.matches) {
+      fanFrame = 0;
+      paintFan();
+      return;
+    }
+    // One blade pitch, slow and calm.
+    fanTimer = setInterval(() => {
+      fanFrame = (fanFrame + 1) % fanFrames;
+      paintFan();
+    }, 80);
+  };
+  paintFan();
+  startFan();
+  reduceMotion.addEventListener('change', startFan);
 
   const cool = el('div', 'ad-layer ad-cool');
   place(cool, skin.coolant);
@@ -138,7 +172,7 @@ export async function mountArcadeDevice(host, opts = {}) {
     keys[id] = btn;
   }
 
-  stage.append(chassis, thumbL, thumbR, windowEl, ticker, info, fan, cool, status, ...leds, playLab, keys.back, keys.play, keys.next);
+  stage.append(chassis, fanWell, fanSpin, fanRim, thumbL, thumbR, windowEl, ticker, info, cool, status, ...leds, playLab, keys.back, keys.play, keys.next);
   host.replaceChildren(stage);
 
   let idx = 0;
