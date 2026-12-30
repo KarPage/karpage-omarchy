@@ -42,19 +42,28 @@
   <p class="arcade-id">KARPAGE ARCADE · 20 GAMES · CHECKED 2026-12-29</p>
 </header>
 <main class="wrap" id="top" tabindex="-1">
-  <div class="arcade-hero">
-    <section class="arcade-frame arcade-frame-title" aria-labelledby="arcade-title">
-      <div class="title-row"><h1 id="arcade-title">KarPage Arcade</h1><span class="badge">20 GAMES</span></div>
-    </section>
-    <section class="arcade-frame arcade-frame-copy">
-      <p class="tagline">Pick a game. Play it in your browser, in a new tab.</p>
-      <p class="lede">Enter opens details · Shift+Enter launches</p>
-      <p class="arcade-credit">Every game © its creator, credited on every cartridge.</p>
-    </section>
-  </div>
+  <section class="hero">
+    <div class="ic-stack">
+      <div class="ic1">
+        <p class="tag">WEB APP · /arcade</p>
+        <div class="title-row">
+          <span class="mark big" aria-hidden="true"><img draggable="false" src="/arcade/icons/nes-pad.svg" alt="" width="32" height="32"></span>
+          <h1 id="arcade-title">KarPage Arcade</h1>
+          <span class="badge s-web-app">20 GAMES</span>
+        </div>
+      </div>
+      <div class="ic-tie" aria-hidden="true"></div>
+      <div class="ic2">
+        <p class="tagline">Pick a game. Play it in your browser, in a new tab.</p>
+        <p class="lede">Enter opens details · Shift+Enter launches</p>
+        <p class="arcade-credit">Every game © its creator, credited on every cartridge.</p>
+      </div>
+    </div>
+    <p class="keys" aria-hidden="true"><span class="kg"><kbd data-key="ArrowLeft">←</kbd><kbd data-key="ArrowUp">↑</kbd><kbd data-key="ArrowDown">↓</kbd><kbd data-key="ArrowRight">→</kbd><em>move</em></span><span class="kg ks"><span class="ksw"><kbd class="w ent" data-key="Enter"><svg class="kl" viewBox="0 0 84 28" preserveAspectRatio="none" focusable="false"><path d="M.5 .5H83.5V27.5H16.5V15.5H.5Z"/></svg><span>↲ ENTER</span></kbd><kbd class="w spc" data-key=" "><span>SPACE</span></kbd></span><em>open</em></span><span class="kg"><kbd class="w" data-key="Shift">⇧</kbd><kbd data-key="Enter">ENTER</kbd><em>launch</em></span><span class="kg"><kbd class="w" data-key="Escape">ESC</kbd><em>back</em></span><span class="kg"><kbd class="w" data-key="Shift">⇧</kbd><kbd data-key="?">?</kbd><em>keys</em></span></p>
+  </section>
   <ul class="arcade-home" id="grid"></ul>
-  <div class="edge-comb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <svg id="arcade-live" aria-hidden="true" focusable="false"></svg>
+  <canvas id="arcade-sig" aria-hidden="true"></canvas>
 </main>
 <footer class="foot">
   <p>Games stay on their creators' sites. KarPage Arcade does not host or embed them. Game © its creator.</p>

@@ -1,4 +1,4 @@
-const CACHE = "kp-arcade-v11";
+const CACHE = "kp-arcade-v14";
 const SHELL = [
   "/arcade",
   "/arcade/index.html",
@@ -8,6 +8,7 @@ const SHELL = [
   "/arcade/games.json",
   "/arcade/manifest.webmanifest",
   "/arcade/icons/icon.svg",
+  "/arcade/icons/nes-pad.svg",
   "/arcade/icons/icon-192.png",
   "/arcade/icons/icon-512.png",
   "/styles.css",

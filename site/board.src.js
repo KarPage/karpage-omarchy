@@ -243,7 +243,7 @@
     }
     for (i = 0; i < rs.length; i++) out.push({ x: rs[i].x - 6, y: rs[i].y - 6, w: rs[i].w + 12, h: rs[i].h + 12 });
     if (arcade) {
-      n = document.querySelectorAll(".arcade-frame, .game-label");
+      n = document.querySelectorAll(".ic1, .ic2, .keys, .game-label");
       for (i = 0; i < n.length; i++) {
         if (!n[i].offsetWidth) continue;
         b = box(n[i]);
@@ -615,6 +615,7 @@
       else band(bottom + 16, footY - 8, phone ? "CHT" : "PDHCRSV", phone ? 2 : 4, 0);
     }
     if (!arcade) tails();
+    else rows = [];
     lab = phone
       ? [[8, 156, "REV A", -90], [W - 8, 156, "JADE \u00b7 5V", 90], [8, 248, "KP-0001", -90]]
       : [[10, 102, "KP-0001", -90], [10, (H * 0.52) | 0, "REV A", -90], [W - 10, 118, "JADE \u00b7 5V", 90]];
@@ -657,7 +658,7 @@
     fanRecs = [];
     var h1 = document.querySelector("h1"), act = document.querySelector(".kact"), i, r, b, s;
     T = T2 = 0; TZ = [];
-    if (isApp && !arcade) {
+    if (isApp) {
       if ((s = document.querySelector(".ic1")) && (T = box(s)).w) blocks.push(grow(T, 4));
       if ((s = document.querySelector(".ic2")) && (T2 = box(s)).w) blocks.push(grow(T2, 4));
     } else if (h1 && !arcade) {
@@ -770,7 +771,7 @@
     for (i = 0; i < pads.length; i++) ob.push(grow(box(pads[i]), 8));
     tbs(".foot p, .foot cite, .foot-meta a, .foot-legal span, .foot-legal a", 6, ob);
     if (arcade) {
-      n = document.querySelectorAll(".arcade-frame, .game-label");
+      n = document.querySelectorAll(".ic1, .ic2, .keys, .game-label");
       for (i = 0; i < n.length; i++) if (n[i].offsetWidth) ob.push(grow(box(n[i]), 8, 6));
     }
     if (isApp) {
@@ -838,6 +839,9 @@
     var defs = E("defs", 0, 0, ug), i, t;
     if (T) chip(T, defs);
     if (!arcade) for (i = 0; i < rects.length; i++) legs(rects[i], 10, 3);
+    else if (T2) {
+      u("chipd", "M" + ((T2.x + 8) | 0) + " " + (T2.y | 0) + "H" + ((T2.x + T2.w) | 0) + "V" + ((T2.y + T2.h) | 0) + "H" + (T2.x | 0) + "V" + ((T2.y + 8) | 0) + "Z");
+    }
     pads();
     if (T && FD[0]) feed(0);
     if (T && FD[1]) feed(1);
