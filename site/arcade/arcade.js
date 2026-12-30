@@ -14,6 +14,33 @@
   var sweepTimer = 0;
   var checkArmed = false;
   var refreshTimer = 0;
+  var boardScroll = 0;
+  var boardFocusId = "";
+  var detailFromDeepLink = false;
+  var openDetailId = "";
+
+  function pageMode() {
+    return window.matchMedia("(max-width: 1023px)").matches;
+  }
+
+  function syncChromeInset() {
+    var inset = 0;
+    var vv = window.visualViewport;
+    if (vv) inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty("--arcade-chrome-bottom", inset + "px");
+  }
+
+  function setDetailChrome(on) {
+    document.body.classList.toggle("arcade-detail", !!on && pageMode());
+    if (on && pageMode()) {
+      play.setAttribute("aria-modal", "false");
+      play.removeAttribute("role");
+      syncChromeInset();
+    } else {
+      play.setAttribute("aria-modal", "true");
+      play.setAttribute("role", "dialog");
+    }
+  }
 
   function clickSnd() {
     if (reduce) return;
@@ -173,11 +200,25 @@
     cycleTimer = 0;
   }
 
-  function openPlay(id) {
+  function openPlay(id, opts) {
     var game = byId[id];
     if (!game) return;
-    clickSnd();
+    opts = opts || {};
+    var page = pageMode();
+    var already = !play.hidden && openDetailId === id;
+    if (!already) clickSnd();
+    if (page && play.hidden) {
+      if (!opts.fromRoute) {
+        boardScroll = window.scrollY || window.pageYOffset || 0;
+        boardFocusId = id;
+        detailFromDeepLink = !!opts.deepLink;
+      } else if (!boardFocusId) {
+        boardScroll = window.scrollY || window.pageYOffset || 0;
+        boardFocusId = id;
+      }
+    }
     selected = games.indexOf(game);
+    openDetailId = id;
     shotIndex = 0;
     document.getElementById("play-rank").textContent = String(game.rank).padStart(2, "0");
     document.getElementById("play-title").textContent = game.title.toUpperCase();
@@ -211,9 +252,14 @@
         : "";
     }
     var go = document.getElementById("play-go");
+    var dockState = document.getElementById("play-dock-state");
     go.href = game.url;
     go.hidden = desktopOnly;
     go.setAttribute("aria-label", "Launch " + game.title + " on " + game.domain);
+    if (dockState) {
+      dockState.hidden = !desktopOnly;
+      dockState.textContent = "NOT AVAILABLE ON MOBILE";
+    }
     var source = document.getElementById("play-source");
     source.textContent = game.domain || "—";
     source.href = game.sourceUrl || game.url;
@@ -224,23 +270,91 @@
     document.getElementById("play-next").hidden = !many;
     showShot(game);
     play.hidden = false;
-    document.body.style.overflow = "hidden";
+    setDetailChrome(page);
+    if (page) {
+      document.body.style.overflow = "";
+      window.scrollTo(0, 0);
+    } else {
+      document.body.style.overflow = "hidden";
+    }
     paintFocus();
-    document.getElementById("play-back").focus();
+    document.getElementById("play-back").focus({ preventScroll: true });
     startCycle(game);
-    if (history.replaceState) history.replaceState(null, "", "#" + game.id);
+    if (page && !opts.fromRoute && history.pushState) {
+      history.pushState({ arcade: "detail", id: game.id, scrollY: boardScroll, focusId: boardFocusId }, "", "#" + game.id);
+    } else if (!page && history.replaceState) {
+      history.replaceState(null, "", "#" + game.id);
+    }
   }
 
-  function closePlay() {
+  function holdBoardScroll(y) {
+    function jump() {
+      window.scrollTo({ top: y, left: 0, behavior: "instant" });
+    }
+    var n = 0;
+    function tick() {
+      jump();
+      n += 1;
+      if (n < 16) window.requestAnimationFrame(tick);
+    }
+    jump();
+    tick();
+    window.setTimeout(jump, 120);
+    window.setTimeout(jump, 360);
+    window.setTimeout(jump, 700);
+  }
+
+  function restoreBoard() {
+    var focusId = boardFocusId || (games[selected] && games[selected].id) || "";
+    var y = boardScroll;
+    var deep = detailFromDeepLink;
+    setDetailChrome(false);
+    play.hidden = true;
+    openDetailId = "";
+    document.body.style.overflow = "";
+    var btn = focusId ? grid.querySelector('.game-open[data-id="' + focusId + '"]') : null;
+    if (deep && btn) {
+      btn.scrollIntoView({ block: "center" });
+    } else {
+      window.scrollTo(0, y);
+    }
+    if (btn) btn.focus({ preventScroll: true });
+    else paintFocus();
+    if (!deep) holdBoardScroll(y);
+    detailFromDeepLink = false;
+  }
+
+  function closePlay(opts) {
+    opts = opts || {};
     if (play.hidden) return;
+    if (pageMode() && !opts.fromRoute && history.state && history.state.arcade === "detail") {
+      history.back();
+      return;
+    }
     clickSnd();
     stopCycle();
+    if (pageMode()) {
+      restoreBoard();
+      if (!opts.fromRoute && history.replaceState) history.replaceState(null, "", location.pathname + location.search);
+      return;
+    }
     play.hidden = true;
+    openDetailId = "";
+    setDetailChrome(false);
     document.body.style.overflow = "";
     if (history.replaceState) history.replaceState(null, "", location.pathname);
     var btn = grid.querySelector('.game-open[data-id="' + games[selected].id + '"]');
     if (btn) btn.focus();
     else paintFocus();
+  }
+
+  function routeDetail() {
+    var hash = (location.hash || "").replace(/^#/, "");
+    if (hash && byId[hash]) {
+      if (play.hidden || openDetailId !== hash) openPlay(hash, { fromRoute: true });
+      return;
+    }
+    if (!play.hidden) closePlay({ fromRoute: true });
   }
 
   function move(step) {
@@ -1066,17 +1180,32 @@
     buildGrid();
     runSweep();
     checkArmed = true;
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     var hash = (location.hash || "").replace(/^#/, "");
-    if (hash && byId[hash]) openPlay(hash);
+    if (hash && byId[hash]) {
+      if (pageMode() && history.replaceState && history.pushState) {
+        history.replaceState({ arcade: "board" }, "", location.pathname + location.search);
+        openPlay(hash, { deepLink: true });
+      } else {
+        openPlay(hash);
+      }
+    }
   }).catch(function () {
     grid.innerHTML = "<li>GAME DATA DID NOT LOAD</li>";
   });
 
-  window.addEventListener("hashchange", function () {
-    var hash = (location.hash || "").replace(/^#/, "");
-    if (hash && byId[hash]) openPlay(hash);
-    else if (!play.hidden) closePlay();
+  window.addEventListener("popstate", routeDetail);
+  window.addEventListener("hashchange", routeDetail);
+  window.addEventListener("resize", function () {
+    if (play.hidden) return;
+    setDetailChrome(pageMode());
+    if (pageMode()) document.body.style.overflow = "";
+    else document.body.style.overflow = "hidden";
   });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncChromeInset);
+    window.visualViewport.addEventListener("scroll", syncChromeInset);
+  }
   window.addEventListener("focus", refreshCheck);
   window.addEventListener("pageshow", refreshCheck);
   document.addEventListener("visibilitychange", function () {
