@@ -562,6 +562,9 @@ body.arcade-paused .al-pulse { opacity: 0; }
   .play { padding: 16px 8px 8px; align-items: start; }
   .play-panel { max-height: calc(100vh - 20px); }
 }
+@media (hover: none) and (pointer: coarse), (max-width: 600px) {
+  body.arcade .ic2 .lede { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .al-pulse, .al-led, .chip-leds i { animation: none; }
   .al-pulse { opacity: 0; }
