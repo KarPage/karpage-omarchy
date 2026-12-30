@@ -1,0 +1,98 @@
+/* 0.7.86: CALM is today's deck. ALIVE lights the header and the TIMER / WORLD RADIO title bars as neon glass tubes.
+   Shared tube rules are the source for both. Square corners. Flicker and ignition are off under reduced motion. */
+
+html[data-alive="1"] .hd .brand,
+html[data-alive="1"] .w-timer > .ph .ix,
+html[data-alive="1"] .w-timer > .ph .ttl,
+html[data-alive="1"] .w-radio > .ph .ix,
+html[data-alive="1"] .w-radio > .ph .ttl {
+  color: #e7fff8;
+  text-shadow:
+    0 0 1px #f7fffc,
+    0 0 .35rem rgba(170, 255, 232, 1),
+    0 0 .9rem rgba(72, 230, 190, .85),
+    0 0 1.6rem rgba(36, 170, 140, .5);
+}
+html[data-alive="1"] .hd .brand em {
+  color: #b7ffe6;
+}
+
+html[data-alive="1"] .hd .w-news .nl .stamp,
+html[data-alive="1"] .w-timer > .ph .ser,
+html[data-alive="1"] .w-radio > .ph .ser,
+html[data-alive="1"] .w-radio > .ph .chip-st {
+  color: #ffd27a;
+  text-shadow:
+    0 0 1px #ffe7b0,
+    0 0 .35rem rgba(245, 181, 68, 1),
+    0 0 .9rem rgba(245, 181, 68, .6);
+}
+html[data-alive="1"] .hd .w-news {
+  border-color: #f0b44a;
+  box-shadow:
+    0 0 .2rem rgba(245, 181, 68, .85),
+    0 0 .7rem rgba(245, 181, 68, .35),
+    inset 0 0 .45rem rgba(245, 181, 68, .12);
+}
+html[data-alive="1"] .w-radio > .ph .chip-st {
+  border-color: rgba(245, 181, 68, .75);
+  box-shadow: 0 0 .35rem rgba(245, 181, 68, .35);
+}
+
+html[data-alive="1"] .hd .w-news .hz,
+html[data-alive="1"] .w-timer > .ph::before,
+html[data-alive="1"] .w-radio > .ph::before {
+  opacity: 1;
+  box-shadow:
+    0 0 .22rem rgba(245, 181, 68, .9),
+    0 0 .65rem rgba(245, 181, 68, .4);
+}
+
+html.alive-ignite[data-alive="1"] .hd .brand,
+html.alive-ignite[data-alive="1"] .hd .w-news,
+html.alive-ignite[data-alive="1"] .hd .w-news .hz,
+html.alive-ignite[data-alive="1"] .w-timer > .ph .ix,
+html.alive-ignite[data-alive="1"] .w-timer > .ph .ttl,
+html.alive-ignite[data-alive="1"] .w-timer > .ph .ser,
+html.alive-ignite[data-alive="1"] .w-timer > .ph::before,
+html.alive-ignite[data-alive="1"] .w-radio > .ph .ix,
+html.alive-ignite[data-alive="1"] .w-radio > .ph .ttl,
+html.alive-ignite[data-alive="1"] .w-radio > .ph .ser,
+html.alive-ignite[data-alive="1"] .w-radio > .ph .chip-st,
+html.alive-ignite[data-alive="1"] .w-radio > .ph::before {
+  animation: neon-ignite 720ms ease-out;
+}
+
+.neon-flick {
+  animation: neon-flick 180ms steps(2, end);
+}
+
+@keyframes neon-ignite {
+  0% { filter: brightness(.35); opacity: .45; }
+  35% { filter: brightness(1.35); opacity: 1; }
+  55% { filter: brightness(.85); }
+  100% { filter: brightness(1); opacity: 1; }
+}
+@keyframes neon-flick {
+  0%, 100% { filter: brightness(1); }
+  40% { filter: brightness(.78); }
+  70% { filter: brightness(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.alive-ignite[data-alive="1"] .hd .brand,
+  html.alive-ignite[data-alive="1"] .hd .w-news,
+  html.alive-ignite[data-alive="1"] .hd .w-news .hz,
+  html.alive-ignite[data-alive="1"] .w-timer > .ph .ix,
+  html.alive-ignite[data-alive="1"] .w-timer > .ph .ttl,
+  html.alive-ignite[data-alive="1"] .w-timer > .ph .ser,
+  html.alive-ignite[data-alive="1"] .w-timer > .ph::before,
+  html.alive-ignite[data-alive="1"] .w-radio > .ph .ix,
+  html.alive-ignite[data-alive="1"] .w-radio > .ph .ttl,
+  html.alive-ignite[data-alive="1"] .w-radio > .ph .ser,
+  html.alive-ignite[data-alive="1"] .w-radio > .ph .chip-st,
+  html.alive-ignite[data-alive="1"] .w-radio > .ph::before,
+  .neon-flick {
+    animation: none;
+  }
+}

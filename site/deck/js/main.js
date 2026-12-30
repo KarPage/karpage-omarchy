@@ -15,8 +15,9 @@ import * as todo from './widgets/todo.js';
 import { openYear, yearKey } from './year.js';
 import { createTape } from './tape.js';
 import { mountTimer } from './timer.js';
+import { mountAlive } from './alive.js';
 
-export const VERSION = '0.7.85';
+export const VERSION = '0.7.86';
 export const WIDGETS = { clock, world, markets, chart, news, radio, frame, todo };
 const CHIPPED = new Set(['clock', 'markets', 'radio']);
 // 0.7.16 (Nik): in edit mode the diagonal hazard-stripe mark on the yellow-framed panels (World clocks, Markets) is a DONE control (hidden by CSS outside edit mode)
@@ -69,7 +70,9 @@ const header = h('header', { class: 'hd' },
   h('span', { class: 'brand' }, 'OMAKAR', h('em', null, 'DECK')),
   h('span', { class: 'sub' }, 'KAR PAGE APPS · ', h('b', null, 'KD-0001'), h('br'), 'PERSONAL HOME DASHBOARD · LOCAL ONLY'),
   h('span', { class: 'sp' }),
-  hbtn('01', 'Edit', 'E', () => setEdit(!root.dataset.edit)), WEB ? null : hbtn('+', 'Build mode', '', () => build(), 'bld'), hbtn('02', 'Theme', 'T', () => cycleTheme()), hbtn('03', 'Fullscreen', 'F', () => fullscreen(), 'opt-l'), hbtn('04', 'Kar Page ↗', 'K', () => openKarPage(), 'pro-only'), live);
+  hbtn('01', 'Edit', 'E', () => setEdit(!root.dataset.edit)), WEB ? null : hbtn('+', 'Build mode', '', () => build(), 'bld'), hbtn('02', 'Theme', 'T', () => cycleTheme()), hbtn('03', 'Fullscreen', 'F', () => fullscreen(), 'opt-l'), hbtn('04', 'Kar Page ↗', 'K', () => openKarPage(), 'pro-only'), h('button', { class: 'hbtn alive-btn', type: 'button', 'aria-pressed': 'false' }, h('span', { class: 'n' }, '05'), 'CALM'), live);
+const aliveBtn = header.querySelector('.alive-btn');
+mountAlive(root, aliveBtn);
 // 0.5.0 PRO board: Kar Page is a header launcher (K) instead of a dead panel.
 const openKarPage = () => window.open(cfg.frame.url, '_blank', 'noopener,noreferrer');
 // 0.5.1 header menu (Nik, Dec 12): on the PRO board the header controls (Edit · Build mode · Theme · Fullscreen · Kar Page) move into a

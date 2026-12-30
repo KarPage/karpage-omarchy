@@ -1,0 +1,22 @@
+/* 0.7.86: market-status pins keep their frames, notches, and colours, with transparent interiors so the tape shows through.
+   ::after stays the inset notch shape and punches that interior out of the coloured ::before frame. */
+.tape .tp-pin,
+.tape .tp-pin-m,
+.tape .tp-pin-a,
+.tape .tp-pin-b {
+  background: transparent !important;
+  isolation: isolate;
+}
+.tape .tp-pin-m::after,
+.tape .tp-pin-a::after,
+.tape .tp-pin-b::after {
+  background: #000 !important;
+  mix-blend-mode: destination-out;
+}
+/* Phone session strip sits on its own frame, not over the scrolling ticker. Clear that frame fill so the board shows through the pins. The ticker lane keeps its own background. */
+@media (max-width: 760px) {
+  html[data-layout=mobile] .grid > .tape,
+  html[data-layout=mobile] .tape .tp-frame {
+    background: transparent;
+  }
+}

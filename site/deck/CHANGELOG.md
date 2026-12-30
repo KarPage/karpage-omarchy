@@ -1,5 +1,14 @@
 # OmaKarDeck
 
+## 0.7.86
+
+Market-status pins show the tape through transparent interiors. TIMER and KP RADIO title bars get a readable hazard tape. CALM stays the current look; ALIVE adds the header neon glass-tube treatment to those title bars.
+
+- NYSE, London/Frankfurt, and Hong Kong session pins keep their frames, notches, colours, and text. The solid `#010403` interiors are punched out so the ticker and grid show through, including striped pre-market and after-hours states, the futures layer, and the phone session strip.
+- The hazard mark in front of `05 TIMER` and `06 KP RADIO` is a rectangular yellow/black tape segment about the title height and 3.5 times as wide, with crisp 45-degree stripes and square corners. Title baseline and bar height stay the same.
+- Menu `CALM` / `ALIVE`, or `?alive=1`. ALIVE ignites the header brand, the news label, and both bottom title bars together, then gives an occasional subtle flicker. Reduced motion keeps the glow and skips ignition and flicker. CALM removes the glow.
+- Cache `?v=0801` on `/deck`.
+
 ## 0.7.85
 
 UNIT-08 Titanium tide fills the VFD and follows local time and weather.
