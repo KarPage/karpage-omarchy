@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "note": "Arcade page can replace this list later. Placeholder rows stay marked todo:true and have no creator. The device UI skips todo rows.",
+  "games": [
+    {
+      "id": "maximum-suspension",
+      "title": "Maximum Suspension",
+      "creator": "Echohive",
+      "credit": "Maximum Suspension by Echohive",
+      "url": "https://www.echohive.ai/experiments/maximum-suspension",
+      "cover": "art/maximum-suspension.webp",
+      "shots": [
+        "art/maximum-suspension.webp",
+        "art/maximum-suspension-2.webp",
+        "art/maximum-suspension-3.webp"
+      ],
+      "shotSource": "Real Maximum Suspension gameplay captures, cropped to the device window.",
+      "phonePlayable": true,
+      "todo": false
+    },
+    {
+      "id": "todo-1",
+      "title": "TODO",
+      "creator": "",
+      "credit": "TODO: add a real game, creator, and URL.",
+      "url": "",
+      "cover": "",
+      "phonePlayable": false,
+      "todo": true
+    },
+    {
+      "id": "todo-2",
+      "title": "TODO",
+      "creator": "",
+      "credit": "TODO: add a real game, creator, and URL.",
+      "url": "",
+      "cover": "",
+      "phonePlayable": false,
+      "todo": true
+    },
+    {
+      "id": "todo-3",
+      "title": "TODO",
+      "creator": "",
+      "credit": "TODO: add a real game, creator, and URL.",
+      "url": "",
+      "cover": "",
+      "phonePlayable": false,
+      "todo": true
+    }
+  ]
+}
