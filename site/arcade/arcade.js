@@ -35,8 +35,12 @@
     return game.creatorUrl || game.url;
   }
 
+  function isPhone() {
+    return window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 760px)").matches;
+  }
+
   function cols() {
-    if (window.matchMedia("(max-width: 760px)").matches) return 2;
+    if (window.matchMedia("(max-width: 760px)").matches) return 4;
     if (window.matchMedia("(min-width: 1280px)").matches) return 5;
     return 4;
   }
@@ -49,6 +53,10 @@
 
   function launch(game) {
     if (!game) return;
+    if (isPhone() && !game.phoneOk) {
+      openPlay(game.id);
+      return;
+    }
     clickSnd();
     window.open(game.url, "_blank", "noopener,noreferrer");
   }
@@ -59,30 +67,27 @@
       var li = document.createElement("li");
       var wrap = document.createElement("div");
       wrap.className = "game";
+      wrap.dataset.id = game.id;
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "game-open";
       btn.dataset.id = game.id;
       btn.setAttribute("aria-label", game.title + ": open details");
+      var cover = game.cover || game.icon;
       btn.innerHTML =
-        '<span class="game-pkg"><i class="game-led" aria-hidden="true"></i><img class="game-ico" src="/arcade/' + esc(game.icon) + '" alt="" loading="' + (i < 8 ? "eager" : "lazy") + '" decoding="async"></span>' +
-        '<span class="game-label"><span class="game-j">' + String(game.rank).padStart(2, "0") + '</span><span class="game-name">' + esc(game.title) + "</span></span>";
-      var go = document.createElement("a");
-      go.className = "game-go";
-      go.href = game.url;
-      go.target = "_blank";
-      go.rel = "noopener noreferrer";
-      go.setAttribute("aria-label", "Launch " + game.title + " on " + game.domain);
-      go.textContent = "↗";
-      go.addEventListener("click", function (e) { e.stopPropagation(); clickSnd(); });
+        '<span class="game-pkg"><i class="game-led" aria-hidden="true"></i><img class="game-ico" src="/arcade/' + esc(cover) + '" alt="" loading="eager" decoding="async"><span class="game-plate"><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span></span>" +
+        '<span class="game-label"><span class="game-j">' + String(game.rank).padStart(2, "0") + '</span><span class="game-name">' + esc(game.title) + '</span><span class="game-by">' + esc(game.creator) + "</span></span>";
       btn.addEventListener("click", function () { openPlay(game.id); });
-      btn.addEventListener("focus", function () { selected = i; });
+      btn.addEventListener("focus", function () { selected = i; routeTo(game.id); });
+      btn.addEventListener("blur", function () { routeTo(""); });
+      wrap.addEventListener("pointerenter", function () { routeTo(game.id); });
+      wrap.addEventListener("pointerleave", function () { routeTo(""); });
       wrap.appendChild(btn);
-      wrap.appendChild(go);
       li.appendChild(wrap);
       grid.appendChild(li);
     });
     window.dispatchEvent(new Event("resize"));
+    wireBoard();
   }
 
   function showShot(game) {
@@ -121,15 +126,29 @@
     shotIndex = 0;
     document.getElementById("play-rank").textContent = String(game.rank).padStart(2, "0");
     document.getElementById("play-title").textContent = game.title.toUpperCase();
-    document.getElementById("play-badge").textContent = game.phone ? "PHONE · YES" : "PHONE · NO";
+    var phone = isPhone();
+    var desktopOnly = phone && !game.phoneOk;
+    document.getElementById("play-badge").textContent = desktopOnly
+      ? "BEST ON DESKTOP"
+      : (game.phoneOk ? "PHONE · YES" : "PHONE · NO");
     document.getElementById("play-desc").textContent = game.description || "";
     document.getElementById("play-genre").textContent = (game.genre || "").toUpperCase();
-    document.getElementById("play-ctrl").textContent = (game.phoneNote || "—").toUpperCase();
+    document.getElementById("play-ctrl").textContent = desktopOnly
+      ? "BEST ON DESKTOP"
+      : (game.phoneNote || "—").toUpperCase();
     var creator = document.getElementById("play-creator");
     creator.textContent = game.creator || "—";
     creator.href = creatorHref(game);
+    var best = document.getElementById("play-best");
+    if (best) {
+      best.hidden = !desktopOnly;
+      best.textContent = desktopOnly
+        ? "Best on desktop. Game © " + (game.creator || "its creator") + "."
+        : "";
+    }
     var go = document.getElementById("play-go");
     go.href = game.url;
+    go.hidden = desktopOnly;
     go.setAttribute("aria-label", "Launch " + game.title + " on " + game.domain);
     var source = document.getElementById("play-source");
     source.textContent = game.domain || "—";
@@ -188,11 +207,125 @@
       launch(games[selected]);
     } else if ((e.key === "Enter" || e.key === " ") && games[selected]) {
       var active = document.activeElement;
-      if (active && (active.classList.contains("game-open") || active.classList.contains("game-go"))) return;
+      if (active && active.classList.contains("game-open")) return;
       e.preventDefault();
       openPlay(games[selected].id);
     }
   });
+
+  var live = document.getElementById("arcade-live");
+  var hotId = "";
+  var wireTimer = 0;
+  var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function paused() {
+    return motion.matches || document.hidden;
+  }
+
+  function syncPause() {
+    document.body.classList.toggle("arcade-paused", paused());
+  }
+
+  function routeTo(id) {
+    hotId = id || "";
+    if (!live) return;
+    var paths = live.querySelectorAll("[data-feed]");
+    for (var i = 0; i < paths.length; i++) {
+      paths[i].classList.toggle("is-hot", paths[i].getAttribute("data-feed") === hotId);
+    }
+    var tiles = grid.querySelectorAll(".game");
+    for (var t = 0; t < tiles.length; t++) {
+      var btn = tiles[t].querySelector(".game-open");
+      tiles[t].classList.toggle("is-routed", !!(btn && btn.dataset.id === hotId));
+    }
+  }
+
+  function box(el) {
+    var r = el.getBoundingClientRect();
+    return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
+  }
+
+  function wireBoard() {
+    if (!live) return;
+    clearTimeout(wireTimer);
+    wireTimer = setTimeout(drawBoard, 40);
+  }
+
+  function drawBoard() {
+    if (!live) return;
+    var chips = [document.querySelector(".ic1"), document.querySelector(".ic2")];
+    var tiles = [].slice.call(grid.querySelectorAll(".game-pkg"));
+    var w = document.documentElement.clientWidth;
+    var h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+    live.setAttribute("width", w);
+    live.setAttribute("height", h);
+    live.setAttribute("viewBox", "0 0 " + w + " " + h);
+    live.style.width = w + "px";
+    live.style.height = h + "px";
+    while (live.firstChild) live.removeChild(live.firstChild);
+    if (!tiles.length || !chips[0]) return;
+
+    var ns = "http://www.w3.org/2000/svg";
+    function path(d, cls, feed) {
+      var p = document.createElementNS(ns, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("class", cls);
+      if (feed) p.setAttribute("data-feed", feed);
+      live.appendChild(p);
+      return p;
+    }
+    function led(x, y, delay) {
+      var c = document.createElementNS(ns, "rect");
+      c.setAttribute("x", x);
+      c.setAttribute("y", y);
+      c.setAttribute("width", 4);
+      c.setAttribute("height", 4);
+      c.setAttribute("class", "al-led");
+      c.style.animationDelay = delay + "s";
+      live.appendChild(c);
+    }
+
+    var chipBoxes = chips.filter(Boolean).map(box);
+    var tileBoxes = tiles.map(box);
+    var busY = Math.round(Math.min.apply(null, tileBoxes.map(function (b) { return b.y; })) - 18);
+    var left = Math.round(Math.min.apply(null, tileBoxes.map(function (b) { return b.x; })));
+    var right = Math.round(Math.max.apply(null, tileBoxes.map(function (b) { return b.x + b.w; })));
+
+    chipBoxes.forEach(function (chip, ci) {
+      var pins = 5;
+      for (var i = 0; i < pins; i++) {
+        var x = Math.round(chip.x + chip.w * (i + 1) / (pins + 1));
+        var y0 = Math.round(chip.y + chip.h);
+        var mid = Math.round(y0 + 8 + i * 2);
+        var d = "M" + x + " " + y0 + "V" + mid + "H" + Math.round((left + right) / 2) + "V" + busY;
+        path(d, "al-trace");
+        path(d, "al-pulse", "");
+        live.lastChild.style.animationDelay = (ci * 1.4 + i * 0.55) + "s";
+      }
+      led(Math.round(chip.x + 10), Math.round(chip.y + chip.h - 8), ci * 0.8);
+      led(Math.round(chip.x + chip.w - 14), Math.round(chip.y + chip.h - 8), 0.6 + ci);
+    });
+
+    path("M" + left + " " + busY + "H" + right, "al-bus");
+    path("M" + left + " " + busY + "H" + right, "al-pulse al-bus-pulse");
+
+    tileBoxes.forEach(function (tile, i) {
+      var id = tiles[i].parentNode.dataset.id;
+      var x = Math.round(tile.x + tile.w / 2);
+      var d = "M" + x + " " + busY + "V" + Math.round(tile.y);
+      path(d, "al-trace al-feed", id);
+      var pulse = path(d, "al-pulse al-feed", id);
+      pulse.style.animationDelay = (i % 5) * 0.7 + "s";
+      if (i % 3 === 0) led(x - 2, busY - 2, (i % 7) * 0.35);
+    });
+    routeTo(hotId);
+    syncPause();
+  }
+
+  document.addEventListener("visibilitychange", syncPause);
+  if (motion.addEventListener) motion.addEventListener("change", syncPause);
+  window.addEventListener("resize", wireBoard);
+  syncPause();
 
   fetch("/arcade/games.json").then(function (r) { return r.json(); }).then(function (catalog) {
     games = catalog.games.slice().sort(function (a, b) { return a.rank - b.rank; });

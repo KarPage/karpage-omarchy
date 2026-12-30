@@ -43,17 +43,34 @@
 </header>
 <main class="wrap" id="top" tabindex="-1">
   <div class="ic-stack arcade-hero">
-    <div class="ic1">
+    <section class="ic1 arcade-chip" aria-labelledby="arcade-title">
+      <span class="chip-pins left" aria-hidden="true"></span>
+      <span class="chip-pins right" aria-hidden="true"></span>
+      <span class="chip-pin1" aria-hidden="true"></span>
+      <div class="chip-silk">
+        <span class="chip-part">U1 · KP-ARCADE</span>
+        <span class="chip-leds" aria-hidden="true"><i></i><i></i></span>
+      </div>
       <p class="tag">GAME ROOM · HOME SCREEN</p>
-      <div class="title-row"><h1>KarPage Arcade</h1><span class="badge">20 GAMES</span></div>
-    </div>
+      <div class="title-row"><h1 id="arcade-title">KarPage Arcade</h1><span class="badge">20 GAMES</span></div>
+      <p class="chip-die">KP-0001 · 20 CARTS · REV A</p>
+    </section>
     <div class="ic-tie" aria-hidden="true"></div>
-    <div class="ic2">
-      <p class="tagline">Pick a game. The corner arrow launches it on the creator's site.</p>
-      <p class="lede">Enter opens details. Shift+Enter launches. Game © its creator.</p>
-    </div>
+    <section class="ic2 arcade-chip">
+      <span class="chip-pins left" aria-hidden="true"></span>
+      <span class="chip-pins right" aria-hidden="true"></span>
+      <span class="chip-pin1" aria-hidden="true"></span>
+      <div class="chip-silk">
+        <span class="chip-part">U2 · KP-SPEC</span>
+        <span class="chip-leds" aria-hidden="true"><i></i><i></i></span>
+      </div>
+      <p class="tagline">Pick a game. Play it in your browser, in a new tab.</p>
+      <p class="lede">Enter opens details · Shift+Enter launches</p>
+      <p class="chip-credit">Every game © its creator, credited on every cartridge.</p>
+    </section>
   </div>
   <ul class="arcade-home" id="grid"></ul>
+  <svg id="arcade-live" aria-hidden="true" focusable="false"></svg>
 </main>
 <footer class="foot">
   <p>Games stay on their creators' sites. KarPage Arcade does not host or embed them. Game © its creator.</p>
@@ -79,6 +96,7 @@
         <p class="play-desc" id="play-desc">Race with up to 24 drivers on six rugged circuits or climb a 2,050 m pass in Free Roam.</p>
         <p class="play-meta"><span id="play-genre">DRIVING</span> · BY <a id="play-creator" href="https://www.echohive.ai/" target="_blank" rel="noopener noreferrer">Echohive</a></p>
         <p class="play-ctrl" id="play-ctrl">TOUCH DRIVE CONTROLS</p>
+        <p class="play-best" id="play-best" hidden>Best on desktop. Game © its creator.</p>
         <a class="play-go" id="play-go" href="https://www.echohive.ai/experiments/maximum-suspension" target="_blank" rel="noopener noreferrer">LAUNCH</a>
         <p class="play-src">SHOTS FROM <a id="play-source" href="https://www.echohive.ai/experiments/maximum-suspension" target="_blank" rel="noopener noreferrer">echohive.ai</a> · GAME © ITS CREATOR</p>
       </div>
