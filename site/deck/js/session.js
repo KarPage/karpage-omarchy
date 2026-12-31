@@ -102,7 +102,7 @@ export function europeState(now = Date.now()) { return session('LSE', now).state
 // ---- 0.7.1 · CME Globex futures session (equity-index + energy). Rules live in New York time (CME publishes Chicago time; ET = CT + 1 h all year, so the
 // same table holds); every boundary is a real instant found through Intl, so the DST weekends are right. Shown in the deck's local zone (PT).
 // OVERNIGHT Sun-Thu 18:00 -> 09:30 ET · DAY 09:30 -> 16:00 · LATE 16:00 -> 17:00 · BREAK Mon-Thu 17:00 -> 18:00 · CLOSED Fri 17:00 -> Sun 18:00.
-// Exchange holidays (2027: Jan 1, Good Friday Mar 26, Dec 25) are not modelled: the table would be one more thing to keep current; the frame then reads OVERNIGHT / DAY on those days.
+// New Year's Day 2027 is modelled below. Other exchange holidays (2027: Good Friday Mar 26, Dec 25) are not modelled; the frame then reads OVERNIGHT / DAY on those days.
 export const PT = 'America/Los_Angeles';
 const FUT_ET = 'America/New_York';
 const FUT_DAY = {
@@ -121,8 +121,30 @@ function futSegments(now) {
       if (last && last.state === p[2] && last.end === a) last.end = b; else out.push({ state: p[2], start: a, end: b });
     }
   }
-  return out;
+  return futWithHoliday(out);
 }
+// CME Globex equity-index and energy futures close Thursday, Dec 31, 2026 at 17:00 ET
+// and remain closed for New Year's Day until Sunday, Jan 3, 2027 at 18:00 ET.
+const FUT_NY_START = Date.parse('2026-12-31T17:00:00-05:00');
+const FUT_NY_END = Date.parse('2027-01-03T18:00:00-05:00');
+function futWithHoliday(out) {
+  const start = FUT_NY_START, end = FUT_NY_END;
+  if (!out.length || out[out.length - 1].end <= start || out[0].start >= end) return out;
+  const result = [];
+  const push = (a, b, state) => {
+    if (a >= b) return;
+    const last = result[result.length - 1];
+    if (last && last.state === state && last.end === a) last.end = b;
+    else result.push({ state, start: a, end: b });
+  };
+  for (const g of out) {
+    push(g.start, Math.min(g.end, start), g.state);
+    push(Math.max(g.start, start), Math.min(g.end, end), 'closed');
+    push(Math.max(g.start, end), g.end, g.state);
+  }
+  return result;
+}
+
 const ptf = {};
 function ptParts(ms) {
   const f = ptf.h ||= new Intl.DateTimeFormat('en-US', { timeZone: PT, hourCycle: 'h23', weekday: 'short', hour: '2-digit', minute: '2-digit' });
