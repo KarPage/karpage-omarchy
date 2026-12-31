@@ -1,5 +1,12 @@
 # OmaKarDeck
 
+## 0.7.87
+
+Futures stay closed for New Year's Day after the Dec 31 halt.
+
+- CME equity-index and energy futures close Thursday, Dec 31, 2026 at 2:00 PM PT and stay closed until Sunday, Jan 3, 2027 at 3:00 PM PT. The FUT tab and ticker show CLOSED with reopen SUN 3:00P PT. Sunday 2:59 PM PT is the usual pre-open; 3:00 PM PT opens.
+- Cache `?v=0803` on `/deck`.
+
 ## 0.7.86
 
 Market-status pins show the board through open interiors. Every panel title gets a readable hazard tape.
