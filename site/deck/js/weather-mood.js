@@ -69,7 +69,7 @@ const RAIN = {
 let rainObserver = null;
 const observedRain = new Map();
 
-function rainSvg(W,H,sx,sy,sw,level,scale) {
+function rainSvg(W,H,sx,sy,sw,level,scale,top=H*.17,labelTop=Math.max(0,sy-12*scale)) {
   const c=RAIN[level] || RAIN.medium;
   let seed=173;
   const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
@@ -82,6 +82,50 @@ function rainSvg(W,H,sx,sy,sw,level,scale) {
     if(!paths.has(a))paths.set(a,[]);
     paths.get(a).push('M'+x.toFixed(1)+' '+y.toFixed(1)+'l'+dx.toFixed(1)+' '+len.toFixed(1));
   }
+  if(level!=='heavy') {
+    // Lighter rain spreads across the visible top band and fades before the digit display.
+    const end=Math.min(H,Math.max(top,sy+8*scale));
+    const addTop=(x,y,len,alpha)=>{
+      const dx=-slope*len;
+      if(x+dx<2 || x>W-2 || y<1 || y>=end-1)return;
+      len=Math.min(len,end-y);
+      if(len<3*scale)return;
+      const x2=x-slope*len;
+      // Keep the weather label itself clear; streaks emerge beside and below it.
+      if(y<sy && y+len>labelTop && x>sx-sw/2-3*scale && x2<sx+sw/2+3*scale)return;
+      const a=Math.max(.05,Math.round(alpha*20)/20);
+      if(!paths.has(a))paths.set(a,[]);
+      paths.get(a).push('M'+x.toFixed(1)+' '+y.toFixed(1)+'l'+(-slope*len).toFixed(1)+' '+len.toFixed(1));
+    };
+    const starts={drizzle:1,light:2,medium:3}[level] || 2;
+    for(let i=0;i<starts;i++) {
+      const x=sx+sw*((i+.5)/starts-.5)*.85;
+      addTop(x,sy+scale,c.len*scale*.75,c.opacity+.08);
+    }
+    // Spread lighter rain evenly across the top, including the date and weather-label row.
+    const band=Math.max(1,end-2*scale);
+    const rows=band>110*scale ? 5 : 3;
+    const counts={drizzle:20,light:40,medium:58};
+    const total=(counts[level]||counts.medium)*Math.max(.65,Math.min(1.3,W/1100));
+    const weights=Array.from({length:rows},(_,row)=>1-.35*Math.pow(row/(rows-1),1.5));
+    const weight=weights.reduce((sum,v)=>sum+v,0);
+    for(let row=0;row<rows;row++) {
+      const down=row/(rows-1);
+      const fade=1-.5*Math.pow(down,1.3);
+      const cols=Math.max(1,Math.round(total*weights[row]/weight));
+      for(let col=0;col<cols;col++) {
+        // Denser toward the label on the right, while still covering the left side.
+        const t=(col+.3+rnd()*.55)/cols;
+        const x=6*scale+W*t-6*scale;
+        const len=c.len*scale*(.8+rnd()*.25)*(.8+.2*fade);
+        let y=2*scale+(row+.05+rnd()*.6)*band/rows;
+        if(rows>3 && row===rows-1)y=labelTop+(rnd()*.6-.2)*Math.max(8*scale,sy-labelTop);
+        y=Math.max(2*scale,Math.min(y,end-len-1));
+        if(rnd()>.94-.12*Math.max(0,Math.min(1,(sx-x)/Math.max(1,sx))))continue;
+        addTop(x,y,len,Math.min(.9,c.opacity+.1)*(.85+.15*t)*fade);
+      }
+    }
+  } else {
   const starts={drizzle:2,light:3,medium:4,heavy:6}[level] || 4;
   for(let i=0;i<starts;i++) {
     const x=sx+sw*((i+.5)/starts-.5)*.9;
@@ -105,6 +149,7 @@ function rainSvg(W,H,sx,sy,sw,level,scale) {
       add(x,y,len,c.opacity*(.35+.65*Math.exp(-.8*distance)));
     }
   }
+  }
   let body='';
   for(const [a,d] of paths)body+="<path d='"+d.join(' ')+"' stroke-opacity='"+a+"'/>";
   return "<svg xmlns='http://www.w3.org/2000/svg' width='"+W+"' height='"+H+"' viewBox='0 0 "+W+" "+H+"'><g fill='none' stroke='#b4def7' stroke-width='"+(c.width*scale).toFixed(2)+"' stroke-linecap='round'>"+body+"</g></svg>";
@@ -121,8 +166,11 @@ export function syncWeatherRain(host) {
   const sx=l && l.width ? l.left+l.width/2-b.left : W*.91;
   const sy=l && l.width ? l.bottom-b.top+1 : H*.04;
   const sw=l && l.width ? l.width : W*.12;
+  const lcd=host.querySelector('.lcd');
+  const top=lcd ? lcd.getBoundingClientRect().top-b.top : H*.17;
+  const labelTop=l && l.width ? l.top-b.top : Math.max(0,sy-12);
   const scale=Math.max(.75,Math.min(1.8,(parseFloat(getComputedStyle(root).fontSize)||16)/15));
-  const key=[W,H,Math.round(sx),Math.round(sy),Math.round(sw),scale.toFixed(2)].join('|');
+  const key=[W,H,Math.round(sx),Math.round(sy),Math.round(sw),scale.toFixed(2),Math.round(top),Math.round(labelTop)].join('|');
   if(label && r.label!==label) {
     if(r.label)unobserveRain(r.label,rec);
     r.label=label;
@@ -130,7 +178,7 @@ export function syncWeatherRain(host) {
   }
   if(r.key===key)return;
   r.key=key;
-  r.art.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(rainSvg(W,H,sx,sy,sw,r.level,scale))+'")';
+  r.art.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(rainSvg(W,H,sx,sy,sw,r.level,scale,top,labelTop))+'")';
 }
 function observeRain(e,rec) {
   if(!rainObserver)rainObserver=new ResizeObserver(entries=>{
