@@ -4,8 +4,8 @@
       "id": "mc-cockpit",
       "name": "MC Cockpit",
       "description": "Pilot instrument panel web app, the third app on mcholev.com after the helicopter site and MC Sky.",
-      "status": "Backend in progress, design next",
-      "progress": 10,
+      "status": "Backend done, design next",
+      "progress": 30,
       "updated": "2027-01-01"
     }
   ]
