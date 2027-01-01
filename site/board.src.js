@@ -609,10 +609,12 @@
       lab = document.querySelectorAll(".game-label");
       for (i = 0; i < lab.length; i++) if (lab[i].offsetWidth) bottom = Math.max(bottom, box(lab[i]).y + box(lab[i]).h);
     }
-    if (footY - bottom > 30) {
+    var floor = footY, proj = document.querySelector(".labs-projects");
+    if (proj && box(proj).w) floor = Math.min(floor, box(proj).y);
+    if (floor - bottom > 30) {
       /* A full last row leaves no side void, so SB2 sits in this gap and the footer band stays below it. */
-      if (!phone && rects.length && rects.length % 3 === 0 && footY - bottom > 200) band(bottom + 188, footY - 8, "PDHCRSV", 4, 0);
-      else band(bottom + 16, footY - 8, phone ? "CHT" : "PDHCRSV", phone ? 2 : 4, 0);
+      if (!phone && rects.length && rects.length % 3 === 0 && floor - bottom > 200) band(bottom + 188, floor - 8, "PDHCRSV", 4, 0);
+      else band(bottom + 16, floor - 8, phone ? "CHT" : "PDHCRSV", phone ? 2 : 4, 0);
     }
     if (!arcade) tails();
     else rows = [];
@@ -770,6 +772,8 @@
     var pads = document.querySelectorAll(".pad");
     for (i = 0; i < pads.length; i++) ob.push(grow(box(pads[i]), 8));
     tbs(".foot p, .foot cite, .foot-meta a, .foot-legal span, .foot-legal a", 6, ob);
+    n = document.querySelector(".labs-projects");
+    if (n && n.getBoundingClientRect().width) ob.push(grow(box(n), 8, 6));
     if (arcade) {
       n = document.querySelectorAll(".ic1, .ic2, .keys, .game-label");
       for (i = 0; i < n.length; i++) if (n[i].offsetWidth) ob.push(grow(box(n[i]), 8, 6));
@@ -982,11 +986,12 @@
       return;
     }
     /* 12 tiles fill the last row. Keep the storage bay under the tiles. */
-    var first = rects[ids[0]];
+    var first = rects[ids[0]], bay = footY, proj = document.querySelector(".labs-projects");
+    if (proj && box(proj).w) bay = Math.min(bay, box(proj).y);
     x = first.x;
     w = r.x + r.w - first.x;
     y = last.y + last.h + 28;
-    h = Math.min(156, footY - 40 - y);
+    h = Math.min(156, bay - 40 - y);
     if (w < 140 || h < 120 || !free(x, y, w, h)) return;
     sub(x, y, w, h, "SB2 \u00b7 STORAGE");
     sbKeepBelow(x, y, w, h);
