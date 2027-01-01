@@ -847,6 +847,8 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(by_id["mc-cockpit"]["northStar"], 15)
         self.assertEqual(sum(1 for app in stars["apps"] if app["shipped"]), 11)
         self.assertIn("prefers-reduced-motion", labs)
+        self.assertIn("spinReadout", labs)
+        self.assertIn("spinFill", labs)
         self.assertIn("IntersectionObserver", labs)
         self.assertIn("/users/", api)
         self.assertIn("type=public", api)

@@ -22,6 +22,67 @@
   var primed = false;
   var tileLatest = {};
   var scores = {};
+  var spun = {};
+
+  function settleReadout(el) {
+    if (!el) return;
+    if (el._spin) { clearTimeout(el._spin); el._spin = 0; }
+    var text = el.getAttribute("data-final");
+    if (text) el.textContent = text;
+  }
+  function settleSpins() {
+    settleReadout(pctEl);
+    settleReadout(shipEl);
+    settleReadout(pushEl);
+    if (!home) return;
+    var nodes = home.querySelectorAll(".hs-gpct");
+    for (var i = 0; i < nodes.length; i++) settleReadout(nodes[i]);
+  }
+  function spinReadout(el, text, duration, delay) {
+    if (!el) return;
+    var finalText = String(text);
+    var same = el.getAttribute("data-final") === finalText;
+    el.setAttribute("data-final", finalText);
+    el.setAttribute("data-g", finalText.replace(/[0-9]/g, "8"));
+    if (rm.matches || document.hidden) {
+      settleReadout(el);
+      el.textContent = finalText;
+      return;
+    }
+    if (same && (el._spin || el.textContent === finalText)) return;
+    if (el._spin) { clearTimeout(el._spin); el._spin = 0; }
+    var chars = finalText.split("");
+    var digits = [];
+    var i;
+    for (i = 0; i < chars.length; i++) if (chars[i] >= "0" && chars[i] <= "9") digits.push(i);
+    var started = 0;
+    var step = 40;
+    function roll() {
+      var now = performance.now();
+      if (!started) started = now + (delay || 0);
+      if (rm.matches || document.hidden || now - started >= duration) {
+        el.textContent = finalText;
+        el._spin = 0;
+        return;
+      }
+      if (now < started) {
+        el._spin = setTimeout(roll, step);
+        return;
+      }
+      var t = (now - started) / duration;
+      var out = "";
+      for (i = 0; i < chars.length; i++) {
+        var ch = chars[i];
+        if (ch < "0" || ch > "9") { out += ch; continue; }
+        var order = digits.indexOf(i);
+        if (t >= (order + 1) / digits.length) out += ch;
+        else out += String((Math.floor(now / step) + order * 3 + finalText.length) % 10);
+      }
+      el.textContent = out;
+      el._spin = setTimeout(roll, step);
+    }
+    roll();
+  }
 
   function live() {
     return !rm.matches && !document.hidden && lineOn;
@@ -38,8 +99,11 @@
     return phone.matches ? 32 : 64;
   }
 
-  function paintBar(pct) {
-    pctNow = pct;
+  var fillShown = 0;
+  var fillTimer = 0;
+  var fillSpun = false;
+
+  function drawFill(pct) {
     var n = segCount();
     var segs = bar.querySelectorAll(".labs-seg");
     var i, seg;
@@ -55,12 +119,54 @@
     var lit = Math.round((pct / 100) * n);
     if (pct > 0 && lit < 1) lit = 1;
     if (lit > n) lit = n;
+    if (pct <= 0) lit = 0;
     for (i = 0; i < segs.length; i++) {
       segs[i].classList.toggle("is-on", i < lit);
-      segs[i].classList.toggle("is-lead", i === lit - 1);
+      segs[i].classList.toggle("is-lead", lit > 0 && i === lit - 1);
     }
     mark.style.left = pct + "%";
-    bar.setAttribute("aria-label", "North Star bar, " + pct.toFixed(1) + " percent");
+    mark.style.opacity = pct > 0 ? "1" : "0";
+    bar.setAttribute("aria-label", "North Star bar, " + pctNow.toFixed(1) + " percent");
+  }
+
+  function stopFill() {
+    if (fillTimer) { clearTimeout(fillTimer); fillTimer = 0; }
+  }
+
+  function spinFill(pct) {
+    pctNow = pct;
+    stopFill();
+    if (rm.matches || document.hidden) {
+      fillShown = pct;
+      fillSpun = true;
+      drawFill(pct);
+      return;
+    }
+    var from = fillSpun ? fillShown : 0;
+    var started = performance.now();
+    fillSpun = true;
+    function step() {
+      var t = Math.min(1, (performance.now() - started) / 1000);
+      var eased = 1 - Math.pow(1 - t, 2);
+      fillShown = from + (pctNow - from) * eased;
+      drawFill(fillShown);
+      if (t < 1 && !rm.matches && !document.hidden) fillTimer = setTimeout(step, 40);
+      else {
+        fillShown = pctNow;
+        fillTimer = 0;
+        drawFill(pctNow);
+      }
+    }
+    step();
+  }
+
+  function paintBar(pct) {
+    pctNow = pct;
+    if (!fillSpun || fillTimer) spinFill(pct);
+    else {
+      fillShown = pct;
+      drawFill(pct);
+    }
   }
 
   function paintTick(projects) {
@@ -72,6 +178,7 @@
     tick.style.left = progress + "%";
     var label = tick.querySelector("b");
     if (label) label.textContent = "MC COCKPIT " + Math.round(progress);
+    placeLabel();
   }
 
   function placeFeed() {
@@ -81,37 +188,85 @@
     var p = pack.getBoundingClientRect();
     var l = line.getBoundingClientRect();
     var phone = window.innerWidth <= 500;
-    var x = phone ? 15 : Math.round(p.left + (window.innerWidth >= 1280 ? 231 : 243));
-    var start = phone ? Math.round(p.top + p.height / 2) : Math.round(p.bottom);
-    feed.style.left = Math.round(x - l.left) + "px";
+    var start = phone ? Math.round(p.top + p.height / 2) : Math.round(p.top + 16);
+    var run = phone ? Math.max(0, Math.round(p.left - l.left)) : Math.max(0, Math.round(l.left - p.right));
+    feed.style.left = "0px";
     feed.style.top = Math.round(start - l.top) + "px";
     feed.style.height = Math.max(1, Math.round(l.top - start)) + "px";
     var arm = feed.querySelector(".labs-feed-arm");
     if (arm) {
-      arm.style.width = phone ? Math.max(0, Math.round(p.left - x)) + "px" : "0px";
-      arm.style.left = "0px";
+      arm.style.width = run + "px";
+      arm.style.left = phone ? "0px" : (-run) + "px";
       arm.style.top = "0px";
     }
     var flow = document.getElementById("labs-flow");
     if (flow) {
-      var drop = Math.max(1, Math.round(l.top - start));
-      var run = Math.max(8, Math.round((pctNow / 100) * l.width) - 8);
-      flow.style.setProperty("--drop", drop + "px");
+      flow.style.setProperty("--drop", Math.max(1, Math.round(l.top - start)) + "px");
       flow.style.setProperty("--run", run + "px");
+      flow.style.setProperty("--from", (phone ? run : -run) + "px");
     }
+  }
+
+  function busY() {
+    var paths = document.querySelectorAll("#mb path");
+    var best = 0;
+    for (var i = 0; i < paths.length; i++) {
+      var d = paths[i].getAttribute("d") || "";
+      var m = /^M-?[\d.]+ ([\d.]+)H/.exec(d);
+      if (!m) continue;
+      var y = Number(m[1]);
+      if (y > 90 && y < 140 && (!best || y < best)) best = y;
+    }
+    return best;
   }
 
   function placeLine() {
     var frame = document.querySelector("h1");
     var host = line.offsetParent || document.querySelector(".home-w");
-    if (!frame || !host) return;
-    var f = frame.getBoundingClientRect();
+    var clock = document.querySelector(".ckrow");
+    if (!frame || !host || !clock) return;
     var h = host.getBoundingClientRect();
+    var c = clock.getBoundingClientRect();
     var phone = window.innerWidth <= 500;
-    var bus = f.top - (phone ? 22 : 36);
-    var y = bus - (phone ? 5 : 6);
-    line.style.top = Math.round(y - h.top) + "px";
+    var bus = busY();
+    var top = phone ? 95 : Math.round(c.bottom) + 8;
+    var height = phone ? 8 : 10;
+    if (!phone && bus && top + height > Math.floor(bus) - 4) top = Math.floor(bus) - 4 - height;
+    var left = 15;
+    var right = 300;
+    if (!phone) {
+      var texts = document.querySelectorAll("#mb text");
+      var cluster = 0;
+      for (var i = 0; i < texts.length; i++) {
+        var tr = texts[i].getBoundingClientRect();
+        if (tr.width && tr.top > 70 && tr.top < 110 && tr.right < c.left) cluster = Math.max(cluster, tr.right);
+      }
+      left = Math.round((cluster || c.left - 420) + 66);
+      right = Math.round(c.right);
+    }
+    line.style.left = Math.round(left - h.left) + "px";
+    line.style.right = "auto";
+    line.style.width = Math.max(80, Math.round(right - left)) + "px";
+    line.style.top = Math.round(top - h.top) + "px";
+    line.style.height = height + "px";
+    line.style.webkitMaskImage = "";
+    line.style.maskImage = "";
     placeFeed();
+    placeLabel();
+  }
+
+  function placeLabel() {
+    var label = tick.querySelector("b");
+    var clock = document.querySelector(".ckrow");
+    if (!label || !clock || window.innerWidth <= 500) return;
+    label.style.left = "5px";
+    label.style.right = "auto";
+    var lr = label.getBoundingClientRect();
+    var c = clock.getBoundingClientRect();
+    if (lr.right > c.left - 8) {
+      label.style.left = "auto";
+      label.style.right = "6px";
+    }
   }
 
   function paintHome() {
@@ -161,8 +316,15 @@
         segs[n].classList.toggle("is-lead", n === lit - 1);
       }
       var shown = pct >= 100 ? "100" : String(Math.round(pct));
-      gauge.querySelector(".hs-gpct").textContent = shown;
-      gauge.querySelector(".hs-gpct").setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
+      var gpct = gauge.querySelector(".hs-gpct");
+      if (!spun[id]) {
+        spun[id] = true;
+        spinReadout(gpct, shown, 900, Math.min(240, i * 30));
+      } else if (gpct.getAttribute("data-final") !== shown) {
+        spinReadout(gpct, shown, 900, 0);
+      } else {
+        gpct.setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
+      }
       gauge.classList.toggle("is-shipped", !!app.shipped);
       tile.setAttribute("aria-label", (tile.getAttribute("title") || id) + ", North Star " + shown + " percent");
     }
@@ -189,13 +351,8 @@
       if (!n) return;
       var avg = Math.round((sum / n) * 10) / 10;
       var shown = avg.toFixed(1);
-      pctEl.textContent = shown;
-      pctEl.setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
-      if (shipEl) {
-        var shipShown = String(shipped);
-        shipEl.textContent = shipShown;
-        shipEl.setAttribute("data-g", shipShown.replace(/[0-9]/g, "8"));
-      }
+      spinReadout(pctEl, shown, 960, 0);
+      if (shipEl) spinReadout(shipEl, String(shipped), 1020, 70);
       chip.setAttribute("aria-label", "KarPage Labs North Star " + shown + " percent. " + shipped + " shipped.");
       paintBar(avg);
       placeFeed();
@@ -262,8 +419,7 @@
   function pushes(n) {
     if (n == null || !isFinite(n)) return;
     var shown = String(Math.max(0, n | 0));
-    pushEl.textContent = shown;
-    pushEl.setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
+    spinReadout(pushEl, shown, 1080, pushEl.getAttribute("data-final") ? 0 : 140);
     try { sessionStorage.setItem("labs-pushes", shown); } catch (e) {}
   }
 
@@ -319,16 +475,37 @@
       }, { rootMargin: "32px" }).observe(home);
     }
   }
-  document.addEventListener("visibilitychange", paintMotion);
-  if (rm.addEventListener) rm.addEventListener("change", paintMotion);
-  else if (rm.addListener) rm.addListener(paintMotion);
+  document.addEventListener("visibilitychange", function () {
+    paintMotion();
+    if (document.hidden) {
+      settleSpins();
+      stopFill();
+      fillShown = pctNow;
+      drawFill(pctNow);
+    }
+  });
+  function onMotion() {
+    paintMotion();
+    if (rm.matches) {
+      settleSpins();
+      stopFill();
+      fillShown = pctNow;
+      drawFill(pctNow);
+    }
+  }
+  if (rm.addEventListener) rm.addEventListener("change", onMotion);
+  else if (rm.addListener) rm.addListener(onMotion);
   window.addEventListener("resize", function () {
-    paintBar(pctNow);
+    drawFill(fillShown);
     placeLine();
   });
 
   paintMotion();
-  paintBar(pctNow);
+  drawFill(0);
+  spinFill(pctNow);
+  spinReadout(pctEl, pctEl.textContent, 960, 0);
+  if (shipEl) spinReadout(shipEl, shipEl.textContent, 1020, 70);
+  if (pushEl) spinReadout(pushEl, pushEl.textContent, 1080, 140);
   placeLine();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeLine);
   window.addEventListener("load", placeLine);
