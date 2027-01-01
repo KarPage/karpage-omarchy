@@ -34,12 +34,12 @@ async function flush() {
   const batch = [...pend.entries()]; pend.clear();
   flight = (async () => {
     try {
-      const u = 'https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day&latitude=' + batch.map(b => b[1][0]).join(',') + '&longitude=' + batch.map(b => b[1][1]).join(',');
+      const u = 'https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day,wind_speed_10m&latitude=' + batch.map(b => b[1][0]).join(',') + '&longitude=' + batch.map(b => b[1][1]).join(',');
       const j = await (await fetch(u, { signal: AbortSignal.timeout(9000) })).json();
       const arr = Array.isArray(j) ? j : [j];
       arr.forEach((r, i) => {
         const cu = r?.current; if (!batch[i] || !cu || cu.temperature_2m == null) return;
-        const v = { t: Date.now(), temp: cu.temperature_2m, code: cu.weather_code, day: cu.is_day !== 0 };
+        const v = { t: Date.now(), temp: cu.temperature_2m, code: cu.weather_code, day: cu.is_day !== 0, wind: typeof cu.wind_speed_10m === "number" ? cu.wind_speed_10m : null };
         mem.set(batch[i][0], v); try { sessionStorage.setItem(KEY + batch[i][0], JSON.stringify(v)); } catch {}
       });
       notify();

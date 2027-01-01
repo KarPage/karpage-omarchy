@@ -1,5 +1,5 @@
 # Live state
-Web `/deck`: OmaKarDeck 0.7.87. Desktop stays on RACK. Mobile `06 KP RADIO` uses one skin dropdown.
+Web `/deck`: OmaKarDeck 0.7.88. Desktop stays on RACK. Mobile `06 KP RADIO` uses one skin dropdown.
 `/radio`: KP Radio PWA, UNIT-07 default, no RACK, OLED `#000000`. UNIT-07 SKIN stays on the panel.
 UNIT-08: tide scene with clock overlay, time/weather presets, panel SKIN, VFD MODE, 60s saver.
 UNIT-09: NAVAL nameplate; COUNTRY|TIME; STATION: GENRE + city/temp/bitrate; Hindi+Marathi; K.I.T.T. + optical EQ.
