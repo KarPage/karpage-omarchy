@@ -166,6 +166,8 @@ try {
   const listedBody = JSON.parse(listed.text);
   const opened = listedBody.links.find((link) => link.label === "Elon recruiter");
   recordResult(opened && opened.openCount === 1 && opened.firstOpenAt && opened.lastBrowser === "Safari" && opened.lastDevice === "phone" && opened.lastCountry === "US", "owner view logs the first guest open");
+  const ownerAfterOpen = await req(base, `/${PATH}`, { headers: { cookie: ownerCookie, accept: "text/html" } });
+  recordResult(/[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M PT/.test(ownerAfterOpen.text) && !ownerAfterOpen.text.includes(opened.createdAt), "owner table shows short Los Angeles times");
 
   const second = await req(base, `/${PATH}/links`, {
     method: "POST",

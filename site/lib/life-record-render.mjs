@@ -8,6 +8,22 @@ export function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
+export function formatLaTime(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).formatToParts(date);
+  const pick = (type) => (parts.find((part) => part.type === type) || {}).value || "";
+  return `${pick("month")} ${pick("day")}, ${pick("hour")}:${pick("minute")} ${pick("dayPeriod")} PT`;
+}
+
 const PAGE_CSS = `
 @font-face{font-family:"Share Tech Mono";src:url(/fonts/ShareTechMono-Regular.woff2) format("woff2");font-display:swap}
 :root{color-scheme:dark;--bg:#000;--well:#06100b;--fg:#e9f3ee;--muted:#9fb8ab;--accent:#5c9b7f;--line:rgba(92,155,127,.55);--line-dim:rgba(92,155,127,.28);--mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,monospace}
@@ -54,6 +70,7 @@ button:active{transform:translateY(1px)}
 .status{min-height:1.2em;margin:0 0 12px;color:#e07a62;font-size:11px;letter-spacing:.14em}
 table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}
 th,td{border:1px solid var(--line-dim);padding:7px 8px;text-align:left;vertical-align:top}
+td.when{white-space:nowrap}
 th{color:var(--accent);font-weight:400;letter-spacing:.12em}
 .muted{color:var(--muted)}
 .fresh{margin:12px 0 0;padding:10px;border:1px solid var(--line);word-break:break-all}
@@ -146,7 +163,7 @@ function ownerHtml(links) {
     const revoke = link.revokedAt
       ? ""
       : `<button type="button" data-revoke="${escapeHtml(link.id)}">REVOKE</button>`;
-    return `<tr><td>${escapeHtml(link.label)}</td><td>${escapeHtml(state)}</td><td>${escapeHtml(link.createdAt || "—")}</td><td>${escapeHtml(link.firstOpenAt || "—")}</td><td>${escapeHtml(link.lastOpenAt || "—")}</td><td>${escapeHtml(String(link.openCount || 0))}</td><td>${escapeHtml(seen)}</td><td>${revoke}</td></tr>`;
+    return `<tr><td>${escapeHtml(link.label)}</td><td>${escapeHtml(state)}</td><td class="when">${escapeHtml(formatLaTime(link.createdAt))}</td><td class="when">${escapeHtml(formatLaTime(link.firstOpenAt))}</td><td class="when">${escapeHtml(formatLaTime(link.lastOpenAt))}</td><td>${escapeHtml(String(link.openCount || 0))}</td><td>${escapeHtml(seen)}</td><td>${revoke}</td></tr>`;
   }).join("");
   return `<section class="frame owner" data-owner>
     <p class="kicker">OWNER VIEW</p>
