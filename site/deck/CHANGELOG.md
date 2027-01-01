@@ -1,5 +1,12 @@
 # OmaKarDeck
 
+## 0.7.88
+
+Clock weather moods follow each city's weather. Rain starts near the weather label and spreads diagonally across the main clock background, behind the text, digit display and gauges.
+
+- Drizzle, light rain and heavy rain have different densities. Rain is a static pre-rendered image, and weather animations pause while the page is hidden. Lightning runs only in ALIVE mode.
+- Cache `?v=0804` on `/deck`.
+
 ## 0.7.87
 
 Futures stay closed for New Year's Day after the Dec 31 halt.

@@ -5,6 +5,7 @@ import { sessionStrip } from '../eva.js';
 import { selection, cityFor, diffHours, dayDelta, sunMoon, hmNodes } from './world.js';
 import { CITIES } from '../cities.js';
 import { wxGet, wxNeed, wxBoth, wxSub, wxIcon, wxTone } from '../wx.js';
+import { paintWeatherMood, clearWeatherMoodHosts, WEATHER_MOODS } from '../weather-mood.js';
 
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -80,11 +81,30 @@ export function mount(body, { cfg, panel }) {
   let tempKey = '';
   function paintTemp(tz, label, local) {
     const hit = local ? (CITIES.find(x => x[2] === tz && x[0].toLowerCase() === (label || '').toLowerCase()) || CITIES.find(x => x[2] === tz)) : null;
-    if (!hit) { tempEl.hidden = true; tempKey = ''; return; }
-    wxNeed(hit[3], hit[4]);
-    const w = wxGet(hit[3], hit[4]);
-    if (!w) { tempEl.hidden = true; tempKey = ''; return; }
-    const key = w.temp + '|' + w.code + '|' + w.day;
+    const c = local ? (hit ? { lat: hit[3], lon: hit[4] } : null) : (sel ? (sel.city || cityFor(sel.z)) : null);
+    if (c) wxNeed(c.lat, c.lon);
+    const w = c ? wxGet(c.lat, c.lon) : null;
+    const mood = paintWeatherMood(panel, w, 'hero');
+    // Spell out notable weather in the unused right side of the date row.
+    // Absolute positioning keeps all existing clock content in place.
+    const dateHost = card.querySelector('.dateline');
+    let condition = dateHost?.querySelector(':scope > .wm-selected');
+    if (mood && dateHost && (sel || (local && hit && w))) {
+      const text = sel && w ? mood.label + '\n' + wxBoth(w) : mood.label;
+      if (!condition) {
+        condition = h('span', { class: 'wm-selected', 'aria-hidden': 'true' });
+        dateHost.append(condition);
+      }
+      if (condition.textContent !== text) condition.textContent = text;
+      const color = WEATHER_MOODS[mood.id].rgb.split(',').map(v => Math.round(+v * .45 + 255 * .55)).join(',');
+      if (condition.style.getPropertyValue('--wm-text') !== color) condition.style.setProperty('--wm-text',color);
+    } else condition?.remove();
+
+    if (!local || !hit || !w) {
+      tempEl.hidden = true; tempKey = ''; return;
+    }
+    const moodLabel = mood ? mood.label + '|' + mood.id : '';
+    const key = w.temp + '|' + w.code + '|' + w.day + '|' + moodLabel;
     tempEl.hidden = false;
     if (key === tempKey) return; tempKey = key;
     tempEl.dataset.t = wxTone(w.temp);
@@ -92,6 +112,8 @@ export function mount(body, { cfg, panel }) {
     tempEl.title = '';
   }
   wxSub(() => paintTemp(tempTz, tempLabel, tempLocal));
+  const moodLabels = () => { if (tempTz) paintTemp(tempTz, tempLabel, tempLocal); };
+  addEventListener('weather-mood:labels', moodLabels);
   let tempTz = '', tempLabel = '', tempLocal = true;
   // The main card is one keyboard stop: Enter / Space opens the in-deck Oma Year view (a Y key cap shows it).
   const card = h('div', { class: 'wrap clk-card', role: 'button', tabindex: '0', 'aria-label': 'Clock · switch 12 / 24-hour', 'aria-keyshortcuts': 'Enter' },
@@ -184,5 +206,5 @@ export function mount(body, { cfg, panel }) {
   }
   tick();
   let iv; const t0 = setTimeout(() => { tick(); iv = setInterval(tick, 1000); }, 1000 - Date.now() % 1000);
-  return { unmount() { clearTimeout(t0); clearInterval(iv); offSel(); } };
+  return { unmount() { clearTimeout(t0); clearInterval(iv); offSel(); removeEventListener('weather-mood:labels', moodLabels); clearWeatherMoodHosts(panel); } };
 }
