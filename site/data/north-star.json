@@ -1,0 +1,18 @@
+{
+  "note": "North Star completion. Shipped is not 100. LABS is the simple average of every northStar value, rounded to one decimal. source nik is Nik's score. source estimate is a conservative reading: shipped apps usually sit between 40 and 85, and unfinished work stays lower.",
+  "apps": [
+    { "id": "kar-page", "tile": "karpage", "name": "Kar Page", "northStar": 57, "shipped": true, "source": "nik" },
+    { "id": "sky", "tile": "skymap", "name": "Sky", "northStar": 75, "shipped": true, "source": "nik" },
+    { "id": "omakardeck", "tile": "deck", "name": "OmaKarDeck", "northStar": 60, "shipped": true, "source": "nik" },
+    { "id": "kp-radio", "tile": "kpradio", "name": "KP Radio", "northStar": 92, "shipped": true, "source": "nik" },
+    { "id": "karpage-stack", "tile": "stack", "name": "KarPage Stack", "northStar": 85, "shipped": true, "source": "nik" },
+    { "id": "arcade", "tile": "arcade", "name": "KarPage Arcade", "northStar": 35, "shipped": true, "source": "nik" },
+    { "id": "omaraptor", "name": "OmaRaptor Player", "northStar": 70, "shipped": true, "source": "estimate", "why": "Shipped marketplace player. Playback works; the North Star cockpit is not finished." },
+    { "id": "oma-year", "name": "Oma Year Planner", "northStar": 63, "shipped": true, "source": "estimate", "why": "Shipped planner. Core year view is live; planning depth is still short of the North Star." },
+    { "id": "jade-rain-matrix", "name": "Jade Rain Matrix", "northStar": 52, "shipped": true, "source": "estimate", "why": "Shipped visual toy. The effect is public; the wider product around it is thin." },
+    { "id": "launcher", "name": "Kar Page Launcher", "northStar": 60, "shipped": true, "source": "estimate", "why": "Shipped desktop wrapper. It launches Kar Page; it is not a finished launcher platform." },
+    { "id": "mcholev", "name": "MCHovel", "northStar": 74, "shipped": true, "source": "estimate", "why": "Shipped pilot site. Public pages are live; later instruments are separate work." },
+    { "id": "omakardash", "name": "OmaKarDash", "northStar": 22, "shipped": false, "source": "estimate", "why": "Homepage marks it coming soon. Early car dashboard, not shipped." },
+    { "id": "mc-cockpit", "name": "MC Cockpit", "northStar": 15, "shipped": false, "source": "estimate", "why": "North Star, backend only. Not the old roadmap stage of 30." }
+  ]
+}

@@ -124,6 +124,7 @@
       var li = document.createElement("li");
       var a = document.createElement("a");
       a.className = "hs-app";
+      a.setAttribute("data-hs", app.id);
       a.href = app.detail;
       a.title = app.name + ": details";
       a.setAttribute("aria-label", app.name + ": open details");

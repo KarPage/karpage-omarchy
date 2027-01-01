@@ -1,7 +1,8 @@
 // Homepage LABS activity. GET /api/labs-activity
 // Counts pushes on public KarPage repos from the repository activity API.
 // The user events feed omits coding-agent pushes, so it is not used.
-// The browser receives only the 7-day push total and the latest push timestamp.
+// The browser receives the 7-day push total, the latest push timestamp, and
+// per-tile latest timestamps keyed by home-screen tile id. Repo names stay on the server.
 // GITHUB_ACTIVITY_TOKEN is optional. Private repos are never counted or returned.
 
 const TTL_MS = 15 * 60_000;
@@ -10,6 +11,13 @@ const TIMEOUT_MS = 8000;
 const USER = "KarPage";
 const REPO_RE = /^[A-Za-z0-9_.-]+$/;
 const PUSH_TYPES = ["push", "force_push"];
+// Public repo -> home-screen tile. Kar Page and Sky have no public repo in this list.
+const TILE_REPOS = {
+  deck: ["omakardeck", "karpage-omarchy"],
+  kpradio: ["karpage-omarchy"],
+  stack: ["karpage-omarchy"],
+  arcade: ["karpage-omarchy"]
+};
 
 let cache = null;
 let inflight = null;
@@ -95,6 +103,7 @@ export async function activityPayload(now = Date.now()) {
   if (!repos) return null;
   let pushes7d = 0;
   let latestAt = 0;
+  const repoLatest = {};
   for (const repo of repos) {
     const pushed = Date.parse(repo.pushed_at || "");
     if (!Number.isFinite(pushed) || pushed < since) continue;
@@ -102,8 +111,17 @@ export async function activityPayload(now = Date.now()) {
     if (!counted) return null;
     pushes7d += counted.pushes;
     if (counted.latestAt > latestAt) latestAt = counted.latestAt;
+    if (counted.latestAt) repoLatest[repo.name] = counted.latestAt;
   }
-  return { pushes7d, latestAt };
+  const tiles = {};
+  for (const tile of Object.keys(TILE_REPOS)) {
+    let at = 0;
+    for (const name of TILE_REPOS[tile]) {
+      if (repoLatest[name] > at) at = repoLatest[name];
+    }
+    if (at) tiles[tile] = at;
+  }
+  return { pushes7d, latestAt, tiles };
 }
 
 async function refresh() {

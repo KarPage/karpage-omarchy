@@ -887,12 +887,26 @@ def seat_board(html):
 PROGRESS_STEPS = {0, 2, 10, 30, 50, 75, 90, 100}
 
 
+def north_star_scores():
+    path = ROOT / "data" / "north-star.json"
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text())
+    out = {}
+    for app in data.get("apps", []):
+        if app.get("id") is None:
+            continue
+        out[app["id"]] = int(app["northStar"])
+    return out
+
+
 def in_progress_page():
     data = json.loads((ROOT / "in-progress.json").read_text())
+    stars = north_star_scores()
     tiles = []
     for i, p in enumerate(data["projects"], 1):
-        progress = int(p["progress"])
-        if progress not in PROGRESS_STEPS:
+        progress = int(stars.get(p.get("id"), p["progress"]))
+        if p.get("id") not in stars and progress not in PROGRESS_STEPS:
             raise SystemExit("in-progress.json: %s progress %s is not on the scale" % (p.get("id"), progress))
         href = (p.get("link") or "").strip()
         if href and not href.startswith("https://"):

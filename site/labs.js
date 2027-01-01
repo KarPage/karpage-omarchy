@@ -1,32 +1,41 @@
-/* Homepage LABS build-progress bar.
-   LABS = average of every home-board app (100) and every in-progress project, one decimal, capped at 99.9. */
+/* Homepage LABS chip, gap trace, and home-screen mini gauges.
+   Scores come from data/north-star.json. LABS is the simple average of every North Star value, one decimal. */
 (function () {
-  var hero = document.getElementById("labs-hero");
-  if (!hero) return;
+  var chip = document.getElementById("labs-chip");
+  var line = document.getElementById("labs-line");
+  var home = document.getElementById("home-screen");
+  if (!chip || !line) return;
 
-  var pctEl = hero.querySelector(".labs-pct");
-  var pushEl = hero.querySelector(".labs-n");
-  var subEl = document.getElementById("labs-sub");
+  var pctEl = chip.querySelector(".labs-pct");
+  var shipEl = chip.querySelector(".labs-ship-n");
+  var pushEl = chip.querySelector(".labs-n");
   var bar = document.getElementById("labs-bar");
   var mark = document.getElementById("labs-mark");
   var sig = document.getElementById("labs-sig");
-  var ticks = document.getElementById("labs-ticks");
+  var tick = document.getElementById("labs-tick");
   var rm = window.matchMedia("(prefers-reduced-motion: reduce)");
   var phone = window.matchMedia("(max-width: 760px)");
-  var heroOn = true;
-  var pctNow = 94.6;
+  var lineOn = true;
+  var homeOn = true;
+  var pctNow = 58.5;
   var lastLatest = 0;
   var primed = false;
+  var tileLatest = {};
+  var scores = {};
 
   function live() {
-    return !rm.matches && !document.hidden && heroOn;
+    return !rm.matches && !document.hidden && lineOn;
+  }
+  function homeLive() {
+    return !rm.matches && !document.hidden && homeOn;
   }
   function paintMotion() {
-    hero.classList.toggle("is-off", !live());
+    line.classList.toggle("is-off", !live());
+    if (home) home.classList.toggle("is-off", !homeLive());
   }
 
   function segCount() {
-    return phone.matches ? 24 : 48;
+    return phone.matches ? 32 : 64;
   }
 
   function paintBar(pct) {
@@ -51,68 +60,113 @@
       segs[i].classList.toggle("is-lead", i === lit - 1);
     }
     mark.style.left = pct + "%";
-    bar.setAttribute("aria-label", "Build progress bar, " + pct.toFixed(1) + " percent");
+    bar.setAttribute("aria-label", "North Star bar, " + pct.toFixed(1) + " percent");
   }
 
-  function paintTicks(liveCount, projects) {
-    while (ticks.firstChild) ticks.removeChild(ticks.firstChild);
-    var i, p, progress, tick, name, status;
-    for (i = 0; i < projects.length; i++) {
-      p = projects[i];
-      progress = Number(p.progress);
-      if (!isFinite(progress)) continue;
-      if (progress < 0) progress = 0;
-      if (progress > 100) progress = 100;
-      tick = document.createElement("span");
-      tick.className = "labs-tick";
-      tick.setAttribute("data-id", p.id || "");
-      tick.style.left = progress + "%";
-      if (progress >= 72) tick.classList.add("is-end");
-      tick.appendChild(document.createElement("i")).className = "labs-tick-m";
-      name = document.createElement("b");
-      name.textContent = p.name || p.id || "";
-      status = document.createElement("em");
-      status.textContent = p.status || "";
-      tick.appendChild(name);
-      tick.appendChild(status);
-      ticks.appendChild(tick);
+  function paintTick(projects) {
+    var p = projects && projects[0];
+    var progress = p && scores[p.id] ? scores[p.id].northStar : 15;
+    if (!isFinite(progress)) progress = 15;
+    if (progress < 0) progress = 0;
+    if (progress > 100) progress = 100;
+    tick.style.left = progress + "%";
+    var label = tick.querySelector("b");
+    if (label) label.textContent = "MC COCKPIT " + Math.round(progress);
+  }
+
+  function placeLine() {
+    var frame = document.querySelector("h1");
+    var host = line.offsetParent || document.querySelector(".home-w");
+    if (!frame || !host) return;
+    var f = frame.getBoundingClientRect();
+    var h = host.getBoundingClientRect();
+    var frameTop = f.top - (window.innerWidth <= 500 ? 12 : 11);
+    var y = frameTop - (window.innerWidth <= 500 ? 12 : 18);
+    line.style.top = Math.round(y - h.top) + "px";
+  }
+
+  function paintHome() {
+    if (!home) return;
+    var tiles = home.querySelectorAll(".hs-app[data-hs]");
+    for (var i = 0; i < tiles.length; i++) {
+      var tile = tiles[i];
+      var id = tile.getAttribute("data-hs");
+      var app = null;
+      for (var key in scores) {
+        if (scores[key].tile === id) app = scores[key];
+      }
+      if (!app) continue;
+      var pkg = tile.querySelector(".hs-pkg");
+      if (!pkg) continue;
+      var gauge = pkg.querySelector(".hs-gauge");
+      if (!gauge) {
+        gauge = document.createElement("span");
+        gauge.className = "hs-gauge";
+        gauge.setAttribute("aria-hidden", "true");
+        var gbar = document.createElement("span");
+        gbar.className = "hs-gbar";
+        for (var s = 0; s < 12; s++) {
+          var seg = document.createElement("i");
+          seg.className = "hs-gseg";
+          gbar.appendChild(seg);
+        }
+        var gsig = document.createElement("i");
+        gsig.className = "hs-gsig";
+        gbar.appendChild(gsig);
+        var gpct = document.createElement("span");
+        gpct.className = "hs-gpct";
+        var ship = document.createElement("i");
+        ship.className = "hs-ship";
+        gauge.appendChild(gbar);
+        gauge.appendChild(gpct);
+        gauge.appendChild(ship);
+        pkg.appendChild(gauge);
+      }
+      var pct = Number(app.northStar) || 0;
+      var lit = Math.round((pct / 100) * 12);
+      if (pct > 0 && lit < 1) lit = 1;
+      if (lit > 12) lit = 12;
+      var segs = gauge.querySelectorAll(".hs-gseg");
+      for (var n = 0; n < segs.length; n++) {
+        segs[n].classList.toggle("is-on", n < lit);
+        segs[n].classList.toggle("is-lead", n === lit - 1);
+      }
+      var shown = pct >= 100 ? "100" : String(Math.round(pct));
+      gauge.querySelector(".hs-gpct").textContent = shown;
+      gauge.querySelector(".hs-gpct").setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
+      gauge.classList.toggle("is-shipped", !!app.shipped);
+      tile.setAttribute("aria-label", (tile.getAttribute("title") || id) + ", North Star " + shown + " percent");
     }
-    var cluster = document.createElement("span");
-    cluster.className = "labs-live";
-    cluster.setAttribute("aria-label", liveCount + " live apps");
-    for (i = 0; i < 3; i++) cluster.appendChild(document.createElement("i"));
-    var n = document.createElement("b");
-    n.textContent = String(liveCount);
-    cluster.appendChild(n);
-    ticks.appendChild(cluster);
   }
 
   function score() {
     return Promise.all([
-      fetch("apps.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch("data/north-star.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
       fetch("in-progress.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (pair) {
-      var apps = pair[0] && pair[0].apps ? pair[0].apps.slice() : [];
+      var apps = pair[0] && pair[0].apps ? pair[0].apps : [];
       var projects = pair[1] && pair[1].projects ? pair[1].projects : [];
       if (!apps.length) return;
-      if (!apps.some(function (a) { return a.slug === "arcade"; })) apps.push({ slug: "arcade", status: "web app" });
-      var sum = 0, n = 0, i, v;
-      for (i = 0; i < apps.length; i++) { sum += 100; n++; }
-      for (i = 0; i < projects.length; i++) {
-        v = Number(projects[i].progress);
+      var sum = 0, n = 0, shipped = 0, i, v;
+      scores = {};
+      for (i = 0; i < apps.length; i++) {
+        v = Number(apps[i].northStar);
         if (!isFinite(v)) continue;
-        sum += v; n++;
+        scores[apps[i].id] = apps[i];
+        sum += v;
+        n++;
+        if (apps[i].shipped) shipped++;
       }
       if (!n) return;
       var avg = Math.round((sum / n) * 10) / 10;
-      if (avg > 99.9) avg = 99.9;
       var shown = avg.toFixed(1);
       pctEl.textContent = shown;
       pctEl.setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
-      if (subEl) subEl.textContent = apps.length + " live · " + projects.length + " in progress";
-      hero.setAttribute("aria-label", "KarPage Labs build progress " + shown + " percent. " + apps.length + " live, " + projects.length + " in progress.");
+      if (shipEl) shipEl.textContent = String(shipped);
+      chip.setAttribute("aria-label", "KarPage Labs North Star " + shown + " percent. " + shipped + " shipped.");
       paintBar(avg);
-      paintTicks(apps.length, projects);
+      paintTick(projects);
+      paintHome();
       syncProjects(projects);
     });
   }
@@ -123,7 +177,7 @@
     while (list.firstChild) list.removeChild(list.firstChild);
     for (var i = 0; i < projects.length; i++) {
       var p = projects[i];
-      var progress = Number(p.progress) || 0;
+      var progress = scores[p.id] ? Number(scores[p.id].northStar) : Number(p.progress) || 0;
       var shown = progress >= 100 ? String(progress) : ("0" + progress).slice(-2);
       var li = document.createElement("li");
       li.setAttribute("data-tile", p.id);
@@ -186,6 +240,15 @@
     sig.classList.add("is-run");
   }
 
+  function pulseTile(id) {
+    if (!homeLive() || !home) return;
+    var tile = home.querySelector('.hs-app[data-hs="' + id + '"] .hs-gsig');
+    if (!tile) return;
+    tile.classList.remove("is-run");
+    void tile.getBoundingClientRect();
+    tile.classList.add("is-run");
+  }
+
   function activity() {
     fetch("/api/labs-activity").then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
       if (!data || data.pushes7d == null || !isFinite(data.pushes7d)) return;
@@ -193,6 +256,14 @@
       var latest = Number(data.latestAt) || 0;
       if (primed && latest > lastLatest) pulseBar();
       if (latest) lastLatest = latest;
+      var tiles = data.tiles && typeof data.tiles === "object" ? data.tiles : {};
+      var id, at;
+      for (id in tiles) {
+        if (!Object.prototype.hasOwnProperty.call(tiles, id)) continue;
+        at = Number(tiles[id]) || 0;
+        if (primed && at > (tileLatest[id] || 0)) pulseTile(id);
+        if (at) tileLatest[id] = at;
+      }
       primed = true;
     }).catch(function () {});
   }
@@ -204,17 +275,29 @@
 
   if (window.IntersectionObserver) {
     new IntersectionObserver(function (ents) {
-      heroOn = ents[0].isIntersecting;
+      lineOn = ents[0].isIntersecting;
       paintMotion();
-    }, { rootMargin: "32px" }).observe(hero);
+    }, { rootMargin: "32px" }).observe(line);
+    if (home) {
+      new IntersectionObserver(function (ents) {
+        homeOn = ents[0].isIntersecting;
+        paintMotion();
+      }, { rootMargin: "32px" }).observe(home);
+    }
   }
   document.addEventListener("visibilitychange", paintMotion);
   if (rm.addEventListener) rm.addEventListener("change", paintMotion);
   else if (rm.addListener) rm.addListener(paintMotion);
-  window.addEventListener("resize", function () { paintBar(pctNow); });
+  window.addEventListener("resize", function () {
+    paintBar(pctNow);
+    placeLine();
+  });
 
   paintMotion();
   paintBar(pctNow);
+  placeLine();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeLine);
+  window.addEventListener("load", placeLine);
   score().then(activity);
   setInterval(function () { if (!document.hidden) activity(); }, 12 * 60_000);
 })();
