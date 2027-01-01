@@ -74,15 +74,44 @@
     if (label) label.textContent = "MC COCKPIT " + Math.round(progress);
   }
 
+  function placeFeed() {
+    var feed = document.getElementById("labs-feed");
+    var pack = chip.querySelector(".labs-pack");
+    if (!feed || !pack) return;
+    var p = pack.getBoundingClientRect();
+    var l = line.getBoundingClientRect();
+    var phone = window.innerWidth <= 500;
+    var x = phone ? 15 : Math.round(p.left + (window.innerWidth >= 1280 ? 231 : 243));
+    var start = phone ? Math.round(p.top + p.height / 2) : Math.round(p.bottom);
+    feed.style.left = Math.round(x - l.left) + "px";
+    feed.style.top = Math.round(start - l.top) + "px";
+    feed.style.height = Math.max(1, Math.round(l.top - start)) + "px";
+    var arm = feed.querySelector(".labs-feed-arm");
+    if (arm) {
+      arm.style.width = phone ? Math.max(0, Math.round(p.left - x)) + "px" : "0px";
+      arm.style.left = "0px";
+      arm.style.top = "0px";
+    }
+    var flow = document.getElementById("labs-flow");
+    if (flow) {
+      var drop = Math.max(1, Math.round(l.top - start));
+      var run = Math.max(8, Math.round((pctNow / 100) * l.width) - 8);
+      flow.style.setProperty("--drop", drop + "px");
+      flow.style.setProperty("--run", run + "px");
+    }
+  }
+
   function placeLine() {
     var frame = document.querySelector("h1");
     var host = line.offsetParent || document.querySelector(".home-w");
     if (!frame || !host) return;
     var f = frame.getBoundingClientRect();
     var h = host.getBoundingClientRect();
-    var frameTop = f.top - (window.innerWidth <= 500 ? 12 : 11);
-    var y = frameTop - (window.innerWidth <= 500 ? 12 : 18);
+    var phone = window.innerWidth <= 500;
+    var bus = f.top - (phone ? 22 : 36);
+    var y = bus - (phone ? 5 : 6);
     line.style.top = Math.round(y - h.top) + "px";
+    placeFeed();
   }
 
   function paintHome() {
@@ -162,9 +191,14 @@
       var shown = avg.toFixed(1);
       pctEl.textContent = shown;
       pctEl.setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
-      if (shipEl) shipEl.textContent = String(shipped);
+      if (shipEl) {
+        var shipShown = String(shipped);
+        shipEl.textContent = shipShown;
+        shipEl.setAttribute("data-g", shipShown.replace(/[0-9]/g, "8"));
+      }
       chip.setAttribute("aria-label", "KarPage Labs North Star " + shown + " percent. " + shipped + " shipped.");
       paintBar(avg);
+      placeFeed();
       paintTick(projects);
       paintHome();
       syncProjects(projects);

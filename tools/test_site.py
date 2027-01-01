@@ -561,7 +561,7 @@ class SiteTests(unittest.TestCase):
         for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body):
             if "DSEG" not in decl:
                 continue
-            if ".cseg" in sel or ".pv" in sel or ".ip-pct" in sel or ".labs-pct" in sel or ".labs-n" in sel or ".hs-gpct" in sel:
+            if ".cseg" in sel or ".pv" in sel or ".ip-pct" in sel or ".labs-pct" in sel or ".labs-n" in sel or ".labs-ship-n" in sel or ".hs-gpct" in sel or ".pt-ns-p" in sel:
                 continue
             self.assertIn(".ck-world", sel)
             for part in (p.strip() for p in sel.split(",")):
@@ -863,6 +863,11 @@ class SiteTests(unittest.TestCase):
         css = (ROOT / "site/styles.css").read_text()
         self.assertIn(".labs-seg.is-lead", css)
         self.assertIn(".labs-mark", css)
+        self.assertIn(".labs-feed", css)
+        self.assertIn(".labs-win", css)
+        self.assertIn("north-star.json", js)
+        self.assertNotIn("sudo rm -rf boredom", js)
+        self.assertNotIn("uname -a", js)
         self.assertIn("border-radius: 0", css)
 
 
