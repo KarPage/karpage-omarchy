@@ -1,0 +1,514 @@
+/* Homepage LABS chip, gap trace, and home-screen mini gauges.
+   Scores come from data/north-star.json. LABS is the simple average of every North Star value, one decimal. */
+(function () {
+  var chip = document.getElementById("labs-chip");
+  var line = document.getElementById("labs-line");
+  var home = document.getElementById("home-screen");
+  if (!chip || !line) return;
+
+  var pctEl = chip.querySelector(".labs-pct");
+  var shipEl = chip.querySelector(".labs-ship-n");
+  var pushEl = chip.querySelector(".labs-n");
+  var bar = document.getElementById("labs-bar");
+  var mark = document.getElementById("labs-mark");
+  var sig = document.getElementById("labs-sig");
+  var tick = document.getElementById("labs-tick");
+  var rm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var phone = window.matchMedia("(max-width: 760px)");
+  var lineOn = true;
+  var homeOn = true;
+  var pctNow = 58.5;
+  var lastLatest = 0;
+  var primed = false;
+  var tileLatest = {};
+  var scores = {};
+  var spun = {};
+
+  function settleReadout(el) {
+    if (!el) return;
+    if (el._spin) { clearTimeout(el._spin); el._spin = 0; }
+    var text = el.getAttribute("data-final");
+    if (text) el.textContent = text;
+  }
+  function settleSpins() {
+    settleReadout(pctEl);
+    settleReadout(shipEl);
+    settleReadout(pushEl);
+    if (!home) return;
+    var nodes = home.querySelectorAll(".hs-gpct");
+    for (var i = 0; i < nodes.length; i++) settleReadout(nodes[i]);
+  }
+  function spinReadout(el, text, duration, delay) {
+    if (!el) return;
+    var finalText = String(text);
+    var same = el.getAttribute("data-final") === finalText;
+    el.setAttribute("data-final", finalText);
+    el.setAttribute("data-g", finalText.replace(/[0-9]/g, "8"));
+    if (rm.matches || document.hidden) {
+      settleReadout(el);
+      el.textContent = finalText;
+      return;
+    }
+    if (same && (el._spin || el.textContent === finalText)) return;
+    if (el._spin) { clearTimeout(el._spin); el._spin = 0; }
+    var chars = finalText.split("");
+    var digits = [];
+    var i;
+    for (i = 0; i < chars.length; i++) if (chars[i] >= "0" && chars[i] <= "9") digits.push(i);
+    var started = 0;
+    var step = 40;
+    function roll() {
+      var now = performance.now();
+      if (!started) started = now + (delay || 0);
+      if (rm.matches || document.hidden || now - started >= duration) {
+        el.textContent = finalText;
+        el._spin = 0;
+        return;
+      }
+      if (now < started) {
+        el._spin = setTimeout(roll, step);
+        return;
+      }
+      var t = (now - started) / duration;
+      var out = "";
+      for (i = 0; i < chars.length; i++) {
+        var ch = chars[i];
+        if (ch < "0" || ch > "9") { out += ch; continue; }
+        var order = digits.indexOf(i);
+        if (t >= (order + 1) / digits.length) out += ch;
+        else out += String((Math.floor(now / step) + order * 3 + finalText.length) % 10);
+      }
+      el.textContent = out;
+      el._spin = setTimeout(roll, step);
+    }
+    roll();
+  }
+
+  function live() {
+    return !rm.matches && !document.hidden && lineOn;
+  }
+  function homeLive() {
+    return !rm.matches && !document.hidden && homeOn;
+  }
+  function paintMotion() {
+    line.classList.toggle("is-off", !live());
+    if (home) home.classList.toggle("is-off", !homeLive());
+  }
+
+  function segCount() {
+    return phone.matches ? 32 : 64;
+  }
+
+  var fillShown = 0;
+  var fillTimer = 0;
+  var fillSpun = false;
+
+  function drawFill(pct) {
+    var n = segCount();
+    var segs = bar.querySelectorAll(".labs-seg");
+    var i, seg;
+    if (segs.length !== n) {
+      for (i = segs.length - 1; i >= 0; i--) segs[i].remove();
+      for (i = 0; i < n; i++) {
+        seg = document.createElement("i");
+        seg.className = "labs-seg";
+        bar.insertBefore(seg, mark);
+      }
+      segs = bar.querySelectorAll(".labs-seg");
+    }
+    var lit = Math.round((pct / 100) * n);
+    if (pct > 0 && lit < 1) lit = 1;
+    if (lit > n) lit = n;
+    if (pct <= 0) lit = 0;
+    for (i = 0; i < segs.length; i++) {
+      segs[i].classList.toggle("is-on", i < lit);
+      segs[i].classList.toggle("is-lead", lit > 0 && i === lit - 1);
+    }
+    mark.style.left = pct + "%";
+    mark.style.opacity = pct > 0 ? "1" : "0";
+    bar.setAttribute("aria-label", "North Star bar, " + pctNow.toFixed(1) + " percent");
+  }
+
+  function stopFill() {
+    if (fillTimer) { clearTimeout(fillTimer); fillTimer = 0; }
+  }
+
+  function spinFill(pct) {
+    pctNow = pct;
+    stopFill();
+    if (rm.matches || document.hidden) {
+      fillShown = pct;
+      fillSpun = true;
+      drawFill(pct);
+      return;
+    }
+    var from = fillSpun ? fillShown : 0;
+    var started = performance.now();
+    fillSpun = true;
+    function step() {
+      var t = Math.min(1, (performance.now() - started) / 1000);
+      var eased = 1 - Math.pow(1 - t, 2);
+      fillShown = from + (pctNow - from) * eased;
+      drawFill(fillShown);
+      if (t < 1 && !rm.matches && !document.hidden) fillTimer = setTimeout(step, 40);
+      else {
+        fillShown = pctNow;
+        fillTimer = 0;
+        drawFill(pctNow);
+      }
+    }
+    step();
+  }
+
+  function paintBar(pct) {
+    pctNow = pct;
+    if (!fillSpun || fillTimer) spinFill(pct);
+    else {
+      fillShown = pct;
+      drawFill(pct);
+    }
+  }
+
+  function paintTick(projects) {
+    var p = projects && projects[0];
+    var progress = p && scores[p.id] ? scores[p.id].northStar : 15;
+    if (!isFinite(progress)) progress = 15;
+    if (progress < 0) progress = 0;
+    if (progress > 100) progress = 100;
+    tick.style.left = progress + "%";
+    var label = tick.querySelector("b");
+    if (label) label.textContent = "MC COCKPIT " + Math.round(progress);
+    placeLabel();
+  }
+
+  function placeFeed() {
+    var feed = document.getElementById("labs-feed");
+    var pack = chip.querySelector(".labs-pack");
+    if (!feed || !pack) return;
+    var p = pack.getBoundingClientRect();
+    var l = line.getBoundingClientRect();
+    var phone = window.innerWidth <= 500;
+    var start = phone ? Math.round(p.top + p.height / 2) : Math.round(p.top + 16);
+    var run = phone ? Math.max(0, Math.round(p.left - l.left)) : Math.max(0, Math.round(l.left - p.right));
+    feed.style.left = "0px";
+    feed.style.top = Math.round(start - l.top) + "px";
+    feed.style.height = Math.max(1, Math.round(l.top - start)) + "px";
+    var arm = feed.querySelector(".labs-feed-arm");
+    if (arm) {
+      arm.style.width = run + "px";
+      arm.style.left = phone ? "0px" : (-run) + "px";
+      arm.style.top = "0px";
+    }
+    var flow = document.getElementById("labs-flow");
+    if (flow) {
+      flow.style.setProperty("--drop", Math.max(1, Math.round(l.top - start)) + "px");
+      flow.style.setProperty("--run", run + "px");
+      flow.style.setProperty("--from", (phone ? run : -run) + "px");
+    }
+  }
+
+  function busY() {
+    var paths = document.querySelectorAll("#mb path");
+    var best = 0;
+    for (var i = 0; i < paths.length; i++) {
+      var d = paths[i].getAttribute("d") || "";
+      var m = /^M-?[\d.]+ ([\d.]+)H/.exec(d);
+      if (!m) continue;
+      var y = Number(m[1]);
+      if (y > 90 && y < 140 && (!best || y < best)) best = y;
+    }
+    return best;
+  }
+
+  function placeLine() {
+    var frame = document.querySelector("h1");
+    var host = line.offsetParent || document.querySelector(".home-w");
+    var clock = document.querySelector(".ckrow");
+    if (!frame || !host || !clock) return;
+    var h = host.getBoundingClientRect();
+    var c = clock.getBoundingClientRect();
+    var phone = window.innerWidth <= 500;
+    var bus = busY();
+    var top = phone ? 95 : Math.round(c.bottom) + 8;
+    var height = phone ? 8 : 10;
+    if (!phone && bus && top + height > Math.floor(bus) - 4) top = Math.floor(bus) - 4 - height;
+    var left = 15;
+    var right = 300;
+    if (!phone) {
+      var texts = document.querySelectorAll("#mb text");
+      var cluster = 0;
+      for (var i = 0; i < texts.length; i++) {
+        var tr = texts[i].getBoundingClientRect();
+        if (tr.width && tr.top > 70 && tr.top < 110 && tr.right < c.left) cluster = Math.max(cluster, tr.right);
+      }
+      left = Math.round((cluster || c.left - 420) + 66);
+      right = Math.round(c.right);
+    }
+    line.style.left = Math.round(left - h.left) + "px";
+    line.style.right = "auto";
+    line.style.width = Math.max(80, Math.round(right - left)) + "px";
+    line.style.top = Math.round(top - h.top) + "px";
+    line.style.height = height + "px";
+    line.style.webkitMaskImage = "";
+    line.style.maskImage = "";
+    placeFeed();
+    placeLabel();
+  }
+
+  function placeLabel() {
+    var label = tick.querySelector("b");
+    var clock = document.querySelector(".ckrow");
+    if (!label || !clock || window.innerWidth <= 500) return;
+    label.style.left = "5px";
+    label.style.right = "auto";
+    var lr = label.getBoundingClientRect();
+    var c = clock.getBoundingClientRect();
+    if (lr.right > c.left - 8) {
+      label.style.left = "auto";
+      label.style.right = "6px";
+    }
+  }
+
+  function paintHome() {
+    if (!home) return;
+    var tiles = home.querySelectorAll(".hs-app[data-hs]");
+    for (var i = 0; i < tiles.length; i++) {
+      var tile = tiles[i];
+      var id = tile.getAttribute("data-hs");
+      var app = null;
+      for (var key in scores) {
+        if (scores[key].tile === id) app = scores[key];
+      }
+      if (!app) continue;
+      var pkg = tile.querySelector(".hs-pkg");
+      if (!pkg) continue;
+      var gauge = pkg.querySelector(".hs-gauge");
+      if (!gauge) {
+        gauge = document.createElement("span");
+        gauge.className = "hs-gauge";
+        gauge.setAttribute("aria-hidden", "true");
+        var gbar = document.createElement("span");
+        gbar.className = "hs-gbar";
+        for (var s = 0; s < 12; s++) {
+          var seg = document.createElement("i");
+          seg.className = "hs-gseg";
+          gbar.appendChild(seg);
+        }
+        var gsig = document.createElement("i");
+        gsig.className = "hs-gsig";
+        gbar.appendChild(gsig);
+        var gpct = document.createElement("span");
+        gpct.className = "hs-gpct";
+        var ship = document.createElement("i");
+        ship.className = "hs-ship";
+        gauge.appendChild(gbar);
+        gauge.appendChild(gpct);
+        gauge.appendChild(ship);
+        pkg.appendChild(gauge);
+      }
+      var pct = Number(app.northStar) || 0;
+      var lit = Math.round((pct / 100) * 12);
+      if (pct > 0 && lit < 1) lit = 1;
+      if (lit > 12) lit = 12;
+      var segs = gauge.querySelectorAll(".hs-gseg");
+      for (var n = 0; n < segs.length; n++) {
+        segs[n].classList.toggle("is-on", n < lit);
+        segs[n].classList.toggle("is-lead", n === lit - 1);
+      }
+      var shown = pct >= 100 ? "100" : String(Math.round(pct));
+      var gpct = gauge.querySelector(".hs-gpct");
+      if (!spun[id]) {
+        spun[id] = true;
+        spinReadout(gpct, shown, 900, Math.min(240, i * 30));
+      } else if (gpct.getAttribute("data-final") !== shown) {
+        spinReadout(gpct, shown, 900, 0);
+      } else {
+        gpct.setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
+      }
+      gauge.classList.toggle("is-shipped", !!app.shipped);
+      tile.setAttribute("aria-label", (tile.getAttribute("title") || id) + ", North Star " + shown + " percent");
+    }
+  }
+
+  function score() {
+    return Promise.all([
+      fetch("data/north-star.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch("in-progress.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    ]).then(function (pair) {
+      var apps = pair[0] && pair[0].apps ? pair[0].apps : [];
+      var projects = pair[1] && pair[1].projects ? pair[1].projects : [];
+      if (!apps.length) return;
+      var sum = 0, n = 0, shipped = 0, i, v;
+      scores = {};
+      for (i = 0; i < apps.length; i++) {
+        v = Number(apps[i].northStar);
+        if (!isFinite(v)) continue;
+        scores[apps[i].id] = apps[i];
+        sum += v;
+        n++;
+        if (apps[i].shipped) shipped++;
+      }
+      if (!n) return;
+      var avg = Math.round((sum / n) * 10) / 10;
+      var shown = avg.toFixed(1);
+      spinReadout(pctEl, shown, 960, 0);
+      if (shipEl) spinReadout(shipEl, String(shipped), 1020, 70);
+      chip.setAttribute("aria-label", "KarPage Labs North Star " + shown + " percent. " + shipped + " shipped.");
+      paintBar(avg);
+      placeFeed();
+      paintTick(projects);
+      paintHome();
+      syncProjects(projects);
+    });
+  }
+
+  function syncProjects(projects) {
+    var list = document.getElementById("labs-projects");
+    if (!list || !projects.length) return;
+    while (list.firstChild) list.removeChild(list.firstChild);
+    for (var i = 0; i < projects.length; i++) {
+      var p = projects[i];
+      var progress = scores[p.id] ? Number(scores[p.id].northStar) : Number(p.progress) || 0;
+      var shown = progress >= 100 ? String(progress) : ("0" + progress).slice(-2);
+      var li = document.createElement("li");
+      li.setAttribute("data-tile", p.id);
+      var tile = document.createElement("div");
+      tile.className = "tile ip-tile";
+      var barEl = document.createElement("div");
+      barEl.className = "tile-bar";
+      barEl.appendChild(span("num", ("0" + (i + 1)).slice(-2)));
+      barEl.appendChild(span("tile-path", "~/" + p.id));
+      var badge = span("badge s-coming-soon", "COMING SOON");
+      barEl.appendChild(badge);
+      var shot = document.createElement("div");
+      shot.className = "tile-shot";
+      var hold = document.createElement("div");
+      hold.className = "placeholder ip-readout";
+      hold.setAttribute("role", "img");
+      hold.setAttribute("aria-label", p.name + ", " + progress + " percent complete");
+      var cluster = document.createElement("span");
+      cluster.className = "ip-cluster";
+      var digits = span("ip-pct", shown);
+      digits.setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
+      cluster.appendChild(digits);
+      cluster.appendChild(span("ip-unit", "%"));
+      hold.appendChild(cluster);
+      shot.appendChild(hold);
+      var body = document.createElement("div");
+      body.className = "tile-body";
+      var h = document.createElement("h2");
+      h.textContent = p.name;
+      var st = document.createElement("p");
+      st.textContent = p.status;
+      var meta = document.createElement("code");
+      meta.className = "tile-meta";
+      meta.textContent = "updated " + p.updated;
+      body.appendChild(h); body.appendChild(st); body.appendChild(meta);
+      tile.appendChild(barEl); tile.appendChild(shot); tile.appendChild(body);
+      li.appendChild(tile);
+      list.appendChild(li);
+    }
+  }
+  function span(cls, text) {
+    var n = document.createElement("span");
+    n.className = cls;
+    n.textContent = text;
+    return n;
+  }
+
+  function pushes(n) {
+    if (n == null || !isFinite(n)) return;
+    var shown = String(Math.max(0, n | 0));
+    spinReadout(pushEl, shown, 1080, pushEl.getAttribute("data-final") ? 0 : 140);
+    try { sessionStorage.setItem("labs-pushes", shown); } catch (e) {}
+  }
+
+  function pulseBar() {
+    if (!live() || !sig) return;
+    sig.classList.remove("is-run");
+    void sig.getBoundingClientRect();
+    sig.classList.add("is-run");
+  }
+
+  function pulseTile(id) {
+    if (!homeLive() || !home) return;
+    var tile = home.querySelector('.hs-app[data-hs="' + id + '"] .hs-gsig');
+    if (!tile) return;
+    tile.classList.remove("is-run");
+    void tile.getBoundingClientRect();
+    tile.classList.add("is-run");
+  }
+
+  function activity() {
+    fetch("/api/labs-activity").then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      if (!data || data.pushes7d == null || !isFinite(data.pushes7d)) return;
+      pushes(data.pushes7d);
+      var latest = Number(data.latestAt) || 0;
+      if (primed && latest > lastLatest) pulseBar();
+      if (latest) lastLatest = latest;
+      var tiles = data.tiles && typeof data.tiles === "object" ? data.tiles : {};
+      var id, at;
+      for (id in tiles) {
+        if (!Object.prototype.hasOwnProperty.call(tiles, id)) continue;
+        at = Number(tiles[id]) || 0;
+        if (primed && at > (tileLatest[id] || 0)) pulseTile(id);
+        if (at) tileLatest[id] = at;
+      }
+      primed = true;
+    }).catch(function () {});
+  }
+
+  try {
+    var saved = sessionStorage.getItem("labs-pushes");
+    if (saved && /^\d+$/.test(saved)) pushes(Number(saved));
+  } catch (e) {}
+
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (ents) {
+      lineOn = ents[0].isIntersecting;
+      paintMotion();
+    }, { rootMargin: "32px" }).observe(line);
+    if (home) {
+      new IntersectionObserver(function (ents) {
+        homeOn = ents[0].isIntersecting;
+        paintMotion();
+      }, { rootMargin: "32px" }).observe(home);
+    }
+  }
+  document.addEventListener("visibilitychange", function () {
+    paintMotion();
+    if (document.hidden) {
+      settleSpins();
+      stopFill();
+      fillShown = pctNow;
+      drawFill(pctNow);
+    }
+  });
+  function onMotion() {
+    paintMotion();
+    if (rm.matches) {
+      settleSpins();
+      stopFill();
+      fillShown = pctNow;
+      drawFill(pctNow);
+    }
+  }
+  if (rm.addEventListener) rm.addEventListener("change", onMotion);
+  else if (rm.addListener) rm.addListener(onMotion);
+  window.addEventListener("resize", function () {
+    drawFill(fillShown);
+    placeLine();
+  });
+
+  paintMotion();
+  drawFill(0);
+  spinFill(pctNow);
+  spinReadout(pctEl, pctEl.textContent, 960, 0);
+  if (shipEl) spinReadout(shipEl, shipEl.textContent, 1020, 70);
+  if (pushEl) spinReadout(pushEl, pushEl.textContent, 1080, 140);
+  placeLine();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeLine);
+  window.addEventListener("load", placeLine);
+  score().then(activity);
+  setInterval(function () { if (!document.hidden) activity(); }, 12 * 60_000);
+})();

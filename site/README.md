@@ -1,6 +1,6 @@
 # Kar Page Apps
 
-Static site for [apps.karpage.com](https://apps.karpage.com). A front page with every app, plus one page per app (`/omaraptor`, `/oma-year`, `/kar-page`, `/launcher`, `/jade-rain-matrix`, `/omakardash`, `/omakardeck`, `/mcholev`, `/sky`, `/kp-radio`, `/karpage-stack`). No framework, no tracking, no external fonts or CDNs. Every page works without JavaScript; `site.js` only adds the copy buttons, the stat filters and old-link redirects.
+Static site for [apps.karpage.com](https://apps.karpage.com). A front page with every app, plus one page per app (`/omaraptor`, `/oma-year`, `/kar-page`, `/launcher`, `/jade-rain-matrix`, `/omakardash`, `/omakardeck`, `/mcholev`, `/sky`, `/kp-radio`, `/karpage-stack`) and `/in-progress` for open projects. No framework, no tracking, no external fonts or CDNs. Every page works without JavaScript; `site.js` only adds the copy buttons, the stat filters and old-link redirects.
 
 ## Build
 
@@ -8,7 +8,7 @@ App detail pages and the sitemap are generated. The circuit-board `index.html` i
 
 ```sh
 python3 tools/measure.py     # optional: re-measure sizes, commits, licenses, releases into apps.json
-python3 tools/build-site.py  # writes site/<slug>.html and site/sitemap.xml; leaves the hand-made index.html
+python3 tools/build-site.py  # writes site/<slug>.html, site/in-progress.html and site/sitemap.xml; leaves the hand-made index.html
 tools/minify-board.sh        # optional: rebuild site/board.js from site/board.src.js (needs Node/npx)
 ```
 
@@ -38,6 +38,29 @@ Each app is one object in `apps`. Only add an app you have a real source for. Sc
 | `shotGroups` | Optional. Each `{id, title, layout, shots}` is its own numbered section. Omit it and the flat gallery is unchanged. `layout` `phones` is the four-across phone grid at the shot's own ratio; `stack` is one full-width column; the default is the two-column gallery. |
 | `board`, `peers` | `board: "index"` keeps an app on the home board and its own page, and out of other pages' MORE APPS lists. A page names it in `peers` to link it there. |
 | `chips`, `related`, `soon`, `frame`, `fine` | Supported sites, a related app, coming-soon text, `phone` frame, small print. |
+
+## in-progress.json
+
+Open projects live in `site/in-progress.json`. Add a project by appending one object, then run `python3 tools/build-site.py` so `site/in-progress.html` stays in sync. The homepage also shows those project tiles under the app grid, and `labs.js` rebuilds that strip from the same file. Home links to `/in-progress` from the footer above 760px. On a phone the footer link stays hidden. Each entry has `id`, `name`, `description`, `status`, `progress`, `updated` (`YYYY-MM-DD`) and an optional public `https` `link`. The tile shows the name, the one-line status, the date and the percentage. Leave `link` out until the project is public.
+
+## LABS readout
+
+The homepage keeps the production top layout. The `~/apps $ ls` prompt is a slim chip with clock-style mini displays for the LABS North Star percentage, the shipped-app count, and `PUSHES 7D`. A thin trace leaves that chip and feeds a segmented line in the clear band just above the horizontal bus. The line fills to the LABS percentage. Opening the prompt shows the same North Star scores in the terminal. Scores live in `site/data/north-star.json`. Each app has a `northStar` percentage and a `shipped` flag. Shipped is not 100. Nik scored Kar Page 57, Sky 75, OmaKarDeck 60, KP Radio 92, KarPage Stack 85, and Arcade 35. The other apps in that file are conservative estimates. `labs.js` averages every `northStar` value and rounds to one decimal. The In progress tab uses the same North Star value. Home-screen tiles J1–J6 show a mini version of the trace for that app.
+
+`PUSHES 7D` is the number of GitHub `push` and `force_push` activities in the last 7 days on public `KarPage` repos, including pushes by coding agents. `GET /api/labs-activity` lists public repos with `/users/KarPage/repos?type=public`, then reads `/repos/KarPage/<repo>/activity` only for repos pushed in that window. It returns the total, the latest push timestamp, and latest timestamps keyed by home-screen tile id. Repo names stay on the server. Branch creation, branch deletion, and pull-request merges are not counted. No token is required. `GITHUB_ACTIVITY_TOKEN` may be set to raise the GitHub rate limit; private repos are still ignored. The function caches the count for 15 minutes and, on a later GitHub failure, serves the last good value. A new push sends one jade pulse along the trace. A push on a tile's public repo sends one pulse across that tile.
+
+The old roadmap `progress` scale is kept only for any in-progress entry that has no North Star score:
+
+| Value | Meaning |
+| --- | --- |
+| 0 | not started |
+| 2 | planning |
+| 10 | backend in progress |
+| 30 | backend done |
+| 50 | design approved |
+| 75 | front end built |
+| 90 | in review |
+| 100 | live |
 
 ## OmaKarDeck at /deck
 

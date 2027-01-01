@@ -11,7 +11,7 @@ const arg = process.argv[2] || "http://127.0.0.1:8091";
 const SHARE = arg.includes("?") ? arg.slice(arg.indexOf("?") + 1) : "";   // Vercel preview share query
 const base = arg.split("?")[0].replace(/\/$/, "");
 const local = /127\.0\.0\.1|localhost/.test(base);
-const pages = ["/", "/omaraptor", "/kar-page", "/oma-year", "/jade-rain-matrix", "/launcher", "/omakardash", "/omakardeck", "/mcholev", "/sky", "/kp-radio", "/karpage-stack", "/arcade"];
+const pages = ["/", "/in-progress", "/omaraptor", "/kar-page", "/oma-year", "/jade-rain-matrix", "/launcher", "/omakardash", "/omakardeck", "/mcholev", "/sky", "/kp-radio", "/karpage-stack", "/arcade"];
 const SITE = "apps.karpage.com";
 function expectNewTab(href, pageUrl) {
   if (!href || href.startsWith("#") || /^(mailto|tel):/i.test(href)) return false;

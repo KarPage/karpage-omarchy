@@ -1,0 +1,13 @@
+{
+  "comment": "Unused by /api/labs-activity. The route now counts public KarPage PushEvents from /users/KarPage/events/public and does not return repo names.",
+  "repos": {
+    "omaraptor": "KarPage/omaraptor-player",
+    "oma-year": "KarPage/oma-year-planner",
+    "jade-rain-matrix": "KarPage/jade-rain-matrix",
+    "launcher": "KarPage/karpage-omarchy",
+    "omakardeck": "KarPage/omakardeck",
+    "kp-radio": "KarPage/karpage-omarchy",
+    "karpage-stack": "KarPage/karpage-omarchy",
+    "arcade": "KarPage/karpage-omarchy"
+  }
+}

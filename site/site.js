@@ -124,6 +124,7 @@
       var li = document.createElement("li");
       var a = document.createElement("a");
       a.className = "hs-app";
+      a.setAttribute("data-hs", app.id);
       a.href = app.detail;
       a.title = app.name + ": details";
       a.setAttribute("aria-label", app.name + ": open details");
@@ -1647,15 +1648,18 @@
       });
     }
 
-    /* 3. Prompt: a tiny preset terminal window. One click or Enter plays the whole show fast (ls, uname -a,
-       then a sudo that fails) in under a second; any key or click while it plays jumps to the end, and
-       reduced motion shows the end at once. The ls folders are links to the apps. Esc, a click outside or
-       leaving the row closes it. The window is an overlay below the prompt, so nothing on the page moves. */
+    /* 3. Prompt: a tiny preset terminal window. One click or Enter types ls, then the North Star readout.
+       Any key or click while it plays jumps to the end, and reduced motion shows the end at once.
+       Folders and scored apps with pages are links. Esc, a click outside or leaving the row closes it.
+       The window is an overlay below the prompt, so nothing on the page moves. The prompt lines stay plain text. */
     var pr = document.querySelector(".mast .prompt");
     if (pr) {
       pr.tabIndex = -1;
       mark(pr, "\u21b5 run", "r", true);
-      var dollar = pr.querySelector("span"), sweepT = [], timers = [], script = [], idx = 0;
+      var dollar = pr.querySelector(".labs-cmd > span");
+      if (!dollar) { dollar = document.createElement("span"); dollar.textContent = "$"; }
+      var sweepT = [], timers = [], script = [], idx = 0;
+      var star = null, activity = null, starWait = null;
       var paint = function (el, typed, cursor) {
         while (el.firstChild) el.removeChild(el.firstChild);
         el.appendChild(document.createTextNode("~/apps "));
@@ -1673,17 +1677,60 @@
           sweepT.push(window.setTimeout(function () { t.classList.remove("ls-hit"); }, at + (still.matches ? 700 : 360)));
         });
       };
-      var hrefs = Array.prototype.map.call(document.querySelectorAll("#grid .tile[href]"), function (t) { return t.getAttribute("href"); });
-      var CMDS = [
-        { c: "uname -a", out: [["KarPage apps 1.0-omarchy jade-on-ink x86_64 keyboard/Linux", ""]] },
-        { c: "sudo rm -rf boredom", out: [["[sudo] password for guest: ********", "dim"], ["rm: cannot remove 'boredom': permission denied. nice try.", "err"]] }
-      ];
+      var hrefs = Array.prototype.map.call(document.querySelectorAll("#grid > li > a[href]"), function (t) { return t.getAttribute("href"); });
+      var loadStar = function () {
+        if (star) return Promise.resolve();
+        if (starWait) return starWait;
+        starWait = Promise.all([
+          fetch("data/north-star.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+          fetch("/api/labs-activity").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        ]).then(function (pair) {
+          star = pair[0] && pair[0].apps ? pair[0].apps : [];
+          activity = pair[1];
+        });
+        return starWait;
+      };
+      var pageOf = function (id) {
+        var href = "/" + id;
+        for (var i = 0; i < hrefs.length; i++) if (hrefs[i] === href || hrefs[i] === href + "/") return hrefs[i];
+        return "";
+      };
+      var keyOf = function (n) { return n < 10 ? String(n) : n === 10 ? "0" : ""; };
+      var bar = function (pct, n) {
+        var g = document.createElement("span");
+        g.className = "pt-gbar";
+        g.setAttribute("aria-hidden", "true");
+        var lit = Math.round((pct / 100) * n);
+        if (pct > 0 && lit < 1) lit = 1;
+        if (lit > n) lit = n;
+        for (var i = 0; i < n; i++) {
+          var s = document.createElement("i");
+          if (i < lit) s.className = "on";
+          g.appendChild(s);
+        }
+        return g;
+      };
+      var digits = function (pct) {
+        var rounded = Math.round(pct * 10) / 10;
+        var shown = rounded === Math.round(rounded) ? String(Math.round(rounded)) : rounded.toFixed(1);
+        var el = document.createElement("span");
+        el.className = "pt-ns-p";
+        el.textContent = shown;
+        el.setAttribute("data-g", shown.replace(/[0-9]/g, "8"));
+        return el;
+      };
+      var when = function (ms) {
+        if (!ms) return "—";
+        var d = new Date(ms);
+        var p = function (n) { return (n < 10 ? "0" : "") + n; };
+        return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + " UTC";
+      };
       var term = document.createElement("div");
       term.className = "pterm";
       term.setAttribute("role", "region");
       term.setAttribute("aria-label", "Terminal easter egg");
       term.innerHTML = '<div class="pt-bar" aria-hidden="true"><i></i><i></i><i></i><span>guest@karpage: ~/apps</span></div>' +
-        '<p class="pt-why">// a tiny terminal easter egg: these are the apps on this site. ' + (matchMedia("(hover: none), (pointer: coarse)").matches ? "tap a folder to open it, or tap close." : "press 1-5 or click a folder to open it, ESC to close.") + '</p>' +
+        '<p class="pt-why">// North Star scores for the apps on this site. ' + (matchMedia("(hover: none), (pointer: coarse)").matches ? "tap an app to open it, or tap close." : "press 1-9 or 0, or click an app, to open it. ESC to close.") + '</p>' +
         '<div class="pterm-in" role="log" aria-live="polite"></div><div class="pt-foot"></div>';
       var tin = term.querySelector(".pterm-in"), foot = term.querySelector(".pt-foot");
       pr.parentNode.insertBefore(term, pr.nextSibling);
@@ -1729,18 +1776,70 @@
           d.appendChild(g);
         });
       };
-      /* The whole show as [time ms, step]: ls output at 40 ms, ~10 ms a typed key, done by ~0.8 s. */
+      var starBlock = function () {
+        var apps = star || [], sum = 0, shipped = 0, i;
+        for (i = 0; i < apps.length; i++) {
+          sum += Number(apps[i].northStar) || 0;
+          if (apps[i].shipped) shipped++;
+        }
+        var avg = apps.length ? Math.round((sum / apps.length) * 10) / 10 : 0;
+        var head = line("pt-o pt-ns");
+        var k = document.createElement("span");
+        k.className = "pt-ns-k";
+        k.textContent = "LABS";
+        head.appendChild(k);
+        head.appendChild(bar(avg, 24));
+        head.appendChild(digits(avg));
+        var unit = document.createElement("span");
+        unit.className = "pt-ns-k";
+        unit.textContent = "%";
+        head.appendChild(unit);
+        for (i = 0; i < apps.length; i++) {
+          var app = apps[i];
+          var row = line("pt-o pt-app");
+          var href = pageOf(app.id);
+          var n = href ? hrefs.indexOf(href) + 1 : 0;
+          if (n) {
+            var cap = document.createElement("kbd");
+            cap.setAttribute("data-key", keyOf(n) || String(n));
+            cap.setAttribute("aria-hidden", "true");
+            cap.textContent = String(n);
+            row.appendChild(cap);
+          }
+          var name = document.createElement(href ? "a" : "span");
+          name.className = "pt-app-n";
+          name.textContent = app.name;
+          if (href) {
+            name.href = href;
+            name.tabIndex = -1;
+            if (keyOf(n)) name.setAttribute("aria-keyshortcuts", keyOf(n));
+          }
+          row.appendChild(name);
+          row.appendChild(bar(Number(app.northStar) || 0, 12));
+          row.appendChild(digits(Number(app.northStar) || 0));
+          var markEl = document.createElement("i");
+          markEl.className = "pt-ship" + (app.shipped ? " on" : "");
+          markEl.setAttribute("aria-hidden", "true");
+          row.appendChild(markEl);
+        }
+        line("pt-o", "SHIPPED " + shipped);
+        var pushes = activity && activity.pushes7d != null && isFinite(activity.pushes7d) ? String(activity.pushes7d) : "—";
+        line("pt-o", "PUSHES 7D " + pushes);
+        line("pt-o", "LATEST " + when(activity && Number(activity.latestAt) || 0));
+      };
+      /* The whole show as [time ms, step]: ls, then a calm typed North Star readout. */
       var build = function () {
         var s = [], t = 0;
-        [{ c: "ls", ls: true }].concat(CMDS).forEach(function (cmd, n) {
+        var cmds = [{ c: "ls", ls: true }, { c: "northstar", star: true }];
+        cmds.forEach(function (cmd, n) {
           var p = null;
-          t += n ? 60 : 30;
+          t += n ? 80 : 30;
           s.push([t, function () { p = line("pt-p"); paint(p, "", true); }]);
-          for (var i = 1; i <= cmd.c.length; i++) (function (i) { t += 18; s.push([t, function () { paint(p, cmd.c.slice(0, i), true); }]); })(i);
+          for (var i = 1; i <= cmd.c.length; i++) (function (i) { t += 22; s.push([t, function () { paint(p, cmd.c.slice(0, i), true); }]); })(i);
           t += 40;
           s.push([t, function () { paint(p, cmd.c, false); }]);
           if (cmd.ls) { s.push([t, function () { lsLine(); sweep(); }]); return; }
-          cmd.out.forEach(function (o, j) { t += j ? 90 : 10; s.push([t, function () { line("pt-o" + (o[1] ? " pt-" + o[1] : ""), o[0]); }]); });
+          s.push([t, function () { starBlock(); }]);
         });
         t += 50;
         s.push([t, function () { paint(line("pt-p"), "", true); busy = false; hint(); }]);
@@ -1758,6 +1857,10 @@
       };
       var run = function () {
         if (busy) { finish(); return; }
+        if (!star) {
+          loadStar().then(function () { if (!open) run(); });
+          return;
+        }
         clear();
         if (!foot.firstChild) {
           foot.innerHTML = window.KCAP([[["ESC"], "close"], [["\u21b5"], "replay"]], "pt-kc");
@@ -1790,10 +1893,11 @@
          ESC / ENTER caps (a second row), Up from the folders goes back to the prompt; Enter or Space activates. */
       var eat = function (ev) { ev.preventDefault(); ev.stopImmediatePropagation(); };
       var rows = function () {
-        return [Array.prototype.slice.call(tin.querySelectorAll(".pt-ls a")), Array.prototype.slice.call(foot.querySelectorAll(".kg"))];
+        return [Array.prototype.slice.call(tin.querySelectorAll(".pt-ls a, .pt-app a")), Array.prototype.slice.call(foot.querySelectorAll(".kg"))];
       };
       var go = function (n) {
-        var a = tin.querySelectorAll(".pt-ls a")[n - 1];
+        var links = tin.querySelectorAll(".pt-ls a");
+        var a = links[n - 1];
         if (!a) return;
         var k = a.parentNode.querySelector("kbd");
         k.classList.add("hit");
@@ -1805,16 +1909,19 @@
         var inT = term.contains(document.activeElement);
         if (busy && !/^(Shift|Control|Alt|Meta)$/.test(ev.key)) {
           finish();
-          if (!/^[1-5]$/.test(ev.key)) { if (ev.key === "Enter" || ev.key === " " || /^Arrow/.test(ev.key)) eat(ev); return; }
+          if (!/^[0-9]$/.test(ev.key)) { if (ev.key === "Enter" || ev.key === " " || /^Arrow/.test(ev.key)) eat(ev); return; }
         }
         if (ev.key === "Escape") { eat(ev); reset(); pr.focus({ preventScroll: true }); return; }
-        if (/^[1-5]$/.test(ev.key)) { eat(ev); go(+ev.key); return; }
+        if (/^[0-9]$/.test(ev.key)) { eat(ev); go(ev.key === "0" ? 10 : +ev.key); return; }
         if (!inT && ev.key === "ArrowDown" && pr.hasAttribute("data-kcur")) { eat(ev); rows()[0][0].focus(); return; }
         if (!inT) return;
-        var R = rows(), el = document.activeElement.closest(".pt-ls a, .kg"), r = R[0].indexOf(el) >= 0 ? 0 : 1, i = R[r].indexOf(el);
+        var R = rows(), el = document.activeElement.closest(".pt-ls a, .pt-app a, .kg"), r = R[0].indexOf(el) >= 0 ? 0 : 1, i = R[r].indexOf(el);
         if (ev.key === "Enter" || ev.key === " ") {
           eat(ev);
-          if (r === 0) go(i + 1);
+          if (r === 0) {
+            if (el && el.closest(".pt-app")) { window.location.href = el.href; return; }
+            go(i + 1);
+          }
           else el.click();
           return;
         }
@@ -1831,7 +1938,13 @@
       /* The caps under the output press like keys: same shared press and click, then the same action. */
       term.addEventListener("click", function (ev) {
         var lk = ev.target.closest && ev.target.closest(".pt-ls kbd");
-        if (lk) { go(+lk.getAttribute("data-key")); return; }
+        if (lk) { go(+lk.getAttribute("data-key") || 10); return; }
+        var ak = ev.target.closest && ev.target.closest(".pt-app kbd");
+        if (ak) {
+          var row = ak.parentNode.querySelector("a");
+          if (row) window.location.href = row.href;
+          return;
+        }
         var g = ev.target.closest && ev.target.closest(".pt-kc .kg"), k = g && g.querySelector("kbd[data-key]");
         if (!k) return;
         var key = k.getAttribute("data-key");
@@ -2478,4 +2591,31 @@
       for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1) { if (n.tagName === "A") apply(document); else apply(n); } }
     }
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "target"] });
+})();
+
+/* In-progress percentage: CSS opacity/filter pulse, paused off-screen and when the tab is hidden. */
+(function () {
+  var nodes = document.querySelectorAll(".ip-pct");
+  if (!nodes.length) return;
+  var rm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var visible = [];
+  var paint = function () {
+    var live = !rm.matches && !document.hidden;
+    for (var i = 0; i < nodes.length; i++) nodes[i].classList.toggle("is-off", !(live && visible[i]));
+  };
+  for (var n = 0; n < nodes.length; n++) visible[n] = !window.IntersectionObserver;
+  if (window.IntersectionObserver) {
+    var io = new IntersectionObserver(function (ents) {
+      for (var i = 0; i < ents.length; i++) {
+        var ix = [].indexOf.call(nodes, ents[i].target);
+        if (ix >= 0) visible[ix] = ents[i].isIntersecting;
+      }
+      paint();
+    }, { rootMargin: "32px" });
+    for (var k = 0; k < nodes.length; k++) io.observe(nodes[k]);
+  }
+  document.addEventListener("visibilitychange", paint);
+  if (rm.addEventListener) rm.addEventListener("change", paint);
+  else if (rm.addListener) rm.addListener(paint);
+  paint();
 })();

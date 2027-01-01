@@ -881,6 +881,75 @@ def seat_board(html):
     return html.replace('<script src="site.js"></script>', '<script src="board.js" defer></script>\n<script src="site.js"></script>', 1)
 
 
+# Progress scale for site/in-progress.json (keep in README too):
+# 0 not started, 2 planning, 10 backend in progress, 30 backend done,
+# 50 design approved, 75 front end built, 90 in review, 100 live.
+PROGRESS_STEPS = {0, 2, 10, 30, 50, 75, 90, 100}
+
+
+def north_star_scores():
+    path = ROOT / "data" / "north-star.json"
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text())
+    out = {}
+    for app in data.get("apps", []):
+        if app.get("id") is None:
+            continue
+        out[app["id"]] = int(app["northStar"])
+    return out
+
+
+def in_progress_page():
+    data = json.loads((ROOT / "in-progress.json").read_text())
+    stars = north_star_scores()
+    tiles = []
+    for i, p in enumerate(data["projects"], 1):
+        progress = int(stars.get(p.get("id"), p["progress"]))
+        if p.get("id") not in stars and progress not in PROGRESS_STEPS:
+            raise SystemExit("in-progress.json: %s progress %s is not on the scale" % (p.get("id"), progress))
+        href = (p.get("link") or "").strip()
+        if href and not href.startswith("https://"):
+            raise SystemExit("in-progress.json: %s link must be a public https URL" % p.get("id"))
+        shown = str(progress) if progress >= 100 else "%02d" % progress
+        ghost = "8" * len(shown)
+        inner = (
+            '<div class="tile-bar"><span class="num">%02d</span><span class="tile-path">~/%s</span>'
+            '<span class="badge s-coming-soon">COMING SOON</span></div>'
+            '<div class="tile-shot"><div class="placeholder ip-readout" role="img" aria-label="%s, %d percent complete">'
+            '<span class="ip-cluster"><span class="ip-pct" data-g="%s">%s</span><span class="ip-unit">%%</span></span>'
+            '</div></div>'
+            '<div class="tile-body"><h2>%s</h2><p>%s</p><code class="tile-meta">updated %s</code></div>'
+            % (i, e(p["id"]), e(p["name"]), progress, ghost, shown, e(p["name"]), e(p["status"]), e(p["updated"]))
+        )
+        if href:
+            tiles.append('<li><a class="tile ip-tile" href="%s" rel="noopener noreferrer" target="_blank">%s</a></li>' % (e(href), inner))
+        else:
+            tiles.append('<li><div class="tile ip-tile">%s</div></li>' % inner)
+    title = "In progress"
+    desc = "Open projects on Kar Page Apps, with completion from the public progress scale."
+    html = head(title, desc, "Kar Page Apps, in progress, MC Cockpit", "/in-progress", "")
+    html = html.replace(
+        '<link rel="preload" href="fonts/ShareTechMono-Regular.woff2" as="font" type="font/woff2" crossorigin>',
+        '<link rel="preload" href="fonts/ShareTechMono-Regular.woff2" as="font" type="font/woff2" crossorigin>\n'
+        '<link rel="preload" href="fonts/DSEG7Classic-Digits.woff2" as="font" type="font/woff2" crossorigin>')
+    return html + """<body class="app ip-page">
+<a class="skip" href="#top">Skip to content</a>
+<header class="bar">
+<a class="brand" href="/"><span class="back" aria-hidden="true">←</span> KAR PAGE APPS</a>
+<nav aria-label="Sections"><a href="/">APPS</a><a href="/in-progress">IN PROGRESS</a></nav>
+</header>
+<main id="top" class="wrap" tabindex="-1">
+<h1>In progress</h1>
+<p class="ip-lede">Open projects and how far along they are.</p>
+<ul class="tiles" id="in-progress-grid">
+%s
+</ul>
+</main>
+""" % "\n".join(tiles) + FOOT_HOME.replace('<script src="site.js"></script>',
+        '<script src="board.js" defer></script>\n<script src="site.js"></script>')
+
+
 def main():
     apps = json.loads((ROOT / "apps.json").read_text())["apps"]
     # Images are not draggable out of the page (save deterrence only; screenshots can't be blocked).
@@ -893,6 +962,7 @@ def main():
         home.write_text(nodrag(index(apps)))
     for a in apps:
         (ROOT / (a["slug"] + ".html")).write_text(nodrag(seat_board(page(a, apps))))
+    (ROOT / "in-progress.html").write_text(in_progress_page())
     # Live motherboard is home-only. Edit site/board.src.js, then tools/minify-board.sh
     # to refresh the shipped site/board.js. Generated pages stay on site.js.
     src, js = ROOT / "board.src.js", ROOT / "board.js"
@@ -904,7 +974,7 @@ def main():
         raise SystemExit("index.html must load board.js")
     if "board.src.js" in home.read_text():
         raise SystemExit("index.html must load the minified board.js, not board.src.js")
-    urls = [BASE + "/"] + [BASE + "/" + a["slug"] for a in apps] + [BASE + "/arcade"]
+    urls = [BASE + "/", BASE + "/in-progress"] + [BASE + "/" + a["slug"] for a in apps] + [BASE + "/arcade"]
     (ROOT / "site.webmanifest").write_text(json.dumps(MANIFEST, indent=2) + "\n")
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s\n</urlset>\n'
                                       % "\n".join("<url><loc>%s</loc></url>" % u for u in urls))
