@@ -7,7 +7,7 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)",
+      "source": "/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)|a557240c7994399e(?:/|$)|api/life-record(?:/|$)|api/lr-login(?:/|$)).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -343,6 +343,40 @@
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "private, no-store" }
       ]
+    },
+    {
+      "source": "/a557240c7994399e",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    },
+    {
+      "source": "/a557240c7994399e/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    },
+    {
+      "source": "/api/life-record",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "private, no-store" }
+      ]
+    },
+    {
+      "source": "/api/lr-login",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "private, no-store" }
+      ]
     }
   ],
   "rewrites": [
@@ -353,6 +387,14 @@
     {
       "source": "/api/omayear",
       "destination": "/deck/bridge.json"
+    },
+    {
+      "source": "/a557240c7994399e",
+      "destination": "/api/life-record"
+    },
+    {
+      "source": "/a557240c7994399e/(.*)",
+      "destination": "/api/life-record?path=$1"
     },
     {
       "source": "/references",

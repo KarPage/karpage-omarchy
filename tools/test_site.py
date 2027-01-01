@@ -143,7 +143,7 @@ class SiteTests(unittest.TestCase):
     def test_deck_headers_are_separate_from_the_site_headers(self):
         cfg = json.loads((ROOT / "site/vercel.json").read_text())
         rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in cfg["headers"]}
-        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)"]
+        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)|a557240c7994399e(?:/|$)|api/life-record(?:/|$)|api/lr-login(?:/|$)).*)"]
         for src in ("/stack", "/stack/(.*)"):
             stack = rules[src]
             self.assertIn("https://www.youtube-nocookie.com", stack["Content-Security-Policy"])
@@ -166,6 +166,8 @@ class SiteTests(unittest.TestCase):
         self.assertIn({"source": "/references", "destination": "/api/references"}, cfg["rewrites"])
         self.assertIn({"source": "/references/(.*)", "destination": "/api/references?path=$1"}, cfg["rewrites"])
         self.assertIn({"source": "/lib/(.*)", "destination": "/api/references?path=blocked"}, cfg["rewrites"])
+        self.assertIn({"source": "/a557240c7994399e", "destination": "/api/life-record"}, cfg["rewrites"])
+        self.assertIn({"source": "/a557240c7994399e/(.*)", "destination": "/api/life-record?path=$1"}, cfg["rewrites"])
 
     def test_sky_is_its_own_app_after_mcholev(self):
         apps = json.loads((ROOT / "site/apps.json").read_text())["apps"]
@@ -777,6 +779,11 @@ class SiteTests(unittest.TestCase):
         robots = (ROOT / "site/robots.txt").read_text()
         self.assertNotIn("references", sitemap)
         self.assertNotIn("references", robots)
+        self.assertNotIn("a557240c7994399e", sitemap)
+        self.assertNotIn("a557240c7994399e", robots)
+        self.assertNotIn("a557240c7994399e", home)
+        self.assertNotIn("Life Record", home)
+        self.assertNotIn("Born on the pitch", home)
         self.assertFalse((ROOT / "site/references").exists())
         self.assertFalse((ROOT / "design-catalog-publish").exists())
         self.assertFalse(list((ROOT / "site").rglob("catalog.json")))
