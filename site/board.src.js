@@ -229,7 +229,7 @@
     sbGo();
   }
   function blockers(rs) {
-    var out = [], sel = [".prompt", "h1", ".kact", ".clock", ".kpbox", ".pitchrow", ".ktip", ".probe", ".pads", ".foot"], i, n, b, p;
+    var out = [], sel = [".labs-hero", ".prompt", "h1", ".kact", ".clock", ".kpbox", ".pitchrow", ".ktip", ".probe", ".pads", ".labs-projects", ".foot"], i, n, b, p;
     for (i = 0; i < sel.length; i++) {
       n = document.querySelector(sel[i]);
       if (!n) continue;

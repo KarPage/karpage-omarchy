@@ -561,7 +561,7 @@ class SiteTests(unittest.TestCase):
         for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body):
             if "DSEG" not in decl:
                 continue
-            if ".cseg" in sel or ".pv" in sel or ".ip-pct" in sel:
+            if ".cseg" in sel or ".pv" in sel or ".ip-pct" in sel or ".labs-pct" in sel or ".labs-n" in sel:
                 continue
             self.assertIn(".ck-world", sel)
             for part in (p.strip() for p in sel.split(",")):
@@ -591,7 +591,7 @@ class SiteTests(unittest.TestCase):
         html = (site / "index.html").read_text()
         pads = re.findall(r'<button class="pad"[^>]*data-filter="([a-z]+)"', html)
         self.assertEqual(pads, ["all", "open", "marketplace", "soon"])
-        cards = re.findall(r'<li data-tags="([a-z ]+)"><a(?: class="tile")? href="/([a-z0-9-]+)"', html)
+        cards = re.findall(r'<li data-tags="([a-z ]+)"(?: data-tile="[a-z0-9-]+")?><a(?: class="tile")? href="/([a-z0-9-]+)"', html)
         got = {href: [pads.index(tag) for tag in tags.split() if tag in pads] for tags, href in cards}
         # Index in the pad row: 0 = J1 All Apps, 1 = J2 Open MIT, 2 = J3 Marketplace, 3 = J4 Coming soon.
         self.assertEqual(got["omaraptor"], [0, 1, 2])
@@ -806,7 +806,12 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn("in-progress.json", page)
         home = (ROOT / "site/index.html").read_text()
         self.assertIn('href="/in-progress"', home)
-        self.assertNotIn("mc-cockpit", home)
+        self.assertIn('data-tile="mc-cockpit"', home)
+        self.assertIn('class="labs-hero"', home)
+        self.assertIn('class="labs-pct" data-g="88.8">93.1</span>', home)
+        self.assertIn("PUSHES 7D", home)
+        self.assertIn('src="labs.js"', home)
+        self.assertNotIn("LABS_REPO_MAP", home)
         self.assertIn("All apps: 12 apps", home)
         self.assertEqual(home.count('<button class="pad"'), 4)
         self.assertEqual(home.count('<ul class="tiles" id="grid">'), 1)
@@ -817,6 +822,24 @@ class SiteTests(unittest.TestCase):
         js = (ROOT / "site/site.js").read_text()
         self.assertIn("IntersectionObserver", js)
         self.assertIn(".ip-pct", js)
+        labs = (ROOT / "site/labs.js").read_text()
+        api = (ROOT / "site/api/labs-activity.mjs").read_text()
+        repos = json.loads((ROOT / "site/labs-repos.json").read_text())["repos"]
+        self.assertIn("apps.json", labs)
+        self.assertIn("in-progress.json", labs)
+        self.assertIn("99.9", labs)
+        self.assertIn("prefers-reduced-motion", labs)
+        self.assertIn("IntersectionObserver", labs)
+        self.assertIn("GITHUB_ACTIVITY_TOKEN", api)
+        self.assertIn("LABS_REPO_MAP", api)
+        self.assertNotIn("full_name", api)
+        self.assertEqual(repos["omaraptor"], "KarPage/omaraptor-player")
+        self.assertNotIn("kar-page", repos)
+        self.assertNotIn("mcholev", repos)
+        self.assertNotIn("mc-cockpit", repos)
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertIn(".labs-tr, .labs-sig", css)
+        self.assertIn("stroke-width: 1", css[css.index(".labs-tr, .labs-sig"):css.index(".labs-tr, .labs-sig") + 180])
 
 
 if __name__ == "__main__":

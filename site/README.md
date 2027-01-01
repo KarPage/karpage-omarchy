@@ -41,7 +41,13 @@ Each app is one object in `apps`. Only add an app you have a real source for. Sc
 
 ## in-progress.json
 
-Open projects live in `site/in-progress.json`. Add a project by appending one object, then run `python3 tools/build-site.py` so `site/in-progress.html` stays in sync. The hand-made home board is left unchanged; home links to `/in-progress` from the footer above 760px. On a phone the footer link stays hidden so the board does not redraw. Each entry has `id`, `name`, `description`, `status`, `progress`, `updated` (`YYYY-MM-DD`) and an optional public `https` `link`. The tile shows the name, the one-line status, the date and the percentage. Leave `link` out until the project is public.
+Open projects live in `site/in-progress.json`. Add a project by appending one object, then run `python3 tools/build-site.py` so `site/in-progress.html` stays in sync. The homepage also shows those project tiles under the app grid, and `labs.js` rebuilds that strip from the same file. Home links to `/in-progress` from the footer above 760px. On a phone the footer link stays hidden. Each entry has `id`, `name`, `description`, `status`, `progress`, `updated` (`YYYY-MM-DD`) and an optional public `https` `link`. The tile shows the name, the one-line status, the date and the percentage. Leave `link` out until the project is public.
+
+## LABS readout
+
+The homepage hero reads `LABS` plus a one-decimal percentage. `labs.js` averages every app in `site/apps.json`, plus Arcade when that tile is on the home board, and every project in `site/in-progress.json`. Each home-board app counts as 100. Each in-progress project counts at its `progress`. The result is rounded to one decimal and capped at 99.9, so a fully live board still reads 99.9.
+
+`PUSHES 7D` is the number of GitHub `PushEvent`s in the last 7 days across the mapped repos, counting a shared repo once. `GET /api/labs-activity` returns only tile ids, timestamps, and that total. Public tile-to-repo names live in `site/labs-repos.json`. Private repo names stay in the `LABS_REPO_MAP` env var, a JSON object of tile id to `owner/repo`, and never reach the browser. The function reads `GITHUB_ACTIVITY_TOKEN`, a read-only token that can see those repos. If the token is missing, the function returns no pulses. The response is cached for 4 minutes.
 
 `progress` uses this scale:
 

@@ -64,6 +64,11 @@ async function startServer() {
         res.end(JSON.stringify({ items: [], errors: [], at: Date.now() }));
         return;
       }
+      if (p === "/api/labs-activity") {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ pushes7d: null, tiles: [] }));
+        return;
+      }
       if (p === "/api/markets") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ q: {}, s: {}, x: {}, at: Date.now() }));
