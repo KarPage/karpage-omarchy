@@ -75,13 +75,6 @@ function rainSvg(W,H,sx,sy,sw,level,scale,top=H*.17,labelTop=Math.max(0,sy-12*sc
   const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
   const paths=new Map();
   const slope=.446;
-  function add(x,y,len,alpha) {
-    const dx=-slope*len;
-    if(x+dx<0 || x>W || y+len>H || y<sy)return;
-    const a=Math.max(.05,Math.round(alpha*20)/20);
-    if(!paths.has(a))paths.set(a,[]);
-    paths.get(a).push('M'+x.toFixed(1)+' '+y.toFixed(1)+'l'+dx.toFixed(1)+' '+len.toFixed(1));
-  }
   if(level!=='heavy') {
     // Lighter rain spreads across the visible top band and fades before the digit display.
     const end=Math.min(H,Math.max(top,sy+8*scale));
@@ -126,29 +119,37 @@ function rainSvg(W,H,sx,sy,sw,level,scale,top=H*.17,labelTop=Math.max(0,sy-12*sc
       }
     }
   } else {
-  const starts={drizzle:2,light:3,medium:4,heavy:6}[level] || 4;
-  for(let i=0;i<starts;i++) {
-    const x=sx+sw*((i+.5)/starts-.5)*.9;
-    add(x,sy+(1+rnd()*4)*scale,c.len*scale*(.55+rnd()*.2),c.opacity);
-  }
-  const step=c.step*scale;
-  for(let gy=sy;gy<H;gy+=step*.8) {
-    for(let gx=-step;gx<W+step;gx+=step) {
-      const x=gx+rnd()*step,y=gy+rnd()*step*.8;
-      const dy=y-sy;
-      if(dy<8*scale)continue;
-      // Widen along the existing down-left direction, spreading across the card.
-      const center=sx-slope*dy;
-      const offset=x-center;
-      const spread=sw*.65+20*scale+dy*(offset<0 ? 1.6 : .65);
-      const lateral=offset/spread;
-      const distance=Math.hypot((x-sx)/(W*.8),dy/H);
-      const density=Math.exp(-.5*lateral*lateral)*(.18+.82*Math.exp(-1.15*distance));
-      if(rnd()>density)continue;
-      const len=c.len*scale*(.7+rnd()*.4);
-      add(x,y,len,c.opacity*(.35+.65*Math.exp(-.8*distance)));
+    // Heavy rain covers the entire card with a uniform, static distribution.
+    const put=(x,y,len,alpha)=>{
+      const a=Math.round(alpha*20)/20;
+      if(!paths.has(a))paths.set(a,[]);
+      paths.get(a).push('M'+x.toFixed(1)+' '+y.toFixed(1)+'l'+(-slope*len).toFixed(1)+' '+len.toFixed(1));
+    };
+    const step=28*scale;
+    const cols=Math.max(1,Math.round(W/step));
+    const rows=Math.max(1,Math.round(H/(step*.95)));
+    const cw=W/cols,ch=H/rows;
+    for(let row=0;row<rows;row++) {
+      for(let col=0;col<cols;col++) {
+        const len=Math.min(H-4,c.len*scale*(.7+rnd()*.35));
+        const shift=slope*len;
+        let cx=(col+.15+rnd()*.7)*cw;
+        let cy=(row+.15+rnd()*.7)*ch;
+        let x=Math.max(2+shift,Math.min(W-2,cx+shift/2));
+        let y=Math.max(2,Math.min(H-2-len,cy-len/2));
+        // Keep the weather label readable, moving intersecting streaks to just below it.
+        if(y<sy && y+len>labelTop && x>sx-sw/2-3*scale && x-shift<sx+sw/2+3*scale) {
+          y=Math.min(sy+scale,H-2-len);
+        }
+        put(x,y,len,c.opacity*(.76+rnd()*.14));
+      }
     }
-  }
+    // A few streaks directly beneath the label show where the rain comes from.
+    for(let i=0;i<3;i++) {
+      const len=Math.min(c.len*scale*.75,Math.max(0,H-sy-3));
+      const x=sx+sw*((i+.5)/3-.5)*.8;
+      if(len>=3 && x<=W-2 && x-slope*len>=2)put(x,sy+scale,len,c.opacity);
+    }
   }
   let body='';
   for(const [a,d] of paths)body+="<path d='"+d.join(' ')+"' stroke-opacity='"+a+"'/>";
