@@ -1,6 +1,6 @@
 # Kar Page Apps
 
-Static site for [apps.karpage.com](https://apps.karpage.com). A front page with every app, plus one page per app (`/omaraptor`, `/oma-year`, `/kar-page`, `/launcher`, `/jade-rain-matrix`, `/omakardash`, `/omakardeck`, `/mcholev`, `/sky`, `/kp-radio`, `/karpage-stack`). No framework, no tracking, no external fonts or CDNs. Every page works without JavaScript; `site.js` only adds the copy buttons, the stat filters and old-link redirects.
+Static site for [apps.karpage.com](https://apps.karpage.com). A front page with every app, plus one page per app (`/omaraptor`, `/oma-year`, `/kar-page`, `/launcher`, `/jade-rain-matrix`, `/omakardash`, `/omakardeck`, `/mcholev`, `/sky`, `/kp-radio`, `/karpage-stack`) and `/in-progress` for open projects. No framework, no tracking, no external fonts or CDNs. Every page works without JavaScript; `site.js` only adds the copy buttons, the stat filters and old-link redirects.
 
 ## Build
 
@@ -8,7 +8,7 @@ App detail pages and the sitemap are generated. The circuit-board `index.html` i
 
 ```sh
 python3 tools/measure.py     # optional: re-measure sizes, commits, licenses, releases into apps.json
-python3 tools/build-site.py  # writes site/<slug>.html and site/sitemap.xml; leaves the hand-made index.html
+python3 tools/build-site.py  # writes site/<slug>.html, site/in-progress.html and site/sitemap.xml; leaves the hand-made index.html
 tools/minify-board.sh        # optional: rebuild site/board.js from site/board.src.js (needs Node/npx)
 ```
 
@@ -38,6 +38,23 @@ Each app is one object in `apps`. Only add an app you have a real source for. Sc
 | `shotGroups` | Optional. Each `{id, title, layout, shots}` is its own numbered section. Omit it and the flat gallery is unchanged. `layout` `phones` is the four-across phone grid at the shot's own ratio; `stack` is one full-width column; the default is the two-column gallery. |
 | `board`, `peers` | `board: "index"` keeps an app on the home board and its own page, and out of other pages' MORE APPS lists. A page names it in `peers` to link it there. |
 | `chips`, `related`, `soon`, `frame`, `fine` | Supported sites, a related app, coming-soon text, `phone` frame, small print. |
+
+## in-progress.json
+
+Open projects live in `site/in-progress.json`. Add a project by appending one object, then run `python3 tools/build-site.py` so `site/in-progress.html` stays in sync. The hand-made home board is left unchanged; home links to `/in-progress` from the footer above 760px. On a phone the footer link stays hidden so the board does not redraw. Each entry has `id`, `name`, `description`, `status`, `progress`, `updated` (`YYYY-MM-DD`) and an optional public `https` `link`. The tile shows the name, the one-line status, the date and the percentage. Leave `link` out until the project is public.
+
+`progress` uses this scale:
+
+| Value | Meaning |
+| --- | --- |
+| 0 | not started |
+| 2 | planning |
+| 10 | backend in progress |
+| 30 | backend done |
+| 50 | design approved |
+| 75 | front end built |
+| 90 | in review |
+| 100 | live |
 
 ## OmaKarDeck at /deck
 

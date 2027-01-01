@@ -2479,3 +2479,30 @@
     }
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "target"] });
 })();
+
+/* In-progress percentage: CSS opacity/filter pulse, paused off-screen and when the tab is hidden. */
+(function () {
+  var nodes = document.querySelectorAll(".ip-pct");
+  if (!nodes.length) return;
+  var rm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var visible = [];
+  var paint = function () {
+    var live = !rm.matches && !document.hidden;
+    for (var i = 0; i < nodes.length; i++) nodes[i].classList.toggle("is-off", !(live && visible[i]));
+  };
+  for (var n = 0; n < nodes.length; n++) visible[n] = !window.IntersectionObserver;
+  if (window.IntersectionObserver) {
+    var io = new IntersectionObserver(function (ents) {
+      for (var i = 0; i < ents.length; i++) {
+        var ix = [].indexOf.call(nodes, ents[i].target);
+        if (ix >= 0) visible[ix] = ents[i].isIntersecting;
+      }
+      paint();
+    }, { rootMargin: "32px" });
+    for (var k = 0; k < nodes.length; k++) io.observe(nodes[k]);
+  }
+  document.addEventListener("visibilitychange", paint);
+  if (rm.addEventListener) rm.addEventListener("change", paint);
+  else if (rm.addListener) rm.addListener(paint);
+  paint();
+})();

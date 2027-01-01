@@ -2221,3 +2221,69 @@ body.launch-dock-on { scroll-padding-top: calc(var(--bar-h, 45px) + 64px); }
 .gallery.deck-details { align-items: start; }
 .gallery.deck-details img { display: block; width: 100%; height: auto; }
 .gallery.deck-details > figure.dd-wide { grid-column: 1 / -1; }
+
+/* In progress: open projects. Percentage is the hero, in the same DSEG7 window as the pads and clock. */
+/* Phone footer stacks links, so the extra home link would grow the page and redraw the board. */
+@media (max-width: 760px) {
+  body.home .foot-meta a[href="/in-progress"] { display: none; }
+}
+.ip-page main { padding-top: 36px; padding-bottom: 48px; }
+.ip-page h1 { margin: 0 0 8px; font-size: clamp(32px, 5vw, 56px); font-weight: 400; color: var(--jade-hi); text-shadow: var(--glow); }
+.ip-page .ip-lede { margin: 0 0 28px; color: var(--muted); font-size: 15px; }
+.ip-tile { cursor: default; }
+.ip-tile .tile-body { padding-bottom: 16px; }
+.ip-tile .tile-body p { margin-bottom: 10px; }
+.ip-tile .tile-meta { margin: 0; padding-right: 0; }
+.ip-readout { gap: 14px; }
+.ip-cluster {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  background: #020a06;
+}
+.ip-pct {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  min-width: 2.45em;
+  color: var(--jade-hi);
+  font: 72px/1 "DSEG7", var(--mono);
+  font-synthesis: none;
+  letter-spacing: 0;
+  text-align: right;
+  text-shadow: 0 0 8px rgba(63, 224, 164, 0.45);
+  animation: ip-breathe 4.2s ease-in-out infinite;
+}
+.ip-pct::before {
+  content: attr(data-g);
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: -1;
+  color: rgba(63, 224, 164, 0.13);
+  text-shadow: none;
+  pointer-events: none;
+}
+.ip-unit {
+  color: var(--jade-hi);
+  font: 18px/1 var(--mono);
+  letter-spacing: 0.12em;
+  padding-bottom: 8px;
+}
+.ip-pct.is-off { animation-play-state: paused; }
+@keyframes ip-breathe {
+  0%, 100% { opacity: 0.78; filter: brightness(0.92); }
+  50% { opacity: 1; filter: brightness(1.14); }
+}
+@media (max-width: 760px) {
+  .ip-pct { font-size: 56px; }
+  .ip-unit { font-size: 15px; padding-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ip-pct { animation: none; opacity: 1; filter: none; }
+}
+@media (prefers-contrast: more) {
+  .ip-pct { text-shadow: none; animation: none; }
+}

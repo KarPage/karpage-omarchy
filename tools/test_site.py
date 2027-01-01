@@ -561,7 +561,7 @@ class SiteTests(unittest.TestCase):
         for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body):
             if "DSEG" not in decl:
                 continue
-            if ".cseg" in sel or ".pv" in sel:
+            if ".cseg" in sel or ".pv" in sel or ".ip-pct" in sel:
                 continue
             self.assertIn(".ck-world", sel)
             for part in (p.strip() for p in sel.split(",")):
@@ -786,6 +786,37 @@ class SiteTests(unittest.TestCase):
         self.assertIn("CATALOG_PASSWORD", gate)
         self.assertNotRegex(gate, r'CATALOG_PASSWORD\s*=\s*["\'][^"\']+["\']')
         self.assertIn(".lb-top{grid-column:1/-1}", gate)
+
+    def test_in_progress_tab_lists_mc_cockpit(self):
+        data = json.loads((ROOT / "site/in-progress.json").read_text())
+        self.assertEqual(data["projects"][0]["name"], "MC Cockpit")
+        self.assertEqual(data["projects"][0]["progress"], 10)
+        self.assertEqual(data["projects"][0]["status"], "Backend in progress, design next")
+        self.assertNotIn("link", data["projects"][0])
+        page = (ROOT / "site/in-progress.html").read_text()
+        self.assertIn("<h1>In progress</h1>", page)
+        self.assertIn("<h2>MC Cockpit</h2>", page)
+        self.assertIn("Backend in progress, design next", page)
+        self.assertIn('class="ip-pct" data-g="88">10</span>', page)
+        self.assertIn("COMING SOON", page)
+        self.assertNotIn("<small>COMING SOON</small>", page)
+        self.assertIn("updated 2027-01-01", page)
+        self.assertNotIn("1 of 4", page)
+        self.assertNotIn("Mihail", page)
+        self.assertNotIn("in-progress.json", page)
+        home = (ROOT / "site/index.html").read_text()
+        self.assertIn('href="/in-progress"', home)
+        self.assertNotIn("mc-cockpit", home)
+        self.assertIn("All apps: 12 apps", home)
+        self.assertEqual(home.count('<button class="pad"'), 4)
+        self.assertEqual(home.count('<ul class="tiles" id="grid">'), 1)
+        self.assertIn("/in-progress", (ROOT / "site/sitemap.xml").read_text())
+        css = (ROOT / "site/styles.css").read_text()
+        self.assertIn("@keyframes ip-breathe", css)
+        self.assertIn("prefers-reduced-motion: reduce", css)
+        js = (ROOT / "site/site.js").read_text()
+        self.assertIn("IntersectionObserver", js)
+        self.assertIn(".ip-pct", js)
 
 
 if __name__ == "__main__":
