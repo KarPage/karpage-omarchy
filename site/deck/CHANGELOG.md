@@ -1,5 +1,11 @@
 # OmaKarDeck
 
+## 0.7.90
+
+Heavy rain now covers the entire main clock evenly, including the top-left and the date band. Lighter rain still starts at the top and fades downward.
+
+- Cache `?v=0806` on `/deck`.
+
 ## 0.7.89
 
 Lighter rain now spreads across the top of the main clock, near the weather label and date, and fades downward. Heavy rain still fills the whole panel.
