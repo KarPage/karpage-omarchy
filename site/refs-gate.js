@@ -66,13 +66,24 @@
         credentials: "same-origin",
         body: JSON.stringify({ id: id.value, key: key.value }),
       });
-      if (!res.ok) {
+      if (res.ok) {
+        window.location.href = "/references";
+        return;
+      }
+      var owner = await fetch("/api/lr-login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id: id.value, key: key.value }),
+      });
+      if (!owner.ok) {
         status.textContent = "ACCESS DENIED";
         key.value = "";
         key.focus();
         return;
       }
-      window.location.href = "/references";
+      var data = await owner.json();
+      window.location.href = data.path || "/";
     } catch (e) {
       status.textContent = "ACCESS DENIED";
     } finally {
