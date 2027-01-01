@@ -143,7 +143,7 @@ class SiteTests(unittest.TestCase):
     def test_deck_headers_are_separate_from_the_site_headers(self):
         cfg = json.loads((ROOT / "site/vercel.json").read_text())
         rules = {r["source"]: {h["key"]: h["value"] for h in r["headers"]} for r in cfg["headers"]}
-        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)"]
+        site = rules["/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)|api/catalog-links(?:/|$)).*)"]
         for src in ("/stack", "/stack/(.*)"):
             stack = rules[src]
             self.assertIn("https://www.youtube-nocookie.com", stack["Content-Security-Policy"])
@@ -770,6 +770,11 @@ class SiteTests(unittest.TestCase):
         gate_js = (ROOT / "site/refs-gate.js").read_text()
         self.assertNotIn('addEventListener("click", open)', gate_js)
         self.assertIn("CLICKS_NEEDED = 3", gate_js)
+        self.assertIn('type="email"', gate_js)
+        self.assertIn('autocomplete="username"', gate_js)
+        self.assertIn('autocomplete="current-password"', gate_js)
+        self.assertIn("EMAIL", gate_js)
+        self.assertNotIn(">ID<", gate_js)
         self.assertIn("HOLD_MS = 2000", gate_js)
         self.assertIn('pointerType !== "touch"', gate_js)
         self.assertIn("contextmenu", gate_js)
