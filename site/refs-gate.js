@@ -11,21 +11,22 @@
   panel.setAttribute("aria-modal", "true");
   panel.setAttribute("aria-labelledby", "refs-gate-title");
   panel.innerHTML =
-    '<div class="refs-gate-card">' +
+    '<form class="refs-gate-card" method="post" action="/api/catalog-login" autocomplete="on">' +
       '<p class="refs-gate-k" id="refs-gate-title">KP-A · ACCESS</p>' +
       '<p class="refs-gate-sn">SN 7C-04A</p>' +
-      '<label>ID<input name="id" autocomplete="username" spellcheck="false"></label>' +
-      '<label>KEY<input name="key" type="password" autocomplete="current-password"></label>' +
+      '<label>EMAIL<input name="email" type="email" autocomplete="username" inputmode="email" spellcheck="false" autocapitalize="none"></label>' +
+      '<label>KEY<input name="password" type="password" autocomplete="current-password"></label>' +
       '<p class="refs-gate-status" role="status" aria-live="polite"></p>' +
       '<div class="refs-gate-actions">' +
-        '<button type="button" class="refs-gate-go">ENTER</button>' +
+        '<button type="submit" class="refs-gate-go">ENTER</button>' +
         '<button type="button" class="refs-gate-x">CLOSE</button>' +
       "</div>" +
-    "</div>";
+    "</form>";
   document.body.appendChild(panel);
 
-  var id = panel.querySelector('input[name="id"]');
-  var key = panel.querySelector('input[name="key"]');
+  var form = panel.querySelector("form");
+  var email = panel.querySelector('input[name="email"]');
+  var key = panel.querySelector('input[name="password"]');
   var status = panel.querySelector(".refs-gate-status");
   var go = panel.querySelector(".refs-gate-go");
   var CLICKS_NEEDED = 3;
@@ -48,7 +49,7 @@
     root.classList.add("lb-on");
     status.textContent = "";
     key.value = "";
-    id.focus();
+    email.focus();
   }
   function close() {
     panel.hidden = true;
@@ -62,9 +63,9 @@
     try {
       var res = await fetch("/api/catalog-login", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", accept: "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ id: id.value, key: key.value }),
+        body: JSON.stringify({ email: email.value, password: key.value }),
       });
       if (!res.ok) {
         status.textContent = "ACCESS DENIED";
@@ -154,7 +155,10 @@
   trigger.addEventListener("selectstart", function (ev) { ev.preventDefault(); });
   trigger.addEventListener("click", onSerialClick);
   panel.querySelector(".refs-gate-x").addEventListener("click", close);
-  go.addEventListener("click", submit);
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    submit();
+  });
   panel.addEventListener("click", function (ev) {
     if (ev.target !== panel) return;
     if (Date.now() < ignorePanelCloseUntil) return;
@@ -162,6 +166,5 @@
   });
   panel.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); close(); }
-    if (ev.key === "Enter") { ev.preventDefault(); submit(); }
   });
 })();

@@ -7,7 +7,7 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)).*)",
+      "source": "/((?!deck(?:/|$)|radio(?:/|$)|stack(?:/|$)|arcade(?:/|$)|references(?:/|$)|api/references(?:/|$)|api/catalog-login(?:/|$)|api/catalog-links(?:/|$)).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -339,6 +339,13 @@
     },
     {
       "source": "/api/catalog-login",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "private, no-store" }
+      ]
+    },
+    {
+      "source": "/api/catalog-links",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "private, no-store" }

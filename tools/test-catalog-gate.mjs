@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const ROOT = new URL("..", import.meta.url);
 const login = (await import(pathToFileURL(new URL("../site/api/catalog-login.mjs", import.meta.url).pathname))).default;
 const references = (await import(pathToFileURL(new URL("../site/api/references.mjs", import.meta.url).pathname))).default;
+const linksApi = (await import(pathToFileURL(new URL("../site/api/catalog-links.mjs", import.meta.url).pathname))).default;
 
 const results = [];
 function record(ok, name, detail) {
@@ -31,6 +31,7 @@ function start() {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
     if (url.pathname === "/api/catalog-login") return login(req, res);
+    if (url.pathname === "/api/catalog-links") return linksApi(req, res);
     if (url.pathname === "/lib" || url.pathname.startsWith("/lib/")) {
       req.url = "/api/references?path=blocked";
       return references(req, res);
@@ -68,20 +69,37 @@ async function req(base, path, opts = {}) {
   return { res, buf, text: buf.toString("utf8") };
 }
 
+function cookiePair(header) {
+  return String(header || "").split(";")[0];
+}
+
+function allCookies(res) {
+  const raw = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [res.headers.get("set-cookie")];
+  return raw.filter(Boolean).map(cookiePair).join("; ");
+}
+
 const catalogDir = await makeCatalog();
 process.env.CATALOG_LOCAL_ROOT = catalogDir;
 delete process.env.VERCEL;
 delete process.env.CATALOG_USER;
 delete process.env.CATALOG_PASSWORD;
+delete process.env.CATALOG_OWNER_EMAIL;
 
 const server = await start();
 const base = `http://127.0.0.1:${server.address().port}`;
+const ownerEmail = "nik@karpage.com";
+const ownerKey = "local-test-only";
 
 try {
   const home = await req(base, "/");
   record(home.res.status === 200 && home.text.includes("Kar Page Apps"), "public home stays open");
   record(!home.text.includes('href="/references"'), "home has no catalog link");
   record(home.text.includes("KP-A · SN 7C-04A"), "home footer has the serial mark");
+
+  const gate = await req(base, "/refs-gate.js");
+  record(gate.text.includes('type="email"') && gate.text.includes("EMAIL") && !gate.text.includes(">ID<"), "access panel asks for email and key");
+  record(gate.text.includes('autocomplete="username"') && gate.text.includes('autocomplete="current-password"'), "login fields are password-manager friendly");
+  record(gate.text.includes("<form") && gate.text.includes('type="password"'), "login uses a real password form");
 
   const closed = await req(base, "/references", { headers: { accept: "text/html" } });
   record(closed.res.status === 401 && closed.text.includes("AUTHENTICATION REQUIRED") && !closed.text.includes("Design Reference Catalog"), "catalog page fails without a session", String(closed.res.status));
@@ -94,28 +112,44 @@ try {
 
   const unset = await req(base, "/api/catalog-login", {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id: "nik", key: "anything" }),
+    headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.10" },
+    body: JSON.stringify({ email: ownerEmail, password: "anything" }),
   });
-  record(unset.res.status === 401, "login fails closed when credentials are unset", String(unset.res.status));
+  record(unset.res.status === 401, "login fails closed when the password is unset", String(unset.res.status));
 
-  process.env.CATALOG_USER = "karpage";
-  process.env.CATALOG_PASSWORD = "local-test-only";
+  process.env.CATALOG_USER = "legacy-unused";
+  process.env.CATALOG_PASSWORD = ownerKey;
 
-  const bad = await req(base, "/api/catalog-login", {
+  const badPass = await req(base, "/api/catalog-login", {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id: "karpage", key: "wrong" }),
+    headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.11" },
+    body: JSON.stringify({ email: ownerEmail, password: "wrong" }),
   });
-  record(bad.res.status === 401 && !bad.res.headers.get("set-cookie"), "wrong key is rejected");
+  record(badPass.res.status === 401 && !badPass.res.headers.get("set-cookie") && badPass.text === '{"ok":false}', "wrong key is rejected with a generic denial");
+
+  const badEmail = await req(base, "/api/catalog-login", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.12" },
+    body: JSON.stringify({ email: "nish@example.com", password: ownerKey }),
+  });
+  record(badEmail.res.status === 401 && badEmail.text === '{"ok":false}', "wrong email is rejected with the same generic denial");
+
+  const noEmail = await req(base, "/api/catalog-login", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.13" },
+    body: JSON.stringify({ password: ownerKey }),
+  });
+  record(noEmail.res.status === 401, "password alone is not enough");
 
   const good = await req(base, "/api/catalog-login", {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id: "karpage", key: "local-test-only" }),
+    headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.14" },
+    body: JSON.stringify({ email: "  NIK@Karpage.com  ", password: ownerKey }),
   });
-  const cookie = (good.res.headers.get("set-cookie") || "").split(";")[0];
-  record(good.res.status === 204 && cookie.startsWith("kp_refs="), "shared login sets a session cookie", String(good.res.status));
+  const setCookie = good.res.headers.get("set-cookie") || "";
+  const cookie = cookiePair(setCookie);
+  record(good.res.status === 204 && cookie.startsWith("kp_refs="), "email and password set a session cookie", String(good.res.status));
+  record(/HttpOnly/i.test(setCookie) && /SameSite=Lax/i.test(setCookie) && /Max-Age=2592000/.test(setCookie), "session cookie is HttpOnly, Lax, and about 30 days");
 
   const page = await req(base, "/references", { headers: { cookie } });
   record(page.res.status === 200 && page.text.includes("grid"), "catalog page loads with a session");
@@ -124,6 +158,7 @@ try {
   record(page.text.includes('id="kp-catalog-lb"') && page.text.includes(".lb-top{grid-column:1/-1}"), "catalog page keeps the phone lightbox image stage full width");
   record(page.text.indexOf(".lb-top{grid-column:1/-1}") > page.text.indexOf(".lb-top{grid-column:1/3}"), "phone lightbox span overrides the catalog header rule");
   record((page.res.headers.get("cache-control") || "").includes("no-store"), "catalog page is not publicly cached");
+  record(page.text.includes('id="kp-share"') && page.text.includes("CREATE LINK"), "owner catalog includes the share panel");
 
   const json = await req(base, "/references/catalog.json", { headers: { cookie } });
   record(json.res.status === 200 && json.text.includes("RS-01"), "catalog data loads with a session");
@@ -139,12 +174,88 @@ try {
   const encoded = await req(base, "/api/references?path=..%2Findex.html", { headers: { cookie } });
   record(encoded.res.status === 404, "encoded path traversal does not escape the catalog", String(encoded.res.status));
 
-  const nish = await req(base, "/api/catalog-login", {
+  const lockIp = "203.0.113.50";
+  for (let i = 0; i < 5; i += 1) {
+    await req(base, "/api/catalog-login", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": lockIp },
+      body: JSON.stringify({ email: ownerEmail, password: "wrong" }),
+    });
+  }
+  const locked = await req(base, "/api/catalog-login", {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id: "karpage", key: "local-test-only" }),
+    headers: { "content-type": "application/json", "x-forwarded-for": lockIp },
+    body: JSON.stringify({ email: ownerEmail, password: ownerKey }),
   });
-  record(nish.res.status === 204, "the same shared login works for a second viewer");
+  record(locked.res.status === 401 && !locked.res.headers.get("set-cookie"), "five failed attempts lock the IP even with the right password");
+
+  const otherIp = await req(base, "/api/catalog-login", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.51" },
+    body: JSON.stringify({ email: ownerEmail, password: ownerKey }),
+  });
+  record(otherIp.res.status === 204, "rate limit is per IP");
+
+  const created = await req(base, "/api/catalog-links", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ label: "Nish" }),
+  });
+  const createdBody = JSON.parse(created.text);
+  const guestPath = new URL(createdBody.url).pathname;
+  record(created.res.status === 200 && createdBody.link.label === "Nish" && guestPath.startsWith("/references/k/"), "owner can create a labeled guest link");
+  record(!created.text.includes(createdBody.link.tokenHash || "tokenHash"), "create response does not store or return a raw token hash field for the client to reuse");
+
+  const guest = await req(base, guestPath, { headers: { accept: "text/html" } });
+  const guestCookie = allCookies(guest.res);
+  record(guest.res.status === 200 && guest.text.includes(">grid<") && !guest.text.includes('id="kp-share"') && !guest.text.includes("CREATE LINK"), "guest link opens a read-only catalog");
+  record(guestCookie.includes("kp_refs_g="), "guest open sets a guest cookie");
+  record(guest.text.includes('name="robots" content="noindex, nofollow"'), "guest catalog stays noindex");
+
+  const guestJson = await req(base, "/references/catalog.json", { headers: { cookie: guestCookie } });
+  record(guestJson.res.status === 200 && guestJson.text.includes("RS-01"), "guest cookie can read catalog data");
+
+  const listed = await req(base, "/api/catalog-links", { headers: { cookie } });
+  const listedBody = JSON.parse(listed.text);
+  const opened = listedBody.links.find((link) => link.label === "Nish");
+  record(opened && opened.openCount === 1 && opened.lastOpenAt, "owner view logs the guest open");
+  const ownerAfter = await req(base, "/references", { headers: { cookie } });
+  record(/[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M PT/.test(ownerAfter.text), "owner share panel shows short Los Angeles times");
+
+  const guestShare = await req(base, "/api/catalog-links", {
+    method: "POST",
+    headers: { cookie: guestCookie, "content-type": "application/json" },
+    body: JSON.stringify({ label: "Nope" }),
+  });
+  record(guestShare.res.status === 401, "guest cannot create share links");
+  const guestList = await req(base, "/api/catalog-links", { headers: { cookie: guestCookie } });
+  record(guestList.res.status === 401, "guest cannot list share links");
+
+  const second = await req(base, "/api/catalog-links", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ label: "Second guest" }),
+  });
+  const secondPath = new URL(JSON.parse(second.text).url).pathname;
+
+  const revoked = await req(base, "/api/catalog-links", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ revoke: createdBody.link.id }),
+  });
+  record(revoked.res.status === 200, "owner can revoke one link");
+
+  const dead = await req(base, guestPath, { headers: { accept: "text/html" } });
+  record(dead.res.status === 410 && dead.text.includes("This link is no longer active") && !dead.text.includes(">grid<"), "revoked link shows the inactive page");
+
+  const deadCookie = await req(base, "/references", { headers: { cookie: guestCookie, accept: "text/html" } });
+  record(deadCookie.res.status === 410 && deadCookie.text.includes("This link is no longer active") && !deadCookie.text.includes(">grid<"), "revoke kills a previously opened guest cookie on the next request");
+
+  const still = await req(base, secondPath, { headers: { accept: "text/html" } });
+  record(still.res.status === 200 && still.text.includes(">grid<"), "revoking one link leaves the others working");
+
+  const bogus = await req(base, "/references/k/not-a-real-token-value-xx", { headers: { accept: "text/html" } });
+  record(bogus.res.status === 410 && bogus.text.includes("This link is no longer active"), "unknown link shows the inactive page");
 } finally {
   server.close();
 }
