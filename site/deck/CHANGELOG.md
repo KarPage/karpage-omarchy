@@ -1,5 +1,11 @@
 # OmaKarDeck
 
+## 0.7.89
+
+Lighter rain now spreads across the top of the main clock, near the weather label and date, and fades downward. Heavy rain still fills the whole panel.
+
+- Cache `?v=0805` on `/deck`.
+
 ## 0.7.88
 
 Clock weather moods follow each city's weather. Rain starts near the weather label and spreads diagonally across the main clock background, behind the text, digit display and gauges.
