@@ -45,9 +45,9 @@ Open projects live in `site/in-progress.json`. Add a project by appending one ob
 
 ## LABS readout
 
-The homepage hero reads `LABS` plus a one-decimal percentage. `labs.js` averages every app in `site/apps.json`, plus Arcade when that tile is on the home board, and every project in `site/in-progress.json`. Each home-board app counts as 100. Each in-progress project counts at its `progress`. The result is rounded to one decimal and capped at 99.9, so a fully live board still reads 99.9.
+The homepage hero is a segmented build-progress bar labelled `KARPAGE LABS · BUILD PROGRESS`, with a one-decimal percentage. `labs.js` averages every app in `site/apps.json`, plus Arcade when that tile is on the home board, and every project in `site/in-progress.json`. Each home-board app counts as 100. Each in-progress project counts at its `progress`. The result is rounded to one decimal and capped at 99.9, so a fully live board still reads 99.9. In-progress projects are ticked under the bar at their own percentage. Live apps stay as a small cluster at 100.
 
-`PUSHES 7D` is the number of GitHub `PushEvent`s in the last 7 days across the mapped repos, counting a shared repo once. `GET /api/labs-activity` returns only tile ids, timestamps, and that total. Public tile-to-repo names live in `site/labs-repos.json`. Private repo names stay in the `LABS_REPO_MAP` env var, a JSON object of tile id to `owner/repo`, and never reach the browser. The function reads `GITHUB_ACTIVITY_TOKEN`, a read-only token that can see those repos. If the token is missing, the function returns no pulses. The response is cached for 4 minutes.
+`PUSHES 7D` is the number of GitHub `PushEvent`s in the last 7 days on public `KarPage` repos. `GET /api/labs-activity` reads the unauthenticated public events feed (`/users/KarPage/events/public`) and returns only that total and the latest push timestamp. No token is required. `GITHUB_ACTIVITY_TOKEN` may be set to raise the GitHub rate limit; the default path works without it. The function caches the count for 12 minutes and, on a later GitHub failure, serves the last good value. A new push sends one jade pulse along the bar.
 
 `progress` uses this scale:
 

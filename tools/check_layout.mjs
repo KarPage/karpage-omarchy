@@ -38,7 +38,7 @@ for (const w of [900, 920, 960, 1100, 1280, 1440, 1920]) {
     const h = document.querySelector(".home-w h1").getBoundingClientRect();
     const feed = document.querySelector("svg.mb path.mb-feed").getAttribute("d");
     for (const m of feed.matchAll(/M(\d+) (\d+)/g)) {
-      if (+m[2] > 300) continue;
+      if (+m[2] > h.top + 120) continue;
       if (Math.abs(+m[1] - (h.left - 26)) < 12) out.feedL++;
       if (+m[1] > W / 2) out.feedR++;
     }

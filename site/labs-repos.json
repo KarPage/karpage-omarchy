@@ -1,5 +1,5 @@
 {
-  "comment": "Public tile-to-repo map for /api/labs-activity. Private repos stay in the LABS_REPO_MAP env var and never ship in this file or in the API response.",
+  "comment": "Unused by /api/labs-activity. The route now counts public KarPage PushEvents from /users/KarPage/events/public and does not return repo names.",
   "repos": {
     "omaraptor": "KarPage/omaraptor-player",
     "oma-year": "KarPage/oma-year-planner",
