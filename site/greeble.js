@@ -731,7 +731,7 @@
     var box = hsCan.getBoundingClientRect();
     var w = Math.max(1, box.width), h = Math.max(1, box.height);
     var ctx = fit(hsCan, w, h);
-    var cols = w < 220 ? 5 : 6, rows = 4, i, j, x, y, cw, rh, pkt, lit, gx, gy, turn, along;
+    var cols = w < 220 ? 5 : 6, rows = 4, i, j, x, y, cw, rh, pkt, lit, gx, turn, along;
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "rgba(0, 8, 5, 0.5)";
     ctx.fillRect(0, 0, w, h);
@@ -758,12 +758,11 @@
         turn = (i + j) % 3 === 0 && pkt > 0.42 && pkt < 0.72;
         gx = 24 + (((along - 24) / cw) | 0) * cw + cw / 2;
         if (turn) {
-          gy = y + (pkt - 0.42) / 0.3 * ((j < rows - 1 ? 1 : -1) * rh * 0.7);
-          ctx.fillStyle = rgba(lit ? HI : (j % 2 ? COPPER : JADE), lit ? 0.95 : 0.62);
-          ctx.fillRect(gx - 1, gy, 2, 4);
+          var u = (pkt - 0.42) / 0.3, dir = j < rows - 1 ? 1 : -1, reach = rh * 0.7;
+          if (u < 0.5) hsPacket(ctx, along + (gx - along) * (u / 0.5), y, gx - along, 0, i + j, pkt, lit);
+          else hsPacket(ctx, gx, y + ((u - 0.5) / 0.5) * dir * reach, 0, dir, i + j, pkt, lit);
         } else {
-          ctx.fillStyle = rgba(lit ? HI : (j % 2 ? COPPER : JADE), lit ? 0.95 : 0.62);
-          ctx.fillRect(along, y - 1, lit ? 6 : 4, 2);
+          hsPacket(ctx, along, y, 1, 0, i + j, pkt, lit);
         }
       }
     }
@@ -778,6 +777,27 @@
     hsCan.dataset.mode = "j" + (hsBus + 1);
     hsCan.dataset.grid = "pcb";
     hsCan.dataset.tick = String((t * 10) | 0);
+  }
+  function hsTone(n) {
+    var k = n % 20;
+    return k < 12 ? 0 : k < 17 ? 1 : 2;
+  }
+  function hsPacket(ctx, x, y, dx, dy, n, pkt, lit) {
+    var tone = hsTone(n), core = tone === 0 ? "#F4FFF8" : tone === 1 ? "#7CFFD0" : "#FFC94A";
+    var halo = tone === 2 ? "#FFC94A" : "#7CFFD0", fade = 1, tail = lit ? 10 : 7;
+    var len = Math.hypot(dx, dy) || 1;
+    if (pkt < 0.08) fade = pkt / 0.08;
+    else if (pkt > 0.92) fade = (1 - pkt) / 0.08;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(dy / len, dx / len));
+    ctx.fillStyle = rgba(halo, 0.22 * fade);
+    ctx.fillRect(-tail, -1.4, tail, 2.8);
+    ctx.fillStyle = rgba(halo, 0.35 * fade);
+    ctx.fillRect(-3, -2.4, 6, 4.8);
+    ctx.fillStyle = rgba(core, (lit ? 0.98 : 0.92) * fade);
+    ctx.fillRect(lit ? -2.6 : -2.2, -1.1, lit ? 5.2 : 4.4, 2.2);
+    ctx.restore();
   }
 
   function hitTile(x, y) {
@@ -918,235 +938,242 @@
     last = path.pts[path.pts.length - 1];
     return { x: last[0], y: last[1], dx: 1, dy: 0 };
   }
-  function lcJoin(parts) {
-    var pts = [], i, j, p;
-    for (i = 0; i < parts.length; i++) {
-      p = parts[i];
-      if (!p || !p.length) continue;
-      for (j = 0; j < p.length; j++) {
-        if (pts.length && Math.abs(pts[pts.length - 1][0] - p[j][0]) < 0.6 && Math.abs(pts[pts.length - 1][1] - p[j][1]) < 0.6) continue;
-        pts.push(p[j]);
-      }
+  function lcMap(svg, pts) {
+    var ctm = svg.getScreenCTM(), out = [], i, p;
+    if (!ctm) return pts;
+    for (i = 0; i < pts.length; i++) {
+      p = svg.createSVGPoint();
+      p.x = pts[i][0];
+      p.y = pts[i][1];
+      p = p.matrixTransform(ctm);
+      out.push([p.x + scrollX, p.y + scrollY]);
     }
-    return pts;
+    return out;
   }
-  function lcBusY(cu, yHint) {
-    var lines = lcSplit(cu), i, p, y, best = yHint, d, bestD = 1e9;
-    for (i = 0; i < lines.length; i++) {
-      p = lines[i];
-      if (p.length < 2) continue;
-      if (Math.abs(p[0][1] - p[p.length - 1][1]) > 12) continue;
-      if (Math.abs(p[p.length - 1][0] - p[0][0]) < 80) continue;
-      y = p[0][1];
-      d = Math.abs(y - yHint);
-      if (d < bestD) { bestD = d; best = y; }
+  function lcPolys(svg, sel) {
+    var n = svg && svg.querySelector(sel), lines, i, out = [];
+    if (!n) return out;
+    lines = lcSplit(n.getAttribute("d"));
+    for (i = 0; i < lines.length; i++) if (lines[i].length > 1) out.push(lcMap(svg, lines[i]));
+    return out;
+  }
+  function lcLen(pts) {
+    var n = 0, i;
+    for (i = 1; i < pts.length; i++) n += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    return n;
+  }
+  function lcProj(pts, x, y) {
+    var best = 1e9, bestS = 0, acc = 0, i, ax, ay, dx, dy, L, t, px, py, d;
+    for (i = 1; i < pts.length; i++) {
+      ax = pts[i - 1][0]; ay = pts[i - 1][1];
+      dx = pts[i][0] - ax; dy = pts[i][1] - ay;
+      L = Math.hypot(dx, dy) || 1;
+      t = ((x - ax) * dx + (y - ay) * dy) / (L * L);
+      if (t < 0) t = 0;
+      if (t > 1) t = 1;
+      px = ax + dx * t; py = ay + dy * t;
+      d = Math.hypot(x - px, y - py);
+      if (d < best) { best = d; bestS = acc + L * t; }
+      acc += L;
+    }
+    return { d: best, s: bestS };
+  }
+  function lcPoint(pts, s) {
+    var i, ax, ay, dx, dy, L;
+    if (s <= 0) return [pts[0][0], pts[0][1]];
+    for (i = 1; i < pts.length; i++) {
+      ax = pts[i - 1][0]; ay = pts[i - 1][1];
+      dx = pts[i][0] - ax; dy = pts[i][1] - ay;
+      L = Math.hypot(dx, dy);
+      if (s <= L || i === pts.length - 1) {
+        L = L || 1;
+        return [ax + dx * Math.min(1, s / L), ay + dy * Math.min(1, s / L)];
+      }
+      s -= L;
+    }
+    return [pts[pts.length - 1][0], pts[pts.length - 1][1]];
+  }
+  function lcSlice(pts, s0, s1) {
+    var out = [], i, acc = 0, L, rev = s0 > s1, tmp;
+    if (rev) { tmp = s0; s0 = s1; s1 = tmp; }
+    out.push(lcPoint(pts, s0));
+    for (i = 1; i < pts.length; i++) {
+      L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      acc += L;
+      if (acc > s0 + 0.05 && acc < s1 - 0.05) out.push([pts[i][0], pts[i][1]]);
+    }
+    out.push(lcPoint(pts, s1));
+    if (rev) out.reverse();
+    return out;
+  }
+  function lcSpan(pts) {
+    var i, x0 = pts[0][0], y0 = pts[0][1], x1 = x0, y1 = y0;
+    for (i = 1; i < pts.length; i++) {
+      if (pts[i][0] < x0) x0 = pts[i][0];
+      if (pts[i][1] < y0) y0 = pts[i][1];
+      if (pts[i][0] > x1) x1 = pts[i][0];
+      if (pts[i][1] > y1) y1 = pts[i][1];
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  function lcAddHop(hops, pts) {
+    if (pts && pts.length > 1 && lcLen(pts) > 2) hops.push(pts);
+  }
+  function lcStitch(hops) {
+    var out = [], i, prev, gap, a, b;
+    for (i = 0; i < hops.length; i++) {
+      if (!out.length) { out.push(hops[i]); continue; }
+      prev = out[out.length - 1];
+      a = prev[prev.length - 1];
+      b = hops[i][0];
+      gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (gap <= 1.5) out[out.length - 1] = prev.concat(gap < 0.2 ? hops[i].slice(1) : hops[i]);
+      else out.push(hops[i]);
+    }
+    return out;
+  }
+  function lcPickBus(cu, y0, y1, preferLow) {
+    var hits = [], i, sp;
+    for (i = 0; i < cu.length; i++) {
+      sp = lcSpan(cu[i]);
+      if (sp.w < 180 || sp.h > 16) continue;
+      if (sp.y < y0 || sp.y > y1) continue;
+      hits.push(cu[i]);
+    }
+    hits.sort(function (a, b) { return lcSpan(a).y - lcSpan(b).y; });
+    if (!hits.length) return 0;
+    return preferLow ? hits[hits.length - 1] : hits[Math.min(hits.length - 1, lcSw ? 2 : 0)];
+  }
+  function lcPickRail(cu, xHint) {
+    var best = 0, bestD = 1e9, i, sp, d;
+    for (i = 0; i < cu.length; i++) {
+      sp = lcSpan(cu[i]);
+      if (sp.h < 400 || sp.w > 20) continue;
+      d = Math.abs((sp.x + sp.w / 2) - xHint);
+      if (d < bestD) { bestD = d; best = cu[i]; }
     }
     return best;
   }
-  function lcBusLine(cu, yHint, lane) {
-    var lines = lcSplit(cu), i, p, y, hits = [];
-    for (i = 0; i < lines.length; i++) {
-      p = lines[i];
-      if (p.length < 2) continue;
-      if (Math.abs(p[0][1] - p[p.length - 1][1]) > 10) continue;
-      if (Math.abs(p[p.length - 1][0] - p[0][0]) < 80) continue;
-      y = (p[0][1] + p[p.length - 1][1]) / 2;
-      if (Math.abs(y - yHint) < 22) hits.push(p);
+  function lcPickFeed(feed, rail, chip) {
+    var best = 0, bestD = 1e9, i, a, b, d, sp;
+    if (!rail || !chip) return 0;
+    for (i = 0; i < feed.length; i++) {
+      sp = lcSpan(feed[i]);
+      if (sp.w < 40 || sp.h > 80) continue;
+      a = feed[i][0]; b = feed[i][feed[i].length - 1];
+      d = Math.min(lcProj(rail, a[0], a[1]).d, lcProj(rail, b[0], b[1]).d);
+      d += Math.min(lcProj(chip, a[0], a[1]).d, lcProj(chip, b[0], b[1]).d);
+      if (d < bestD) { bestD = d; best = feed[i]; }
     }
-    hits.sort(function (a, b) { return a[0][1] - b[0][1]; });
-    if (!hits.length) return 0;
-    return hits[Math.max(0, Math.min(hits.length - 1, lane))];
+    return bestD < 28 ? best : 0;
   }
-  function lcHsPts(pathEl, hs) {
-    var pts = [], len, n, i, p;
-    if (!pathEl || !hs) return pts;
-    len = pathEl.getTotalLength();
-    n = Math.max(8, Math.ceil(len / 10));
-    for (i = 0; i <= n; i++) {
-      p = pathEl.getPointAtLength(len * i / n);
-      pts.push([hs.x + p.x, hs.y + p.y]);
-    }
-    return pts;
-  }
-  function lcToward(pts, x) {
-    if (!pts || pts.length < 2) return pts || [];
-    return Math.abs(pts[pts.length - 1][0] - x) <= Math.abs(pts[0][0] - x) ? pts.slice() : pts.slice().reverse();
-  }
-  function lcAlong(pts, x0, x1) {
-    var out = [], i, a, b, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
-    if (!pts || pts.length < 2) return [[x0, 0], [x1, 0]];
-    for (i = 0; i < pts.length; i++) if (pts[i][0] >= lo - 0.6 && pts[i][0] <= hi + 0.6) out.push(pts[i]);
-    if (x0 > x1) out.reverse();
-    if (!out.length || Math.abs(out[0][0] - x0) > 0.8) out.unshift([x0, lcYOn(pts, x0)]);
-    if (Math.abs(out[out.length - 1][0] - x1) > 0.8) out.push([x1, lcYOn(pts, x1)]);
-    return out;
-  }
-  function lcYOn(pts, x) {
-    var i, a, b, t;
-    if (!pts || !pts.length) return 0;
-    for (i = 1; i < pts.length; i++) {
-      a = pts[i - 1]; b = pts[i];
-      if (x >= Math.min(a[0], b[0]) - 0.6 && x <= Math.max(a[0], b[0]) + 0.6) {
-        t = b[0] === a[0] ? 0 : (x - a[0]) / (b[0] - a[0]);
-        return a[1] + (b[1] - a[1]) * t;
-      }
-    }
-    return pts[0][1];
-  }
-  function lcFeedPick(lines, side, u1) {
-    var hits = [], i, p, a, b, mx;
-    for (i = 0; i < lines.length; i++) {
-      p = lines[i];
-      if (!p || p.length < 4) continue;
-      a = p[0]; b = p[p.length - 1];
-      mx = (a[0] + b[0]) / 2;
-      if (side === 0 && mx < u1.x - 4) hits.push(p);
-      if (side === 1 && mx > u1.r + 4) hits.push(p);
-    }
-    return hits.length ? hits[(hits.length / 2) | 0] : 0;
-  }
-  function lcCuD() {
-    var n = document.querySelector("svg.mb path.mb-cu:not(.mb-mid)");
-    return n && n.getAttribute("d");
+  function lcOrient(pts, x, y) {
+    var a = pts[0], b = pts[pts.length - 1];
+    return Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? pts.slice().reverse() : pts.slice();
   }
   function lcBuild() {
     var ck = lcBox(document.querySelector(".ckrow"));
     var hs = lcBox(document.getElementById("home-screen"));
     var sig = lcBox(document.getElementById("hs-sig"));
     var pads = [].map.call(document.querySelectorAll(".pad"), lcBox);
+    var mb = document.querySelector("svg.mb");
+    var hsSvg = document.querySelector("svg.hs-pcb");
+    var phone = lcPhone.matches, cu, feed, chip, top, bot, rail, hop, hops, i, ic, drop, tap, sigEl, sigPts, railHs, botY, keep, prev, start, end, chipSp, feedEnd, botMid, order;
     lcPads = pads;
-    var chip = document.querySelector("svg.mb path.mb-chip");
-    var feed = document.querySelector("svg.mb path.mb-feed");
-    var cu = document.querySelector("svg.mb path.mb-cu:not(.mb-mid)");
-    var hsPath = document.querySelector('.hs-pcb path.pcb-trace[data-i="0"]:not(.dim):not(.rail)');
-    var phone = lcPhone.matches, feeds, leftF, rightF, chipD, chipPts, topY, botY, busTop, busBot, route, i, tap, drop, u1, pts, ic, lane, cuD, topLine, botLine, sideF, busEnd, exitX, hsOut, keep, sigPath, prev;
     prev = lcPaths;
     lcPaths = [];
-    if (!ck || !hs || !pads.length) return;
+    if (!ck || !hs || !pads.length || !mb) return;
     keep = lcPk.map(function (p) {
       var path = prev[p.path];
-      return { path: p.path, u: path && path.len ? p.d / path.len : 0, v: p.v, bright: p.bright, born: p.born, hit: p.hit };
+      return { path: p.path, u: path && path.len ? p.d / path.len : 0, v: p.v, bright: p.bright, tone: p.tone, born: p.born, hit: p.hit };
     });
-    feeds = lcSplit(feed && feed.getAttribute("d"));
-    chipD = chip && chip.getAttribute("d");
-    chipPts = chipD ? lcSplit(chipD)[0] : 0;
-    u1 = chipPts && chipPts.length ? {
-      x: Math.min.apply(0, chipPts.map(function (p) { return p[0]; })),
-      y: Math.min.apply(0, chipPts.map(function (p) { return p[1]; })),
-      r: Math.max.apply(0, chipPts.map(function (p) { return p[0]; })),
-      b: Math.max.apply(0, chipPts.map(function (p) { return p[1]; }))
-    } : { x: hs.x, y: ck.b + 40, r: hs.r, b: hs.y - 8 };
-    cuD = (cu && cu.getAttribute("d")) || lcCuD();
-    topY = lcBusY(cuD, ck.b + 28);
-    botY = lcBusY(cuD, hs.b + 36);
-    lane = lcSw ? 2 : 0;
-    topLine = lcBusLine(cuD, topY, lane) || [[28, topY], [ck.r, topY]];
-    botLine = lcBusLine(cuD, botY, lane) || [[28, botY], [hs.r, botY]];
-    topY = topLine[0][1];
-    botY = botLine[0][1];
-    leftF = lcFeedPick(feeds, 0, u1);
-    rightF = lcFeedPick(feeds, 1, u1);
-    busTop = topLine[0][0] <= topLine[topLine.length - 1][0] ? topLine.slice() : topLine.slice().reverse();
-    busBot = botLine[0][0] <= botLine[botLine.length - 1][0] ? botLine.slice() : botLine.slice().reverse();
-    route = [];
-    route.push([ck.x + ck.w * 0.5, ck.b]);
-    route.push([ck.x + ck.w * 0.5, lcYOn(busTop, ck.x + ck.w * 0.5)]);
-    if (!phone && lcSw) {
-      for (i = busTop.length - 1; i >= 0; i--) if (busTop[i][0] <= ck.x + ck.w * 0.5 + 2) route.push(busTop[i]);
-      sideF = lcToward(leftF, u1.x);
-      if (sideF.length) {
-        busEnd = sideF[0];
-        route.push([busTop[0][0], busEnd[1]]);
-        for (i = 0; i < sideF.length; i++) route.push(sideF[i]);
-      } else route.push([u1.x, (u1.y + u1.b) / 2]);
-      route.push([u1.x, u1.b]);
-    } else if (!phone) {
-      for (i = 0; i < busTop.length; i++) if (busTop[i][0] >= ck.x + ck.w * 0.5 - 2) route.push(busTop[i]);
-      sideF = lcToward(rightF, u1.r);
-      if (sideF.length) {
-        busEnd = sideF[0];
-        route.push([busTop[busTop.length - 1][0], busEnd[1]]);
-        for (i = 0; i < sideF.length; i++) route.push(sideF[i]);
-      } else route.push([u1.r, (u1.y + u1.b) / 2]);
-      route.push([u1.r, u1.b]);
-    } else {
-      route.push([lcSw ? hs.x + 10 : hs.r - 10, topY]);
-      route.push([lcSw ? u1.x : u1.r, u1.b]);
+    cu = lcPolys(mb, "path.mb-cu:not(.mb-mid)");
+    feed = lcPolys(mb, "path.mb-feed");
+    chip = lcPolys(mb, "path.mb-chip")[0];
+    top = lcPickBus(cu, ck.b + 8, ck.b + 70, 0);
+    bot = lcPickBus(cu, hs.b + 8, hs.b + 90, 1);
+    hops = [];
+    if (top) {
+      start = lcProj(top, ck.x + ck.w * 0.5, lcSpan(top).y);
+      end = lcSw ? 0 : lcLen(top);
+      lcAddHop(hops, lcSlice(top, start.s, end));
     }
-    route.push([(u1.x + u1.r) * 0.5, hs.y + 8]);
-    pts = lcHsPts(hsPath, hs);
-    if (pts.length) {
-      if (sig && Math.abs(pts[0][0] - (sig.x + sig.w * 0.5)) < Math.abs(pts[pts.length - 1][0] - (sig.x + sig.w * 0.5))) pts = pts.slice().reverse();
-      route.push([pts[0][0], hs.y + 8]);
-      route.push([pts[0][0], pts[0][1]]);
-      for (i = 0; i < pts.length; i++) route.push(pts[i]);
-    } else if (sig) {
-      route.push([hs.x + 10, hs.b - 10]);
-      route.push([sig.x, sig.y + 22]);
+    rail = top ? lcPickRail(cu, lcSw ? lcSpan(top).x : lcSpan(top).x + lcSpan(top).w) : 0;
+    hop = lcPickFeed(feed, rail, chip);
+    if (rail && top && hop) {
+      feedEnd = lcProj(rail, hop[0][0], hop[0][1]).d < lcProj(rail, hop[hop.length - 1][0], hop[hop.length - 1][1]).d ? hop[0] : hop[hop.length - 1];
+      start = lcProj(rail, hops.length ? hops[hops.length - 1][hops[hops.length - 1].length - 1][0] : lcSpan(top).x, hops.length ? hops[hops.length - 1][hops[hops.length - 1].length - 1][1] : lcSpan(top).y);
+      end = lcProj(rail, feedEnd[0], feedEnd[1]);
+      lcAddHop(hops, lcSlice(rail, start.s, end.s));
+      lcAddHop(hops, lcOrient(hop, feedEnd[0], feedEnd[1]));
     }
-    exitX = lcSw ? hs.x + 8 : hs.r - 8;
-    hsOut = document.querySelector('.hs-pcb path.pcb-trace.dim:not([data-i])');
-    if (sig && !lcSw) {
-      route.push([sig.x + 8, sig.y + Math.min(28, sig.h * 0.2)]);
-      route.push([sig.r - 8, sig.y + Math.min(28, sig.h * 0.2)]);
-      if (!phone && hsOut) {
-        sigPath = lcHsPts(hsOut, hs);
-        if (sigPath.length) for (i = 0; i < sigPath.length; i++) route.push(sigPath[i]);
+    if (chip && hops.length) {
+      feedEnd = hops[hops.length - 1][hops[hops.length - 1].length - 1];
+      start = lcProj(chip, feedEnd[0], feedEnd[1]);
+      chipSp = lcSpan(chip);
+      botMid = lcProj(chip, chipSp.x + chipSp.w * 0.5, chipSp.y + chipSp.h);
+      if (start.d < 8) lcAddHop(hops, lcSlice(chip, start.s, botMid.s));
+    }
+    if (hsSvg) {
+      railHs = lcPolys(hsSvg, "path.pcb-trace.rail")[0];
+      sigEl = hsSvg.querySelector('path.pcb-trace[data-i="' + hsBus + '"]:not(.dim)') || hsSvg.querySelector("path.pcb-trace[data-i]:not(.dim):not(.rail)");
+      sigPts = sigEl ? lcMap(hsSvg, lcSplit(sigEl.getAttribute("d"))[0] || []) : [];
+      if (railHs && chip) {
+        chipSp = lcSpan(chip);
+        start = lcProj(railHs, chipSp.x + chipSp.w * 0.5, lcSpan(railHs).y);
+        if (sigPts.length) end = lcProj(railHs, sigPts[0][0], sigPts[0][1]);
+        else end = { s: lcSw ? 0 : lcLen(railHs) };
+        lcAddHop(hops, lcSlice(railHs, start.s, end.s));
       }
-    } else if (lcSw && pts && pts.length) {
-      var onLane = 0;
-      for (i = pts.length - 1; i >= 0; i--) {
-        route.push(pts[i]);
-        if (pts[i][1] > hs.b - 24) onLane = 1;
-        if (onLane && pts[i][0] <= pts[0][0] + 2) break;
+      if (sigPts.length > 1) {
+        if (sig) sigPts = lcOrient(sigPts, sig.x + sig.w * 0.5, sig.y + sig.h * 0.5);
+        lcAddHop(hops, sigPts);
       }
-      route.push([hs.x + 8, hs.b - 8]);
+      railHs = lcPolys(hsSvg, "path.pcb-trace.rail")[1];
+      if (railHs) lcAddHop(hops, lcSw ? railHs.slice().reverse() : railHs.slice());
     }
-    route.push([exitX, hs.b - 8]);
-    route.push([exitX, lcYOn(busBot, exitX)]);
-    tap = exitX;
-    for (i = 0; i < pads.length; i++) {
-      ic = pads[lcSw ? i : pads.length - 1 - i];
-      pts = lcAlong(busBot, tap, ic.x + ic.w * 0.5);
-      for (drop = 0; drop < pts.length; drop++) route.push(pts[drop]);
-      tap = ic.x + ic.w * 0.5;
-      route.push([tap, ic.y + 8]);
-      route.push([tap, lcYOn(busBot, tap)]);
-    }
-    lcPaths = [lcMeasure(lcJoin([route]))];
-    if (!phone) {
-      drop = [];
-      drop.push([ck.x + ck.w * 0.5, ck.b]);
-      drop.push([ck.x + ck.w * 0.5, lcYOn(busTop, ck.x + ck.w * 0.5)]);
-      if (lcSw) {
-        for (i = 0; i < busTop.length; i++) if (busTop[i][0] >= ck.x + ck.w * 0.5 - 2) drop.push(busTop[i]);
-        sideF = lcToward(rightF, u1.r);
-      } else {
-        for (i = busTop.length - 1; i >= 0; i--) if (busTop[i][0] <= ck.x + ck.w * 0.5 + 2) drop.push(busTop[i]);
-        sideF = lcToward(leftF, u1.x);
+    if (bot) {
+      botY = lcSpan(bot).y;
+      order = pads.slice();
+      if (!lcSw) order.reverse();
+      tap = lcSw ? 0 : lcLen(bot);
+      for (i = 0; i < order.length; i++) {
+        ic = order[i];
+        drop = 0;
+        for (start = 0; start < feed.length; start++) {
+          if (lcSpan(feed[start]).h < 20 || lcSpan(feed[start]).w > 8) continue;
+          if (Math.abs(feed[start][0][0] - (ic.x + ic.w * 0.5)) < 40 && lcProj(bot, feed[start][0][0], feed[start][0][1]).d < 2.5) { drop = feed[start]; break; }
+          if (Math.abs(feed[start][feed[start].length - 1][0] - (ic.x + ic.w * 0.5)) < 40 && lcProj(bot, feed[start][feed[start].length - 1][0], feed[start][feed[start].length - 1][1]).d < 2.5) { drop = feed[start]; break; }
+        }
+        end = drop ? lcProj(bot, drop[0][0], drop[0][1]).d < lcProj(bot, drop[drop.length - 1][0], drop[drop.length - 1][1]).d ? lcProj(bot, drop[0][0], drop[0][1]) : lcProj(bot, drop[drop.length - 1][0], drop[drop.length - 1][1]) : lcProj(bot, ic.x + ic.w * 0.5, botY);
+          lcAddHop(hops, lcSlice(bot, tap, end.s));
+        tap = end.s;
+        if (drop) {
+          var hiEnd = drop[0][1] <= drop[drop.length - 1][1] ? drop[0] : drop[drop.length - 1];
+          drop = lcOrient(drop, hiEnd[0], hiEnd[1]);
+          lcAddHop(hops, drop);
+          lcAddHop(hops, drop.slice().reverse());
+        }
       }
-      if (sideF && sideF.length) {
-        drop.push([lcSw ? busTop[busTop.length - 1][0] : busTop[0][0], sideF[0][1]]);
-        for (i = 0; i < sideF.length; i++) drop.push(sideF[i]);
-      }
-      drop.push([(u1.x + u1.r) * 0.5, u1.b]);
-      drop.push([(u1.x + u1.r) * 0.5, hs.y + 8]);
-      drop = lcJoin([drop]);
-      if (drop.length > 2) lcPaths.push(lcMeasure(drop));
-    }
+    } else botY = hs.b + 36;
+    hops = lcStitch(hops);
+    for (i = 0; i < hops.length; i++) lcPaths.push(lcMeasure(hops[i]));
     lcPlaceSw(botY, hs);
     lcSyncSw();
     if (lcOv) {
-      lcOv.style.width = document.documentElement.clientWidth + "px";
-      lcOv.style.height = Math.max(pads[pads.length - 1].b + 12, hs.b + 80) + "px";
+      lcOv.style.left = "0px";
+      lcOv.style.top = "0px";
+      lcOv.style.width = "100%";
+      lcOv.style.height = "100%";
     }
-    lcOn = 1;
+    lcWatchBoard();
+    lcOn = lcPaths.length ? 1 : 0;
     lcRoute = lcSw;
     if (keep.length && lcPaths.length) {
       lcPk = [];
       for (i = 0; i < keep.length; i++) {
-        if (!lcPaths[keep[i].path] || !lcPaths[keep[i].path].len) continue;
-        lcPk.push({ path: keep[i].path, d: keep[i].u * lcPaths[keep[i].path].len, v: keep[i].v, bright: keep[i].bright, born: keep[i].born, hit: keep[i].hit || {} });
+        if (keep[i].path >= lcPaths.length || !lcPaths[keep[i].path].len) continue;
+        lcPk.push({ path: keep[i].path, d: keep[i].u * lcPaths[keep[i].path].len, v: keep[i].v, bright: keep[i].bright, tone: keep[i].tone, born: keep[i].born, hit: keep[i].hit || {} });
       }
     }
     window.__kpLive = { sw: lcSw, paths: lcPaths.length, packets: lcPk.length, len: lcPaths[0] ? lcPaths[0].len : 0 };
@@ -1167,23 +1194,32 @@
     pv.classList.add("lc-chg");
     setTimeout(function () { pv.classList.remove("lc-chg"); }, 380);
   }
+  var lcTone = 0;
   function lcSpawn(bright, now) {
-    var max = lcPhone.matches ? 2 : 3, path;
+    var max = lcPhone.matches ? 2 : 3, path, n;
     if (!lcPaths.length) return;
     if (!bright && lcPk.length >= max) return;
-    path = bright ? 0 : (lcPk.length % lcPaths.length);
+    path = 0;
+    n = lcTone++ % 20;
     lcPk.push({
       path: path,
       d: 0,
-      v: bright ? 0.22 : 0.11 + (lcPk.length % 3) * 0.01,
+      v: bright ? 0.15 : 0.12,
       bright: bright ? 1 : 0,
+      tone: bright ? "p" : n < 12 ? "w" : n < 17 ? "j" : "a",
       born: now,
       hit: {}
     });
   }
+  function lcDir(path, d) {
+    var a = lcAt(path, Math.max(0, d - 10)), b = lcAt(path, Math.min(path.len, d + 10));
+    var dx = b.x - a.x, dy = b.y - a.y;
+    if (dx * dx + dy * dy < 0.01) return lcAt(path, d);
+    return { dx: dx, dy: dy };
+  }
   var lcLast = 0, lcPaint = 0;
   function lcDraw(now, still) {
-    var i, p, pos, el, w, h, pads, ic, dt, box;
+    var i, p, pos, el, w, h, ic, dt, box;
     if (!lcOn || !lcOv) return;
     if (still) {
       while (lcOv.firstChild) lcOv.removeChild(lcOv.firstChild);
@@ -1204,7 +1240,18 @@
       p = lcPk[i];
       if (!lcPaths[p.path]) { lcPk.splice(i, 1); continue; }
       p.d += p.v * dt;
-      if (p.d >= lcPaths[p.path].len) { lcPk.splice(i, 1); continue; }
+      while (lcPaths[p.path] && p.d >= lcPaths[p.path].len) {
+        var rest = p.d - lcPaths[p.path].len, here = lcPaths[p.path], next = lcPaths[p.path + 1], gap = 99;
+        if (next) gap = Math.hypot(here.pts[here.pts.length - 1][0] - next.pts[0][0], here.pts[here.pts.length - 1][1] - next.pts[0][1]);
+        if (next && gap > 1.5) {
+          lcPk.push({ path: p.path + 1, d: 0, v: p.v, bright: p.bright, tone: p.tone, born: now, hit: p.hit || {} });
+          p.path = -1;
+          break;
+        }
+        p.path++;
+        p.d = rest;
+      }
+      if (p.path < 0 || !lcPaths[p.path]) { lcPk.splice(i, 1); continue; }
       pos = lcAt(lcPaths[p.path], p.d);
       for (ic = 0; ic < lcPads.length; ic++) {
         if (p.hit[ic]) continue;
@@ -1217,6 +1264,7 @@
     }
     while (lcOv.childNodes.length < lcPk.length) {
       el = document.createElement("i");
+      el.appendChild(document.createElement("b"));
       lcOv.appendChild(el);
     }
     while (lcOv.childNodes.length > lcPk.length) lcOv.removeChild(lcOv.lastChild);
@@ -1224,24 +1272,42 @@
       p = lcPk[i];
       pos = lcAt(lcPaths[p.path], p.d);
       el = lcOv.childNodes[i];
-      w = Math.abs(pos.dx) >= Math.abs(pos.dy) ? (p.bright ? 6 : 4) : 2;
-      h = Math.abs(pos.dx) >= Math.abs(pos.dy) ? 2 : (p.bright ? 6 : 4);
-      var nx = (pos.x - w / 2).toFixed(1), ny = (pos.y - h / 2).toFixed(1);
-      var tf = "translate(" + nx + "px," + ny + "px)";
+      w = p.bright ? 6 : 4;
+      h = 2;
+      var fade = 1, edge = 28, pathLen = lcPaths[p.path].len, prevHop = lcPaths[p.path - 1], nextHop = lcPaths[p.path + 1];
+      var gapIn = !prevHop || Math.hypot(prevHop.pts[prevHop.pts.length - 1][0] - lcPaths[p.path].pts[0][0], prevHop.pts[prevHop.pts.length - 1][1] - lcPaths[p.path].pts[0][1]) > 1.5;
+      var gapOut = !nextHop || Math.hypot(lcPaths[p.path].pts[lcPaths[p.path].pts.length - 1][0] - nextHop.pts[0][0], lcPaths[p.path].pts[lcPaths[p.path].pts.length - 1][1] - nextHop.pts[0][1]) > 1.5;
+      if (gapIn && p.d < edge) fade = p.d / edge;
+      if (gapOut && pathLen - p.d < edge) fade = Math.min(fade, (pathLen - p.d) / edge);
+      var dir = lcDir(lcPaths[p.path], p.d);
+      var ang = Math.atan2(dir.dy, dir.dx);
+      var nx = pos.x - scrollX - w / 2, ny = pos.y - scrollY - h / 2;
+      var tf = "translate3d(" + nx + "px," + ny + "px,0) rotate(" + ang + "rad)";
+      var tone = p.tone || (p.bright ? "p" : "w");
+      var tail = el.firstChild, tailLen = p.bright ? 16 : 11;
+      var op = fade.toFixed(3);
+      if (el.className !== "lc-" + tone) el.className = "lc-" + tone;
       if (el.style.width !== w + "px") el.style.width = w + "px";
       if (el.style.height !== h + "px") el.style.height = h + "px";
-      if (el.style.transform !== tf) el.style.transform = tf;
-      var bg = p.bright ? HI : (i % 2 ? COPPER : JADE);
-      var op = p.bright ? "0.95" : "0.62";
-      if (el.style.background !== bg) el.style.background = bg;
+      el.style.transform = tf;
       if (el.style.opacity !== op) el.style.opacity = op;
+      if (tail && tail.style.width !== tailLen + "px") {
+        tail.style.width = tailLen + "px";
+        tail.style.transform = "translate3d(" + (-tailLen) + "px,0,0)";
+      }
+      p.px = pos.x;
+      p.py = pos.y;
     }
-    if (window.__kpLive) window.__kpLive.packets = lcPk.length;
+    if (window.__kpLive) {
+      window.__kpLive.packets = lcPk.length;
+      window.__kpLive.xy = lcPk.map(function (pk) { return [pk.px, pk.py]; });
+    }
   }
   function lcFlip() {
     lcSw = lcSw ? 0 : 1;
     try { localStorage.setItem(LC_KEY, lcSw ? "1" : "0"); } catch (e) {}
     lcPk = [];
+    while (lcOv && lcOv.firstChild) lcOv.removeChild(lcOv.firstChild);
     lcBuild();
     lcFlash = 1;
     lcWait = performance.now() + 400;
@@ -1277,12 +1343,34 @@
     lcBuild();
     lcPoll();
     setInterval(lcPoll, 15 * 60_000);
-    document.addEventListener("DOMContentLoaded", function () { lcBuild(); kick(); });
-    addEventListener("load", function () { lcBuild(); kick(); });
+    document.addEventListener("DOMContentLoaded", function () { lcWatchBoard(); lcBuild(); kick(); });
+    addEventListener("load", function () { lcQueue(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(lcQueue);
     if (window.ResizeObserver) {
       var hs = document.getElementById("home-screen");
-      if (hs) new ResizeObserver(function () { lcBuild(); kick(); }).observe(hs);
+      if (hs) new ResizeObserver(lcQueue).observe(hs);
+      new ResizeObserver(lcQueue).observe(document.body);
     }
+    lcWatchBoard();
+  }
+  var lcMo = 0;
+  function lcWatchBoard() {
+    if (!window.MutationObserver) return;
+    if (!lcMo) lcMo = new MutationObserver(lcQueue);
+    var mb = document.querySelector("svg.mb");
+    var home = document.getElementById("home-screen");
+    if (mb && !mb.dataset.lcWatch) {
+      mb.dataset.lcWatch = "1";
+      lcMo.observe(mb, { childList: true, subtree: true, attributes: true, attributeFilter: ["d", "width", "height", "viewBox"] });
+    }
+    if (home && !home.dataset.lcWatch) {
+      home.dataset.lcWatch = "1";
+      lcMo.observe(home, { childList: true, subtree: true, attributes: true, attributeFilter: ["d", "width", "height", "viewBox"] });
+    }
+  }
+  function lcQueue() {
+    clearTimeout(lcResizeT);
+    lcResizeT = setTimeout(function () { lcBuild(); kick(); }, 90);
   }
 
   function loop(now) {
@@ -1294,7 +1382,7 @@
     last = now;
     if (sbOn) drawSb2(t, still);
     if (hsOn) drawHs(t, still);
-    if (lcOn && (still || now - lcPaint >= 40)) { lcPaint = now; lcDraw(now, still); }
+    if (lcOn) lcDraw(now, still);
     if (!still && (sbOn || hsOn || lcOn)) raf = requestAnimationFrame(loop);
   }
   function kick() {
@@ -1327,7 +1415,7 @@
     kick();
   });
   addEventListener("resize", function () { placeSb2(window.__kpSb2); clearTimeout(lcResizeT); lcResizeT = setTimeout(function () { lcBuild(); kick(); }, 120); });
-  document.addEventListener("visibilitychange", kick);
+  document.addEventListener("visibilitychange", function () { lcLast = 0; kick(); });
   reduce.addEventListener("change", kick);
   if (hsCan && window.ResizeObserver) new ResizeObserver(function () { kick(); }).observe(hsCan);
 
