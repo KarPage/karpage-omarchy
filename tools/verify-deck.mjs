@@ -74,6 +74,11 @@ async function startServer() {
         res.end(JSON.stringify({ q: {}, s: {}, x: {}, at: Date.now() }));
         return;
       }
+      if (p === "/api/github-push") {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ t: 0, at: Date.now() }));
+        return;
+      }
       if (p === "/stack" || p === "/stack/") p = "/stack/index.html";
       else if (p.endsWith("/")) p += "index.html";
       else if (!extname(p)) p += ".html";
