@@ -1887,7 +1887,10 @@
         term.style.width = "";
         hint();
       };
-      pr.addEventListener("click", run);
+      pr.addEventListener("click", function (ev) {
+        if (ev.target.closest && ev.target.closest("#labs-pushes")) return;
+        run();
+      });
       /* Any key while it plays skips to the end (Enter / Space only skip, so they never restart it). Esc closes. */
       /* Inside the window: 1-5 open a folder (its cap presses first); arrows rove the folders (one row) and the
          ESC / ENTER caps (a second row), Up from the folders goes back to the prompt; Enter or Space activates. */
@@ -1906,6 +1909,8 @@
       };
       window.addEventListener("keydown", function (ev) {
         if (!open || ev.ctrlKey || ev.metaKey || ev.altKey || document.documentElement.classList.contains("lb-on")) return;
+        if (document.activeElement && document.activeElement.id === "labs-pushes") return;
+        if (document.getElementById("labs-push-term") && document.getElementById("labs-push-term").classList.contains("on")) return;
         var inT = term.contains(document.activeElement);
         if (busy && !/^(Shift|Control|Alt|Meta)$/.test(ev.key)) {
           finish();
@@ -2195,7 +2200,7 @@
     ? ".pads .pad, #grid > li, .hs-app"
     : ".hero-shot, .reel-frame, .shots > figure, .gallery > figure, .acts > .act, section .feat, .code, .others > li, .live-phone, .live-open, .btn-open, .launch-dock-btn";
   var STOPS = (home
-    ? [".mast .prompt", ".mast h1", ".mast .kact", ".mast .kpbox", ".mast .clock", ".mast .u7", ".mast .ktip", ".pads .pad", "#probe .reset", ".hs-app"]
+    ? [".mast .prompt", ".labs-pushes", ".mast h1", ".mast .kact", ".mast .kpbox", ".mast .clock", ".mast .u7", ".mast .ktip", ".pads .pad", "#probe .reset", ".hs-app"]
     : [".bar .brand", ".bar nav a", ".hero .tag", ".hero .title-row", ".hero .tagline", ".hero .live-sub", ".hero .live-desc", ".hero .lede", ".hero .keys", ".act-note", "main section > h2", ".chips > li", "main .note", ".fine > p"]
   ).concat([HOV, ".foot-brand", ".foot-main > p:not(.foot-brand)", ".foot-note", ".foot-meta a", ".foot-legal > span", ".foot-legal a"]);
   var TIGHT = ".prompt, .mast h1, .keys, .panel-h, .tag, .title-row, .tagline, .live-sub, .live-desc, .hero .lede, .act-note, section > h2, .note, .fine > p, .foot-brand, .foot-main > p, .foot-legal > span";
