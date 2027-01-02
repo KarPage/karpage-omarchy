@@ -66,7 +66,7 @@ async function startServer() {
       }
       if (p === "/api/labs-activity") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ pushes7d: 64, latestAt: 0 }));
+        res.end(JSON.stringify({ pushes7d: 64, latestAt: 0, days: Array(84).fill(0), from: "2026-10-12", pushes12w: 0, source: "commits" }));
         return;
       }
       if (p === "/api/markets") {

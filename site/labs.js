@@ -10,6 +10,8 @@
   var shipEl = chip.querySelector(".labs-ship-n");
   var pushEl = chip.querySelector(".labs-n");
   var bar = document.getElementById("labs-bar");
+  var mini = document.getElementById("labs-mini");
+  var pushBtn = document.getElementById("labs-pushes");
   var mark = document.getElementById("labs-mark");
   var sig = document.getElementById("labs-sig");
   var tick = document.getElementById("labs-tick");
@@ -127,6 +129,14 @@
     mark.style.left = pct + "%";
     mark.style.opacity = pct > 0 ? "1" : "0";
     bar.setAttribute("aria-label", "North Star bar, " + pctNow.toFixed(1) + " percent");
+    if (mini) {
+      var msegs = mini.querySelectorAll("i");
+      var mlit = Math.round((pct / 100) * msegs.length);
+      if (pct > 0 && mlit < 1) mlit = 1;
+      if (mlit > msegs.length) mlit = msegs.length;
+      if (pct <= 0) mlit = 0;
+      for (i = 0; i < msegs.length; i++) msegs[i].classList.toggle("is-on", i < mlit);
+    }
   }
 
   function stopFill() {
@@ -439,9 +449,11 @@
     tile.classList.add("is-run");
   }
 
+  var gridData = null;
   function activity() {
     fetch("/api/labs-activity").then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
       if (!data || data.pushes7d == null || !isFinite(data.pushes7d)) return;
+      gridData = data;
       pushes(data.pushes7d);
       var latest = Number(data.latestAt) || 0;
       if (primed && latest > lastLatest) pulseBar();
@@ -499,6 +511,243 @@
     drawFill(fillShown);
     placeLine();
   });
+
+  function levelOf(n, max) {
+    if (!n) return 0;
+    if (max <= 1) return 4;
+    var t = n / max;
+    if (t <= 0.25) return 1;
+    if (t <= 0.5) return 2;
+    if (t <= 0.75) return 3;
+    return 4;
+  }
+  function monthName(iso) {
+    var m = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    var d = new Date(iso + "T00:00:00Z");
+    return m[d.getUTCMonth()] || "";
+  }
+  var pushTerm = null, pushOpen = false, pushBusy = false, pushTimers = [], pushFilled = false;
+  function closeNorth() {
+    var north = document.querySelector(".pterm:not(.labs-push-term).on");
+    if (!north) return;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  }
+  function ensurePushTerm() {
+    if (pushTerm) return pushTerm;
+    pushTerm = document.createElement("div");
+    pushTerm.className = "pterm labs-push-term";
+    pushTerm.id = "labs-push-term";
+    pushTerm.setAttribute("role", "dialog");
+    pushTerm.setAttribute("aria-label", "GitHub pushes");
+    pushTerm.innerHTML = '<div class="pt-bar" aria-hidden="true"><i></i><i></i><i></i><span>guest@karpage: ~/apps</span></div>' +
+      '<p class="pt-why">// Public KarPage push activity for the last 12 weeks.</p>' +
+      '<div class="pterm-in" role="log" aria-live="polite"></div><div class="pt-foot"></div>';
+    chip.parentNode.insertBefore(pushTerm, chip.nextSibling);
+    pushTerm.addEventListener("click", function (ev) {
+      var g = ev.target.closest && ev.target.closest(".pt-kc .kg"), k = g && g.querySelector("kbd[data-key]");
+      if (!k) return;
+      var key = k.getAttribute("data-key");
+      k.classList.add("hit");
+      window.setTimeout(function () { k.classList.remove("hit"); }, 160);
+      if (key === "Escape") closePush();
+      else runPush();
+    });
+    return pushTerm;
+  }
+  function sizePush() {
+    if (!pushOpen || !pushTerm) return;
+    pushTerm.style.width = "";
+    var m = chip.parentNode.getBoundingClientRect(), tr = pushTerm.getBoundingClientRect(), max = m.right - tr.left;
+    var ck = document.querySelector(".mast .ckrow");
+    if (ck && ck.getClientRects().length) {
+      var c = ck.getBoundingClientRect();
+      if (c.bottom > tr.top + 2 && c.left > tr.left + 200) max = Math.min(max, c.left - tr.left - 20);
+    }
+    pushTerm.style.width = Math.round(Math.min(max, 780)) + "px";
+  }
+  function paintGrid(host, days, from, animate) {
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var grid = document.createElement("div");
+    grid.className = "pt-cal-grid";
+    var max = 0, i;
+    for (i = 0; i < days.length; i++) if (days[i] > max) max = days[i];
+    var months = {};
+    for (i = 0; i < 12; i++) {
+      var iso = from ? (function () {
+        var d = new Date(from + "T00:00:00Z");
+        d.setUTCDate(d.getUTCDate() + i * 7);
+        return d.toISOString().slice(0, 10);
+      })() : "";
+      var lab = document.createElement("span");
+      lab.className = "pt-cal-m";
+      lab.style.gridColumn = String(i + 2);
+      lab.style.gridRow = "1";
+      var mon = iso ? monthName(iso) : "";
+      var prev = i ? monthName((function () {
+        var d = new Date(from + "T00:00:00Z");
+        d.setUTCDate(d.getUTCDate() + (i - 1) * 7);
+        return d.toISOString().slice(0, 10);
+      })()) : "";
+      if (iso && (i === 0 || mon !== prev) && !months[mon]) {
+        lab.textContent = mon;
+        months[mon] = 1;
+      }
+      grid.appendChild(lab);
+    }
+    var dows = ["MON", "", "WED", "", "FRI", "", ""];
+    for (i = 0; i < 7; i++) {
+      var dl = document.createElement("span");
+      dl.className = "pt-cal-d";
+      dl.style.gridColumn = "1";
+      dl.style.gridRow = String(i + 2);
+      dl.textContent = dows[i];
+      grid.appendChild(dl);
+    }
+    var today = new Date().toISOString().slice(0, 10);
+    for (var col = 0; col < 12; col++) {
+      for (var row = 0; row < 7; row++) {
+        var idx = col * 7 + row;
+        var cell = document.createElement("i");
+        var n = days[idx] || 0;
+        var dayIso = from ? (function () {
+          var d = new Date(from + "T00:00:00Z");
+          d.setUTCDate(d.getUTCDate() + idx);
+          return d.toISOString().slice(0, 10);
+        })() : "";
+        var lv = dayIso && dayIso > today ? 0 : levelOf(n, max);
+        if (lv) cell.className = "lv" + lv;
+        if (animate) cell.classList.add("is-wait");
+        cell.style.gridColumn = String(col + 2);
+        cell.style.gridRow = String(row + 2);
+        cell.setAttribute("data-col", String(col));
+        cell.title = (dayIso || "") + " · " + n;
+        grid.appendChild(cell);
+      }
+    }
+    host.appendChild(grid);
+    if (!animate) return;
+    for (col = 0; col < 12; col++) {
+      (function (c) {
+        pushTimers.push(window.setTimeout(function () {
+          var nodes = grid.querySelectorAll('i[data-col="' + c + '"]');
+          for (var k = 0; k < nodes.length; k++) nodes[k].classList.remove("is-wait");
+        }, 40 + c * 45));
+      })(col);
+    }
+  }
+  function fillPush() {
+    var tin = pushTerm.querySelector(".pterm-in");
+    var foot = pushTerm.querySelector(".pt-foot");
+    while (tin.firstChild) tin.removeChild(tin.firstChild);
+    var p = document.createElement("div");
+    p.className = "pt-p";
+    p.innerHTML = "~/apps <span>$</span> git log --pushes";
+    tin.appendChild(p);
+    var data = gridData || {};
+    var days = Array.isArray(data.days) ? data.days.slice() : [];
+    while (days.length < 84) days.push(0);
+    var cal = document.createElement("div");
+    cal.className = "pt-cal";
+    tin.appendChild(cal);
+    paintGrid(cal, days, data.from || "", !rm.matches && !pushFilled);
+    pushFilled = true;
+    var legend = document.createElement("div");
+    legend.className = "pt-leg";
+    legend.appendChild(document.createTextNode("Less"));
+    for (var lv = 0; lv < 5; lv++) {
+      var sq = document.createElement("i");
+      if (lv) sq.className = "lv" + lv;
+      legend.appendChild(sq);
+    }
+    legend.appendChild(document.createTextNode("More"));
+    tin.appendChild(legend);
+    var total = data.pushes12w != null && isFinite(data.pushes12w) ? data.pushes12w : days.reduce(function (s, n) { return s + (n || 0); }, 0);
+    var line = document.createElement("div");
+    line.className = "pt-o";
+    var p7 = data.pushes7d != null && isFinite(data.pushes7d) ? data.pushes7d : (pushEl && pushEl.getAttribute("data-final")) || "—";
+    line.textContent = "12W " + total + "   PUSHES 7D " + p7;
+    tin.appendChild(line);
+    var link = document.createElement("div");
+    link.className = "pt-o";
+    var a = document.createElement("a");
+    a.className = "pt-gh";
+    a.href = "https://github.com/KarPage";
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "open github.com/KarPage ↗";
+    link.appendChild(a);
+    tin.appendChild(link);
+    if (!foot.firstChild && window.KCAP) {
+      foot.innerHTML = window.KCAP([[["ESC"], "close"], [["\u21b5"], "replay"]], "pt-kc");
+      Array.prototype.forEach.call(foot.querySelectorAll(".kg"), function (g) { g.tabIndex = -1; });
+    }
+  }
+  function runPush() {
+    ensurePushTerm();
+    closeNorth();
+    pushTimers.forEach(window.clearTimeout);
+    pushTimers = [];
+    pushOpen = true;
+    pushBusy = true;
+    pushFilled = false;
+    pushTerm.classList.add("on");
+    if (pushBtn) pushBtn.setAttribute("aria-expanded", "true");
+    sizePush();
+    var go = function () { fillPush(); pushBusy = false; };
+    if (!gridData) {
+      fetch("/api/labs-activity").then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+        if (data) gridData = data;
+        if (pushOpen) go();
+      }).catch(function () { if (pushOpen) go(); });
+      return;
+    }
+    go();
+  }
+  function closePush() {
+    pushTimers.forEach(window.clearTimeout);
+    pushTimers = [];
+    pushOpen = false;
+    pushBusy = false;
+    if (pushTerm) {
+      pushTerm.classList.remove("on");
+      pushTerm.style.width = "";
+    }
+    if (pushBtn) {
+      pushBtn.setAttribute("aria-expanded", "false");
+      pushBtn.focus({ preventScroll: true });
+    }
+  }
+  if (pushBtn) {
+    pushBtn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (pushOpen) closePush();
+      else runPush();
+    });
+    pushBtn.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (pushOpen) closePush();
+        else runPush();
+      }
+    });
+  }
+  window.addEventListener("keydown", function (ev) {
+    if (!pushOpen || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); closePush(); }
+    else if ((ev.key === "Enter" || ev.key === " ") && pushOpen && !pushBusy) {
+      if (document.activeElement && document.activeElement.closest && document.activeElement.closest("a")) return;
+      ev.preventDefault();
+      runPush();
+    }
+  }, true);
+  document.addEventListener("pointerdown", function (ev) {
+    if (!pushOpen || !pushTerm) return;
+    if (pushBtn && pushBtn.contains(ev.target)) return;
+    if (!pushTerm.contains(ev.target)) closePush();
+  });
+  window.addEventListener("resize", sizePush);
 
   paintMotion();
   drawFill(0);
